@@ -2758,6 +2758,7 @@ class Reset(unittest.TestCase):
         """REQ-5514: with no decision, the specification decides the state."""
         repository = self.repo()
         repository.edit("adrs/ADR-0001-a-choice.md", "addresses: [REQ-0001]", "addresses: []")
+        repository.edit("bugs/BUG-0001-a-defect.md", "status: approved", "status: done")
         done = repository.run("show", "REQ-0001")
         self.assertIn("  built, stated by SPC-0001", done.stdout)
 
@@ -2765,6 +2766,7 @@ class Reset(unittest.TestCase):
         """REQ-5514, REQ-5516: a specification marks what isn't built, and the state follows it."""
         repository = self.repo()
         repository.edit("adrs/ADR-0001-a-choice.md", "addresses: [REQ-0001]", "addresses: []")
+        repository.edit("bugs/BUG-0001-a-defect.md", "status: approved", "status: done")
         repository.edit("specs/SPC-0001-a-part.md", "## Failure paths",
                         "### Not built yet\n\n- The obligation of REQ-0001.\n\n## Failure paths")
         done = repository.run("show", "REQ-0001")
