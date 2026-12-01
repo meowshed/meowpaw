@@ -287,9 +287,10 @@ list-shaped index is untested against `prettier --check`, which the gate runs
 (F1), and the grouping rests on 53 topic values chosen by hand.
 
 A7 leads for the reading cost and A5 for the growth, and the two don't
-exclude each other. The comparison is deferred: A7 waits on a list-shaped
-index passing the formatter, and A5 waits on RES-0371's answer to whether
-approved requirements survive a reset. A2, A3 and A4 are deferred behind the
+exclude each other. The owner chose on 2026-12-01 that consolidated
+requirements replace the approved ones, which keeps A5 in scope, and that the
+storage change lands with RES-0371's reset as one change. A7 still waits on a
+list-shaped index passing the formatter. A2, A3 and A4 are deferred behind the
 frozen-check change each needs, and A6 behind ADR-1180's reversal condition.
 
 ### Decisions and defects

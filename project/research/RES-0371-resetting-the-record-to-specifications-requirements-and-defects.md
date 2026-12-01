@@ -23,9 +23,15 @@ identifier check and identifier allocation. It also needs a list of retired
 identifiers and a mapping table a person checks. The constitution's principle
 on approved records has to name what a reset does to them.
 
-The comparison ends deferred. It waits on RES-0370 for the storage format, and
-on the owner's answer to the question ADR-3090 left open: whether approved
-requirements survive.
+The owner answered the two questions the comparison waited on, on 2026-12-01:
+consolidated requirements replace the approved ones, and the reset lands
+together with RES-0370's storage change as one change. So deletion of
+withdrawn and replaced requirements is in scope, and the identifier and check
+changes come first in that one change. The owner also required the reset to
+be AI-driven, so an agent writes the rebuild and a program checks what it can
+count. The owner then ruled out keeping an archive: the old decisions,
+research, epics, tasks and closed defects are deleted, whatever is still worth
+knowing moves into the specifications, and git history is the only archive.
 
 ## The question
 
@@ -340,10 +346,18 @@ The 1,129 and 414 totals are sums of the `paw count` figures.
 | Harness operation                  | Two parts: mechanical, then editorial                             | Medium: counts and checks hold the mechanical part, a person the editorial part | Full                                               | The mechanical part yes, the editorial part by a person                        | Built to repeat, Vlie unread                    |
 | Specifications absorb requirements | Every specification and every requirement citation                | High: obligations in living specifications aren't frozen (F19)                  | Full at tree level                                 | No better than the full reset                                                  | One-off                                         |
 
-The comparison ends deferred. It waits on RES-0370 for the identifiers and the
-storage format (F32), and on the owner for whether approved requirements
-survive (F7). The order of the work within the condition in F32 is left to
-discretion.
+The comparison waited on two answers, and the owner gave both on 2026-12-01.
+Consolidated requirements replace the approved ones, which settles the
+question ADR-3090 left open (F7). The reset and the storage change land as one
+change, which settles F32. The owner also required the reset to be AI-driven:
+an agent reads the old records and writes the rebuilt specifications, the
+consolidated requirements and the mapping table, and the person approving the
+pull request reviews the result (F27). Last, the owner ruled out an archive:
+the old records are deleted and what is still worth knowing moves into the
+specifications. That rejects compaction and specifications absorbing
+requirements, and leaves the full reset, run by an agent. Whether the reset
+also ships as a harness operation stays with the design step, held to the
+conclusions below.
 
 ## Conclusions
 
@@ -358,9 +372,10 @@ discretion.
 4. The identifier check resolves decision, research, task and epic citations
    in living specifications and in the repository's other Markdown, because
    otherwise a deleted citation passes every check (F8, F9, F15).
-5. The provider rule counts the decisions a reset keeps, in place or archived,
-   as providers, because otherwise every approved requirement fails it (F11,
-   F23).
+5. The provider rule changes before the old decisions go, so a requirement in
+   force passes it with no decision behind it until a new decision addresses
+   it, because otherwise every approved requirement fails it once the
+   decisions are deleted (F11).
 6. Each requirement keeps a resolvable research record, or the layout stops
    requiring `elaborates`, because the front matter check and the requirement
    gate both read it (F10, F13).
@@ -374,30 +389,39 @@ discretion.
 9. Unbuilt behaviour is stated in a specification under a convention the
    layout declares, or postponed, and the design step adds the convention
    because none exists (F30).
-10. Consolidating approved requirements runs as withdrawal with a replacement,
-    and both the authorising decision and the replacements exist before any old
-    decision leaves (F17, F18).
-11. The twelve requirements that close through archived tasks keep their
-    closure: the archived tasks stay, or the requirements move to a done
-    decision first (F5).
-12. BUG-1360 and the requirement it violates carry into the reset under the
+10. Consolidated requirements replace the approved ones by deletion, and the
+    mapping table records each replaced identifier and what replaced it,
+    because withdrawal keeps the file and the owner wants no tombstones (F17,
+    F18).
+11. A requirement's state no longer derives from archived tasks, because the
+    archive is deleted: the twelve requirements closed only through archived
+    tasks (F5) are stated in a specification as built, or carried as open.
+12. What a deleted record still teaches, a reason an option lost or a reversal
+    condition, moves into the specification it constrains before the record is
+    deleted, because the specification is the only kind left to hold it (F6,
+    F19).
+13. BUG-1360 and the requirement it violates carry into the reset under the
     same identifiers (F26).
-13. A decision that amends `CLAUDE.md`'s living-and-record principle names
+14. A decision that amends `CLAUDE.md`'s living-and-record principle names
     what a reset does to approved records, before any approved record is
     removed or moved (F18, F20).
-14. The rebuilt specifications may replace the old ones in one change, because
+15. The rebuilt specifications may replace the old ones in one change, because
     living documents aren't frozen (F19).
-15. The reset follows RES-0370's decision only where that decision keeps the
-    identifiers and the files, and lands together with the format change where
-    it changes either (F32).
-16. The reset lands as pull requests that each pass the checks: the first adds
-    the mapping, the new records and the changed checks and deletes nothing,
-    and deletion lands last (F31).
-17. A reset another repository runs is a harness operation with a preview, a
+16. The reset and the storage change land as one change, as the owner chose,
+    because both rewrite the identifiers and files the checks read (F32).
+17. An agent drives the reset: it reads the old records and writes the rebuilt
+    specifications, the consolidated requirements and the mapping table, while
+    a program checks the mapping's counts and a person reviews the merges in
+    the pull request, because coverage reads identifiers and not text (F27,
+    F28).
+18. Within that change, each commit passes the checks: the first adds the
+    mapping, the new records and the changed checks and deletes nothing, and
+    deletion lands last (F31).
+19. A reset another repository runs is a harness operation with a preview, a
     write and a second run that changes nothing, as `paw upgrade` has (F24).
-18. A reset becomes a harness operation only after it runs on a second
+20. A reset becomes a harness operation only after it runs on a second
     repository whose records are read, because Vlie's records are unread (F33).
-19. A reset passes the gate only with these changes: the living-and-record
+21. A reset passes the gate only with these changes: the living-and-record
     principle in `CLAUDE.md`, the layout (retired identifiers, the research
     index, the `elaborates` field), the provider rule, the frozen check, the
     identifier check, identifier allocation, and SPC-1070, SPC-1090 and
