@@ -906,6 +906,49 @@ class Frozen(unittest.TestCase):
         repository.edit("adrs/ADR-0001-a-choice.md", "## Why\n\nText.", "## Why\n\nChanged.")
         self.assertEqual(self.frozen(repository).returncode, 1)
 
+    def test_deleting_an_approved_record_invalidates_it(self):
+        """BUG-1760, REQ-0398: a deletion is a change to an approved record."""
+        repository = self.repo()
+        (repository.root / "requirements/REQ-0001-an-obligation.md").unlink()
+        done = self.frozen(repository)
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("project/requirements/REQ-0001-an-obligation.md: approved at HEAD, and deleted since", done.stdout)
+        self.assertIn("frozen: 1 finding\n", done.stdout)
+
+    def test_deleting_a_done_record_invalidates_it(self):
+        """BUG-1760, REQ-0398: a done record is frozen whole, so its deletion is reported too."""
+        repository = self.repo()
+        repository.edit("adrs/ADR-0001-a-choice.md", "status: approved", "status: done")
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false",
+                        "commit", "-qam", "done"], cwd=repository.path, check=True, capture_output=True)
+        (repository.root / "adrs/ADR-0001-a-choice.md").unlink()
+        done = self.frozen(repository)
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("project/adrs/ADR-0001-a-choice.md: approved at HEAD, and deleted since", done.stdout)
+
+    def test_moving_an_approved_record_is_no_deletion(self):
+        """BUG-1760: a record whose identifier a file still carries moved and wasn't deleted."""
+        repository = self.repo()
+        old = repository.root / "requirements/REQ-0001-an-obligation.md"
+        old.rename(repository.root / "requirements/REQ-0001-renamed.md")
+        done = self.frozen(repository)
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertIn("frozen: 0 findings", done.stdout)
+
+    def test_deleting_a_draft_or_a_living_document_passes(self):
+        """BUG-1760, REQ-0626: only an approval freezes a record, and a living document is never frozen."""
+        repository = Repository()
+        self.addCleanup(repository.tmp.cleanup)
+        draft = CLEAN["requirements/REQ-0001-an-obligation.md"].replace("REQ-0001", "REQ-0003").replace("status: approved", "status: draft")
+        repository.write("requirements/REQ-0003-a-draft.md", draft)
+        for args in (["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false",
+                                     "commit", "-q", "-m", "base"]):
+            subprocess.run(["git", *args], cwd=repository.path, check=True, capture_output=True)
+        (repository.root / "requirements/REQ-0003-a-draft.md").unlink()
+        (repository.root / "specs/SPC-0001-a-part.md").unlink()
+        done = self.frozen(repository)
+        self.assertNotIn("deleted since", done.stdout)
+
 
 class Waiting(unittest.TestCase):
     """ADR-1170: a session opens with what waits for approval, and says nothing otherwise."""
@@ -1050,6 +1093,38 @@ class Allocate(unittest.TestCase):
         done = self.repo().run("new", "requirement")
         self.assertEqual(done.returncode, 2)
         self.assertIn("name it with --topic", done.stderr)
+
+    def git(self, repository, *args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *args],
+                       cwd=repository.path, check=True, capture_output=True)
+
+    def test_a_number_a_deleted_file_held_is_never_given_again(self):
+        """BUG-1770, REQ-0638: an identifier is allocated once, so deleting its file doesn't free it."""
+        repository = self.repo()
+        repository.write("adrs/ADR-0010-ten.md", CLEAN["adrs/ADR-0001-a-choice.md"].replace("ADR-0001", "ADR-0010"))
+        self.git(repository, "add", "-A")
+        self.git(repository, "commit", "-qm", "base")
+        self.git(repository, "rm", "-q", "project/adrs/ADR-0010-ten.md")
+        self.git(repository, "commit", "-qm", "delete")
+        self.assertEqual(self.new(repository, "adr"), "ADR-0020")
+
+    def test_a_number_another_branch_holds_is_never_given_again(self):
+        """BUG-1770, REQ-0638: a number a second branch took collides at its merge, so it is taken."""
+        repository = self.repo()
+        self.git(repository, "add", "-A")
+        self.git(repository, "commit", "-qm", "base")
+        self.git(repository, "checkout", "-qb", "other")
+        repository.write("adrs/ADR-0010-other.md", CLEAN["adrs/ADR-0001-a-choice.md"].replace("ADR-0001", "ADR-0010"))
+        self.git(repository, "add", "-A")
+        self.git(repository, "commit", "-qm", "other")
+        self.git(repository, "checkout", "-q", "-")
+        self.assertEqual(self.new(repository, "adr"), "ADR-0020")
+
+    def test_a_record_outside_git_is_still_allocated(self):
+        """BUG-1770: with no history to read, the working tree alone decides."""
+        repository = self.repo()
+        shutil.rmtree(repository.path / ".git")
+        self.assertEqual(self.new(repository, "adr"), "ADR-0010")
 
 
 class Find(unittest.TestCase):
