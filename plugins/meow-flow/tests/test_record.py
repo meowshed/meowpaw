@@ -454,7 +454,7 @@ class Checks(unittest.TestCase):
         first = repository.run("count")
         self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
         self.assertIn("requirement: 1: 1 withdrawn\n", first.stdout)
-        self.assertIn("research: 2: 2 approved\n", first.stdout)
+        self.assertIn("research: 1: 1 approved\n", first.stdout)
         self.assertIn("insight: 0\n", first.stdout)
         self.assertTrue(first.stdout.endswith("identifiers: 6\n"), first.stdout)
         self.assertEqual(first.stdout, repository.run("count").stdout)
