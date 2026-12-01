@@ -1490,7 +1490,7 @@ fn read_record(mut layout: Layout, repository: &Path, root: &Path) -> Record {
 /// (ADR-4950).
 fn parts_of(text: &str, artifact: &str) -> Vec<(String, String)> {
     let heading = Regex::new(r"^## ([A-Z]{3}-\d{4})\s*$").expect("part heading pattern");
-    let field = Regex::new(r"^- ([a-z][a-z-]*): (.*)$").expect("part field pattern");
+    let field = Regex::new(r"^- ([a-z][a-z0-9_-]*): ?(.*)$").expect("part field pattern");
     let topic = parse_front_matter(text)
         .unwrap_or_default()
         .into_iter()
