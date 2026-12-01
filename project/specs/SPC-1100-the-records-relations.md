@@ -2,7 +2,7 @@
 id: SPC-1100
 artifact: spec
 status: live
-revised: 2026-10-31
+revised: 2026-12-01
 states:
   [
     REQ-0139,
@@ -25,7 +25,6 @@ states:
     REQ-3678,
     REQ-0584,
     REQ-0591,
-    REQ-0636,
     REQ-0638,
     REQ-0640,
     REQ-0642,
@@ -35,7 +34,6 @@ states:
     REQ-0650,
     REQ-0652,
     REQ-0654,
-    REQ-0658,
     REQ-0690,
     REQ-0694,
     REQ-0696,
@@ -58,6 +56,12 @@ states:
     REQ-2595,
     REQ-2596,
     REQ-2597,
+    REQ-5402,
+    REQ-5408,
+    REQ-5512,
+    REQ-5514,
+    REQ-5520,
+    REQ-5530,
   ]
 ---
 
@@ -148,7 +152,11 @@ highest, stepping by two as the topic's neighbours do, and a requirement in a
 new topic starts a block a hundred above the highest in use. Every other kind
 gets the next block of ten above its highest, and research the next number. No
 identifier any file carries is printed again, withdrawn ones included, because
-an identifier becomes permanent at its first reference (REQ-0548).
+an identifier becomes permanent at its first reference (REQ-0548). Nor is one
+that a file name under the record's root carried on any branch git holds,
+because an identifier is allocated once: a deleted file's number is spent, and
+a number another branch took collides at its merge (REQ-0638). Outside git, the
+working tree alone decides.
 
 ### Searching
 
@@ -249,6 +257,21 @@ and no later decision closes is derived as postponed: `show` names the decision
 and `status` counts it, and a decision that only postpones needs no plan and no
 specification. `status` lists every postponement and its condition on each
 run, which is where a deferral is looked at again (REQ-3622) (ADR-2300).
+
+### Grouped requirements and deleted identifiers
+
+An identifier resolves to its own requirement's section in a grouped file, and
+`paw show` prints that section alone with the file and the identifier as its
+path (REQ-5402). One requirement names the requirements it replaces in
+`replaces` (REQ-5408). A requirement in force needs no decision: no check
+reports one that no decision addresses (REQ-5512). Where no decision names it,
+its state comes from the specifications: closed where one states it, not built
+yet where one lists it under `Not built yet` (REQ-5514).
+
+A deleted artifact's identifier is never allocated again, because `paw new`
+counts every identifier git has seen under the record's root on any branch
+(REQ-5520). `paw show` resolves it to a line saying it was deleted, with the
+path and the commit git history holds it at (REQ-5530).
 
 ## Failure paths
 

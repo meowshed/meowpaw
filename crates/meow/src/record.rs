@@ -33,6 +33,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
+mod reset;
 mod upgrade;
 
 const CHECKS: [&str; 7] = [
@@ -79,6 +80,9 @@ pub(crate) struct Kind {
     pub(crate) outranks: Vec<String>,
     /// A retired kind, read and cited and never written (ADR-3090).
     pub(crate) archived: bool,
+    /// The `artifact` of a file that holds several of the kind, one a section
+    /// headed by its identifier (ADR-4950).
+    pub(crate) group: Option<String>,
 }
 
 pub(crate) struct Layout {
@@ -108,6 +112,9 @@ struct Doc {
     fields: Option<Vec<Field>>,
     kind: Option<usize>,
     is_index: bool,
+    /// The identifier of a section in a grouped file, which this document is,
+    /// with `text` holding the section as a record of its own (ADR-4950).
+    part: Option<String>,
 }
 
 impl Doc {
@@ -164,7 +171,7 @@ pub(crate) struct Command {
     pub(crate) lines: &'static str,
 }
 
-pub(crate) const COMMANDS: [Command; 15] = [
+pub(crate) const COMMANDS: [Command; 16] = [
     Command {
         name: "check",
         run: check,
@@ -198,7 +205,7 @@ pub(crate) const COMMANDS: [Command; 15] = [
         run: show,
         determines: "what one artifact says, what it names and what cites it",
         by_hand: "open the artifact's file, read its front matter relations, and search the record for its identifier to find what cites it",
-        lines: "<id> vision <text> Names State Cited <relation>: body: nothing open, closed postponed paw",
+        lines: "<id> vision <text> Names State Cited <relation>: body: nothing open, closed built, postponed paw",
     },
     Command {
         name: "brief",
@@ -212,7 +219,7 @@ pub(crate) const COMMANDS: [Command; 15] = [
         run: index_command,
         determines: "the index table of one kind of artifact",
         by_hand: "list the kind's directory and write one row for each file from its front matter and its conclusion, and with `--write` replace the table between the index's markers",
-        lines: "<count> | Amended: By - paw",
+        lines: "<count> | Amended: By - ## paw",
     },
     Command {
         name: "new",
@@ -262,6 +269,13 @@ pub(crate) const COMMANDS: [Command; 15] = [
         determines: "what moving the record to the current form would change, and with `--write` changes it",
         by_hand: "move `epics/` and `tasks/` under `archive/`, store done on each decision and defect whose tasks are all finished, add each open task to its live authority's `## Plan` with `folded-into:` on the task, and remove epic from the profile's gates",
         lines: "paw would archived folded stored removed needs",
+    },
+    Command {
+        name: "reset",
+        run: reset::reset,
+        determines: "what a reset of the record would map and delete, and with `--write` writes the mapping where none exists or deletes what it doesn't keep",
+        by_hand: "list every artifact with its status and give each an outcome in `reset.md` with the commit you read as `base`, then delete each artifact whose line isn't `kept`",
+        lines: "- paw would deleted",
     },
     Command {
         name: "onboarding",
@@ -338,14 +352,13 @@ pub(crate) fn open_counts(repository: &Path) -> Result<(usize, usize), String> {
         .filter(|r| approved(r))
     {
         let id = bare(requirement.id());
-        let state = requirement_state(
-            &closing_records(&record, id),
-            postponed_by(&record, id).as_deref(),
-            &violated_by(&record, id),
-        );
+        let state = state_of(&record, id);
         if matches!(
             state,
-            "in a decision not yet done" | "reopened by a defect" | "named by no decision"
+            "in a decision not yet done"
+                | "reopened by a defect"
+                | "named by no decision"
+                | "not built yet"
         ) {
             requirements += 1;
         }
@@ -639,8 +652,9 @@ fn check_frozen(rest: &[String]) -> u8 {
         {
             continue;
         }
+        let file = doc.shown.split('#').next().unwrap_or(&doc.shown);
         let Ok(out) = profile::reading_git()
-            .args(["show", &format!("{base}:{}", doc.shown)])
+            .args(["show", &format!("{base}:{file}")])
             .current_dir(&repository)
             .output()
         else {
@@ -649,7 +663,19 @@ fn check_frozen(rest: &[String]) -> u8 {
         if !out.status.success() {
             continue;
         }
-        let before = String::from_utf8_lossy(&out.stdout).into_owned();
+        let whole = String::from_utf8_lossy(&out.stdout).into_owned();
+        // A part is compared with its own section at the base, so a change to
+        // one requirement names that requirement alone (ADR-4950).
+        let before = match &doc.part {
+            Some(id) => match parts_of(&whole, &kind.artifact)
+                .into_iter()
+                .find(|(p, _)| p == id)
+            {
+                Some((_, text)) => text,
+                None => continue,
+            },
+            None => whole,
+        };
         if before == doc.text {
             continue;
         }
@@ -661,6 +687,7 @@ fn check_frozen(rest: &[String]) -> u8 {
             text: before.clone(),
             kind: doc.kind,
             is_index: false,
+            part: doc.part.clone(),
         };
         let was_done = bare(old.value("status")) == "done";
         if bare(old.value("status")) != "approved" && !was_done {
@@ -714,6 +741,7 @@ fn check_frozen(rest: &[String]) -> u8 {
             ));
         }
     }
+    findings.extend(deleted_since(&record, &repository, &base));
     findings.extend(hash_citations(&record, &repository, &base));
     findings.sort();
     for finding in &findings {
@@ -725,6 +753,127 @@ fn check_frozen(rest: &[String]) -> u8 {
         if findings.len() == 1 { "" } else { "s" }
     );
     if findings.is_empty() { CLEAN } else { FOUND }
+}
+
+/// Each record approved or done at the base whose identifier no file in the
+/// working tree carries, because deleting an approved record is the largest
+/// change to it (BUG-1760, REQ-0398). A record that moved keeps its identifier,
+/// so it isn't reported here.
+fn deleted_since(record: &Record, repository: &Path, base: &str) -> Vec<String> {
+    let Ok(within) = declared_root(repository) else {
+        return Vec::new();
+    };
+    if Path::new(&within).is_absolute() {
+        return Vec::new();
+    }
+    let git = |args: &[&str]| {
+        profile::reading_git()
+            .args(args)
+            .current_dir(repository)
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+    };
+    let Some(listed) = git(&["ls-tree", "-r", "--name-only", base, "--", &within]) else {
+        return Vec::new();
+    };
+    let carried: BTreeSet<&str> = record.docs.iter().map(|d| bare(d.id())).collect();
+    let present: BTreeSet<&str> = record
+        .docs
+        .iter()
+        .map(|d| d.shown.split('#').next().unwrap_or(&d.shown))
+        .collect();
+    // A deletion a decision or the reset's mapping names in the same change has
+    // its authority, so it passes (ADR-4950).
+    let mut changed: BTreeSet<String> = BTreeSet::new();
+    for args in [
+        vec!["diff", "--name-only", base, "--", within.as_str()],
+        vec![
+            "ls-files",
+            "--others",
+            "--exclude-standard",
+            "--",
+            within.as_str(),
+        ],
+    ] {
+        changed.extend(git(&args).unwrap_or_default().lines().map(str::to_string));
+    }
+    let authorised: BTreeSet<String> = record
+        .docs
+        .iter()
+        .filter(|d| changed.contains(&d.shown))
+        .filter(|d| matches!(kind_of(record, d), "decision" | "mapping"))
+        .flat_map(|d| {
+            record
+                .ids
+                .find_iter(&d.text)
+                .map(|m| m.as_str().to_string())
+        })
+        .collect();
+    let named = Regex::new(r"^[A-Z]{3}-\d{4}-").expect("named file pattern");
+    let prefix = format!("{}/", within.trim_end_matches('/'));
+    let mut findings = Vec::new();
+    for shown in listed.lines() {
+        let Some(relative) = shown.strip_prefix(&prefix) else {
+            continue;
+        };
+        let name = relative.rsplit('/').next().unwrap_or(relative);
+        if !name.ends_with(".md") || name == record.layout.index_name {
+            continue;
+        }
+        if named.is_match(name) && present.contains(shown) {
+            continue;
+        }
+        let parent = relative.rsplit_once('/').map(|(dir, _)| dir).unwrap_or("");
+        let Some(kind) = record.layout.kinds.iter().find(|kind| {
+            kind.file.as_deref() == Some(relative) || kind.dir.as_deref() == Some(parent)
+        }) else {
+            continue;
+        };
+        if kind.index.as_deref() == Some(relative) || kind.statuses.iter().any(|s| s == "live") {
+            continue;
+        }
+        let Some(text) = git(&["show", &format!("{base}:{shown}")]) else {
+            continue;
+        };
+        let grouped = kind.group.as_deref().is_some_and(|g| {
+            parse_front_matter(&text)
+                .unwrap_or_default()
+                .iter()
+                .any(|f| f.key == "artifact" && bare(&f.value) == g)
+        });
+        let records: Vec<(String, String)> = if grouped {
+            parts_of(&text, &kind.artifact)
+                .into_iter()
+                .map(|(id, part)| (format!("{shown}#{id}"), part))
+                .collect()
+        } else if present.contains(shown) {
+            continue;
+        } else {
+            vec![(shown.to_string(), text)]
+        };
+        for (where_, text) in records {
+            let fields = parse_front_matter(&text).unwrap_or_default();
+            let value = |key: &str| {
+                fields
+                    .iter()
+                    .find(|f| f.key == key)
+                    .map(|f| bare(&f.value).to_string())
+                    .unwrap_or_default()
+            };
+            let id = value("id");
+            if matches!(value("status").as_str(), "approved" | "done")
+                && !carried.contains(id.as_str())
+                && !authorised.contains(&id)
+            {
+                findings.push(format!(
+                    "{where_}: approved at {base}, and deleted since; deleting an approved record invalidates its approval"
+                ));
+            }
+        }
+    }
+    findings
 }
 
 /// Lines added since the base that cite a commit hash as the revision a check
@@ -990,6 +1139,7 @@ pub(crate) fn load_layout() -> Result<Layout, String> {
                 .get("archived")
                 .and_then(|v| v.as_bool())
                 .unwrap_or(false),
+            group: string(table, "group"),
         });
     }
     let retired = |key: &str| -> BTreeMap<String, String> {
@@ -1105,6 +1255,7 @@ fn read_doc(path: PathBuf, repository: &Path) -> Doc {
         fields,
         kind: None,
         is_index: false,
+        part: None,
     }
 }
 
@@ -1243,6 +1394,7 @@ fn declared_kinds(repository: &Path, layout: &Layout) -> (Vec<Kind>, Vec<Finding
             draft_rules: Vec::new(),
             outranks: Vec::new(),
             archived: false,
+            group: None,
         });
     }
     for (name, list) in outranks {
@@ -1283,6 +1435,23 @@ fn read_record(mut layout: Layout, repository: &Path, root: &Path) -> Record {
             kind.file.as_deref() == Some(relative.as_str())
                 || (kind.dir.as_deref() == Some(parent) && !doc.is_index)
         });
+        if let Some(k) = doc.kind
+            && layout.kinds[k].group.as_deref() == Some(bare(doc.value("artifact")))
+        {
+            for (id, text) in parts_of(&doc.text, &layout.kinds[k].artifact) {
+                docs.push(Doc {
+                    path: doc.path.clone(),
+                    relative: doc.relative.clone(),
+                    shown: format!("{}#{id}", doc.shown),
+                    fields: parse_front_matter(&text),
+                    text,
+                    kind: Some(k),
+                    is_index: false,
+                    part: Some(id),
+                });
+            }
+            continue;
+        }
         docs.push(doc);
     }
 
@@ -1313,6 +1482,337 @@ fn read_record(mut layout: Layout, repository: &Path, root: &Path) -> Record {
         outside,
         ids,
     }
+}
+
+/// The sections of a grouped file, each a `## <id>` heading, the `- key: value`
+/// lines under it and the text after them, written out as a record of its own
+/// that carries the file's topic, so every check reads it as it reads a file
+/// (ADR-4950).
+fn parts_of(text: &str, artifact: &str) -> Vec<(String, String)> {
+    let heading = Regex::new(r"^## ([A-Z]{3}-\d{4})\s*$").expect("part heading pattern");
+    let field = Regex::new(r"^- ([a-z][a-z0-9_-]*): ?(.*)$").expect("part field pattern");
+    let topic = parse_front_matter(text)
+        .unwrap_or_default()
+        .into_iter()
+        .find(|f| f.key == "topic")
+        .map(|f| f.value)
+        .unwrap_or_default();
+    let mut sections: Vec<(String, Vec<&str>)> = Vec::new();
+    for line in text.lines() {
+        if let Some(c) = heading.captures(line) {
+            sections.push((c[1].to_string(), Vec::new()));
+        } else if line.starts_with("# ") || line.starts_with("## ") {
+            sections.push((String::new(), Vec::new()));
+        } else if let Some((_, lines)) = sections.last_mut() {
+            lines.push(line);
+        }
+    }
+    sections
+        .into_iter()
+        .filter(|(id, _)| !id.is_empty())
+        .map(|(id, lines)| {
+            let mut fields = format!("---\nid: {id}\nartifact: {artifact}\ntopic: {topic}\n");
+            let mut rest = lines.iter().skip_while(|l| l.trim().is_empty()).peekable();
+            while let Some(c) = rest.peek().and_then(|l| field.captures(l)) {
+                fields.push_str(&format!("{}: {}\n", &c[1], &c[2]));
+                rest.next();
+            }
+            let body: Vec<&str> = rest.copied().collect();
+            let text = format!("{fields}---\n\n# {id}\n\n{}\n", trimmed(&body));
+            (id, text)
+        })
+        .collect()
+}
+
+/// A grouped file's text with one field of one part set, or `None` where the
+/// part carries no such field.
+fn with_part_field(text: &str, id: &str, key: &str, value: &str) -> Option<String> {
+    let mut out = String::with_capacity(text.len() + 16);
+    let mut inside = false;
+    let mut replaced = false;
+    let prefix = format!("- {key}: ");
+    for line in text.split_inclusive('\n') {
+        let content = line.trim_end_matches(['\n', '\r']);
+        if content.starts_with("## ") || content.starts_with("# ") {
+            inside = content == format!("## {id}");
+        } else if inside && !replaced && content.starts_with(&prefix) {
+            out.push_str(&format!("{prefix}{value}{}", &line[content.len()..]));
+            replaced = true;
+            continue;
+        }
+        out.push_str(line);
+    }
+    replaced.then_some(out)
+}
+
+/// A grouped file's text without one part's section.
+fn without_part(text: &str, id: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut inside = false;
+    for line in text.split_inclusive('\n') {
+        let content = line.trim_end_matches(['\n', '\r']);
+        if content.starts_with("## ") || content.starts_with("# ") {
+            inside = content == format!("## {id}");
+        }
+        if !inside {
+            out.push_str(line);
+        }
+    }
+    out
+}
+
+/// Every identifier git has seen under the record's root on any branch: in a
+/// file's name, and as a section of a grouped file. A deleted artifact's
+/// identifier stays spent and still resolves (ADR-4950). Outside git, or with
+/// the root outside the repository, none.
+fn history_ids(repository: &Path) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let Ok(within) = declared_root(repository) else {
+        return out;
+    };
+    if Path::new(&within).is_absolute() {
+        return out;
+    }
+    let named = Regex::new(r"^([A-Z]{3}-\d{4})-").expect("named file pattern");
+    let section = Regex::new(r"^[-+]## ([A-Z]{3}-\d{4})\s*$").expect("section pattern");
+    let git = |args: &[&str]| {
+        profile::reading_git()
+            .args(args)
+            .current_dir(repository)
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+            .unwrap_or_default()
+    };
+    for path in git(&["log", "--all", "--format=", "--name-only", "--", &within]).lines() {
+        let name = path.rsplit('/').next().unwrap_or(path);
+        if let Some(c) = named.captures(name) {
+            out.insert(c[1].to_string());
+        }
+    }
+    let patches = git(&[
+        "log",
+        "--all",
+        "--format=",
+        "-p",
+        "-G^## [A-Z]{3}-[0-9]{4}",
+        "--",
+        &within,
+    ]);
+    for line in patches.lines() {
+        if let Some(c) = section.captures(line) {
+            out.insert(c[1].to_string());
+        }
+    }
+    out
+}
+
+/// Where git history last holds a deleted artifact: the path and the commit
+/// that removed it, for a file named by its identifier or a grouped section.
+fn deleted_at(repository: &Path, id: &str) -> Option<(String, String)> {
+    let within = declared_root(repository).ok()?;
+    let git = |args: &[&str]| {
+        profile::reading_git()
+            .args(args)
+            .current_dir(repository)
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+            .unwrap_or_default()
+    };
+    let mut commit = String::new();
+    for line in git(&[
+        "log",
+        "--all",
+        "--diff-filter=D",
+        "--format=@%h",
+        "--name-only",
+        "--",
+        &within,
+    ])
+    .lines()
+    {
+        if let Some(hash) = line.strip_prefix('@') {
+            commit = hash.to_string();
+        } else if line
+            .rsplit('/')
+            .next()
+            .is_some_and(|n| n.starts_with(&format!("{id}-")))
+        {
+            return Some((line.to_string(), commit));
+        }
+    }
+    let pattern = format!("^-## {id}\\s*$");
+    let mut path = String::new();
+    for line in git(&[
+        "log",
+        "--all",
+        "--format=@%h",
+        "-p",
+        &format!("-G^## {id}"),
+        "--",
+        &within,
+    ])
+    .lines()
+    {
+        if let Some(hash) = line.strip_prefix('@') {
+            commit = hash.to_string();
+        } else if let Some(file) = line.strip_prefix("--- a/") {
+            path = file.to_string();
+        } else if Regex::new(&pattern).is_ok_and(|r| r.is_match(line)) {
+            return Some((path, commit));
+        }
+    }
+    None
+}
+
+/// What the specifications say of a requirement no decision names: built where
+/// one states it outside a `Not built yet` section, not built where one lists
+/// it under that section (ADR-4950).
+enum Stated {
+    Built(String),
+    Unbuilt(String),
+    Unstated,
+}
+
+fn stated(record: &Record, id: &str) -> Stated {
+    let mut by = None;
+    for spec in of_kind(record, "specification") {
+        let mut level = 0;
+        for line in spec.text.lines() {
+            let depth = line.chars().take_while(|c| *c == '#').count();
+            if depth > 0 && line[depth..].starts_with(' ') {
+                if level > 0 && depth <= level {
+                    level = 0;
+                }
+                if line[depth..].trim().eq_ignore_ascii_case("not built yet") {
+                    level = depth;
+                }
+            } else if level > 0 && record.ids.find_iter(line).any(|m| m.as_str() == id) {
+                return Stated::Unbuilt(bare(spec.id()).to_string());
+            }
+        }
+        if by.is_none() && requirements_in(record, spec.value("states")).contains(id) {
+            by = Some(bare(spec.id()).to_string());
+        }
+    }
+    by.map_or(Stated::Unstated, Stated::Built)
+}
+
+/// A requirement's state, where the specifications decide it once no decision
+/// names the requirement (ADR-4950).
+fn state_of(record: &Record, id: &str) -> &'static str {
+    let state = requirement_state(
+        &closing_records(record, id),
+        postponed_by(record, id).as_deref(),
+        &violated_by(record, id),
+    );
+    if state != "named by no decision" {
+        return state;
+    }
+    match stated(record, id) {
+        Stated::Built(_) => "closed",
+        Stated::Unbuilt(_) => "not built yet",
+        Stated::Unstated => state,
+    }
+}
+
+/// What is wrong with the reset's mapping: an artifact the record held at the
+/// mapping's `base` that it gives no outcome, and an outcome whose target isn't
+/// in the record or whose drop gives no reason (ADR-4950).
+fn mapping_findings(record: &Record, doc: &Doc, known: &BTreeMap<String, &Doc>) -> Vec<Finding> {
+    let mut out = Vec::new();
+    let base = bare(doc.value("base")).to_string();
+    let repository = profile::repository_root();
+    let Ok(within) = declared_root(&repository) else {
+        return out;
+    };
+    let git = |args: &[&str]| {
+        profile::reading_git()
+            .args(args)
+            .current_dir(&repository)
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+    };
+    let Some(listed) = git(&["ls-tree", "-r", "--name-only", &base, "--", &within]) else {
+        out.push(Finding::at(
+            doc,
+            doc.field("base").map(|f| f.line),
+            format!("its base {base} can't be read from git"),
+        ));
+        return out;
+    };
+    let named = Regex::new(r"^([A-Z]{3}-\d{4})-[^/]*\.md$").expect("named file pattern");
+    let mut held: BTreeSet<String> = BTreeSet::new();
+    for path in listed.lines() {
+        let name = path.rsplit('/').next().unwrap_or(path);
+        if let Some(c) = named.captures(name) {
+            held.insert(c[1].to_string());
+        } else if name.ends_with(".md")
+            && let Some(kind) = record.layout.kinds.iter().find(|k| {
+                k.group.is_some()
+                    && k.dir
+                        .as_deref()
+                        .is_some_and(|d| path.contains(&format!("/{d}/")))
+            })
+            && let Some(text) = git(&["show", &format!("{base}:{path}")])
+        {
+            held.extend(
+                parts_of(&text, &kind.artifact)
+                    .into_iter()
+                    .map(|(id, _)| id),
+            );
+        }
+    }
+    let row = Regex::new(
+        r"^- ([A-Z]{3}-\d{4}): (kept|merged into ([A-Z]{3}-\d{4})|moved to ([A-Z]{3}-\d{4})|dropped)(?:: (.*))?$",
+    )
+    .expect("mapping row pattern");
+    let mut given: BTreeSet<String> = BTreeSet::new();
+    for (i, line) in doc.text.lines().enumerate() {
+        let Some(c) = row.captures(line) else {
+            continue;
+        };
+        let id = c[1].to_string();
+        let target = c.get(3).or(c.get(4)).map(|m| m.as_str().to_string());
+        match (&c[2], target) {
+            ("kept", _) if !known.contains_key(&id) => out.push(Finding::at(
+                doc,
+                Some(i + 1),
+                format!("keeps {id}, which is not in the record"),
+            )),
+            ("dropped", _) if c.get(5).is_none_or(|r| r.as_str().trim().is_empty()) => out.push(
+                Finding::at(doc, Some(i + 1), format!("drops {id} with no reason")),
+            ),
+            (outcome, Some(to)) if !known.contains_key(&to) => out.push(Finding::at(
+                doc,
+                Some(i + 1),
+                format!(
+                    "{} {id} {} {to}, which is not in the record",
+                    if outcome.starts_with("merged") {
+                        "merges"
+                    } else {
+                        "moves"
+                    },
+                    if outcome.starts_with("merged") {
+                        "into"
+                    } else {
+                        "to"
+                    }
+                ),
+            )),
+            _ => {}
+        }
+        given.insert(id);
+    }
+    for id in held.difference(&given) {
+        out.push(Finding::at(doc, None, format!("gives {id} no outcome")));
+    }
+    out
 }
 
 fn line_of(text: &str, offset: usize) -> usize {
@@ -1516,7 +2016,11 @@ fn identifiers(record: &Record) -> Vec<Finding> {
         let named = name_patterns.entry(prefix.as_str()).or_insert_with(|| {
             Regex::new(&format!(r"^({prefix}-\d{{4}})-[a-z0-9-]+\.md$")).expect("name pattern")
         });
-        let Some(from_name) = named.captures(name).map(|c| c[1].to_string()) else {
+        // A part of a grouped file is named by its heading, so its identifier
+        // is its name (ADR-4950).
+        let from_part = doc.part.clone();
+        let Some(from_name) = from_part.or_else(|| named.captures(name).map(|c| c[1].to_string()))
+        else {
             out.push(Finding::at(
                 doc,
                 None,
@@ -1551,7 +2055,12 @@ fn identifiers(record: &Record) -> Vec<Finding> {
             }
         }
     }
+    // A requirement cited anywhere, and an identifier of any kind cited in the
+    // prose of a living document or the repository's other Markdown, resolves
+    // to an artifact or to one git history holds (ADR-4950).
     let known = known(record);
+    let span = Regex::new(r"`[^`]*`").expect("code span pattern");
+    let mut unresolved: Vec<(&Doc, usize, String)> = Vec::new();
     for doc in record.docs.iter().chain(&record.outside) {
         let mut cited = BTreeSet::new();
         for found in record
@@ -1559,11 +2068,41 @@ fn identifiers(record: &Record) -> Vec<Finding> {
             .find_iter(&doc.text)
             .filter(|m| m.as_str().starts_with("REQ-"))
         {
-            if !known.contains_key(found.as_str()) && cited.insert(found.as_str()) {
+            if !known.contains_key(found.as_str()) && cited.insert(found.as_str().to_string()) {
+                unresolved.push((
+                    doc,
+                    line_of(&doc.text, found.start()),
+                    found.as_str().to_string(),
+                ));
+            }
+        }
+        if !(doc.relative.is_empty() || bare(doc.value("status")) == "live") || doc.is_index {
+            continue;
+        }
+        let mut fenced = false;
+        for (i, line) in doc.text.lines().enumerate().skip(body_start(doc)) {
+            if line.trim_start().starts_with("```") {
+                fenced = !fenced;
+            }
+            if fenced {
+                continue;
+            }
+            let prose = span.replace_all(line, "");
+            for found in record.ids.find_iter(&prose) {
+                if !known.contains_key(found.as_str()) && cited.insert(found.as_str().to_string()) {
+                    unresolved.push((doc, i + 1, found.as_str().to_string()));
+                }
+            }
+        }
+    }
+    if !unresolved.is_empty() {
+        let history = history_ids(&profile::repository_root());
+        for (doc, line, id) in unresolved {
+            if !history.contains(&id) {
                 out.push(Finding::at(
                     doc,
-                    Some(line_of(&doc.text, found.start())),
-                    format!("cites {}, which has no file", found.as_str()),
+                    Some(line),
+                    format!("cites {id}, which has no file"),
                 ));
             }
         }
@@ -1672,27 +2211,6 @@ fn relations(record: &Record) -> Vec<Finding> {
         }
     }
     out.extend(order_conflicts(record));
-    // REQ-3900: an approved requirement names an approved decision that
-    // addresses or postpones it.
-    let active = |status: &str| status == "approved" || status == "done";
-    let provided = |id: &str| {
-        of_kind(record, "decision").iter().any(|d| {
-            active(bare(d.value("status")))
-                && (requirements_in(record, d.value("addresses")).contains(id)
-                    || requirements_in(record, d.value("postpones")).contains(id))
-        })
-    };
-    for requirement in of_kind(record, "requirement") {
-        let id = bare(requirement.id());
-        if !active(bare(requirement.value("status"))) || provided(id) {
-            continue;
-        }
-        out.push(Finding::at(
-            requirement,
-            None,
-            format!("{id} is in force and names no approved decision that addresses or postpones it (REQ-3900)"),
-        ));
-    }
     out
 }
 
@@ -1768,6 +2286,10 @@ fn index(record: &Record, root: &Path, repository: &Path) -> Vec<Finding> {
         };
         let path = root.join(index);
         let Some(listing) = record.docs.iter().find(|d| d.path == path) else {
+            // An index that would list nothing isn't required (ADR-4960).
+            if !record.docs.iter().any(|d| d.kind == Some(k) && !d.is_index) {
+                continue;
+            }
             out.push(Finding {
                 shown: shown(&path, repository),
                 line: None,
@@ -2546,6 +3068,40 @@ fn rules(record: &Record) -> Vec<Finding> {
                         }
                     }
                 }
+                // A requirement rests on a research record, a specification or
+                // a person's instruction (ADR-4950).
+                "names-ground" => {
+                    let empty = |key: &str| {
+                        bare(doc.value(key))
+                            .trim_matches(|c: char| c == '[' || c == ']' || c.is_whitespace())
+                            .is_empty()
+                    };
+                    if empty("elaborates") && empty("imposed") {
+                        out.push(Finding::at(
+                            doc,
+                            None,
+                            "names no ground: elaborates a research record or a specification, or imposed by a person's instruction".into(),
+                        ));
+                    }
+                }
+                // A requirement that replaces others names each, and each is gone.
+                "replaced-gone" => {
+                    if let Some(field) = doc.field("replaces") {
+                        for found in record.ids.find_iter(&field.value) {
+                            if known.contains_key(found.as_str()) {
+                                out.push(Finding::at(
+                                    doc,
+                                    Some(field.line),
+                                    format!(
+                                        "replaces {}, which is still in the record",
+                                        found.as_str()
+                                    ),
+                                ));
+                            }
+                        }
+                    }
+                }
+                "mapping-complete" => out.extend(mapping_findings(record, doc, &known)),
                 "judgement-verifier" => {
                     if let Some(field) = doc.field("verification")
                         && bare(&field.value) == "judgement"
@@ -3680,21 +4236,18 @@ fn status(rest: &[String]) -> u8 {
         "in a decision not yet done",
         "reopened by a defect",
         "postponed",
+        "not built yet",
         "named by no decision",
     ];
-    let mut tally = [0usize; 5];
+    let mut tally = [0usize; 6];
     let in_force: Vec<&Doc> = of_kind(&record, "requirement")
         .into_iter()
         .filter(|r| approved(r))
         .collect();
     for requirement in &in_force {
         let id = bare(requirement.id());
-        let state = requirement_state(
-            &closing_records(&record, id),
-            postponed_by(&record, id).as_deref(),
-            &violated_by(&record, id),
-        );
-        tally[states.iter().position(|s| *s == state).unwrap_or(4)] += 1;
+        let state = state_of(&record, id);
+        tally[states.iter().position(|s| *s == state).unwrap_or(5)] += 1;
     }
     let parts: Vec<String> = states
         .iter()
@@ -3940,12 +4493,19 @@ fn show(rest: &[String]) -> u8 {
         eprintln!("usage: paw show <id>");
         return USAGE;
     };
-    let (record, _, _) = match open_record("show") {
+    let (record, repository, _) = match open_record("show") {
         Ok(opened) => opened,
         Err(code) => return code,
     };
     let known = known(&record);
     let Some(doc) = known.get(id.as_str()) else {
+        // A deleted artifact resolves to its deletion (ADR-4950).
+        if let Some((path, commit)) = deleted_at(&repository, id) {
+            say!(
+                "paw show: {id} was deleted; git history holds it at {path}, before commit {commit}"
+            );
+            return CLEAN;
+        }
         say!("paw show: {id} resolves to nothing in the record");
         return FOUND;
     };
@@ -4005,11 +4565,18 @@ fn show(rest: &[String]) -> u8 {
         let records = closing_records(&record, id);
         let by = postponed_by(&record, id);
         let violated = violated_by(&record, id);
-        match requirement_state(&records, by.as_deref(), &violated) {
-            "postponed" => say!("  postponed by {}", by.unwrap_or_default()),
-            "reopened by a defect" => say!("  open, violated by {}", violated.join(", ")),
-            "closed" => say!("  closed"),
-            state => say!("  open, {state}"),
+        match (
+            requirement_state(&records, by.as_deref(), &violated),
+            stated(&record, id),
+        ) {
+            ("postponed", _) => say!("  postponed by {}", by.unwrap_or_default()),
+            ("reopened by a defect", _) => say!("  open, violated by {}", violated.join(", ")),
+            ("closed", _) => say!("  closed"),
+            ("named by no decision", Stated::Built(spec)) => say!("  built, stated by {spec}"),
+            ("named by no decision", Stated::Unbuilt(spec)) => {
+                say!("  open, not built yet in {spec}")
+            }
+            (state, _) => say!("  open, {state}"),
         }
         for (name, mark) in &records {
             let done = if *mark == 'x' { "done" } else { "open" };
@@ -4020,7 +4587,7 @@ fn show(rest: &[String]) -> u8 {
     say!("Cited by");
     let mut cited: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for other in &record.docs {
-        if other.path == doc.path {
+        if other.shown == doc.shown {
             continue;
         }
         let mut in_field = false;
@@ -4324,6 +4891,41 @@ fn generate_index(record: &Record, k: usize) -> Option<String> {
         count(docs.len(), &kind.name),
         counted.join(", ")
     ));
+    // A grouped kind lists its statements by topic with no padding, so the
+    // index grows with what it lists and not with its longest line (ADR-4950).
+    if kind.group.is_some() {
+        let mut topics: BTreeMap<String, Vec<&Doc>> = BTreeMap::new();
+        for doc in &docs {
+            topics
+                .entry(bare(doc.value("topic")).to_string())
+                .or_default()
+                .push(doc);
+        }
+        for (topic, listed) in &topics {
+            out.push_str(&format!("## {topic}\n\n"));
+            for doc in listed {
+                let id = bare(doc.id());
+                let anchor = match &doc.part {
+                    Some(part) => format!("#{}", part.to_lowercase()),
+                    None => String::new(),
+                };
+                let status = bare(doc.value("status"));
+                let marked = if status == "approved" {
+                    String::new()
+                } else {
+                    format!(" ({status})")
+                };
+                out.push_str(&format!(
+                    "- [{id}]({}{anchor}): {}{marked}\n",
+                    relative_link(index, &doc.relative),
+                    conclusion(record, doc).replace("\\|", "|")
+                ));
+            }
+            out.push('\n');
+        }
+        out.push_str(&amendments(&docs));
+        return Some(out);
+    }
     let header = [
         "Identifier".to_string(),
         format!(
@@ -4348,21 +4950,7 @@ fn generate_index(record: &Record, k: usize) -> Option<String> {
         })
         .collect();
     out.push_str(&aligned_table(&header, &rows));
-    let amended = Regex::new(r"\*\*Amended by ((?:ADR|BUG|EPC)-\d{4})").expect("amendment pattern");
-    let amendments: Vec<String> = docs
-        .iter()
-        .filter_map(|doc| {
-            let by: Vec<&str> = amended
-                .captures_iter(&doc.text)
-                .filter_map(|c| c.get(1))
-                .map(|m| m.as_str())
-                .collect();
-            (!by.is_empty()).then(|| format!("{} by {}", bare(doc.id()), by.join(" and ")))
-        })
-        .collect();
-    if !amendments.is_empty() {
-        out.push_str(&format!("\nAmended: {}.\n", amendments.join("; ")));
-    }
+    out.push_str(&amendments(&docs));
     let topical = docs.iter().any(|d| d.field("topic").is_some());
     if docs.len() > 36 && topical {
         let mut topics: BTreeMap<String, Vec<&str>> = BTreeMap::new();
@@ -4378,6 +4966,28 @@ fn generate_index(record: &Record, k: usize) -> Option<String> {
         }
     }
     Some(out)
+}
+
+/// The line naming each artifact an amendment changed and the record that
+/// amended it, or nothing where none was.
+fn amendments(docs: &[&Doc]) -> String {
+    let amended = Regex::new(r"\*\*Amended by ((?:ADR|BUG|EPC)-\d{4})").expect("amendment pattern");
+    let found: Vec<String> = docs
+        .iter()
+        .filter_map(|doc| {
+            let by: Vec<&str> = amended
+                .captures_iter(&doc.text)
+                .filter_map(|c| c.get(1))
+                .map(|m| m.as_str())
+                .collect();
+            (!by.is_empty()).then(|| format!("{} by {}", bare(doc.id()), by.join(" and ")))
+        })
+        .collect();
+    if found.is_empty() {
+        String::new()
+    } else {
+        format!("\nAmended: {}.\n", found.join("; "))
+    }
 }
 
 /// A table padded as the Markdown formatter leaves it, each column as wide as
@@ -4513,7 +5123,8 @@ fn index_command(rest: &[String]) -> u8 {
 /// The next identifier to allocate for a kind (ADR-1180): a requirement's
 /// next free number above its topic's highest, stepping by two, a new topic a
 /// block a hundred above the highest, research the next number, and every other
-/// kind the next block of ten. No identifier any file carries is given again.
+/// kind the next block of ten. No identifier any file carries, or any file name
+/// git has seen under the record's root on any branch, is given again.
 fn new_identifier(rest: &[String]) -> u8 {
     let (word, topic) = match rest {
         [word] => (word, None),
@@ -4523,7 +5134,7 @@ fn new_identifier(rest: &[String]) -> u8 {
             return USAGE;
         }
     };
-    let (record, _, _) = match open_record("new") {
+    let (record, repository, _) = match open_record("new") {
         Ok(opened) => opened,
         Err(code) => return code,
     };
@@ -4568,6 +5179,11 @@ fn new_identifier(rest: &[String]) -> u8 {
             taken.insert(n);
         }
     }
+    taken.extend(
+        history_ids(&repository)
+            .iter()
+            .filter_map(|id| number.captures(id).and_then(|c| c[1].parse::<u32>().ok())),
+    );
     let highest = taken.iter().max().copied().unwrap_or(0);
     let (mut next, step) = if kind.name == "requirement" {
         let Some(topic) = topic else {
@@ -4844,7 +5460,13 @@ fn approve(rest: &[String]) -> u8 {
     }
     let mut written: Vec<String> = Vec::new();
     for doc in &targets {
-        let Some(text) = with_field(&doc.text, "status", "approved") else {
+        let changed = match &doc.part {
+            Some(id) => std::fs::read_to_string(&doc.path)
+                .ok()
+                .and_then(|whole| with_part_field(&whole, id, "status", "approved")),
+            None => with_field(&doc.text, "status", "approved"),
+        };
+        let Some(text) = changed else {
             say!(
                 "paw approve: {} carries no status line to change",
                 doc.shown
@@ -4899,6 +5521,24 @@ fn withdraw(rest: &[String]) -> u8 {
             say!("paw withdraw: {other} names no record other than {id}");
             return FOUND;
         }
+    }
+    // A grouped requirement is deleted, and the decision that ends it names it,
+    // because git history keeps what it said (ADR-4950).
+    if let Some(part) = &doc.part {
+        let Ok(whole) = std::fs::read_to_string(&doc.path) else {
+            say!("paw withdraw: {} can't be read", doc.shown);
+            return FOUND;
+        };
+        if let Err(reason) = write_text(&doc.path, &without_part(&whole, part)) {
+            say!("paw withdraw: {reason}");
+            return FOUND;
+        }
+        say!(
+            "paw withdraw: {id} is deleted, replaced by {}; {by} names it",
+            named_list(replaced)
+        );
+        regenerate(&["requirement".to_string()]);
+        return CLEAN;
     }
     // The statement a tombstone quotes: the first paragraph after the heading,
     // leaving out the comment line templates carry.
@@ -5181,17 +5821,16 @@ mod tests {
     }
 
     #[test]
-    fn an_active_requirement_without_a_provider_is_reported() {
-        // TSK-5140 criterion 1, REQ-3900: an approved requirement names an
-        // approved decision that addresses or postpones it.
+    fn an_active_requirement_without_a_provider_passes() {
+        // REQ-5512: a requirement in force needs no decision addressing it.
         let (record, dir) = gap_fixture(true, false, false, false);
         let found = relations(&record);
         let _ = std::fs::remove_dir_all(&dir);
         assert!(
             found
                 .iter()
-                .any(|f| f.message.contains("REQ-0001") && f.message.contains("REQ-3900")),
-            "the providerless requirement went unreported: {:?}",
+                .all(|f| !f.message.contains("names no approved decision")),
+            "a requirement with no decision was reported: {:?}",
             found.iter().map(|f| &f.message).collect::<Vec<_>>()
         );
     }

@@ -2,12 +2,12 @@
 id: SPC-1310
 artifact: spec
 status: live
-revised: 2026-10-13
+revised: 2026-12-01
 states:
   [
     REQ-2332,
     REQ-0133,
-    REQ-3048,
+    REQ-0078,
     REQ-2410,
     REQ-2412,
     REQ-2420,
@@ -61,7 +61,7 @@ documentation as RES-0101 read it (RES-0101, RES-0361).
 
 A work tree holds Rust where git tracks a `Cargo.toml`, wherever it lies
 (REQ-2332, REQ-0133). `status` reports once for each directory holding one,
-naming the directory and the part that holds it (REQ-3048).
+naming the directory and the part that holds it (REQ-0078).
 
 The workspace is the set of manifests under one top manifest: a tracked
 `Cargo.toml` with no other tracked `Cargo.toml` in a directory above it.

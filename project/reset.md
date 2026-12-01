@@ -1,0 +1,2276 @@
+---
+id: reset
+artifact: mapping
+status: live
+revised: 2026-12-01
+base: 5bf787fa
+---
+
+# The reset of ADR-4950
+
+One outcome for every artifact the record held at the base, the trunk before
+pull request 1160, and for every record that pull request added: kept, merged
+into a requirement that
+replaces it, moved to the specification that states what it decided, or
+dropped with the reason. `paw check` reports an artifact this list gives no
+outcome. Git history holds every artifact that isn't kept.
+
+- ADR-1000: moved to SPC-1000
+- ADR-1010: moved to SPC-1010
+- ADR-1020: moved to SPC-1010
+- ADR-1030: moved to SPC-1010
+- ADR-1040: moved to SPC-1030
+- ADR-1050: moved to SPC-1010
+- ADR-1060: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-1070: moved to SPC-1040
+- ADR-1080: moved to SPC-1050
+- ADR-1090: moved to SPC-1060
+- ADR-1100: moved to SPC-1070
+- ADR-1110: moved to SPC-1080
+- ADR-1120: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-1130: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-1140: moved to SPC-1070
+- ADR-1150: moved to SPC-1100
+- ADR-1160: moved to SPC-1090
+- ADR-1170: moved to SPC-1070
+- ADR-1180: moved to SPC-1100
+- ADR-1190: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-1200: moved to SPC-1080
+- ADR-1210: moved to SPC-1100
+- ADR-1220: moved to SPC-1070
+- ADR-1230: moved to SPC-1070
+- ADR-1240: moved to SPC-1070
+- ADR-1250: moved to SPC-1090
+- ADR-1260: moved to SPC-1090
+- ADR-1270: moved to SPC-1080
+- ADR-1280: moved to SPC-1090
+- ADR-1290: moved to SPC-1080
+- ADR-1300: moved to SPC-1090
+- ADR-1310: moved to SPC-1080
+- ADR-1320: moved to SPC-1060
+- ADR-1330: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-1340: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-1350: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-1360: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-1370: moved to SPC-1110
+- ADR-1380: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-1390: moved to SPC-1100
+- ADR-1400: moved to SPC-1120
+- ADR-1410: moved to SPC-1040
+- ADR-1420: moved to SPC-1130
+- ADR-1430: moved to SPC-1130
+- ADR-1440: moved to SPC-1100
+- ADR-1450: moved to SPC-1030
+- ADR-1460: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-1470: moved to SPC-1100
+- ADR-1480: moved to SPC-1040
+- ADR-1490: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-1500: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-1510: moved to SPC-1070
+- ADR-1520: moved to SPC-1040
+- ADR-1530: moved to SPC-1040
+- ADR-1550: moved to SPC-1040
+- ADR-1560: moved to SPC-1040
+- ADR-1570: moved to SPC-1060
+- ADR-1580: moved to SPC-1140
+- ADR-1590: moved to SPC-1150
+- ADR-1600: moved to SPC-1010
+- ADR-1610: moved to SPC-1080
+- ADR-1620: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-1700: moved to SPC-1030
+- ADR-1710: moved to SPC-1030
+- ADR-1800: moved to SPC-1070
+- ADR-1810: moved to SPC-1080
+- ADR-1900: moved to SPC-1190
+- ADR-2000: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-2010: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-2020: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-2100: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-2200: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-2300: moved to SPC-1040
+- ADR-2310: moved to SPC-1090
+- ADR-2320: moved to SPC-1080
+- ADR-2330: moved to SPC-1080
+- ADR-2340: moved to SPC-1080
+- ADR-2350: moved to SPC-1090
+- ADR-2360: moved to SPC-1040
+- ADR-2370: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-2380: moved to SPC-1090
+- ADR-2390: moved to SPC-1010
+- ADR-2400: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-2410: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-2420: moved to SPC-1060
+- ADR-2430: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-2440: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-2450: moved to SPC-1040
+- ADR-2460: moved to SPC-1030
+- ADR-2470: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-2480: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-2490: moved to SPC-1080
+- ADR-2500: moved to SPC-1030
+- ADR-2510: moved to SPC-1210
+- ADR-2520: moved to SPC-1080
+- ADR-2530: moved to SPC-1050
+- ADR-2540: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-2550: moved to SPC-1060
+- ADR-2560: moved to SPC-1030
+- ADR-2570: moved to SPC-1220
+- ADR-2580: moved to SPC-1230
+- ADR-2590: moved to SPC-1070
+- ADR-2600: moved to SPC-1070
+- ADR-2610: moved to SPC-1070
+- ADR-2620: moved to SPC-1080
+- ADR-2630: moved to SPC-1070
+- ADR-2640: moved to SPC-1030
+- ADR-2650: moved to SPC-1040
+- ADR-2660: moved to SPC-1060
+- ADR-2670: moved to SPC-1190
+- ADR-2680: moved to SPC-1040
+- ADR-2690: moved to SPC-1070
+- ADR-2700: moved to SPC-1010
+- ADR-2710: moved to SPC-1010
+- ADR-2720: moved to SPC-1080
+- ADR-2730: moved to SPC-1090
+- ADR-2740: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-2750: moved to SPC-1240
+- ADR-2760: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-2770: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-2780: moved to SPC-1300
+- ADR-2790: moved to SPC-1300
+- ADR-2800: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-2810: moved to SPC-1300
+- ADR-2820: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-2830: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-2840: moved to SPC-1020
+- ADR-2850: moved to SPC-1040
+- ADR-2860: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-2870: moved to SPC-1080
+- ADR-2880: moved to SPC-1070
+- ADR-2890: moved to SPC-1080
+- ADR-2900: moved to SPC-1090
+- ADR-2910: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-2920: moved to SPC-1300
+- ADR-2930: moved to SPC-1090
+- ADR-2950: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-2960: moved to SPC-1100
+- ADR-2970: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-2980: moved to SPC-1000
+- ADR-2990: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-3000: moved to SPC-1060
+- ADR-3010: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-3020: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-3030: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-3040: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-3050: moved to SPC-1000
+- ADR-3060: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-3070: dropped: a decision whose outcome the specifications state; git history keeps it
+- ADR-3080: moved to SPC-1240
+- ADR-3090: moved to SPC-1070
+- ADR-4950: kept
+- BUG-1000: dropped: done, and the test its Closed by names guards the fix
+- BUG-1005: dropped: done, and the test its Closed by names guards the fix
+- BUG-1010: dropped: done, and the test its Closed by names guards the fix
+- BUG-1020: dropped: done, and the test its Closed by names guards the fix
+- BUG-1030: dropped: done, and the test its Closed by names guards the fix
+- BUG-1040: dropped: done, and the test its Closed by names guards the fix
+- BUG-1050: dropped: done, and the test its Closed by names guards the fix
+- BUG-1060: dropped: done, and the test its Closed by names guards the fix
+- BUG-1070: dropped: done, and the test its Closed by names guards the fix
+- BUG-1080: dropped: done, and the test its Closed by names guards the fix
+- BUG-1090: dropped: done, and the test its Closed by names guards the fix
+- BUG-1100: dropped: done, and the test its Closed by names guards the fix
+- BUG-1110: dropped: done, and the test its Closed by names guards the fix
+- BUG-1120: dropped: done, and the test its Closed by names guards the fix
+- BUG-1130: dropped: done, and the test its Closed by names guards the fix
+- BUG-1140: dropped: done, and the test its Closed by names guards the fix
+- BUG-1150: dropped: done, and the test its Closed by names guards the fix
+- BUG-1160: dropped: done, and the test its Closed by names guards the fix
+- BUG-1170: dropped: done, and the test its Closed by names guards the fix
+- BUG-1180: dropped: done, and the test its Closed by names guards the fix
+- BUG-1190: dropped: done, and the test its Closed by names guards the fix
+- BUG-1200: dropped: done, and the test its Closed by names guards the fix
+- BUG-1210: dropped: done, and the test its Closed by names guards the fix
+- BUG-1220: dropped: done, and the test its Closed by names guards the fix
+- BUG-1230: dropped: done, and the test its Closed by names guards the fix
+- BUG-1240: dropped: done, and the test its Closed by names guards the fix
+- BUG-1250: dropped: done, and the test its Closed by names guards the fix
+- BUG-1260: dropped: done, and the test its Closed by names guards the fix
+- BUG-1261: dropped: done, and the test its Closed by names guards the fix
+- BUG-1262: dropped: done, and the test its Closed by names guards the fix
+- BUG-1263: dropped: done, and the test its Closed by names guards the fix
+- BUG-1264: dropped: done, and the test its Closed by names guards the fix
+- BUG-1265: dropped: done, and the test its Closed by names guards the fix
+- BUG-1266: dropped: done, and the test its Closed by names guards the fix
+- BUG-1267: dropped: done, and the test its Closed by names guards the fix
+- BUG-1268: dropped: done, and the test its Closed by names guards the fix
+- BUG-1269: dropped: done, and the test its Closed by names guards the fix
+- BUG-1300: dropped: done, and the test its Closed by names guards the fix
+- BUG-1301: dropped: done, and the test its Closed by names guards the fix
+- BUG-1320: dropped: done, and the test its Closed by names guards the fix
+- BUG-1321: dropped: done, and the test its Closed by names guards the fix
+- BUG-1322: dropped: done, and the test its Closed by names guards the fix
+- BUG-1323: dropped: done, and the test its Closed by names guards the fix
+- BUG-1324: dropped: done, and the test its Closed by names guards the fix
+- BUG-1340: dropped: done, and the test its Closed by names guards the fix
+- BUG-1341: dropped: done, and the test its Closed by names guards the fix
+- BUG-1342: dropped: done, and the test its Closed by names guards the fix
+- BUG-1360: kept
+- BUG-1370: dropped: done, and the test its Closed by names guards the fix
+- BUG-1380: dropped: done, and the test its Closed by names guards the fix
+- BUG-1390: dropped: done, and the test its Closed by names guards the fix
+- BUG-1400: dropped: done, and the test its Closed by names guards the fix
+- BUG-1401: dropped: done, and the test its Closed by names guards the fix
+- BUG-1402: dropped: done, and the test its Closed by names guards the fix
+- BUG-1403: dropped: done, and the test its Closed by names guards the fix
+- BUG-1410: dropped: done, and the test its Closed by names guards the fix
+- BUG-1411: dropped: done, and the test its Closed by names guards the fix
+- BUG-1412: dropped: done, and the test its Closed by names guards the fix
+- BUG-1500: dropped: done, and the test its Closed by names guards the fix
+- BUG-1510: dropped: done, and the test its Closed by names guards the fix
+- BUG-1520: dropped: done, and the test its Closed by names guards the fix
+- BUG-1530: dropped: done, and the test its Closed by names guards the fix
+- BUG-1540: dropped: done, and the test its Closed by names guards the fix
+- BUG-1550: dropped: done, and the test its Closed by names guards the fix
+- BUG-1560: dropped: done, and the test its Closed by names guards the fix
+- BUG-1561: dropped: done, and the test its Closed by names guards the fix
+- BUG-1562: dropped: done, and the test its Closed by names guards the fix
+- BUG-1563: dropped: done, and the test its Closed by names guards the fix
+- BUG-1564: dropped: done, and the test its Closed by names guards the fix
+- BUG-1565: dropped: done, and the test its Closed by names guards the fix
+- BUG-1570: dropped: done, and the test its Closed by names guards the fix
+- BUG-1580: dropped: done, and the test its Closed by names guards the fix
+- BUG-1590: dropped: done, and the test its Closed by names guards the fix
+- BUG-1600: dropped: done, and the test its Closed by names guards the fix
+- BUG-1610: dropped: done, and the test its Closed by names guards the fix
+- BUG-1620: dropped: withdrawn
+- BUG-1630: dropped: done, and the test its Closed by names guards the fix
+- BUG-1640: dropped: done, and the test its Closed by names guards the fix
+- BUG-1650: dropped: done, and the test its Closed by names guards the fix
+- BUG-1660: dropped: done, and the test its Closed by names guards the fix
+- BUG-1670: dropped: done, and the test its Closed by names guards the fix
+- BUG-1680: dropped: done, and the test its Closed by names guards the fix
+- BUG-1690: dropped: done, and the test its Closed by names guards the fix
+- BUG-1700: dropped: done, and the test its Closed by names guards the fix
+- BUG-1710: dropped: done, and the test its Closed by names guards the fix
+- BUG-1720: dropped: done, and the test its Closed by names guards the fix
+- BUG-1730: dropped: done, and the test its Closed by names guards the fix
+- BUG-1740: dropped: done, and the test its Closed by names guards the fix
+- BUG-1750: dropped: done, and the test its Closed by names guards the fix
+- BUG-1760: dropped: done, and the test its Closed by names guards the fix
+- BUG-1770: dropped: done, and the test its Closed by names guards the fix
+- EPC-1000: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1010: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1020: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1030: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1040: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1050: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1060: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1070: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1080: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1090: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1100: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1110: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1120: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1130: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1140: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1150: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1160: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1170: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1180: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1190: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1200: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1210: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1220: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1230: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1240: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1250: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1260: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1270: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1280: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1290: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1300: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1310: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1320: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1330: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1340: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1350: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1360: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1370: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1380: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1390: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1400: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1410: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1420: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1430: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1440: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1450: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1460: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1470: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1480: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1490: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1500: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1510: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1520: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1530: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1540: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1550: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1560: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1570: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1580: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1590: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1650: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1651: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1710: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1720: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1800: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1900: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1910: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-1920: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2000: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2100: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2200: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2300: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2320: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2330: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2340: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2420: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2430: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2440: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2450: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2460: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2520: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2525: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2530: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2535: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2540: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2545: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2550: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2555: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2560: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2565: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2570: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2580: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2590: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2600: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2605: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2610: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2615: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2620: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2700: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2710: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2720: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2730: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2740: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2750: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2760: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2770: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2780: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2790: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2800: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2810: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2820: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2830: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2840: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2850: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- EPC-2860: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- REQ-0010: kept
+- REQ-0012: kept
+- REQ-0014: kept
+- REQ-0016: kept
+- REQ-0018: kept
+- REQ-0020: dropped: withdrawn before the reset
+- REQ-0022: kept
+- REQ-0024: kept
+- REQ-0026: kept
+- REQ-0028: kept
+- REQ-0030: kept
+- REQ-0032: kept
+- REQ-0034: kept
+- REQ-0036: kept
+- REQ-0038: kept
+- REQ-0040: kept
+- REQ-0070: kept
+- REQ-0072: kept
+- REQ-0074: dropped: withdrawn before the reset
+- REQ-0076: dropped: withdrawn before the reset
+- REQ-0077: kept
+- REQ-0078: kept
+- REQ-0079: kept
+- REQ-0080: kept
+- REQ-0082: kept
+- REQ-0083: kept
+- REQ-0084: merged into REQ-0072
+- REQ-0085: kept
+- REQ-0086: kept
+- REQ-0088: merged into REQ-0086
+- REQ-0090: kept
+- REQ-0092: kept
+- REQ-0094: kept
+- REQ-0096: kept
+- REQ-0098: kept
+- REQ-0130: kept
+- REQ-0131: merged into REQ-0130
+- REQ-0132: kept
+- REQ-0133: kept
+- REQ-0134: kept
+- REQ-0135: kept
+- REQ-0136: kept
+- REQ-0137: kept
+- REQ-0139: kept
+- REQ-0140: kept
+- REQ-0141: kept
+- REQ-0142: kept
+- REQ-0143: kept
+- REQ-0144: kept
+- REQ-0145: kept
+- REQ-0146: kept
+- REQ-0147: kept
+- REQ-0148: kept
+- REQ-0149: kept
+- REQ-0150: kept
+- REQ-0151: kept
+- REQ-0153: dropped: withdrawn before the reset
+- REQ-0154: kept
+- REQ-0156: dropped: withdrawn before the reset
+- REQ-0157: kept
+- REQ-0158: kept
+- REQ-0159: dropped: withdrawn before the reset
+- REQ-0160: dropped: withdrawn before the reset
+- REQ-0161: kept
+- REQ-0190: dropped: withdrawn before the reset
+- REQ-0192: kept
+- REQ-0194: kept
+- REQ-0196: kept
+- REQ-0198: kept
+- REQ-0200: kept
+- REQ-0202: dropped: withdrawn before the reset
+- REQ-0204: kept
+- REQ-0206: kept
+- REQ-0208: kept
+- REQ-0209: kept
+- REQ-0210: kept
+- REQ-0211: kept
+- REQ-0212: kept
+- REQ-0213: kept
+- REQ-0214: kept
+- REQ-0215: kept
+- REQ-0216: kept
+- REQ-0219: kept
+- REQ-0221: kept
+- REQ-0222: kept
+- REQ-0223: kept
+- REQ-0225: kept
+- REQ-0226: kept
+- REQ-0227: kept
+- REQ-0228: merged into REQ-0212
+- REQ-0229: kept
+- REQ-0230: kept
+- REQ-0231: kept
+- REQ-0232: kept
+- REQ-0233: kept
+- REQ-0234: kept
+- REQ-0235: kept
+- REQ-0236: kept
+- REQ-0237: kept
+- REQ-0239: dropped: withdrawn before the reset
+- REQ-0240: merged into REQ-0212
+- REQ-0241: dropped: withdrawn before the reset
+- REQ-0242: kept
+- REQ-0243: kept
+- REQ-0244: kept
+- REQ-0245: kept
+- REQ-0246: kept
+- REQ-0247: kept
+- REQ-0248: kept
+- REQ-0249: kept
+- REQ-0250: kept
+- REQ-0251: kept
+- REQ-0252: dropped: withdrawn before the reset
+- REQ-0253: kept
+- REQ-0254: dropped: withdrawn before the reset
+- REQ-0255: kept
+- REQ-0256: dropped: withdrawn before the reset
+- REQ-0257: kept
+- REQ-0258: dropped: withdrawn before the reset
+- REQ-0259: kept
+- REQ-0260: dropped: withdrawn before the reset
+- REQ-0262: dropped: withdrawn before the reset
+- REQ-0263: dropped: withdrawn before the reset
+- REQ-0264: dropped: withdrawn before the reset
+- REQ-0265: dropped: withdrawn before the reset
+- REQ-0266: dropped: withdrawn before the reset
+- REQ-0267: kept
+- REQ-0268: kept
+- REQ-0269: kept
+- REQ-0270: kept
+- REQ-0271: kept
+- REQ-0272: kept
+- REQ-0273: kept
+- REQ-0274: kept
+- REQ-0275: dropped: withdrawn before the reset
+- REQ-0276: kept
+- REQ-0277: kept
+- REQ-0278: dropped: withdrawn before the reset
+- REQ-0279: dropped: withdrawn before the reset
+- REQ-0280: dropped: withdrawn before the reset
+- REQ-0281: dropped: withdrawn before the reset
+- REQ-0282: dropped: withdrawn before the reset
+- REQ-0283: dropped: withdrawn before the reset
+- REQ-0284: dropped: withdrawn before the reset
+- REQ-0285: kept
+- REQ-0286: dropped: withdrawn before the reset
+- REQ-0287: kept
+- REQ-0288: dropped: withdrawn before the reset
+- REQ-0289: kept
+- REQ-0290: dropped: withdrawn before the reset
+- REQ-0291: dropped: withdrawn before the reset
+- REQ-0292: dropped: withdrawn before the reset
+- REQ-0293: dropped: withdrawn before the reset
+- REQ-0294: dropped: withdrawn before the reset
+- REQ-0295: dropped: withdrawn before the reset
+- REQ-0296: dropped: withdrawn before the reset
+- REQ-0297: dropped: withdrawn before the reset
+- REQ-0298: kept
+- REQ-0299: dropped: withdrawn before the reset
+- REQ-0300: kept
+- REQ-0301: dropped: withdrawn before the reset
+- REQ-0302: dropped: withdrawn before the reset
+- REQ-0303: dropped: withdrawn before the reset
+- REQ-0304: dropped: withdrawn before the reset
+- REQ-0305: kept
+- REQ-0306: kept
+- REQ-0307: dropped: withdrawn before the reset
+- REQ-0308: kept
+- REQ-0309: dropped: withdrawn before the reset
+- REQ-0310: kept
+- REQ-0311: kept
+- REQ-0312: kept
+- REQ-0313: kept
+- REQ-0314: kept
+- REQ-0315: kept
+- REQ-0316: kept
+- REQ-0317: dropped: withdrawn before the reset
+- REQ-0318: kept
+- REQ-0319: dropped: withdrawn before the reset
+- REQ-0320: kept
+- REQ-0321: kept
+- REQ-0322: kept
+- REQ-0323: dropped: withdrawn before the reset
+- REQ-0324: kept
+- REQ-0325: dropped: withdrawn before the reset
+- REQ-0326: kept
+- REQ-0327: dropped: withdrawn before the reset
+- REQ-0329: kept
+- REQ-0330: kept
+- REQ-0331: kept
+- REQ-0332: kept
+- REQ-0333: kept
+- REQ-0334: kept
+- REQ-0335: kept
+- REQ-0336: kept
+- REQ-0337: kept
+- REQ-0338: kept
+- REQ-0339: kept
+- REQ-0340: kept
+- REQ-0341: kept
+- REQ-0342: kept
+- REQ-0343: kept
+- REQ-0344: kept
+- REQ-0346: kept
+- REQ-0348: kept
+- REQ-0350: kept
+- REQ-0352: kept
+- REQ-0354: dropped: withdrawn before the reset
+- REQ-0356: dropped: withdrawn before the reset
+- REQ-0358: kept
+- REQ-0360: kept
+- REQ-0362: kept
+- REQ-0364: kept
+- REQ-0368: kept
+- REQ-0370: kept
+- REQ-0372: kept
+- REQ-0374: kept
+- REQ-0390: kept
+- REQ-0392: kept
+- REQ-0394: kept
+- REQ-0396: kept
+- REQ-0398: kept
+- REQ-0400: kept
+- REQ-0402: kept
+- REQ-0450: kept
+- REQ-0452: kept
+- REQ-0454: kept
+- REQ-0456: kept
+- REQ-0458: kept
+- REQ-0460: kept
+- REQ-0462: kept
+- REQ-0464: kept
+- REQ-0466: kept
+- REQ-0510: kept
+- REQ-0512: dropped: grouped requirement files replace one file per statement
+- REQ-0514: kept
+- REQ-0516: kept
+- REQ-0518: kept
+- REQ-0519: kept
+- REQ-0520: kept
+- REQ-0521: kept
+- REQ-0522: kept
+- REQ-0523: kept
+- REQ-0524: kept
+- REQ-0525: kept
+- REQ-0526: kept
+- REQ-0527: kept
+- REQ-0528: kept
+- REQ-0530: kept
+- REQ-0532: kept
+- REQ-0534: kept
+- REQ-0535: kept
+- REQ-0536: dropped: the reset ends it, and a requirement names its ground instead
+- REQ-0537: merged into REQ-0535
+- REQ-0538: dropped: withdrawn before the reset
+- REQ-0540: kept
+- REQ-0542: dropped: withdrawn before the reset
+- REQ-0544: kept
+- REQ-0546: dropped: withdrawn before the reset
+- REQ-0548: kept
+- REQ-0550: kept
+- REQ-0552: kept
+- REQ-0554: kept
+- REQ-0555: dropped: the reset ends it, and git history is the only archive
+- REQ-0556: kept
+- REQ-0558: kept
+- REQ-0560: kept
+- REQ-0562: kept
+- REQ-0564: kept
+- REQ-0566: kept
+- REQ-0568: kept
+- REQ-0569: kept
+- REQ-0570: kept
+- REQ-0571: kept
+- REQ-0572: kept
+- REQ-0573: kept
+- REQ-0574: kept
+- REQ-0575: kept
+- REQ-0576: kept
+- REQ-0577: merged into REQ-0572
+- REQ-0578: kept
+- REQ-0580: kept
+- REQ-0582: kept
+- REQ-0583: dropped: withdrawn before the reset
+- REQ-0584: kept
+- REQ-0585: dropped: withdrawn before the reset
+- REQ-0586: dropped: withdrawn before the reset
+- REQ-0587: kept
+- REQ-0588: kept
+- REQ-0589: merged into REQ-0587
+- REQ-0590: kept
+- REQ-0591: kept
+- REQ-0592: kept
+- REQ-0593: merged into REQ-0584
+- REQ-0594: kept
+- REQ-0595: dropped: withdrawn before the reset
+- REQ-0596: dropped: withdrawn before the reset
+- REQ-0610: kept
+- REQ-0611: kept
+- REQ-0612: kept
+- REQ-0613: kept
+- REQ-0614: kept
+- REQ-0616: kept
+- REQ-0618: kept
+- REQ-0620: kept
+- REQ-0622: kept
+- REQ-0624: kept
+- REQ-0626: kept
+- REQ-0628: kept
+- REQ-0630: dropped: the reset deletes done defects, which git history keeps
+- REQ-0632: merged into REQ-0612
+- REQ-0634: dropped: withdrawn before the reset
+- REQ-0635: dropped: withdrawn before the reset
+- REQ-0636: dropped: the reset answers the record's growth by deletion
+- REQ-0638: kept
+- REQ-0640: kept
+- REQ-0642: kept
+- REQ-0644: kept
+- REQ-0646: kept
+- REQ-0648: kept
+- REQ-0650: kept
+- REQ-0652: kept
+- REQ-0654: kept
+- REQ-0656: merged into REQ-0654
+- REQ-0658: dropped: the reset ends it, and a deleted identifier resolves to its deletion instead
+- REQ-0660: dropped: withdrawn before the reset
+- REQ-0662: dropped: withdrawn before the reset
+- REQ-0664: dropped: withdrawn before the reset
+- REQ-0666: kept
+- REQ-0667: kept
+- REQ-0668: kept
+- REQ-0670: kept
+- REQ-0690: kept
+- REQ-0692: dropped: withdrawn before the reset
+- REQ-0694: kept
+- REQ-0696: kept
+- REQ-0698: dropped: withdrawn before the reset
+- REQ-0700: dropped: withdrawn before the reset
+- REQ-0702: dropped: withdrawn before the reset
+- REQ-0704: kept
+- REQ-0706: dropped: withdrawn before the reset
+- REQ-0710: kept
+- REQ-0712: dropped: withdrawn before the reset
+- REQ-0714: dropped: withdrawn before the reset
+- REQ-0716: kept
+- REQ-0750: dropped: withdrawn before the reset
+- REQ-0752: kept
+- REQ-0754: kept
+- REQ-0756: kept
+- REQ-0758: kept
+- REQ-0810: kept
+- REQ-0812: kept
+- REQ-0814: kept
+- REQ-0816: kept
+- REQ-0818: kept
+- REQ-0819: kept
+- REQ-0820: dropped: withdrawn before the reset
+- REQ-0822: kept
+- REQ-0823: kept
+- REQ-0824: kept
+- REQ-0826: kept
+- REQ-0828: kept
+- REQ-0870: kept
+- REQ-0872: dropped: withdrawn before the reset
+- REQ-0874: kept
+- REQ-0876: kept
+- REQ-0878: dropped: withdrawn before the reset
+- REQ-0880: dropped: withdrawn before the reset
+- REQ-0882: kept
+- REQ-0884: kept
+- REQ-0886: kept
+- REQ-0888: dropped: withdrawn before the reset
+- REQ-0890: kept
+- REQ-0892: kept
+- REQ-0894: kept
+- REQ-0930: kept
+- REQ-0931: kept
+- REQ-0932: kept
+- REQ-0933: kept
+- REQ-0934: kept
+- REQ-0936: kept
+- REQ-0938: kept
+- REQ-0940: kept
+- REQ-0942: kept
+- REQ-0944: kept
+- REQ-0946: kept
+- REQ-0948: kept
+- REQ-0950: kept
+- REQ-0952: merged into REQ-0950
+- REQ-0954: kept
+- REQ-0956: dropped: withdrawn before the reset
+- REQ-0990: kept
+- REQ-0991: kept
+- REQ-0992: kept
+- REQ-0993: kept
+- REQ-0994: kept
+- REQ-0995: kept
+- REQ-0996: kept
+- REQ-0997: kept
+- REQ-0998: kept
+- REQ-0999: kept
+- REQ-1000: kept
+- REQ-1002: merged into REQ-1000
+- REQ-1004: dropped: withdrawn before the reset
+- REQ-1006: dropped: withdrawn before the reset
+- REQ-1008: kept
+- REQ-1010: kept
+- REQ-1012: kept
+- REQ-1013: kept
+- REQ-1014: merged into REQ-1012
+- REQ-1015: kept
+- REQ-1016: kept
+- REQ-1018: merged into REQ-1008
+- REQ-1020: kept
+- REQ-1022: kept
+- REQ-1024: kept
+- REQ-1026: kept
+- REQ-1050: kept
+- REQ-1052: kept
+- REQ-1054: kept
+- REQ-1056: dropped: withdrawn before the reset
+- REQ-1057: dropped: withdrawn before the reset
+- REQ-1058: dropped: withdrawn before the reset
+- REQ-1060: kept
+- REQ-1062: kept
+- REQ-1064: kept
+- REQ-1066: kept
+- REQ-1068: kept
+- REQ-1070: kept
+- REQ-1072: dropped: withdrawn before the reset
+- REQ-1074: dropped: withdrawn before the reset
+- REQ-1076: kept
+- REQ-1078: dropped: withdrawn before the reset
+- REQ-1110: kept
+- REQ-1111: kept
+- REQ-1112: kept
+- REQ-1114: merged into REQ-1112
+- REQ-1115: kept
+- REQ-1116: kept
+- REQ-1118: kept
+- REQ-1120: kept
+- REQ-1122: kept
+- REQ-1124: kept
+- REQ-1126: kept
+- REQ-1128: kept
+- REQ-1130: kept
+- REQ-1132: kept
+- REQ-1134: kept
+- REQ-1136: kept
+- REQ-1138: kept
+- REQ-1140: dropped: withdrawn before the reset
+- REQ-1142: kept
+- REQ-1144: kept
+- REQ-1146: kept
+- REQ-1148: kept
+- REQ-1150: dropped: withdrawn before the reset
+- REQ-1170: kept
+- REQ-1172: kept
+- REQ-1174: kept
+- REQ-1176: kept
+- REQ-1178: kept
+- REQ-1180: kept
+- REQ-1182: kept
+- REQ-1184: kept
+- REQ-1186: kept
+- REQ-1188: dropped: withdrawn before the reset
+- REQ-1190: kept
+- REQ-1230: kept
+- REQ-1231: kept
+- REQ-1232: kept
+- REQ-1233: merged into REQ-1231
+- REQ-1234: kept
+- REQ-1235: kept
+- REQ-1236: kept
+- REQ-1237: kept
+- REQ-1238: kept
+- REQ-1239: kept
+- REQ-1240: kept
+- REQ-1242: kept
+- REQ-1244: kept
+- REQ-1246: kept
+- REQ-1248: kept
+- REQ-1250: kept
+- REQ-1252: kept
+- REQ-1254: kept
+- REQ-1256: kept
+- REQ-1258: kept
+- REQ-1290: kept
+- REQ-1292: kept
+- REQ-1294: kept
+- REQ-1295: kept
+- REQ-1296: dropped: withdrawn before the reset
+- REQ-1298: kept
+- REQ-1300: kept
+- REQ-1302: kept
+- REQ-1304: kept
+- REQ-1306: kept
+- REQ-1308: kept
+- REQ-1310: kept
+- REQ-1312: kept
+- REQ-1314: kept
+- REQ-1316: kept
+- REQ-1318: kept
+- REQ-1320: kept
+- REQ-1322: kept
+- REQ-1324: merged into REQ-1312
+- REQ-1326: kept
+- REQ-1328: kept
+- REQ-1350: dropped: withdrawn before the reset
+- REQ-1351: kept
+- REQ-1352: dropped: withdrawn before the reset
+- REQ-1353: dropped: withdrawn before the reset
+- REQ-1354: kept
+- REQ-1355: kept
+- REQ-1356: kept
+- REQ-1358: kept
+- REQ-1360: dropped: withdrawn before the reset
+- REQ-1362: dropped: withdrawn before the reset
+- REQ-1364: dropped: withdrawn before the reset
+- REQ-1366: kept
+- REQ-1368: kept
+- REQ-1370: kept
+- REQ-1372: kept
+- REQ-1376: dropped: withdrawn before the reset
+- REQ-1378: dropped: withdrawn before the reset
+- REQ-1380: kept
+- REQ-1382: dropped: withdrawn before the reset
+- REQ-1384: kept
+- REQ-1386: dropped: withdrawn before the reset
+- REQ-1388: dropped: withdrawn before the reset
+- REQ-1390: kept
+- REQ-1392: kept
+- REQ-1394: dropped: withdrawn before the reset
+- REQ-1396: kept
+- REQ-1398: kept
+- REQ-1400: kept
+- REQ-1402: kept
+- REQ-1420: kept
+- REQ-1422: kept
+- REQ-1424: kept
+- REQ-1426: kept
+- REQ-1428: dropped: withdrawn before the reset
+- REQ-1429: kept
+- REQ-1430: kept
+- REQ-1432: kept
+- REQ-1480: kept
+- REQ-1481: kept
+- REQ-1482: kept
+- REQ-1483: kept
+- REQ-1484: kept
+- REQ-1485: kept
+- REQ-1486: kept
+- REQ-1488: kept
+- REQ-1490: kept
+- REQ-1492: kept
+- REQ-1494: kept
+- REQ-1540: kept
+- REQ-1542: merged into REQ-1540
+- REQ-1544: kept
+- REQ-1546: kept
+- REQ-1548: kept
+- REQ-1550: kept
+- REQ-1552: kept
+- REQ-1554: kept
+- REQ-1556: kept
+- REQ-1558: kept
+- REQ-1560: kept
+- REQ-1561: kept
+- REQ-1562: kept
+- REQ-1563: kept
+- REQ-1564: kept
+- REQ-1600: kept
+- REQ-1601: kept
+- REQ-1602: kept
+- REQ-1604: kept
+- REQ-1606: kept
+- REQ-1608: kept
+- REQ-1660: kept
+- REQ-1662: kept
+- REQ-1664: kept
+- REQ-1666: kept
+- REQ-1668: merged into REQ-1660
+- REQ-1670: kept
+- REQ-1671: kept
+- REQ-1672: kept
+- REQ-1673: kept
+- REQ-1674: kept
+- REQ-1676: dropped: withdrawn before the reset
+- REQ-1678: kept
+- REQ-1720: kept
+- REQ-1722: kept
+- REQ-1724: merged into REQ-1722
+- REQ-1726: kept
+- REQ-1728: kept
+- REQ-1730: kept
+- REQ-1732: kept
+- REQ-1734: kept
+- REQ-1736: kept
+- REQ-1738: kept
+- REQ-1740: kept
+- REQ-1742: kept
+- REQ-1744: kept
+- REQ-1746: kept
+- REQ-1748: kept
+- REQ-1750: kept
+- REQ-1752: kept
+- REQ-1754: kept
+- REQ-1756: kept
+- REQ-1758: kept
+- REQ-1759: dropped: withdrawn before the reset
+- REQ-1762: kept
+- REQ-1764: kept
+- REQ-1766: kept
+- REQ-1810: kept
+- REQ-1812: kept
+- REQ-1814: kept
+- REQ-1816: kept
+- REQ-1818: kept
+- REQ-1820: kept
+- REQ-1822: kept
+- REQ-1824: kept
+- REQ-1826: kept
+- REQ-1828: kept
+- REQ-1830: kept
+- REQ-1832: kept
+- REQ-1834: kept
+- REQ-1835: merged into REQ-1834
+- REQ-1836: kept
+- REQ-1838: kept
+- REQ-1840: kept
+- REQ-1842: kept
+- REQ-1844: kept
+- REQ-1890: kept
+- REQ-1892: kept
+- REQ-1894: kept
+- REQ-1896: kept
+- REQ-1898: kept
+- REQ-1900: kept
+- REQ-1902: kept
+- REQ-1950: kept
+- REQ-1952: kept
+- REQ-1954: kept
+- REQ-1956: kept
+- REQ-1958: kept
+- REQ-1960: kept
+- REQ-1962: kept
+- REQ-1964: dropped: withdrawn before the reset
+- REQ-2010: kept
+- REQ-2012: merged into REQ-2010
+- REQ-2014: kept
+- REQ-2016: kept
+- REQ-2018: kept
+- REQ-2070: kept
+- REQ-2072: kept
+- REQ-2074: kept
+- REQ-2076: kept
+- REQ-2078: kept
+- REQ-2130: kept
+- REQ-2131: kept
+- REQ-2132: kept
+- REQ-2133: kept
+- REQ-2134: kept
+- REQ-2137: kept
+- REQ-2138: kept
+- REQ-2139: kept
+- REQ-2140: kept
+- REQ-2142: kept
+- REQ-2194: kept
+- REQ-2196: kept
+- REQ-2198: kept
+- REQ-2200: kept
+- REQ-2202: kept
+- REQ-2206: kept
+- REQ-2208: kept
+- REQ-2210: kept
+- REQ-2212: kept
+- REQ-2214: kept
+- REQ-2216: kept
+- REQ-2218: kept
+- REQ-2250: kept
+- REQ-2252: kept
+- REQ-2254: kept
+- REQ-2256: kept
+- REQ-2258: kept
+- REQ-2260: kept
+- REQ-2262: kept
+- REQ-2264: kept
+- REQ-2266: kept
+- REQ-2268: kept
+- REQ-2290: kept
+- REQ-2292: kept
+- REQ-2294: kept
+- REQ-2296: kept
+- REQ-2300: kept
+- REQ-2302: kept
+- REQ-2304: kept
+- REQ-2330: kept
+- REQ-2332: kept
+- REQ-2334: kept
+- REQ-2336: kept
+- REQ-2338: kept
+- REQ-2340: kept
+- REQ-2342: kept
+- REQ-2344: kept
+- REQ-2346: kept
+- REQ-2348: kept
+- REQ-2350: kept
+- REQ-2352: kept
+- REQ-2354: kept
+- REQ-2356: kept
+- REQ-2358: kept
+- REQ-2360: kept
+- REQ-2362: kept
+- REQ-2364: kept
+- REQ-2366: kept
+- REQ-2370: kept
+- REQ-2372: kept
+- REQ-2374: dropped: withdrawn before the reset
+- REQ-2376: kept
+- REQ-2378: dropped: withdrawn before the reset
+- REQ-2380: kept
+- REQ-2382: kept
+- REQ-2384: kept
+- REQ-2386: kept
+- REQ-2388: kept
+- REQ-2390: kept
+- REQ-2392: dropped: withdrawn before the reset
+- REQ-2396: kept
+- REQ-2398: kept
+- REQ-2400: kept
+- REQ-2402: kept
+- REQ-2404: kept
+- REQ-2406: kept
+- REQ-2410: kept
+- REQ-2412: kept
+- REQ-2414: kept
+- REQ-2416: kept
+- REQ-2418: kept
+- REQ-2420: kept
+- REQ-2422: kept
+- REQ-2424: kept
+- REQ-2426: kept
+- REQ-2428: kept
+- REQ-2430: kept
+- REQ-2432: kept
+- REQ-2434: kept
+- REQ-2436: kept
+- REQ-2438: kept
+- REQ-2440: kept
+- REQ-2442: kept
+- REQ-2444: merged into REQ-2432
+- REQ-2446: kept
+- REQ-2448: kept
+- REQ-2450: kept
+- REQ-2452: kept
+- REQ-2454: kept
+- REQ-2460: kept
+- REQ-2462: kept
+- REQ-2464: kept
+- REQ-2465: kept
+- REQ-2466: kept
+- REQ-2467: kept
+- REQ-2468: kept
+- REQ-2470: kept
+- REQ-2472: kept
+- REQ-2473: kept
+- REQ-2474: kept
+- REQ-2476: kept
+- REQ-2478: kept
+- REQ-2479: kept
+- REQ-2480: kept
+- REQ-2482: kept
+- REQ-2484: kept
+- REQ-2486: kept
+- REQ-2487: kept
+- REQ-2488: kept
+- REQ-2490: kept
+- REQ-2492: kept
+- REQ-2494: kept
+- REQ-2496: kept
+- REQ-2498: kept
+- REQ-2500: kept
+- REQ-2502: kept
+- REQ-2504: kept
+- REQ-2506: kept
+- REQ-2508: kept
+- REQ-2510: kept
+- REQ-2520: kept
+- REQ-2522: kept
+- REQ-2524: kept
+- REQ-2526: kept
+- REQ-2528: kept
+- REQ-2530: kept
+- REQ-2532: kept
+- REQ-2534: kept
+- REQ-2536: kept
+- REQ-2538: kept
+- REQ-2540: kept
+- REQ-2542: kept
+- REQ-2544: kept
+- REQ-2546: kept
+- REQ-2548: kept
+- REQ-2550: kept
+- REQ-2552: kept
+- REQ-2554: kept
+- REQ-2556: kept
+- REQ-2558: kept
+- REQ-2560: kept
+- REQ-2562: kept
+- REQ-2564: kept
+- REQ-2566: kept
+- REQ-2568: kept
+- REQ-2570: kept
+- REQ-2572: kept
+- REQ-2574: kept
+- REQ-2576: kept
+- REQ-2578: kept
+- REQ-2580: kept
+- REQ-2582: kept
+- REQ-2584: kept
+- REQ-2586: kept
+- REQ-2588: kept
+- REQ-2590: kept
+- REQ-2592: kept
+- REQ-2594: kept
+- REQ-2595: kept
+- REQ-2596: kept
+- REQ-2597: kept
+- REQ-2598: kept
+- REQ-2600: kept
+- REQ-2602: kept
+- REQ-2604: kept
+- REQ-2606: kept
+- REQ-2607: kept
+- REQ-2608: kept
+- REQ-2610: kept
+- REQ-2612: kept
+- REQ-2614: kept
+- REQ-2616: kept
+- REQ-2618: kept
+- REQ-2620: kept
+- REQ-2630: kept
+- REQ-2632: kept
+- REQ-2638: kept
+- REQ-2640: kept
+- REQ-2642: kept
+- REQ-2644: kept
+- REQ-2648: kept
+- REQ-2650: kept
+- REQ-2652: kept
+- REQ-2654: kept
+- REQ-2656: kept
+- REQ-2658: kept
+- REQ-2660: kept
+- REQ-2662: kept
+- REQ-2666: dropped: withdrawn before the reset
+- REQ-2668: kept
+- REQ-2680: dropped: withdrawn before the reset
+- REQ-2682: kept
+- REQ-2684: kept
+- REQ-2686: kept
+- REQ-2688: kept
+- REQ-2690: kept
+- REQ-2692: kept
+- REQ-2694: kept
+- REQ-2696: kept
+- REQ-2698: kept
+- REQ-2700: kept
+- REQ-2702: kept
+- REQ-2704: kept
+- REQ-2706: kept
+- REQ-2708: kept
+- REQ-2710: kept
+- REQ-2712: kept
+- REQ-2714: kept
+- REQ-2716: kept
+- REQ-2718: kept
+- REQ-2720: kept
+- REQ-2722: kept
+- REQ-2724: kept
+- REQ-2726: kept
+- REQ-2727: kept
+- REQ-2728: kept
+- REQ-2730: kept
+- REQ-2732: kept
+- REQ-2734: kept
+- REQ-2736: kept
+- REQ-2738: kept
+- REQ-2740: kept
+- REQ-2742: kept
+- REQ-2744: kept
+- REQ-2745: kept
+- REQ-2746: kept
+- REQ-2748: kept
+- REQ-2750: kept
+- REQ-2760: kept
+- REQ-2762: kept
+- REQ-2764: kept
+- REQ-2766: kept
+- REQ-2768: kept
+- REQ-2770: kept
+- REQ-2772: kept
+- REQ-2774: kept
+- REQ-2776: kept
+- REQ-2778: kept
+- REQ-2780: kept
+- REQ-2782: kept
+- REQ-2784: kept
+- REQ-2786: kept
+- REQ-2788: kept
+- REQ-2790: kept
+- REQ-2792: kept
+- REQ-2794: merged into REQ-1256
+- REQ-2796: kept
+- REQ-2798: kept
+- REQ-2800: kept
+- REQ-2814: dropped: withdrawn before the reset
+- REQ-2816: kept
+- REQ-2818: kept
+- REQ-2820: kept
+- REQ-2822: kept
+- REQ-2824: kept
+- REQ-2826: kept
+- REQ-2828: dropped: withdrawn before the reset
+- REQ-2830: kept
+- REQ-2832: kept
+- REQ-2834: kept
+- REQ-2836: merged into REQ-0287
+- REQ-2838: kept
+- REQ-2840: kept
+- REQ-2842: kept
+- REQ-2844: kept
+- REQ-2846: kept
+- REQ-2848: kept
+- REQ-2850: kept
+- REQ-2852: kept
+- REQ-2854: kept
+- REQ-2856: kept
+- REQ-2857: kept
+- REQ-2858: kept
+- REQ-2859: kept
+- REQ-2860: kept
+- REQ-2861: kept
+- REQ-2862: kept
+- REQ-2864: kept
+- REQ-2866: kept
+- REQ-2868: kept
+- REQ-2869: kept
+- REQ-2870: kept
+- REQ-2871: kept
+- REQ-2872: kept
+- REQ-2873: kept
+- REQ-2874: kept
+- REQ-2876: kept
+- REQ-2878: kept
+- REQ-2880: kept
+- REQ-2882: kept
+- REQ-2884: kept
+- REQ-2886: kept
+- REQ-2888: kept
+- REQ-2890: kept
+- REQ-2892: dropped: withdrawn before the reset
+- REQ-2894: dropped: withdrawn before the reset
+- REQ-2896: dropped: withdrawn before the reset
+- REQ-2897: dropped: withdrawn before the reset
+- REQ-2898: dropped: withdrawn before the reset
+- REQ-2900: dropped: withdrawn before the reset
+- REQ-2902: dropped: withdrawn before the reset
+- REQ-2904: dropped: withdrawn before the reset
+- REQ-2906: kept
+- REQ-2908: merged into REQ-0130
+- REQ-2910: kept
+- REQ-2912: kept
+- REQ-2914: kept
+- REQ-2916: kept
+- REQ-2917: kept
+- REQ-2918: kept
+- REQ-2919: kept
+- REQ-2920: kept
+- REQ-2922: kept
+- REQ-2923: kept
+- REQ-2924: kept
+- REQ-2926: dropped: withdrawn before the reset
+- REQ-2928: kept
+- REQ-2940: kept
+- REQ-2942: kept
+- REQ-2944: kept
+- REQ-2946: kept
+- REQ-2948: kept
+- REQ-2950: kept
+- REQ-2952: kept
+- REQ-2954: dropped: withdrawn before the reset
+- REQ-2956: dropped: withdrawn before the reset
+- REQ-2958: kept
+- REQ-2960: kept
+- REQ-2962: kept
+- REQ-2964: kept
+- REQ-2966: kept
+- REQ-2967: kept
+- REQ-2968: kept
+- REQ-2969: kept
+- REQ-2970: kept
+- REQ-2972: kept
+- REQ-2974: kept
+- REQ-2976: kept
+- REQ-2978: kept
+- REQ-2980: kept
+- REQ-2982: kept
+- REQ-2984: kept
+- REQ-2986: dropped: withdrawn before the reset
+- REQ-2988: kept
+- REQ-2990: kept
+- REQ-2992: kept
+- REQ-2994: kept
+- REQ-2996: kept
+- REQ-2998: kept
+- REQ-3000: kept
+- REQ-3002: kept
+- REQ-3004: kept
+- REQ-3006: kept
+- REQ-3008: kept
+- REQ-3009: kept
+- REQ-3010: kept
+- REQ-3011: kept
+- REQ-3012: kept
+- REQ-3014: kept
+- REQ-3016: kept
+- REQ-3018: kept
+- REQ-3019: kept
+- REQ-3020: kept
+- REQ-3022: dropped: withdrawn before the reset
+- REQ-3024: dropped: withdrawn before the reset
+- REQ-3026: dropped: withdrawn before the reset
+- REQ-3028: dropped: withdrawn before the reset
+- REQ-3030: dropped: withdrawn before the reset
+- REQ-3032: dropped: withdrawn before the reset
+- REQ-3034: dropped: withdrawn before the reset
+- REQ-3035: dropped: withdrawn before the reset
+- REQ-3036: dropped: withdrawn before the reset
+- REQ-3038: dropped: withdrawn before the reset
+- REQ-3040: kept
+- REQ-3042: kept
+- REQ-3043: kept
+- REQ-3044: kept
+- REQ-3046: kept
+- REQ-3048: merged into REQ-0078
+- REQ-3050: kept
+- REQ-3052: kept
+- REQ-3054: kept
+- REQ-3056: kept
+- REQ-3058: kept
+- REQ-3060: kept
+- REQ-3062: kept
+- REQ-3064: kept
+- REQ-3066: kept
+- REQ-3068: kept
+- REQ-3070: kept
+- REQ-3072: kept
+- REQ-3074: kept
+- REQ-3080: kept
+- REQ-3084: kept
+- REQ-3086: kept
+- REQ-3090: kept
+- REQ-3092: kept
+- REQ-3094: kept
+- REQ-3096: kept
+- REQ-3098: kept
+- REQ-3100: kept
+- REQ-3102: kept
+- REQ-3104: kept
+- REQ-3106: dropped: withdrawn before the reset
+- REQ-3108: kept
+- REQ-3110: kept
+- REQ-3112: kept
+- REQ-3114: kept
+- REQ-3116: kept
+- REQ-3118: kept
+- REQ-3120: kept
+- REQ-3122: kept
+- REQ-3124: kept
+- REQ-3126: kept
+- REQ-3128: kept
+- REQ-3130: kept
+- REQ-3132: kept
+- REQ-3134: kept
+- REQ-3136: kept
+- REQ-3138: kept
+- REQ-3140: kept
+- REQ-3142: merged into REQ-0993
+- REQ-3144: kept
+- REQ-3146: kept
+- REQ-3148: kept
+- REQ-3150: kept
+- REQ-3152: kept
+- REQ-3154: kept
+- REQ-3160: kept
+- REQ-3162: kept
+- REQ-3164: dropped: withdrawn before the reset
+- REQ-3166: dropped: withdrawn before the reset
+- REQ-3168: kept
+- REQ-3170: dropped: withdrawn before the reset
+- REQ-3172: kept
+- REQ-3174: kept
+- REQ-3176: kept
+- REQ-3178: kept
+- REQ-3180: kept
+- REQ-3182: kept
+- REQ-3183: kept
+- REQ-3184: kept
+- REQ-3186: dropped: withdrawn before the reset
+- REQ-3187: dropped: withdrawn before the reset
+- REQ-3188: kept
+- REQ-3190: kept
+- REQ-3192: kept
+- REQ-3194: kept
+- REQ-3196: kept
+- REQ-3200: dropped: withdrawn before the reset
+- REQ-3201: dropped: withdrawn before the reset
+- REQ-3202: kept
+- REQ-3203: kept
+- REQ-3204: dropped: withdrawn before the reset
+- REQ-3206: dropped: withdrawn before the reset
+- REQ-3207: dropped: withdrawn before the reset
+- REQ-3208: dropped: withdrawn before the reset
+- REQ-3210: dropped: withdrawn before the reset
+- REQ-3211: dropped: withdrawn before the reset
+- REQ-3212: dropped: withdrawn before the reset
+- REQ-3213: dropped: withdrawn before the reset
+- REQ-3214: dropped: withdrawn before the reset
+- REQ-3215: dropped: withdrawn before the reset
+- REQ-3216: kept
+- REQ-3270: kept
+- REQ-3271: kept
+- REQ-3273: kept
+- REQ-3320: dropped: withdrawn before the reset
+- REQ-3322: kept
+- REQ-3324: merged into REQ-2574
+- REQ-3326: kept
+- REQ-3520: dropped: withdrawn before the reset
+- REQ-3522: dropped: withdrawn before the reset
+- REQ-3524: dropped: withdrawn before the reset
+- REQ-3526: kept
+- REQ-3600: dropped: withdrawn before the reset
+- REQ-3602: kept
+- REQ-3604: dropped: withdrawn before the reset
+- REQ-3606: dropped: withdrawn before the reset
+- REQ-3608: dropped: withdrawn before the reset
+- REQ-3610: kept
+- REQ-3612: merged into REQ-2070
+- REQ-3614: kept
+- REQ-3616: dropped: withdrawn before the reset
+- REQ-3618: dropped: withdrawn before the reset
+- REQ-3620: kept
+- REQ-3622: dropped: postponement by a decision ends with the reset, which leaves a requirement only built or open
+- REQ-3624: kept
+- REQ-3626: dropped: withdrawn before the reset
+- REQ-3628: dropped: withdrawn before the reset
+- REQ-3630: dropped: withdrawn before the reset
+- REQ-3632: kept
+- REQ-3634: kept
+- REQ-3636: kept
+- REQ-3638: dropped: withdrawn before the reset
+- REQ-3640: dropped: withdrawn before the reset
+- REQ-3642: dropped: withdrawn before the reset
+- REQ-3644: kept
+- REQ-3646: dropped: withdrawn before the reset
+- REQ-3648: dropped: withdrawn before the reset
+- REQ-3650: dropped: withdrawn before the reset
+- REQ-3652: dropped: withdrawn before the reset
+- REQ-3654: kept
+- REQ-3656: merged into REQ-0390
+- REQ-3658: kept
+- REQ-3660: dropped: withdrawn before the reset
+- REQ-3662: dropped: withdrawn before the reset
+- REQ-3664: dropped: withdrawn before the reset
+- REQ-3666: kept
+- REQ-3668: kept
+- REQ-3670: kept
+- REQ-3672: kept
+- REQ-3674: kept
+- REQ-3676: kept
+- REQ-3678: kept
+- REQ-3680: dropped: stops holding under the reset, which deletes the archive and the decisions it derives closure from
+- REQ-3682: merged into REQ-2072
+- REQ-3684: dropped: epics and tasks no longer exist as kinds of record
+- REQ-3686: dropped: epics and tasks no longer exist, and the reset rewrites every requirement that named them
+- REQ-3700: kept
+- REQ-3702: kept
+- REQ-3704: kept
+- REQ-3706: merged into REQ-0884
+- REQ-3708: dropped: withdrawn before the reset
+- REQ-3710: merged into REQ-0886
+- REQ-3712: kept
+- REQ-3714: kept
+- REQ-3716: kept
+- REQ-3718: kept
+- REQ-3720: kept
+- REQ-3722: kept
+- REQ-3724: kept
+- REQ-3726: kept
+- REQ-3728: kept
+- REQ-3730: kept
+- REQ-3732: kept
+- REQ-3740: kept
+- REQ-3742: kept
+- REQ-3744: kept
+- REQ-3746: merged into REQ-3183
+- REQ-3748: kept
+- REQ-3750: kept
+- REQ-3752: kept
+- REQ-3800: kept
+- REQ-3900: dropped: the reset ends it, and a requirement in force needs no decision
+- REQ-3902: dropped: withdrawn before the reset
+- REQ-4000: dropped: withdrawn before the reset
+- REQ-4002: kept
+- REQ-4100: kept
+- REQ-4102: dropped: withdrawn before the reset
+- REQ-4104: kept
+- REQ-4106: kept
+- REQ-4108: kept
+- REQ-4110: dropped: withdrawn before the reset
+- REQ-4112: kept
+- REQ-4114: kept
+- REQ-4116: dropped: withdrawn before the reset
+- REQ-4118: dropped: withdrawn before the reset
+- REQ-4120: dropped: withdrawn before the reset
+- REQ-4122: dropped: withdrawn before the reset
+- REQ-4124: dropped: withdrawn before the reset
+- REQ-4126: kept
+- REQ-4128: dropped: withdrawn before the reset
+- REQ-4130: kept
+- REQ-4132: kept
+- REQ-4134: merged into REQ-4108
+- REQ-4136: dropped: withdrawn before the reset
+- REQ-4138: kept
+- REQ-4140: dropped: withdrawn before the reset
+- REQ-4142: kept
+- REQ-4144: dropped: withdrawn before the reset
+- REQ-4146: kept
+- REQ-4148: kept
+- REQ-4200: kept
+- REQ-4202: kept
+- REQ-4204: kept
+- REQ-4300: kept
+- REQ-4400: dropped: withdrawn before the reset
+- REQ-4402: dropped: withdrawn before the reset
+- REQ-4404: dropped: withdrawn before the reset
+- REQ-4406: dropped: withdrawn before the reset
+- REQ-4408: dropped: withdrawn before the reset
+- REQ-4410: dropped: withdrawn before the reset
+- REQ-4412: dropped: withdrawn before the reset
+- REQ-4414: dropped: withdrawn before the reset
+- REQ-4500: kept
+- REQ-4502: kept
+- REQ-4504: kept
+- REQ-4506: kept
+- REQ-4508: kept
+- REQ-4510: kept
+- REQ-4600: dropped: withdrawn before the reset
+- REQ-4602: kept
+- REQ-4610: kept
+- REQ-4612: kept
+- REQ-4614: kept
+- REQ-4616: kept
+- REQ-4618: kept
+- REQ-4620: dropped: withdrawn before the reset
+- REQ-4622: kept
+- REQ-4624: kept
+- REQ-4700: kept
+- REQ-4702: kept
+- REQ-4704: kept
+- REQ-4706: dropped: withdrawn before the reset
+- REQ-4800: dropped: withdrawn before the reset
+- REQ-4802: dropped: withdrawn before the reset
+- REQ-4804: dropped: withdrawn before the reset
+- REQ-4900: kept
+- REQ-4902: kept
+- REQ-5000: kept
+- REQ-5100: kept
+- REQ-5200: kept
+- REQ-5300: kept
+- REQ-5302: kept
+- REQ-5304: kept
+- REQ-5306: kept
+- REQ-5308: kept
+- REQ-5310: kept
+- REQ-5312: kept
+- REQ-5314: kept
+- RES-0001: moved to SPC-1100
+- RES-0002: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0003: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0004: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0005: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0006: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0011: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0012: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0013: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0014: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0015: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0016: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0017: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0018: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0019: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0020: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0021: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0022: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0023: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0024: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0025: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0026: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0027: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0028: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0029: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0030: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0031: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0032: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0033: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0034: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0035: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0036: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0037: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0038: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0051: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0052: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0053: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0054: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0055: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0056: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0057: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0058: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0059: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0060: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0061: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0062: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0063: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0064: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0065: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0066: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0067: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0068: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0069: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0070: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0071: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0072: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0073: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0074: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0075: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0101: moved to SPC-1310
+- RES-0102: moved to SPC-1340
+- RES-0103: moved to SPC-1330
+- RES-0104: moved to SPC-1320
+- RES-0105: moved to SPC-1360
+- RES-0106: moved to SPC-1370
+- RES-0107: moved to SPC-1370
+- RES-0108: moved to SPC-1380
+- RES-0109: moved to SPC-1385
+- RES-0110: moved to SPC-1390
+- RES-0111: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0121: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0122: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0123: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0124: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0125: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0126: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0127: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0131: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0132: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0133: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0134: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0141: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0142: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0143: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0151: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0152: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0153: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0154: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0155: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0156: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0157: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0158: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0159: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0160: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0201: moved to SPC-1030
+- RES-0202: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0203: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0204: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0211: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0212: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0213: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0214: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0215: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0221: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0222: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0223: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0224: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0231: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0232: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0233: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0241: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0251: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0252: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0253: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0254: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0255: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0256: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0257: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0258: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0259: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0261: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0262: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0263: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0264: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0265: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0266: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0267: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0268: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0269: moved to SPC-1110
+- RES-0270: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0271: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0272: moved to SPC-1030
+- RES-0273: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0274: moved to SPC-1080
+- RES-0275: moved to SPC-1080
+- RES-0277: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0278: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0284: moved to SPC-1030
+- RES-0285: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0289: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0290: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0294: moved to SPC-1195
+- RES-0295: moved to SPC-1195
+- RES-0296: moved to SPC-1195
+- RES-0297: moved to SPC-1195
+- RES-0299: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0300: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0301: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0304: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0309: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0310: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0311: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0312: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0313: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0320: moved to SPC-1201
+- RES-0330: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0331: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0332: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0340: moved to SPC-1300
+- RES-0341: moved to SPC-1300
+- RES-0342: moved to SPC-1300
+- RES-0343: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0344: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0345: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0346: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0347: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0348: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0349: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0350: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0351: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0352: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0353: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0354: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0360: moved to SPC-1360
+- RES-0361: moved to SPC-1310
+- RES-0362: moved to SPC-1320
+- RES-0363: moved to SPC-1330
+- RES-0364: moved to SPC-1340
+- RES-0365: moved to SPC-1380
+- RES-0366: moved to SPC-1385
+- RES-0367: moved to SPC-1390
+- RES-0368: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0369: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0370: dropped: a research whose outcome the specifications state; git history keeps it
+- RES-0371: dropped: a research whose outcome the specifications state; git history keeps it
+- SPC-1000: kept
+- SPC-1010: kept
+- SPC-1020: kept
+- SPC-1030: kept
+- SPC-1040: kept
+- SPC-1050: kept
+- SPC-1060: kept
+- SPC-1070: kept
+- SPC-1080: kept
+- SPC-1090: kept
+- SPC-1100: kept
+- SPC-1110: kept
+- SPC-1120: kept
+- SPC-1130: kept
+- SPC-1140: kept
+- SPC-1150: kept
+- SPC-1190: kept
+- SPC-1195: kept
+- SPC-1200: kept
+- SPC-1201: kept
+- SPC-1210: kept
+- SPC-1220: kept
+- SPC-1230: kept
+- SPC-1240: kept
+- SPC-1300: kept
+- SPC-1310: kept
+- SPC-1320: kept
+- SPC-1330: kept
+- SPC-1340: kept
+- SPC-1360: kept
+- SPC-1370: kept
+- SPC-1380: kept
+- SPC-1385: kept
+- SPC-1390: kept
+- TSK-1000: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1010: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1020: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1030: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1040: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1050: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1100: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1110: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1120: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1130: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1140: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1150: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1160: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1170: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1180: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1190: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1200: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1210: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1220: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1230: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1240: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1250: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1260: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1270: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1280: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1290: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1300: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1310: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1320: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1330: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1340: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1350: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1360: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1370: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1380: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1390: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1400: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1410: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1420: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1430: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1440: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1450: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1460: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1470: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1480: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1490: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1500: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1510: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1520: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1530: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1540: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1550: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1560: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1570: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1580: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1590: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1600: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1610: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1620: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1630: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1640: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1650: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1660: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1670: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1680: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1690: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1700: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1710: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1720: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1730: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1740: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1750: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1760: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1770: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1780: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1790: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1800: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1810: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1820: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1830: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1840: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1850: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1860: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1870: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1880: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1890: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1900: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1910: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1920: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1930: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1940: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1950: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1960: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1970: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1980: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-1990: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2000: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2010: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2020: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2030: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2040: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2050: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2060: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2070: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2080: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2090: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2100: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2110: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2120: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2130: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2140: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2150: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2160: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2170: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2180: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2190: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2200: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2210: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2220: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2230: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2240: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2250: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2260: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2270: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2280: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2290: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2300: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2310: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2320: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2330: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2340: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2350: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2360: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2370: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2380: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2390: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2400: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2410: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2420: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2430: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2440: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2450: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2460: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2470: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2480: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2490: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2500: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2510: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2520: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2530: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2540: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2550: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2560: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2570: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2571: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2572: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2573: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2574: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2575: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2576: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2577: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2578: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2579: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2700: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2701: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2702: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2703: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2900: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2910: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2920: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2930: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2940: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2950: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2960: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2970: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-2980: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3100: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3110: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3120: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3130: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3140: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3150: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3160: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3170: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3180: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3300: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3310: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3320: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3330: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3340: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3350: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3360: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3370: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3380: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3390: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3400: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3410: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3420: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3430: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3440: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3500: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3510: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3700: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3710: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3800: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3810: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3820: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3830: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3840: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3850: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3860: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3870: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-3880: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4000: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4010: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4020: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4030: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4040: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4050: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4060: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4070: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4100: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4110: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4120: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4130: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4200: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4300: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4310: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4320: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4330: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4340: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4350: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4360: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4370: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4380: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4390: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4400: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4410: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4420: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4600: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4610: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4620: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4630: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4640: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4650: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4660: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4670: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4680: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4690: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4700: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4710: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4720: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4730: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4740: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4750: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4760: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4770: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4780: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4900: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4905: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4910: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4915: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4920: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4925: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4930: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4935: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4940: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4945: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4950: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4955: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4960: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4965: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4970: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4975: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4980: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4985: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4990: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-4995: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5000: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5005: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5010: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5015: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5020: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5025: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5030: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5035: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5040: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5045: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5050: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5055: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5060: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5065: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5070: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5075: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5080: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5085: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5090: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5095: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5100: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5105: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5110: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5115: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5120: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5125: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5130: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5135: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5140: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5145: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5150: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5155: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5160: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5165: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5170: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5175: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5180: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5190: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5200: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5201: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5202: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5203: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5204: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5205: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5206: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5207: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5208: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5209: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5210: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5211: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5212: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5213: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5214: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5215: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5220: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5230: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5240: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5250: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5260: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5270: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5271: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5272: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5280: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5290: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5291: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5292: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5300: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5301: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5302: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5303: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5310: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5311: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5320: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5321: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5322: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5330: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5340: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5350: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5360: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5370: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5380: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5390: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5400: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5420: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5430: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5440: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5450: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5460: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5470: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5480: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5490: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5500: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5510: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5520: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5530: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5540: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5550: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5560: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5570: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5580: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5590: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5600: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5610: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5620: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5630: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5640: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5650: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5660: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5670: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5680: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5681: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5682: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5683: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5684: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5690: dropped: a retired kind whose work is done or withdrawn; git history keeps it
+- TSK-5700: dropped: a retired kind whose work is done or withdrawn; git history keeps it

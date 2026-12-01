@@ -2,7 +2,7 @@
 id: SPC-1330
 artifact: spec
 status: live
-revised: 2026-10-20
+revised: 2026-12-01
 states:
   [
     REQ-0083,
@@ -16,7 +16,7 @@ states:
     REQ-2434,
     REQ-2442,
     REQ-2450,
-    REQ-3048,
+    REQ-0078,
   ]
 ---
 
@@ -62,7 +62,7 @@ its README names them (REQ-0085, RES-0363).
 ### Detection
 
 Each `pyproject.toml` git tracks marks its directory as a project, and the
-pack reports for each such directory (REQ-2336, REQ-0133, REQ-3048, RES-0103).
+pack reports for each such directory (REQ-2336, REQ-0133, REQ-0078, RES-0103).
 A tool's configuration counts for a project where it sits in the project's
 directory, because the tools the pack binds read theirs from the directory
 they run in or above it. A `setup.py`, `setup.cfg` or `requirements.txt`
@@ -95,7 +95,7 @@ Its first line is `meow-python status`, followed by the profile's state as
 SPC-1080 states. Then, for each project, in the order of its directory:
 
 1. `scope: <directory>`, or `scope: <part> <directory>` where a declared part
-   holds it (REQ-3048).
+   holds it (REQ-0078).
 2. `marker: <path>`, naming its `pyproject.toml`, and `older layout: <file>`
    for each `setup.py`, `setup.cfg` or `requirements.txt` in the directory.
 3. `environment: <tool>, declared by <file>`, or `environment: none declared`,

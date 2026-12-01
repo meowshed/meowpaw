@@ -209,7 +209,7 @@ fn no_subcommand_writes_outside_the_state_the_repository_and_the_record() {
 /// The writes the crate's source makes, by file and how many of each kind of
 /// call, each with where it writes. A new call fails this test, so a person
 /// reads where it writes before it is added (REQ-1429).
-const WRITES: [(&str, usize, &str); 13] = [
+const WRITES: [(&str, usize, &str); 14] = [
     (
         "pack.rs",
         2,
@@ -242,8 +242,13 @@ const WRITES: [(&str, usize, &str); 13] = [
     ),
     (
         "record/upgrade.rs",
-        4,
-        "the profile the upgrade edits, and the archive it moves epics and tasks into, under the repository (ADR-3090)",
+        5,
+        "the profile the upgrade edits, the archive it moves epics and tasks into, and each requirement file it groups into its topic's file, under the repository (ADR-3090, ADR-4960)",
+    ),
+    (
+        "record/reset.rs",
+        1,
+        "each artifact file the reset's mapping doesn't keep, under the record's root (ADR-4960)",
     ),
     (
         "runloop.rs",

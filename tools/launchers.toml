@@ -243,12 +243,12 @@ if [ "$1" = "history" ]; then
   exit 3
 fi
 case "$1" in
-project | sync | upgrade)
+project | sync | upgrade | retire)
   echo "meow-github $1: unresolved: $reason"
   exit 3
   ;;
 esac
-echo "usage: meow-github history [--wait] [<owner>/<name>] | project <decision|defect> [--check] [--wait] [<owner>/<name>] | sync <decision|defect> [--check] [--wait] [<owner>/<name>] | upgrade [--check] [--wait] [<owner>/<name>] | governance-guard" >&2
+echo "usage: meow-github history [--wait] [<owner>/<name>] | project <decision|defect> [--check] [--wait] [<owner>/<name>] | sync <decision|defect> [--check] [--wait] [<owner>/<name>] | upgrade [--check] [--wait] [<owner>/<name>] | retire --base <rev> [--check] [--wait] [<owner>/<name>] | governance-guard" >&2
 exit 2
 '''
 [launcher.meow-github.pi]
@@ -265,12 +265,12 @@ if [ "$1" = "history" ]; then
   exit 3
 fi
 case "$1" in
-project | sync | upgrade)
+project | sync | upgrade | retire)
   echo "meow-github $1: unresolved: $reason"
   exit 3
   ;;
 esac
-echo "usage: meow-github history [--wait] [<owner>/<name>] | project <decision|defect> [--check] [--wait] [<owner>/<name>] | sync <decision|defect> [--check] [--wait] [<owner>/<name>] | upgrade [--check] [--wait] [<owner>/<name>] | governance-guard" >&2
+echo "usage: meow-github history [--wait] [<owner>/<name>] | project <decision|defect> [--check] [--wait] [<owner>/<name>] | sync <decision|defect> [--check] [--wait] [<owner>/<name>] | upgrade [--check] [--wait] [<owner>/<name>] | retire --base <rev> [--check] [--wait] [<owner>/<name>] | governance-guard" >&2
 exit 2
 '''
 

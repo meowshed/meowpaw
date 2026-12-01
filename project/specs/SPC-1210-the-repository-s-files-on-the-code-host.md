@@ -2,7 +2,7 @@
 id: SPC-1210
 artifact: spec
 status: live
-revised: 2026-10-11
+revised: 2026-12-01
 states: [REQ-2214, REQ-2216, REQ-2196, REQ-2198, REQ-2200, REQ-5100]
 ---
 

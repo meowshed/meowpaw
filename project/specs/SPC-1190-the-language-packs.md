@@ -2,7 +2,7 @@
 id: SPC-1190
 artifact: spec
 status: live
-revised: 2026-10-03
+revised: 2026-12-01
 states:
   [
     REQ-0083,
@@ -11,7 +11,7 @@ states:
     REQ-0082,
     REQ-0085,
     REQ-0133,
-    REQ-3048,
+    REQ-0078,
     REQ-2332,
     REQ-2334,
     REQ-2336,
@@ -36,10 +36,10 @@ states:
     REQ-2436,
     REQ-2440,
     REQ-2442,
-    REQ-2444,
     REQ-2446,
     REQ-2448,
     REQ-2450,
+    REQ-2424,
   ]
 ---
 
@@ -104,7 +104,7 @@ a manifest or a lockfile, and starts none of the language's tools to decide
 (REQ-0133). It activates for each directory that holds a marker, and not once
 for the repository, so a repository holding two languages has each pack
 report for the directories its marker is in, and each report names the
-directory it ran for (REQ-3048). A work tree the pack doesn't detect makes
+directory it ran for (REQ-0078). A work tree the pack doesn't detect makes
 every command print `unresolved: not a <language> repository` and exit 3.
 
 ### The supported packs
@@ -193,7 +193,7 @@ A pack runs what the repository configured, and nothing it chose:
   (REQ-2414).
 - A report of a clean stage names the rule groups or analyses enabled
   (REQ-2432), and where the tool hides findings below a level by default, the
-  level it ran at (REQ-2444).
+  level it ran at (REQ-2432).
 - A supply-chain check states whether it covers transitive dependencies and
   whether it reports a dependency's presence or its reachability (REQ-2436).
 
@@ -230,6 +230,13 @@ supporting file beside it carries what a reviewer of the language needs that no
 command reports, and the skill loads that file when the language is reviewed,
 not on every turn (REQ-0083). The skill names the tool versions the pack was
 observed against.
+
+### Not built yet
+
+These are required and not built. Each waits on the condition it names, and
+the record reads it as open until this section stops listing it.
+
+- Where a pack changes a tool's configuration, it MUST edit the configuration as structured data, never as text, and verify that the result parses. (REQ-2424) It waits until a pack first changes a tool's configuration.
 
 ## Failure paths
 

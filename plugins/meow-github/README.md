@@ -145,11 +145,11 @@ issue through the mapping and creates no second one. The one exception is
 written, so set `issue:` on the record by hand before the next run.
 
 The record owns the issue's title and body. `project` and `sync` never write
-whether an issue is open or closed, and only `upgrade` closes one. A record you
-changed updates its issue on the next run. An issue someone edited on GitHub is
-reported and left as it is, and an issue closed on GitHub while its record isn't
-done is reported, because `paw done` decides that state. Add `--check` to see the
-record's state without writing anything:
+whether an issue is open or closed, and only `upgrade` and `retire` close one. A
+record you changed updates its issue on the next run. An issue someone edited on
+GitHub is reported and left as it is, and an issue closed on GitHub while its
+record isn't done is reported, because `paw done` decides that state. Add
+`--check` to see the record's state without writing anything:
 
 ```bash
 meow-github project ADR-1310 --check
@@ -215,6 +215,27 @@ what is already closed. The command lists each open pull request whose title or
 body names a folded task and changes none of them: rebase that branch and move
 its plan to the record by hand. It exits 1 with no archived task, and 1 where an
 open task needs a decision.
+
+## Retire the issues of deleted records
+
+Run `retire` after a pull request that deletes decisions or defects has merged,
+and name the revision before that pull request as `--base`, because the deleted
+files are read from git at that revision. On the trunk, straight after a squash
+merge, that revision is `HEAD~1`. `--check` previews the run and writes nothing:
+
+```bash
+meow-github retire --base HEAD~1 --check
+meow-github retire --base HEAD~1
+```
+
+`retire` closes an issue as `not_planned` where the base holds a decision under
+`adrs/` or a defect under `bugs/` that names it in `issue:`, the working tree no
+longer holds a file for that identifier, and the issue is open. An open issue
+reads as work still to do, and its record no longer exists to say otherwise.
+Each close is one write that prepends
+`<id> was deleted from the record (ADR-4950).` to the body and sets the state,
+so the next run skips what is already closed. An issue already closed gets no
+write and no line. A run without `--base` is a usage error and exits 2.
 
 ## Report the trunk's protections
 
@@ -435,7 +456,7 @@ asks again. It asks about:
 - `gh release` with `create`, `edit`, `upload`, `delete` or `delete-asset`;
 - `gh api` with a method other than `GET`, or with a field or an `--input`
   body, to anything the governance list above doesn't name;
-- `meow-github project` and `meow-github sync` without `--check`.
+- `meow-github project`, `sync`, `upgrade` and `retire` without `--check`.
 
 A governance change is asked about once, by `governance-guard`. A session in
 `dontAsk`, or one a `meow-loop` run holds, gets no question from

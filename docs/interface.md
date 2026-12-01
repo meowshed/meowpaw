@@ -33,6 +33,8 @@ profile declares no command, which is never a pass.
 - **vision** — `vision.md/`: 
   statuses: live
   sections: Who it is for, Quality goals, What it will not do, Risks
+- **mapping** — `reset.md/`: base
+  statuses: live
 - **onboarding** — `onboarding.md/`: 
   statuses: draft, approved, superseded
   sections: Verbs, Conventions, Documents, Gaps, Adoption
@@ -42,7 +44,7 @@ profile declares no command, which is never a pass.
 - **research** — `research/``RES-NNNN`, : 
   statuses: draft, approved, withdrawn, rejected, superseded
   sections: Summary, Method, Conclusions, Sources
-- **requirement** — `requirements/``REQ-NNNN`, : topic, class, verification, elaborates
+- **requirement** — `requirements/``REQ-NNNN`, : topic, class, verification
   statuses: draft, approved, withdrawn, rejected, superseded
 - **decision** — `adrs/``ADR-NNNN`, : addresses
   statuses: draft, approved, done, withdrawn, rejected, superseded
@@ -161,6 +163,8 @@ person reads in its place:
   By hand: compare the issue's title, state and body with its record, and copy a change to the record
 - `upgrade` — what retires the issues of archived tasks after the record's upgrade merged, and with no `--check` retires them
   By hand: for each file under `archive/tasks`, close its open issue as completed where it is done, as not planned where it is dropped or carries `folded-into:`, naming the record that carries the work, and leave any other open
+- `retire` — which open issues belong to a decision or defect deleted since a base, and with no `--check` closes them as not planned
+  By hand: for each `adrs/ADR-*.md` and `bugs/BUG-*.md` file `git ls-tree <base>` lists under the record root that the working tree no longer holds, read its `issue:`, and close that issue as not planned where it is open
 - `protections` — which of six protections are in force on the declared trunk, read and never changed
   By hand: read `gh api repos/{owner}/{repo}/branches/{trunk}/protection` and `gh api repos/{owner}/{repo}/rules/branches/{trunk}`, and look in each for blocked force pushes, blocked deletion, required reviews, required checks, signed commits and linear history
 - `governance-guard` — whether a tool call would change the repository's governance on the code host
@@ -209,6 +213,8 @@ person reads in its place:
   By hand: read that a decision carries its `## Plan` or a defect's Closed by names its check, then change its `status:` to done and add `pr:` with the pull request
 - `upgrade` — what moving the record to the current form would change, and with `--write` changes it
   By hand: move `epics/` and `tasks/` under `archive/`, store done on each decision and defect whose tasks are all finished, add each open task to its live authority's `## Plan` with `folded-into:` on the task, and remove epic from the profile's gates
+- `reset` — what a reset of the record would map and delete, and with `--write` writes the mapping where none exists or deletes what it doesn't keep
+  By hand: list every artifact with its status and give each an outcome in `reset.md` with the commit you read as `base`, then delete each artifact whose line isn't `kept`
 - `onboarding` — what an approved onboarding report placed, and removes it
   By hand: check the report is approved and each migrated or superseded destination exists, then delete each file whose outcome is migrated, superseded or discarded
 

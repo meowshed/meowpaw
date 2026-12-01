@@ -2,7 +2,7 @@
 id: SPC-1070
 artifact: spec
 status: live
-revised: 2026-10-31
+revised: 2026-12-01
 states:
   [
     REQ-3678,
@@ -20,7 +20,6 @@ states:
     REQ-0396,
     REQ-0398,
     REQ-4002,
-    REQ-0512,
     REQ-0514,
     REQ-0520,
     REQ-0521,
@@ -30,7 +29,6 @@ states:
     REQ-0540,
     REQ-0552,
     REQ-0554,
-    REQ-0555,
     REQ-0556,
     REQ-0558,
     REQ-0560,
@@ -43,21 +41,18 @@ states:
     REQ-0573,
     REQ-0574,
     REQ-0576,
-    REQ-0577,
     REQ-0578,
     REQ-0580,
     REQ-0587,
     REQ-0588,
-    REQ-0589,
     REQ-0590,
     REQ-0592,
-    REQ-0593,
+    REQ-0584,
     REQ-0594,
     REQ-0622,
     REQ-0626,
-    REQ-0630,
     REQ-3676,
-    REQ-0656,
+    REQ-0654,
     REQ-1664,
     REQ-1673,
     REQ-2668,
@@ -91,7 +86,6 @@ states:
     REQ-0610,
     REQ-0612,
     REQ-0628,
-    REQ-0632,
     REQ-0666,
     REQ-0667,
     REQ-0668,
@@ -99,8 +93,6 @@ states:
     REQ-2662,
     REQ-1662,
     REQ-3046,
-    REQ-3680,
-    REQ-3684,
     REQ-5302,
     REQ-5304,
     REQ-5306,
@@ -108,6 +100,25 @@ states:
     REQ-5310,
     REQ-5312,
     REQ-5314,
+    REQ-5400,
+    REQ-5404,
+    REQ-5406,
+    REQ-5410,
+    REQ-5500,
+    REQ-5504,
+    REQ-5506,
+    REQ-5510,
+    REQ-5516,
+    REQ-5518,
+    REQ-5522,
+    REQ-5526,
+    REQ-5412,
+    REQ-5414,
+    REQ-5416,
+    REQ-5534,
+    REQ-5536,
+    REQ-5538,
+    REQ-5540,
   ]
 ---
 
@@ -190,7 +201,7 @@ The stored statuses come from one vocabulary, `draft`, `approved`, `done`,
 `withdrawn`, `rejected`, `superseded` and `live`, and each kind declares which
 it stores. Of the live kinds, only decisions and defects declare `done`, which
 `paw done` stores (REQ-3678). Observed statuses such as `open`, `in-progress` and `closed` are
-never stored (REQ-0587, REQ-0588, REQ-0589, REQ-0592, REQ-0593, REQ-2668).
+never stored (REQ-0587, REQ-0588, REQ-0587, REQ-0592, REQ-0584, REQ-2668).
 
 An insight, `INS-NNNN` in `insights/`, holds one generalisable lesson apart
 from decisions, requirements and history (REQ-0568). Its title states the
@@ -201,7 +212,7 @@ REQ-0574, REQ-0576). The `method` skill writes one only when something was
 learned and never on a schedule, keeps activity in the history, and finds one
 with `find` and never by default; a decision records a prediction under How I
 will know it was realised before the work that tests it (REQ-0570, REQ-0572,
-REQ-0577, REQ-0578, REQ-0580) (ADR-1220).
+REQ-0572, REQ-0578, REQ-0580) (ADR-1220).
 
 The specifications' index lists each specification after every specification
 it cites, so reading it in order never needs a forward reference (REQ-0525).
@@ -224,7 +235,7 @@ Three kinds are living, the vision, the specification and the constitution,
 and the check fails a record of any other kind that declares `status: live`
 (REQ-0610). An index file in a kind's directory is generated from the tree and
 is no kind of its own, so it keeps `status: live`. A specification carries no
-history (REQ-0612, REQ-0632): the check fails one that carries `~~struck~~`
+history (REQ-0612, REQ-0612): the check fails one that carries `~~struck~~`
 text, a heading naming a tombstone or a withdrawal, or a sentence naming an
 earlier version, which a list of phrases in the layout matches. A phrase
 outside the list passes until it joins the list. A withdrawn record opens its body with a line naming the
@@ -321,7 +332,7 @@ the form, the command prints `nothing to upgrade` and changes nothing
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
 | front matter | A missing field its kind requires, a revision that isn't a past date, and a status outside its kind's vocabulary (REQ-0573, REQ-0590)                                                                                                      | `check_front_matter`, extended |
 | identifiers  | A file whose name and identifier disagree, an identifier used twice, and a cited requirement that has no file                                                                                                                              | `check_ids`, over every kind   |
-| relations    | An identifier in a relation field that doesn't resolve, and a link inside the record whose target doesn't exist (REQ-0656)                                                                                                                 | new                            |
+| relations    | An identifier in a relation field that doesn't resolve, and a link inside the record whose target doesn't exist (REQ-0654)                                                                                                                 | new                            |
 | index        | A file its kind's index doesn't list, and an index entry with no file (REQ-0524)                                                                                                                                                           | new                            |
 | coverage     | A requirement an approved decision addresses that no specification states (REQ-0246)                                                                                                                                                       | `check_coverage`               |
 | shape        | An artifact missing a section its kind requires, not opening with the one it must (REQ-0145), or carrying a section the layout retired (REQ-3684)                                                                                          | `check_research`               |
@@ -356,6 +367,12 @@ An insight is a record like any other, so its whole file is frozen once
 approved, and a later lesson on the same subject is a new insight that cites
 it (REQ-2662). A test pins that a change to an approved insight is reported. An archived record
 isn't compared, because `paw upgrade` writes `folded-into:` on it.
+
+A record approved or done at `<rev>` whose identifier no file in the working
+tree carries is reported as deleted, because deleting it is the largest change
+to it (REQ-0398). A record that moved keeps its identifier at its new path, so
+it isn't reported as deleted, and a draft or a living document is never
+reported.
 
 Without `--base`, the check compares with `HEAD`. It isn't among the checks
 `paw check` runs with no name, because it needs a base and git.
@@ -409,6 +426,64 @@ repository's root, or absolute where the record lies outside it. Each check
 ends with a line counting its findings. The identifiers check reads citations
 of requirements in the record and in the repository's other Markdown, as
 `check_ids` did.
+
+### Grouped requirements
+
+The requirements of one topic sit in one file, `requirements/<topic>.md`, whose
+front matter carries `artifact: requirements` and the topic. Each requirement is
+a `## REQ-NNNN` section whose fields follow as `- key: value` lines, and `paw`
+reads each section as a requirement of its own, so every check, resolution and
+index treats it as it treats a file (REQ-5400). The frozen check compares a
+section with the same section at the base and names the changed requirement
+alone (REQ-5404). The requirement index lists each topic's statements as a
+list with no padding, so it grows with what it lists (REQ-5406). The project
+index names decisions and defects by link, and only the generated indexes list
+their state (REQ-5410).
+
+A requirement names its ground, `elaborates` a research record or a
+specification, or `imposed` naming the person's instruction, and the
+`names-ground` rule reports one that names neither (REQ-5526). A requirement
+that replaces others names each in `replaces`, and `replaced-gone` reports one
+still in the record.
+
+### Upgrading to the grouped form
+
+`paw upgrade` moves each requirement held one to a file into its topic's file,
+appending a section that keeps its identifier, its fields in their order and
+its text, then removes the file it came from, so a run that stops leaves each
+requirement in one place and the next run finishes the move (REQ-5412). A
+second run reports nothing to upgrade. Until a repository upgrades, its record
+passes the checks it passed before: the ground rule holds a draft requirement
+only (REQ-5414), and a kind with no artifact needs no index (REQ-5416).
+
+### Deletion and the reset
+
+The frozen check reports a record approved or done at the base whose identifier
+no file carries, and passes it where a decision or the reset's mapping that
+changed in the same change names it (REQ-5510). The identifiers check reports a
+citation of any kind's identifier, in the prose of a living document or the
+repository's other Markdown outside code, that resolves to no artifact and that
+git history never held (REQ-5518). A specification marks what it requires and
+doesn't do under a `Not built yet` heading (REQ-5516).
+
+`paw reset` prints, writing nothing, the mapping it would write, one outcome
+for every artifact the record holds (REQ-5534). A requirement, a specification,
+a decision in work and an open defect start as kept, and everything else as
+dropped with its reason. Where no mapping exists, `paw reset --write` writes it
+with the commit it read as `base`, and refuses while the record holds changes
+no commit has (REQ-5536). Where the mapping exists, it deletes each artifact the
+mapping doesn't keep, a section of a grouped file included, and nothing else
+(REQ-5538), and with nothing left it reports that and changes nothing
+(REQ-5540).
+
+The reset's mapping, `reset.md`, carries a `base` and one line for every
+artifact the record held there: `- <id>: kept`, `merged into <id>`,
+`moved to <id>` or `dropped: <reason>`. The `mapping-complete` rule reports an
+artifact it gives no outcome, a target not in the record and a drop with no
+reason (REQ-5504, REQ-5506). Since the reset the record holds the vision, the
+specifications, the requirements, the defects not done, ADR-4950, the mapping
+and their indexes (REQ-5500), and BUG-1360 kept its identifier and file
+(REQ-5522).
 
 ## Failure paths
 

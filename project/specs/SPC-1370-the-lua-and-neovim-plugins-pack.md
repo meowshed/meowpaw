@@ -2,8 +2,8 @@
 id: SPC-1370
 artifact: spec
 status: live
-revised: 2026-10-13
-states: [REQ-2342, REQ-2344, REQ-2420, REQ-2422, REQ-2446, REQ-3048]
+revised: 2026-12-01
+states: [REQ-2342, REQ-2344, REQ-2420, REQ-2422, REQ-2446, REQ-0078]
 ---
 
 <!-- Written to the writing standard meow-prose ships: lead with the answer, give each rule its reason in the same sentence, and show the failing case. -->
@@ -42,7 +42,7 @@ A directory activates the pack where git tracks a `*.rockspec` or a
 `.luarc.json` in it (REQ-2342), or tracks files under both its `lua/` and its
 `plugin/` subdirectories, which lays out a Neovim plugin (REQ-2344, RES-0106,
 RES-0107). Each report names the directory and its markers, the layout as
-`lua/, plugin/` (REQ-3048).
+`lua/, plugin/` (REQ-0078).
 
 ### The host
 

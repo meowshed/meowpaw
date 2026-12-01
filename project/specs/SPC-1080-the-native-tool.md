@@ -2,7 +2,7 @@
 id: SPC-1080
 artifact: spec
 status: live
-revised: 2026-10-31
+revised: 2026-12-01
 states:
   [
     REQ-0010,
@@ -21,9 +21,7 @@ states:
     REQ-0038,
     REQ-0040,
     REQ-0072,
-    REQ-0084,
     REQ-0086,
-    REQ-0088,
     REQ-0343,
     REQ-1170,
     REQ-1172,
@@ -66,7 +64,6 @@ states:
     REQ-1494,
     REQ-1720,
     REQ-1722,
-    REQ-1724,
     REQ-1726,
     REQ-1728,
     REQ-1730,
@@ -136,10 +133,8 @@ states:
     REQ-3192,
     REQ-3196,
     REQ-3322,
-    REQ-3324,
     REQ-3326,
     REQ-3800,
-    REQ-3900,
     REQ-3672,
     REQ-3674,
     REQ-2928,
@@ -161,6 +156,8 @@ states:
     REQ-4700,
     REQ-4702,
     REQ-4704,
+    REQ-5532,
+    REQ-2580,
   ]
 ---
 
@@ -594,10 +591,10 @@ which later decisions add, are features no step of the method depends on
 Knowledge of a language, a platform, a domain or an external tool lives in a
 pack, a unit a repository may leave out, and the tools the harness itself
 uses, such as `git`, `gh` and `mise`, live in packs of the same kind:
-`meow-git`, `meow-github` and `meow-mise` (REQ-0072, REQ-0084). The method
+`meow-git`, `meow-github` and `meow-mise` (REQ-0072, REQ-0072). The method
 assumes no external tool is present, no step, gate or obligation needs a
 pack, and the method completes with none installed, each capability a missing
-pack would supply reported as unresolved (REQ-0086, REQ-0088) (ADR-2640).
+pack would supply reported as unresolved (REQ-0086, REQ-0086) (ADR-2640).
 
 ### What the harness writes and reads
 
@@ -738,7 +735,7 @@ from `X-Accepted-GitHub-Permissions`, and otherwise from
 both are empty, the report says `GitHub named no permission` and quotes
 GitHub's message. Every other line ends with `; GitHub said "<message>"`
 where GitHub's answer carries a message, so each report carries GitHub's own
-reason (REQ-3324). Each exits 3.
+reason (REQ-2574). Each exits 3.
 
 After a 401 the layer sends no further request in the run, because GitHub
 rejects an account's valid credentials too after several rejected requests
@@ -862,7 +859,7 @@ The commands that read the record write nothing and print the same text run
 twice with nothing changed, and a step reads the chain's state from the
 artifacts alone (REQ-1720, REQ-1728, REQ-1730, REQ-1732). `index --write`
 writes to a temporary file and renames it into place, so an interruption never
-leaves an index half-written (REQ-1722, REQ-1724). Each unit declares the
+leaves an index half-written (REQ-1722, REQ-1722). Each unit declares the
 Claude Code version it needs in `requires.toml`, and its page names the
 platform behaviours it relies on with where each is documented (REQ-1736,
 REQ-1740, REQ-1742). A unit that fails degrades alone through its launcher's
@@ -922,6 +919,31 @@ process uses, and maps each to the control that answers it, or says none does
 | Information disclosure | None by program; the instruction in `CLAUDE.md` alone                                                                                    |
 | Denial of service      | The request layer's ceilings for the code host; none for a slow hook                                                                     |
 | Elevation of privilege | The governance guard's `ask`, the write allow list, and `meow-author check` refusing `Agent`, `Task` or `*` in a shipped agent's `tools` |
+
+### Retiring the issues of deleted records
+
+`meow-github retire --base <rev>` reads each decision and defect that carried an
+`issue:` at `<rev>` and that no file in the working tree carries any more, and
+closes each open issue as not planned with a line saying the record was
+deleted. `--check` names what it would close and writes nothing, and a closed
+issue is left as it is (REQ-5532).
+
+### Not built yet
+
+These are required and not built. Each waits on the condition it names, and
+the record reads it as open until this section stops listing it.
+
+- Where the grouping mechanism does not support the tracker's own automatic closing, the harness MUST say so rather than rely on it. (REQ-1366) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
+- Where a link cannot be made by the mechanism the harness used, the harness MUST report it rather than leave text that silently does nothing. (REQ-1370) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
+- The projection MUST be expressible for any tracker as a mapping rather than an integration, so that no one tracker is privileged by the design. (REQ-1390) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
+- A marked write MUST NOT enqueue another synchronisation, or the synchronisation loops. (REQ-1398) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
+- Where a client offers both a converted and a literal form for a field value, the harness MUST choose between them deliberately rather than by default, because the conversion changes what the service receives. (REQ-2562) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
+- The harness MUST report a forge status as passing, failing or pending, and MUST NOT collapse pending into either of the others. (REQ-2570) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
+- Where a service bills by query cost rather than by request count, the harness MUST ask few wide questions rather than many narrow ones, and MUST NOT poll items individually. (REQ-2580) It waits until: I would drop the parsing of `--include` if `gh` reported a response's limit headers in a structured form of its own.
+- The harness MUST use a keyword that closes a tracked item only where merging the change finishes the work, and MUST reference rather than close from one part of a series. (REQ-2584) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
+- The harness MUST report which link it made and MUST NOT report the status that will result, because the mapping from an event to a status is team configuration the harness cannot see. (REQ-2586) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
+- Where a tracker derives its link from a branch name, the harness MUST cite the tracker's own identifier and MUST put it in the branch name. (REQ-2588) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
+- A proposal's description MUST state what changed in the terms of the requirement it serves, why, and the evidence, rather than leaving the reviewer to derive the intent from the difference. (REQ-2824) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
 
 ## Failure paths
 

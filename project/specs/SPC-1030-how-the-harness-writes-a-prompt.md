@@ -2,7 +2,7 @@
 id: SPC-1030
 artifact: spec
 status: live
-revised: 2026-10-24
+revised: 2026-12-01
 states:
   [
     REQ-0077,
@@ -23,7 +23,6 @@ states:
     REQ-1110,
     REQ-1111,
     REQ-1112,
-    REQ-1114,
     REQ-1115,
     REQ-1116,
     REQ-1118,
@@ -77,6 +76,7 @@ states:
     REQ-3273,
     REQ-4900,
     REQ-4902,
+    REQ-3271,
   ]
 ---
 
@@ -129,7 +129,7 @@ tags, none nested inside another, with front matter in YAML (REQ-1130). Inside
 a tag the text is Markdown without headings, because a prompt's formatting
 carries into its reply and a heading is the skeleton the tags replace. The five
 tags are one vocabulary, fixed and stated here, and a prompt uses no other
-(REQ-1112, REQ-1114):
+(REQ-1112, REQ-1112):
 
 | Tag         | Holds                                                                                   |
 | ----------- | --------------------------------------------------------------------------------------- |
@@ -484,6 +484,14 @@ it is given, such as `.claude/`, and fails, naming the file and the line, on:
 
 One check audits every unit, because the format is uniform across them
 (REQ-1128).
+
+### Not built yet
+
+These are required and not built. Each waits on the condition it names, and
+the record reads it as open until this section stops listing it.
+
+- A prompt the harness ships MUST NOT carry an instruction whose removal leaves the measured result unchanged on the models the prompt serves. (REQ-1138) It waits until: I would resume the removal once each prompt's case set scores differently in the two arms when one rule group is removed, on both Sonnet 5 and Opus 5.5, or once the owner asks for the removal to run.
+- Where a plugin's settings can set the session's nesting depth for delegation and the platform ranks them below the user's and the repository's settings, the harness MUST set the depth so that no subagent the main conversation dispatches can dispatch another. (REQ-3271) It waits until: I would set the session's depth to one, and meet REQ-3271, once a plugin's `settings.json` applies an `env` table or a key for the depth.
 
 ## Failure paths
 

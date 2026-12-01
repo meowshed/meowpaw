@@ -20,14 +20,15 @@ from `project/README.md` and the three indexes it links.
 <layout>
 
 The record lives under `project/`, one artifact per file, named for its
-identifier, in a directory named for its kind. `plugins/meow-flow/lib/layout.toml`
+identifier, in a directory named for its kind, except that the requirements of
+one topic share `requirements/<topic>.md`, one section each. `plugins/meow-flow/lib/layout.toml`
 declares the kinds, their directories and the statuses each may store, and
 `paw template <kind>` prints the template in force. `status: live` in a
 document's front matter means you rewrite it freely, and anything else is a
 record, mutable while a draft and frozen on approval. `in-progress`, `closed` and
 `open` are derived from the tree and never written into a file, and `paw done`
-stores `done` on a decision or a defect. `project/archive/` holds retired epics
-and tasks, which `paw` reads and cites and never writes.
+stores `done` on a decision or a defect. `project/reset.md` maps every artifact
+ADR-4950 deleted to its outcome, and git history holds each one.
 
 `docs/` documents the harness as a whole, and `plugins/<name>/README.md` is each
 unit's own page. `.meowpaw/` belongs to the repository being worked in:
@@ -74,7 +75,10 @@ specifications. They describe the present and carry no history. Everything else
 is a record, and never reword an approved one to match what was built: a later
 truth arrives as a new record, you withdraw a requirement instead of rewording
 it, and a correction goes through the amendment path. That is the failure this
-method exists to prevent, and `paw check frozen --base <rev>` reports it.
+method exists to prevent, and `paw check frozen --base <rev>` reports it. An
+approved record is deleted only where a decision or the reset's mapping in the
+same change names it, because git history then says what it held and why it
+went.
 </principle>
 <principle name="the_method_names_no_language">
 No prompt, template or page in the kernel, method or practice layers names a

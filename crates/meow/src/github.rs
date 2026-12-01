@@ -16,6 +16,7 @@ mod guard;
 mod project;
 mod protections;
 mod request;
+mod retire;
 mod sync;
 mod upgrade;
 
@@ -28,11 +29,11 @@ const LISTINGS: [(&str, &str); 4] = [
     ("review comments", "pulls/comments?per_page=100"),
 ];
 
-const USAGE_LINE: &str = "usage: meow-github history [--wait] [<owner>/<name>] | project <decision|defect> [--check] [--wait] [<owner>/<name>] | sync <decision|defect> [--check] [--wait] [<owner>/<name>] | upgrade [--check] [--wait] [<owner>/<name>] | protections [--wait] [<owner>/<name>] | governance-guard | irreversible-guard";
+const USAGE_LINE: &str = "usage: meow-github history [--wait] [<owner>/<name>] | project <decision|defect> [--check] [--wait] [<owner>/<name>] | sync <decision|defect> [--check] [--wait] [<owner>/<name>] | upgrade [--check] [--wait] [<owner>/<name>] | retire --base <rev> [--check] [--wait] [<owner>/<name>] | protections [--wait] [<owner>/<name>] | governance-guard | irreversible-guard";
 
 /// What each subcommand determines, what a person reads in its place, and its
 /// kinds of line (SPC-1080).
-pub(crate) const HELP: [crate::help::Entry; 7] = [
+pub(crate) const HELP: [crate::help::Entry; 8] = [
     crate::help::Entry {
         name: "history",
         determines: "the issues, pull requests and comments of one repository on the code host, read back",
@@ -59,6 +60,13 @@ pub(crate) const HELP: [crate::help::Entry; 7] = [
         determines: "what retires the issues of archived tasks after the record's upgrade merged, and with no `--check` retires them",
         by_hand: "for each file under `archive/tasks`, close its open issue as completed where it is done, as not planned where it is dropped or carries `folded-into:`, naming the record that carries the work, and leave any other open",
         lines: "credential: meow-github primary secondary content spacing: pull <id>",
+        json: "",
+    },
+    crate::help::Entry {
+        name: "retire",
+        determines: "which open issues belong to a decision or defect deleted since a base, and with no `--check` closes them as not planned",
+        by_hand: "for each `adrs/ADR-*.md` and `bugs/BUG-*.md` file `git ls-tree <base>` lists under the record root that the working tree no longer holds, read its `issue:`, and close that issue as not planned where it is open",
+        lines: "credential: meow-github primary secondary content spacing: <id>",
         json: "",
     },
     crate::help::Entry {
@@ -100,11 +108,20 @@ pub fn main(args: &[String]) -> u8 {
     }
     let flag = |name: &str| rest.iter().any(|a| a == name);
     let (check, wait) = (flag("--check"), flag("--wait"));
-    let words: Vec<&str> = rest
-        .iter()
-        .map(String::as_str)
-        .filter(|a| *a != "--check" && *a != "--wait")
-        .collect();
+    let mut base = None;
+    let mut words: Vec<&str> = Vec::new();
+    let mut items = rest.iter().map(String::as_str);
+    while let Some(word) = items.next() {
+        match word {
+            "--check" | "--wait" => {}
+            "--base" => base = items.next(),
+            word => words.push(word),
+        }
+    }
+    if flag("--base") != (command == "retire") {
+        eprintln!("{USAGE_LINE}");
+        return USAGE;
+    }
     let mut layer = Layer::new(wait);
     match (command.as_str(), words.as_slice(), check) {
         ("history", [], false) => history(&mut layer, None),
@@ -119,6 +136,10 @@ pub fn main(args: &[String]) -> u8 {
         }
         ("upgrade", [], _) => retire(&mut layer, None, check),
         ("upgrade", [repository], _) => retire(&mut layer, Some(repository), check),
+        ("retire", [], _) | ("retire", [_], _) if base.is_some() => {
+            let base = base.unwrap_or_default();
+            close_deleted(&mut layer, base, words.first().copied(), check)
+        }
         ("protections", [], false) => protect(&mut layer, None),
         ("protections", [repository], false) => protect(&mut layer, Some(repository)),
         _ => {
@@ -157,6 +178,18 @@ fn synchronise(layer: &mut Layer, record: &str, repository: Option<&str>, check:
 fn retire(layer: &mut Layer, repository: Option<&str>, check: bool) -> u8 {
     println!("credential: {}", credential());
     let code = upgrade::run(layer, repository, check);
+    for line in layer.budget() {
+        println!("{line}");
+    }
+    code
+}
+
+/// Closes the open issues of deleted decisions and defects, with the
+/// credential's form as the report's first line and the budget as its last
+/// lines, as `project` does (ADR-4950).
+fn close_deleted(layer: &mut Layer, base: &str, repository: Option<&str>, check: bool) -> u8 {
+    println!("credential: {}", credential());
+    let code = retire::run(layer, base, repository, check);
     for line in layer.budget() {
         println!("{line}");
     }

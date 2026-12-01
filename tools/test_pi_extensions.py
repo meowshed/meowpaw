@@ -26,6 +26,7 @@ FLOW_COMMANDS = [
     ("meow-flow:init", "init"),
     ("meow-flow:onboard", "onboard"),
     ("meow-flow:upgrade", "upgrade"),
+    ("meow-flow:reset", "reset"),
 ]
 
 NODE_CHECK = """

@@ -2,12 +2,12 @@
 id: SPC-1340
 artifact: spec
 status: live
-revised: 2026-10-20
+revised: 2026-12-01
 states:
   [
     REQ-2334,
     REQ-0133,
-    REQ-3048,
+    REQ-0078,
     REQ-2412,
     REQ-2414,
     REQ-2420,
@@ -62,7 +62,7 @@ them (RES-0102, RES-0364).
 
 A work tree holds Go where git tracks a `go.mod`, wherever it lies (REQ-2334,
 REQ-0133). `status` reports once for each directory holding one, naming the
-directory and the part that holds it (REQ-3048).
+directory and the part that holds it (REQ-0078).
 
 `bind` binds one module. Where git tracks two or more `go.mod` files, every
 stage is printed `# <stage>: unresolved, several Go modules and no single

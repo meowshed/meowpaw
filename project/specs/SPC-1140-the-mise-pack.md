@@ -2,7 +2,7 @@
 id: SPC-1140
 artifact: spec
 status: live
-revised: 2026-09-27
+revised: 2026-12-01
 states:
   [
     REQ-1316,
@@ -28,6 +28,11 @@ states:
     REQ-2500,
     REQ-2504,
     REQ-2506,
+    REQ-2484,
+    REQ-2488,
+    REQ-2494,
+    REQ-2498,
+    REQ-2502,
   ]
 ---
 
@@ -165,6 +170,17 @@ a finding only where the part lacks `--force` or `-f`. A task the
 listing doesn't hold is a finding, `no task named <name>`. It exits 1 on any
 finding and 0 on none; a profile with no `mise run` in any stage reports
 `nothing to check` and exits 0.
+
+### Not built yet
+
+These are required and not built. Each waits on the condition it names, and
+the record reads it as open until this section stops listing it.
+
+- Scripts declared in a package manager's manifest MUST be read only by the language pack that owns the manifest, and never also as a runner's tasks. (REQ-2484) It waits until mise reports in its listing which method decides freshness and whether a task asks for confirmation, or a repository depends on one of these.
+- The harness MUST surface a warning that a remote source's checksum changed as a supply-chain event, and never as a difference in the work. (REQ-2488) It waits until mise reports in its listing which method decides freshness and whether a task asks for confirmation, or a repository depends on one of these.
+- Where a runner's task can be shadowed by a file of the same name, the harness MUST report a task that isn't protected against it as unreliable. (REQ-2494) It waits until mise reports in its listing which method decides freshness and whether a task asks for confirmation, or a repository depends on one of these.
+- The harness MUST NOT attribute interleaved output or a summarising exit status to one task where the run was parallel without output synchronisation or continued past its first failure. (REQ-2498) It waits until mise reports in its listing which method decides freshness and whether a task asks for confirmation, or a repository depends on one of these.
+- Where the harness changes a declared tool version, it MUST update the lock recording the resolved version in the same change. (REQ-2502) It waits until mise reports in its listing which method decides freshness and whether a task asks for confirmation, or a repository depends on one of these.
 
 ## Failure paths
 

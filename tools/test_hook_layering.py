@@ -83,13 +83,16 @@ class Layering(unittest.TestCase):
 
     def test_a_hook_whose_rule_has_no_gate_check_has_a_defect_naming_it(self):
         """TSK-4905 criterion 2, REQ-2712: the defect names the hook and the missing check."""
-        bugs = [p.read_text(encoding="utf-8") for p in (ROOT / "project" / "bugs").glob("BUG-*.md")]
+        # ADR-4950: the record states what isn't built under the specification's
+        # Not built yet heading, so SPC-1240 names each hook held by the hook alone.
+        spec = next((ROOT / "project" / "specs").glob("SPC-1240-*.md")).read_text(encoding="utf-8")
+        unbuilt = spec.split("### Not built yet", 1)[1].split("\n## ", 1)[0] if "### Not built yet" in spec else ""
         for unit, subcommand in BLOCKING:
             sentence = readme_sentence(unit, subcommand)
             if re.findall(r"`mise run ([A-Za-z0-9_-]+)`", sentence):
                 continue
-            found = [t for t in bugs if "violates: REQ-2712" in t and f"`{subcommand}`" in t and unit in t]
-            self.assertTrue(found, f"{unit} `{subcommand}` has no gate check and no defect against REQ-2712 names it")
+            found = f"`{unit}`'s `{subcommand}`" in unbuilt and "REQ-2712" in unbuilt
+            self.assertTrue(found, f"{unit} `{subcommand}` has no gate check and SPC-1240 doesn't list it as not built")
 
 
 # The gate check each hook's sentence names, where one exists (BUG-1560 to BUG-1564). The loop's `stop` has none:

@@ -2,7 +2,7 @@
 id: SPC-1201
 artifact: spec
 status: live
-revised: 2026-10-11
+revised: 2026-12-01
 states:
   [
     REQ-0870,
@@ -23,8 +23,6 @@ states:
     REQ-3700,
     REQ-3702,
     REQ-3704,
-    REQ-3706,
-    REQ-3710,
     REQ-3712,
     REQ-3724,
     REQ-3726,
@@ -148,11 +146,11 @@ With one, it appends the iteration's log line and then checks the run, in this
 order, and the first check that holds ends the run with its ending:
 
 1. The record has no requirement open and no defect open, where a postponed
-   requirement doesn't count: `finished` (REQ-3704, REQ-3706, REQ-0884).
+   requirement doesn't count: `finished` (REQ-3704, REQ-0884, REQ-0884).
 2. The iterations done reached `--iterations`: `ceiling` (REQ-0876).
 3. The time since start reached `--hours`: `time`.
 4. This iteration and the one before it both left the tree id, the open counts
-   and `progress.md` unchanged: `stuck`, naming the counts (REQ-3710,
+   and `progress.md` unchanged: `stuck`, naming the counts (REQ-0886,
    REQ-0886).
 
 `finished` comes first because a run whose work is done has met its condition
@@ -167,7 +165,7 @@ decides when this run ends; you don't.
 ```
 
 A program decides every ending from the record, and nothing
-the model printed changes it (REQ-3706, REQ-0876). The platform overrides a
+the model printed changes it (REQ-0884, REQ-0876). The platform overrides a
 `Stop` hook that blocks eight times in a row without the model calling a tool
 (RES-0320, conclusion 9). An iteration that runs `/meow-flow:run` calls tools,
 so a working run never meets that limit.

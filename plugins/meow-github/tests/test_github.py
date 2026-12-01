@@ -1515,6 +1515,88 @@ class Upgrade(Layered, unittest.TestCase):
         self.assertEqual(self.calls(root), [])
 
 
+class Retire(Layered, unittest.TestCase):
+    """REQ-5532, ADR-4950: `meow-github retire` closes the open issue of each decision or defect deleted since a base."""
+
+    def repository(self, records, issues, deleted):
+        """A record committed with `records`, each `(id, issue)` and a decision or a defect by its prefix, on a
+        tracker holding `issues`, each `(number, state)`, with each identifier in `deleted` then removed from the
+        working tree."""
+        root = Project.repository(self)
+        (root / "project" / "bugs").mkdir()
+        for ident, issue in records:
+            directory, text, model = ("bugs", DEFECT, "BUG-0001") if ident.startswith("BUG-") else ("adrs", DECISION, "ADR-0001")
+            text = text.format(status="approved").replace(model, ident).replace("issue:\n", f"issue: {issue}\n")
+            (root / "project" / directory / f"{ident}-a-record.md").write_text(text, encoding="utf-8")
+        git = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false"]
+        subprocess.run([*git, "add", "project"], cwd=root, check=True)
+        subprocess.run([*git, "commit", "-q", "-m", "base"], cwd=root, check=True)
+        for ident in deleted:
+            for path in (root / "project").glob(f"*/{ident}-*.md"):
+                path.unlink()
+        state = {"issues": {str(n): {"number": n, "title": f"Issue {n}", "body": "The old body.", "state": s,
+                                     "written": START} for n, s in issues},
+                 "calls": [], "used": {}}
+        (root / "state.json").write_text(json.dumps(state), encoding="utf-8")
+        self.stand_in(root, {})
+        return root
+
+    def issue(self, root, number):
+        return json.loads((root / "state.json").read_text(encoding="utf-8"))["issues"][str(number)]
+
+    def writes(self, root):
+        return [c["args"] for c in self.calls(root) if "-X" in c["args"]]
+
+    def test_a_deleted_records_open_issue_closes_as_not_planned(self):
+        """REQ-5532: for a decision and a defect alike, the notice and the state land in one call, above the issue's
+        own body."""
+        root = self.repository([("ADR-0002", "1"), ("BUG-0002", "2")], [(1, "open"), (2, "open")],
+                               ["ADR-0002", "BUG-0002"])
+        done = self.meow_github(root, "retire", "--base", "HEAD", "o/r")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        for number, ident in ((1, "ADR-0002"), (2, "BUG-0002")):
+            issue = self.issue(root, number)
+            self.assertEqual((issue["state"], issue["state_reason"]), ("closed", "not_planned"))
+            self.assertTrue(issue["body"].startswith(f"{ident} was deleted from the record (ADR-4950)."), issue["body"])
+            self.assertTrue(issue["body"].endswith("The old body."), issue["body"])
+            self.assertIn(f"{ident}: closed issue #{number} as not_planned", done.stdout)
+        self.assertEqual(len(self.writes(root)), 2, self.writes(root))
+
+    def test_a_decision_still_in_the_tree_is_left_alone(self):
+        """REQ-5532: only a deletion retires an issue, so the issue of a record the tree still holds gets no call."""
+        root = self.repository([("ADR-0002", "1")], [(1, "open")], [])
+        done = self.meow_github(root, "retire", "--base", "HEAD", "o/r")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual([c for c in self.calls(root) if c["args"][1] == "repos/o/r/issues/1"], [])
+        self.assertEqual(self.issue(root, 1)["state"], "open")
+
+    def test_a_closed_issue_gets_no_write(self):
+        """REQ-5532: an issue already closed is skipped in silence, so a second run writes nothing."""
+        root = self.repository([("ADR-0002", "1")], [(1, "closed")], ["ADR-0002"])
+        done = self.meow_github(root, "retire", "--base", "HEAD", "o/r")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.writes(root), [])
+        self.assertEqual(self.issue(root, 1)["body"], "The old body.")
+        self.assertNotIn("ADR-0002", done.stdout)
+
+    def test_check_reports_and_writes_nothing(self):
+        """REQ-5532: `--check` names each issue it would close, and writes nothing."""
+        root = self.repository([("ADR-0002", "1")], [(1, "open")], ["ADR-0002"])
+        done = self.meow_github(root, "retire", "--base", "HEAD", "--check", "o/r")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.writes(root), [])
+        self.assertEqual(self.issue(root, 1)["state"], "open")
+        self.assertIn("ADR-0002: would close issue #1 as not_planned", done.stdout)
+
+    def test_no_base_is_a_usage_error(self):
+        """REQ-5532: the deletions are read against a base, so a run without one is refused before any call."""
+        root = self.repository([("ADR-0002", "1")], [(1, "open")], ["ADR-0002"])
+        done = self.meow_github(root, "retire", "o/r")
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertIn("retire --base <rev>", done.stderr)
+        self.assertEqual(self.calls(root), [])
+
+
 class Guard(unittest.TestCase):
     """ADR-1810: the hook asks before a Bash command's `gh` changes governance, and passes a read in silence."""
 

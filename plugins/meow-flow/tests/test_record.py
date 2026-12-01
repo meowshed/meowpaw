@@ -45,8 +45,9 @@ CLEAN = {
     "specs/SPC-0001-a-part.md": record(
         "spec", "SPC-0001", {"status": "live", "states": "[REQ-0001]"},
         ["Scope", "Boundary", "Behaviour", "Failure paths"]),
+    "research/README.md": index("index", ["RES-0001", "RES-0002"]),
     "research/RES-0001-synthesis.md": record(
-        "research", "RES-0001", {}, ["Summary", "Conclusions", "Sources"], "\nIt indexes RES-0002.\n"),
+        "research", "RES-0001", {}, ["Summary", "Method", "Conclusions", "Sources"], "\nIt indexes RES-0002.\n"),
     "research/RES-0002-a-finding.md": record(
         "research", "RES-0002", {"elaborates": "RES-0001"}, ["Summary", "Method", "Conclusions", "Sources"]),
     "requirements/README.md": index("index", ["REQ-0001"]),
@@ -314,7 +315,7 @@ class Checks(unittest.TestCase):
         repository.edit("bugs/BUG-0001-a-defect.md", "status: approved", "status: done")
         repository.write("requirements/REQ-0002-another.md",
                          (repository.root / "requirements/REQ-0001-an-obligation.md").read_text(encoding="utf-8").replace("REQ-0001", "REQ-0002"))
-        self.assertIn("Requirements\n  2 in force: 1 closed, 0 in a decision not yet done, 0 reopened by a defect, 0 postponed, 1 named by no decision\n",
+        self.assertIn("Requirements\n  2 in force: 1 closed, 0 in a decision not yet done, 0 reopened by a defect, 0 postponed, 0 not built yet, 1 named by no decision\n",
                       repository.run("status").stdout)
     def test_status_says_a_record_under_no_version_control_is_local(self):
         repository = self.repo()
@@ -558,7 +559,7 @@ class Checks(unittest.TestCase):
         status = repository.run("status").stdout
         self.assertIn("ADR-0002", status)
         self.assertIn("postponing: 1 requirement, listed under Postponed", status)
-        self.assertIn("2 in force: 0 closed, 0 in a decision not yet done, 1 reopened by a defect, 1 postponed, 0 named by no decision", status)
+        self.assertIn("2 in force: 0 closed, 0 in a decision not yet done, 1 reopened by a defect, 1 postponed, 0 not built yet, 0 named by no decision", status)
         for check in ("rules", "coverage"):
             done = repository.run("check", check)
             self.assertEqual(done.returncode, 0, done.stdout)
@@ -885,7 +886,7 @@ class Frozen(unittest.TestCase):
 
     def test_a_kinds_own_index_is_never_frozen(self):
         repository = self.repo()
-        repository.edit("research/RES-0001-synthesis.md", "It indexes RES-0002.", "It indexes RES-0002, and more.")
+        repository.edit("research/README.md", "- RES-0002", "- RES-0002, and more")
         done = self.frozen(repository)
         self.assertEqual(done.returncode, 0, done.stdout)
         self.assertIn("frozen: 0 findings", done.stdout)
@@ -905,6 +906,49 @@ class Frozen(unittest.TestCase):
         self.assertEqual(self.frozen(repository).returncode, 0)
         repository.edit("adrs/ADR-0001-a-choice.md", "## Why\n\nText.", "## Why\n\nChanged.")
         self.assertEqual(self.frozen(repository).returncode, 1)
+
+    def test_deleting_an_approved_record_invalidates_it(self):
+        """BUG-1760, REQ-0398: a deletion is a change to an approved record."""
+        repository = self.repo()
+        (repository.root / "requirements/REQ-0001-an-obligation.md").unlink()
+        done = self.frozen(repository)
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("project/requirements/REQ-0001-an-obligation.md: approved at HEAD, and deleted since", done.stdout)
+        self.assertIn("frozen: 1 finding\n", done.stdout)
+
+    def test_deleting_a_done_record_invalidates_it(self):
+        """BUG-1760, REQ-0398: a done record is frozen whole, so its deletion is reported too."""
+        repository = self.repo()
+        repository.edit("adrs/ADR-0001-a-choice.md", "status: approved", "status: done")
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false",
+                        "commit", "-qam", "done"], cwd=repository.path, check=True, capture_output=True)
+        (repository.root / "adrs/ADR-0001-a-choice.md").unlink()
+        done = self.frozen(repository)
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("project/adrs/ADR-0001-a-choice.md: approved at HEAD, and deleted since", done.stdout)
+
+    def test_moving_an_approved_record_is_no_deletion(self):
+        """BUG-1760: a record whose identifier a file still carries moved and wasn't deleted."""
+        repository = self.repo()
+        old = repository.root / "requirements/REQ-0001-an-obligation.md"
+        old.rename(repository.root / "requirements/REQ-0001-renamed.md")
+        done = self.frozen(repository)
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertIn("frozen: 0 findings", done.stdout)
+
+    def test_deleting_a_draft_or_a_living_document_passes(self):
+        """BUG-1760, REQ-0626: only an approval freezes a record, and a living document is never frozen."""
+        repository = Repository()
+        self.addCleanup(repository.tmp.cleanup)
+        draft = CLEAN["requirements/REQ-0001-an-obligation.md"].replace("REQ-0001", "REQ-0003").replace("status: approved", "status: draft")
+        repository.write("requirements/REQ-0003-a-draft.md", draft)
+        for args in (["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false",
+                                     "commit", "-q", "-m", "base"]):
+            subprocess.run(["git", *args], cwd=repository.path, check=True, capture_output=True)
+        (repository.root / "requirements/REQ-0003-a-draft.md").unlink()
+        (repository.root / "specs/SPC-0001-a-part.md").unlink()
+        done = self.frozen(repository)
+        self.assertNotIn("deleted since", done.stdout)
 
 
 class Waiting(unittest.TestCase):
@@ -1001,11 +1045,12 @@ class Indexes(unittest.TestCase):
                              base.replace("REQ-0001", f"REQ-{n:04d}").replace("topic: a", f"topic: {topic}"))
         done = repository.run("index", "requirement")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        rows = re.findall(r"^\| \[(REQ-\d{4})\]", done.stdout, re.M)
-        self.assertEqual(rows, sorted(rows))
+        rows = re.findall(r"^- \[(REQ-\d{4})\]", done.stdout, re.M)
         self.assertEqual(len(rows), 39)
-        self.assertIn("By topic:", done.stdout)
-        self.assertRegex(done.stdout, r"- a: REQ-0001, REQ-0002, REQ-0004")
+        topic_a = done.stdout.split("## a\n")[1].split("## b\n")[0]
+        listed = re.findall(r"^- \[(REQ-\d{4})\]", topic_a, re.M)
+        self.assertEqual(listed, sorted(listed))
+        self.assertEqual(listed[:3], ["REQ-0001", "REQ-0002", "REQ-0004"])
 
 
 class Allocate(unittest.TestCase):
@@ -1050,6 +1095,38 @@ class Allocate(unittest.TestCase):
         done = self.repo().run("new", "requirement")
         self.assertEqual(done.returncode, 2)
         self.assertIn("name it with --topic", done.stderr)
+
+    def git(self, repository, *args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *args],
+                       cwd=repository.path, check=True, capture_output=True)
+
+    def test_a_number_a_deleted_file_held_is_never_given_again(self):
+        """BUG-1770, REQ-0638: an identifier is allocated once, so deleting its file doesn't free it."""
+        repository = self.repo()
+        repository.write("adrs/ADR-0010-ten.md", CLEAN["adrs/ADR-0001-a-choice.md"].replace("ADR-0001", "ADR-0010"))
+        self.git(repository, "add", "-A")
+        self.git(repository, "commit", "-qm", "base")
+        self.git(repository, "rm", "-q", "project/adrs/ADR-0010-ten.md")
+        self.git(repository, "commit", "-qm", "delete")
+        self.assertEqual(self.new(repository, "adr"), "ADR-0020")
+
+    def test_a_number_another_branch_holds_is_never_given_again(self):
+        """BUG-1770, REQ-0638: a number a second branch took collides at its merge, so it is taken."""
+        repository = self.repo()
+        self.git(repository, "add", "-A")
+        self.git(repository, "commit", "-qm", "base")
+        self.git(repository, "checkout", "-qb", "other")
+        repository.write("adrs/ADR-0010-other.md", CLEAN["adrs/ADR-0001-a-choice.md"].replace("ADR-0001", "ADR-0010"))
+        self.git(repository, "add", "-A")
+        self.git(repository, "commit", "-qm", "other")
+        self.git(repository, "checkout", "-q", "-")
+        self.assertEqual(self.new(repository, "adr"), "ADR-0020")
+
+    def test_a_record_outside_git_is_still_allocated(self):
+        """BUG-1770: with no history to read, the working tree alone decides."""
+        repository = self.repo()
+        shutil.rmtree(repository.path / ".git")
+        self.assertEqual(self.new(repository, "adr"), "ADR-0010")
 
 
 class Find(unittest.TestCase):
@@ -1547,11 +1624,7 @@ class Connections(unittest.TestCase):
         self.assertIn("project/adrs/ADR-0001-a-choice.md:6: addresses REQ-0001, revised 2026-02-01, "
                       "after this record's 2026-01-01, so the citation is suspect", done.stdout)
         self.assertIn("project/specs/SPC-0001-a-part.md:6: states REQ-0001, revised 2026-02-01", done.stdout)
-        # With the provider a draft, the requirement's provider rule also fires
-        # (REQ-3900), so the count is three.
-        self.assertIn("project/requirements/REQ-0001-an-obligation.md: REQ-0001 is in force and names no "
-                      "approved decision that addresses or postpones it (REQ-3900)", done.stdout)
-        self.assertIn("relations: 3 findings", done.stdout)
+        self.assertIn("relations: 2 findings", done.stdout)
 
     def test_an_approved_record_citing_a_later_revision_is_marked_by_show(self):
         """REQ-0141: a frozen record can't be revised, so show marks its suspect citation and check passes."""
@@ -1566,9 +1639,8 @@ class Connections(unittest.TestCase):
     def test_a_kinds_index_revised_later_is_never_a_suspect_citation(self):
         """A kind's index is rewritten as its kind grows, so a record citing it is never suspect by its date."""
         repository = self.repo()
-        repository.edit("research/RES-0001-synthesis.md", "revised: 2026-01-01", "revised: 2026-02-01")
+        repository.edit("research/README.md", "revised: 2026-01-01", "revised: 2026-02-01")
         self.assertNotIn("suspect", repository.run("show", "RES-0002").stdout)
-        self.assertNotIn("RES-0002 elaborates RES-0001", repository.run("status").stdout)
 
 
 
@@ -1652,7 +1724,7 @@ REPOSITORY = UNIT.parent.parent
 # BUG-1264). Review is read apart: a page isn't under the record root, and review writes nothing.
 LANDS = {
     "research": ["research/res-nnnn-<topic>.md"],
-    "requirements": ["requirements/req-nnnn-<slug>.md"],
+    "requirements": ["requirements/<topic>.md"],
     "design": ["adrs/adr-nnnn-<slug>.md"],
     "spec": ["specs/spc-nnnn-<topic>.md"],
     "implement": ["the test files", "user-facing page", "the record itself"],
@@ -1847,7 +1919,7 @@ class RequirementState(unittest.TestCase):
         repository.edit("bugs/BUG-0001-a-defect.md", "status: approved", "status: done")
         self.second_requirement(repository, addressed=False)
         self.assertIn("Requirements\n  2 in force: 1 closed, 0 in a decision not yet done, 0 reopened by a defect, "
-                      "0 postponed, 1 named by no decision\n", repository.run("status").stdout)
+                      "0 postponed, 0 not built yet, 1 named by no decision\n", repository.run("status").stdout)
 
     def test_status_closes_a_done_decision(self):
         """REQ-3678: a done decision is closed, and no document or verify step is named."""
@@ -2531,6 +2603,429 @@ class ThreatModelPointer(unittest.TestCase):
         self.assertNotRegex(rule, r"\b(?:spc|adr|req|res|epc|tsk|bug|ins)-\d+")
         for name in ("project/", "meowpaw", "paw ", "native tool"):
             self.assertNotIn(name, rule)
+
+
+def grouped(topic, parts):
+    """A grouped requirement file (ADR-4950): each part is (id, status, statement, extra fields)."""
+    text = f"---\nartifact: requirements\ntopic: {topic}\nrevised: 2026-01-01\n---\n\n# The {topic} topic\n\n"
+    for ident, status, statement, *extra in parts:
+        fields = {"class": "functional", "status": status, "revised": "2026-01-01", "verification": "static",
+                  "elaborates": "SPC-0001"}
+        fields.update(extra[0] if extra else {})
+        text += f"## {ident}\n\n" + "".join(f"- {k}: {v}\n" for k, v in fields.items() if v is not None)
+        text += f"\n{statement}\n\n"
+    return text
+
+
+GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
+
+
+def commit(repository, message="base"):
+    for args in (["add", "-A"], ["commit", "-q", "-m", message]):
+        subprocess.run(GIT + args, cwd=repository.path, check=True, capture_output=True)
+
+
+class Grouped(unittest.TestCase):
+    """ADR-4950: the requirements of one topic sit in one file, each a section with its own identifier."""
+
+    def repo(self, parts=None):
+        repository = Repository()
+        self.addCleanup(repository.tmp.cleanup)
+        parts = parts or [("REQ-0003", "approved", "The system MUST keep a log."),
+                          ("REQ-0005", "approved", "The system MUST rotate the log daily.")]
+        repository.write("requirements/b.md", grouped("b", parts))
+        ids = ["REQ-0001"] + [p[0] for p in parts]
+        repository.write("requirements/README.md", index("index", ids))
+        repository.edit("specs/SPC-0001-a-part.md", "states: [REQ-0001]", f"states: [{', '.join(ids)}]")
+        return repository
+
+    def test_a_grouped_record_passes_every_check(self):
+        """REQ-5400: a file holding several requirements is read as several requirements."""
+        done = self.repo().run("check")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("identifiers: 0 findings", done.stdout)
+
+    def test_each_part_resolves_to_its_own_statement(self):
+        """REQ-5402: an identifier resolves to its own requirement inside a group."""
+        done = self.repo().run("show", "REQ-0005")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("REQ-0005 requirement, approved: project/requirements/b.md#REQ-0005", done.stdout)
+        self.assertIn("The system MUST rotate the log daily.", done.stdout)
+        self.assertNotIn("keep a log", done.stdout)
+
+    def test_a_part_counts_once(self):
+        done = self.repo().run("count")
+        self.assertIn("requirement: 3: 3 approved", done.stdout)
+
+    def test_two_parts_sharing_an_identifier_are_reported(self):
+        repository = self.repo([("REQ-0003", "approved", "The system MUST keep a log."),
+                                ("REQ-0003", "approved", "The system MUST rotate the log daily.")])
+        done = repository.run("check")
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("REQ-0003 is also allocated to", done.stdout)
+
+    def test_a_changed_part_is_reported_alone(self):
+        """REQ-5404: the frozen check names the changed requirement and not its neighbours."""
+        repository = self.repo()
+        commit(repository)
+        repository.edit("requirements/b.md", "rotate the log daily", "rotate the log hourly")
+        done = repository.run("check", "frozen", "--base", "HEAD")
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("project/requirements/b.md#REQ-0005: approved at HEAD, and changed since", done.stdout)
+        self.assertNotIn("REQ-0003", done.stdout)
+
+    def test_a_draft_part_may_change(self):
+        repository = self.repo([("REQ-0003", "approved", "The system MUST keep a log."),
+                                ("REQ-0005", "draft", "The system MUST rotate the log daily.")])
+        commit(repository)
+        repository.edit("requirements/b.md", "rotate the log daily", "rotate the log hourly")
+        done = repository.run("check", "frozen", "--base", "HEAD")
+        self.assertEqual(done.returncode, 0, done.stdout)
+
+    def test_a_deleted_part_is_reported(self):
+        """REQ-5510: a deleted approved requirement fails the frozen check where no decision names it."""
+        repository = self.repo()
+        commit(repository)
+        repository.edit("requirements/b.md", "## REQ-0005", "## REQ-0005-gone")
+        text = (repository.root / "requirements/b.md").read_text()
+        (repository.root / "requirements/b.md").write_text(text.split("## REQ-0005-gone")[0])
+        done = repository.run("check", "frozen", "--base", "HEAD")
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("project/requirements/b.md#REQ-0005: approved at HEAD, and deleted since", done.stdout)
+
+    def test_a_deletion_a_decision_in_the_change_names_passes(self):
+        """REQ-5510: a decision changed in the same change that names the deleted record authorises it."""
+        repository = self.repo()
+        commit(repository)
+        text = (repository.root / "requirements/b.md").read_text()
+        (repository.root / "requirements/b.md").write_text(text.split("## REQ-0005")[0])
+        repository.edit("adrs/ADR-0001-a-choice.md", "## Plan\n\nText.", "## Plan\n\n1. Delete REQ-0005.")
+        done = repository.run("check", "frozen", "--base", "HEAD")
+        self.assertEqual(done.returncode, 0, done.stdout)
+
+    def test_approve_sets_the_status_of_a_draft_part(self):
+        repository = self.repo([("REQ-0003", "approved", "The system MUST keep a log."),
+                                ("REQ-0005", "draft", "The system MUST rotate the log daily.")])
+        done = repository.run("approve", "REQ-0005")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        text = (repository.root / "requirements/b.md").read_text()
+        self.assertEqual(text.count("- status: approved"), 2, text)
+
+    def test_the_next_number_in_a_grouped_topic(self):
+        self.assertEqual(self.repo().run("new", "requirement", "--topic", "b").stdout.strip(), "REQ-0007")
+
+    def test_the_requirement_index_has_no_padding(self):
+        """REQ-5406: the index grows with its statements, never with the longest of them."""
+        done = self.repo().run("index", "requirement")
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertIn("- [REQ-0005](b.md#req-0005): The system MUST rotate the log daily.", done.stdout)
+        self.assertFalse([line for line in done.stdout.splitlines() if "  " in line.strip()], done.stdout)
+
+    def test_a_replaced_requirement_still_in_the_record_is_reported(self):
+        """REQ-5408: one requirement names those it replaces, and each is gone."""
+        repository = self.repo([("REQ-0003", "approved", "The system MUST keep a log.", {"replaces": "[REQ-0001]"}),
+                                ("REQ-0005", "approved", "The system MUST rotate the log daily.")])
+        done = repository.run("check")
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("replaces REQ-0001, which is still in the record", done.stdout)
+
+    def test_a_replaced_requirement_that_is_gone_passes(self):
+        repository = self.repo([("REQ-0003", "approved", "The system MUST keep a log.", {"replaces": "[REQ-0009]"}),
+                                ("REQ-0005", "approved", "The system MUST rotate the log daily.")])
+        done = repository.run("check")
+        self.assertNotIn("replaces REQ-0009", done.stdout)
+
+
+class Reset(unittest.TestCase):
+    """ADR-4950: the checks a reset to specifications, requirements and open defects needs."""
+
+    def repo(self):
+        repository = Repository()
+        self.addCleanup(repository.tmp.cleanup)
+        return repository
+
+    def test_a_requirement_needs_no_decision(self):
+        """REQ-5512: a requirement in force passes the checks with no decision addressing it."""
+        repository = self.repo()
+        repository.edit("adrs/ADR-0001-a-choice.md", "addresses: [REQ-0001]", "addresses: [REQ-0099]")
+        done = repository.run("check", "relations")
+        self.assertNotIn("names no approved decision", done.stdout)
+
+    def test_a_requirement_with_no_decision_is_built_where_a_specification_states_it(self):
+        """REQ-5514: with no decision, the specification decides the state."""
+        repository = self.repo()
+        repository.edit("adrs/ADR-0001-a-choice.md", "addresses: [REQ-0001]", "addresses: []")
+        repository.edit("bugs/BUG-0001-a-defect.md", "status: approved", "status: done")
+        done = repository.run("show", "REQ-0001")
+        self.assertIn("  built, stated by SPC-0001", done.stdout)
+
+    def test_a_requirement_under_not_built_yet_is_open(self):
+        """REQ-5514, REQ-5516: a specification marks what isn't built, and the state follows it."""
+        repository = self.repo()
+        repository.edit("adrs/ADR-0001-a-choice.md", "addresses: [REQ-0001]", "addresses: []")
+        repository.edit("bugs/BUG-0001-a-defect.md", "status: approved", "status: done")
+        repository.edit("specs/SPC-0001-a-part.md", "## Failure paths",
+                        "### Not built yet\n\n- The obligation of REQ-0001.\n\n## Failure paths")
+        done = repository.run("show", "REQ-0001")
+        self.assertIn("  open, not built yet in SPC-0001", done.stdout)
+
+    def test_a_living_document_citing_nothing_is_reported(self):
+        """REQ-5518: a citation of any kind that resolves to no artifact, in a living document."""
+        repository = self.repo()
+        repository.edit("specs/SPC-0001-a-part.md", "## Scope\n\nText.", "## Scope\n\nAs ADR-0777 decided.")
+        done = repository.run("check", "identifiers")
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("cites ADR-0777, which has no file", done.stdout)
+
+    def test_other_markdown_citing_nothing_is_reported(self):
+        """REQ-5518: the repository's other Markdown is read too, outside code."""
+        repository = self.repo()
+        (repository.path / "NOTES.md").write_text("See RES-0777, and `ADR-0778` in code.\n")
+        done = repository.run("check", "identifiers")
+        self.assertIn("NOTES.md:1: cites RES-0777, which has no file", done.stdout)
+        self.assertNotIn("ADR-0778", done.stdout)
+
+    def test_a_citation_of_a_deleted_artifact_resolves_through_history(self):
+        """REQ-5518, REQ-5530: a deleted artifact's identifier still resolves, to its deletion."""
+        repository = self.repo()
+        repository.write("adrs/ADR-0010-old.md", CLEAN["adrs/ADR-0001-a-choice.md"].replace("ADR-0001", "ADR-0010"))
+        repository.write("adrs/README.md", index("index", ["ADR-0001", "ADR-0010"]))
+        commit(repository)
+        (repository.root / "adrs/ADR-0010-old.md").unlink()
+        repository.write("adrs/README.md", index("index", ["ADR-0001"]))
+        commit(repository, "delete")
+        repository.edit("specs/SPC-0001-a-part.md", "## Scope\n\nText.", "## Scope\n\nAs ADR-0010 decided.")
+        self.assertNotIn("ADR-0010", repository.run("check", "identifiers").stdout)
+        done = repository.run("show", "ADR-0010")
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertIn("ADR-0010 was deleted; git history holds it at project/adrs/ADR-0010-old.md", done.stdout)
+
+    def test_a_requirement_names_its_ground(self):
+        """REQ-5526: a research record, a specification or a person's instruction."""
+        repository = self.repo()
+        repository.edit("requirements/REQ-0001-an-obligation.md", "elaborates: RES-0002\n", "")
+        repository.edit("requirements/REQ-0001-an-obligation.md", "status: approved", "status: draft")
+        done = repository.run("check")
+        self.assertIn("names no ground", done.stdout)
+        repository.edit("requirements/REQ-0001-an-obligation.md", "verification: static", "verification: static\nimposed: the owner, 2026-01-01")
+        self.assertNotIn("names no ground", repository.run("check").stdout)
+
+    def test_a_requirement_may_rest_on_a_specification(self):
+        repository = self.repo()
+        repository.edit("requirements/REQ-0001-an-obligation.md", "elaborates: RES-0002", "elaborates: SPC-0001")
+        self.assertNotIn("names no ground", repository.run("check").stdout)
+
+
+class Mapping(unittest.TestCase):
+    """REQ-5504, REQ-5506: the reset's mapping gives every artifact the record held one outcome."""
+
+    def repo(self, rows):
+        repository = Repository()
+        self.addCleanup(repository.tmp.cleanup)
+        commit(repository)
+        base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repository.path, capture_output=True,
+                              text=True, check=True).stdout.strip()
+        repository.write("reset.md", f"---\nid: reset\nartifact: mapping\nstatus: live\nrevised: 2026-01-01\n"
+                                     f"base: {base}\n---\n\n# The reset\n\n" + "".join(f"- {r}\n" for r in rows))
+        return repository
+
+    ALL = ["SPC-0001: kept", "RES-0001: dropped: the research index goes", "RES-0002: moved to SPC-0001",
+           "REQ-0001: kept", "ADR-0001: kept", "BUG-0001: kept"]
+
+    def test_a_complete_mapping_passes(self):
+        done = self.repo(self.ALL).run("check", "rules")
+        self.assertNotIn("reset.md", done.stdout)
+
+    def test_an_unmapped_artifact_is_reported(self):
+        done = self.repo([r for r in self.ALL if not r.startswith("RES-0002")]).run("check", "rules")
+        self.assertIn("project/reset.md: gives RES-0002 no outcome", done.stdout)
+
+    def test_a_merge_into_nothing_is_reported(self):
+        rows = [r for r in self.ALL if not r.startswith("REQ-0001")] + ["REQ-0001: merged into REQ-0007"]
+        done = self.repo(rows).run("check", "rules")
+        self.assertIn("merges REQ-0001 into REQ-0007, which is not in the record", done.stdout)
+
+    def test_a_drop_without_a_reason_is_reported(self):
+        rows = [r for r in self.ALL if not r.startswith("RES-0001")] + ["RES-0001: dropped"]
+        done = self.repo(rows).run("check", "rules")
+        self.assertIn("drops RES-0001 with no reason", done.stdout)
+
+
+class OldForm(unittest.TestCase):
+    """ADR-4960: a record on the old form passes the checks it passed before, until it upgrades."""
+
+    def repo(self):
+        repository = Repository()
+        self.addCleanup(repository.tmp.cleanup)
+        return repository
+
+    def test_the_ground_rule_spares_an_approved_requirement(self):
+        """REQ-5414: an approved requirement keeps the rules it was approved under."""
+        repository = self.repo()
+        repository.edit("requirements/REQ-0001-an-obligation.md", "elaborates: RES-0002\n", "")
+        self.assertNotIn("names no ground", repository.run("check").stdout)
+
+    def test_the_ground_rule_holds_a_draft(self):
+        """REQ-5414, REQ-5526: a draft requirement names its ground."""
+        repository = self.repo()
+        repository.edit("requirements/REQ-0001-an-obligation.md", "elaborates: RES-0002\n", "")
+        repository.edit("requirements/REQ-0001-an-obligation.md", "status: approved", "status: draft")
+        self.assertIn("names no ground", repository.run("check").stdout)
+
+    def test_a_kind_with_no_artifact_needs_no_index(self):
+        """REQ-5416: an index that would list nothing isn't required."""
+        repository = self.repo()
+        for name in ("research/RES-0001-synthesis.md", "research/RES-0002-a-finding.md", "research/README.md"):
+            (repository.root / name).unlink()
+        repository.edit("requirements/REQ-0001-an-obligation.md", "elaborates: RES-0002", "elaborates: SPC-0001")
+        done = repository.run("check", "index")
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertNotIn("research", done.stdout)
+
+
+class UpgradeRequirements(unittest.TestCase):
+    """REQ-5412: paw upgrade moves each requirement held one to a file into its topic's file."""
+
+    def repo(self):
+        repository = Repository()
+        self.addCleanup(repository.tmp.cleanup)
+        base = CLEAN["requirements/REQ-0001-an-obligation.md"]
+        repository.write("requirements/REQ-0003-three.md", base.replace("REQ-0001", "REQ-0003") + "\nThe system MUST do three.\n")
+        repository.write("requirements/REQ-0005-five.md",
+                         base.replace("REQ-0001", "REQ-0005").replace("topic: a", "topic: b") + "\nThe system MUST do five.\n")
+        repository.write("requirements/README.md", index("index", ["REQ-0001", "REQ-0003", "REQ-0005"]))
+        return repository
+
+    def test_upgrade_previews_the_grouping_and_writes_nothing(self):
+        repository = self.repo()
+        done = repository.run("upgrade")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("would group 2 requirements into requirements/a.md", done.stdout)
+        self.assertIn("would group 1 requirement into requirements/b.md", done.stdout)
+        self.assertTrue((repository.root / "requirements/REQ-0003-three.md").exists())
+
+    def test_upgrade_groups_each_requirement_keeping_its_identifier_fields_and_text(self):
+        repository = self.repo()
+        before = repository.run("count").stdout
+        done = repository.run("upgrade", "--write")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(sorted(p.name for p in (repository.root / "requirements").glob("REQ-*.md")), [])
+        grouped = (repository.root / "requirements/a.md").read_text()
+        self.assertIn("## REQ-0003\n\n- status: approved\n", grouped)
+        self.assertIn("- class: functional", grouped)
+        self.assertIn("- elaborates: RES-0002", grouped)
+        self.assertIn("The system MUST do three.", grouped)
+        self.assertEqual(repository.run("count").stdout, before)
+        shown = repository.run("show", "REQ-0005")
+        self.assertIn("project/requirements/b.md#REQ-0005", shown.stdout)
+        self.assertIn("identifiers: 0 findings", repository.run("check").stdout)
+
+    def test_a_topic_with_spaces_gets_a_file_named_by_its_slug(self):
+        """REQ-5412: the file's name is a slug, and the topic stays as the requirement states it."""
+        repository = self.repo()
+        repository.edit("requirements/REQ-0005-five.md", "topic: b", "topic: Type Inference")
+        repository.run("upgrade", "--write")
+        path = repository.root / "requirements/type-inference.md"
+        self.assertTrue(path.exists(), sorted(p.name for p in (repository.root / "requirements").iterdir()))
+        self.assertIn("topic: Type Inference", path.read_text())
+        self.assertIn("relations: 0 findings", repository.run("check", "relations").stdout)
+
+    def test_a_field_named_with_an_underscore_keeps_the_fields_after_it(self):
+        """REQ-5412: every field moves, whatever characters its name holds."""
+        repository = self.repo()
+        repository.edit("requirements/REQ-0003-three.md", "topic: a", "topic: a\nimposed_by: the owner")
+        repository.run("upgrade", "--write")
+        done = repository.run("check", "front-matter")
+        self.assertIn("front-matter: 0 findings", done.stdout)
+        self.assertIn("verification", repository.run("show", "REQ-0003").stdout + (repository.root / "requirements/a.md").read_text())
+
+    def test_a_second_upgrade_changes_nothing(self):
+        repository = self.repo()
+        repository.run("upgrade", "--write")
+        text = (repository.root / "requirements/a.md").read_text()
+        done = repository.run("upgrade", "--write")
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertIn("nothing to upgrade", done.stdout)
+        self.assertEqual((repository.root / "requirements/a.md").read_text(), text)
+
+
+class ResetCommand(unittest.TestCase):
+    """REQ-5534 to REQ-5540: paw reset writes the mapping, then deletes what it doesn't keep."""
+
+    def repo(self):
+        repository = Repository()
+        self.addCleanup(repository.tmp.cleanup)
+        repository.write("requirements/b.md", grouped("b", [("REQ-0003", "approved", "The system MUST keep a log."),
+                                                           ("REQ-0005", "approved", "The system MUST rotate the log.")]))
+        repository.write("requirements/README.md", index("index", ["REQ-0001", "REQ-0003", "REQ-0005"]))
+        commit(repository)
+        return repository
+
+    def test_reset_prints_the_mapping_and_writes_nothing(self):
+        """REQ-5534."""
+        repository = self.repo()
+        done = repository.run("reset")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        for row in ("- SPC-0001: kept", "- REQ-0001: kept", "- REQ-0005: kept", "- ADR-0001: kept", "- BUG-0001: kept"):
+            self.assertIn(row, done.stdout)
+        self.assertRegex(done.stdout, r"- RES-0002: dropped: .+")
+        self.assertFalse((repository.root / "reset.md").exists())
+
+    def test_reset_writes_the_mapping_with_its_base(self):
+        """REQ-5536: the base is the commit the outcomes were read at."""
+        repository = self.repo()
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repository.path, capture_output=True,
+                              text=True, check=True).stdout.strip()
+        done = repository.run("reset", "--write")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        text = (repository.root / "reset.md").read_text()
+        self.assertIn(f"base: {head}", text)
+        self.assertNotIn("reset.md", repository.run("check", "rules").stdout)
+
+    def test_reset_refuses_to_map_changes_git_doesnt_hold(self):
+        repository = self.repo()
+        repository.edit("specs/SPC-0001-a-part.md", "## Scope\n\nText.", "## Scope\n\nChanged.")
+        done = repository.run("reset", "--write")
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertFalse((repository.root / "reset.md").exists())
+
+    def test_reset_deletes_what_the_mapping_doesnt_keep_and_nothing_else(self):
+        """REQ-5538: a file and a section of a grouped file alike."""
+        repository = self.repo()
+        repository.run("reset", "--write")
+        mapping = repository.root / "reset.md"
+        mapping.write_text(mapping.read_text().replace("- REQ-0005: kept", "- REQ-0005: merged into REQ-0003"))
+        done = repository.run("reset", "--write")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertFalse((repository.root / "research/RES-0002-a-finding.md").exists())
+        grouped_text = (repository.root / "requirements/b.md").read_text()
+        self.assertNotIn("## REQ-0005", grouped_text)
+        self.assertIn("## REQ-0003", grouped_text)
+        for kept in ("specs/SPC-0001-a-part.md", "requirements/REQ-0001-an-obligation.md",
+                     "adrs/ADR-0001-a-choice.md", "bugs/BUG-0001-a-defect.md"):
+            self.assertTrue((repository.root / kept).exists(), kept)
+
+    def test_a_second_reset_changes_nothing(self):
+        """REQ-5540."""
+        repository = self.repo()
+        repository.run("reset", "--write")
+        repository.run("reset", "--write")
+        done = repository.run("reset", "--write")
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertIn("nothing left to delete", done.stdout)
+
+
+class ResetSkill(unittest.TestCase):
+    """REQ-5542: a skill a person invokes runs the reset, in both trees."""
+
+    def test_the_skill_ships_in_both_trees_and_only_a_person_invokes_it(self):
+        for tree in ("plugins", "packages"):
+            path = UNIT.parent.parent / tree / "meow-flow" / "skills" / "reset" / "SKILL.md"
+            self.assertTrue(path.is_file(), path)
+            text = path.read_text(encoding="utf-8")
+            self.assertIn("disable-model-invocation: true", text)
+            for command in ("paw reset --write", "paw check", "paw check frozen --base"):
+                self.assertIn(command, text, f"{tree}: {command}")
 
 
 if __name__ == "__main__":

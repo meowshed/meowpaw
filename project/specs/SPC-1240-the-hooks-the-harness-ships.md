@@ -2,7 +2,7 @@
 id: SPC-1240
 artifact: spec
 status: live
-revised: 2026-10-26
+revised: 2026-12-01
 states:
   [
     REQ-1426,
@@ -195,6 +195,16 @@ script a declaration runs, and fails, naming the file and the hook, on:
 A test in the crate fails a hook subcommand whose output carries `allow` or
 `updatedInput`, or that opens a file for writing, because the check reads the
 declaration and the program's source is Rust.
+
+### Not built yet
+
+Two hooks are held by the hook alone, because no check in the gate finds what
+they stop, which REQ-2712 forbids:
+
+- `meow-loop`'s `guard`: no check in the gate finds a run's own state edited by
+  hand (REQ-2712).
+- `meow-loop`'s `stop`: no check in the gate finds a run whose turn ended with
+  work left (REQ-2712).
 
 ## Failure paths
 

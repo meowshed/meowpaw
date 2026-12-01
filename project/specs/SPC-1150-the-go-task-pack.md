@@ -2,7 +2,7 @@
 id: SPC-1150
 artifact: spec
 status: live
-revised: 2026-09-27
+revised: 2026-12-01
 states: [REQ-2480, REQ-2486, REQ-2487, REQ-2508, REQ-2510]
 ---
 
