@@ -1046,7 +1046,7 @@ class Indexes(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         rows = re.findall(r"^- \[(REQ-\d{4})\]", done.stdout, re.M)
         self.assertEqual(len(rows), 39)
-        topic_a = done.stdout.split("### a\n")[1].split("### b\n")[0]
+        topic_a = done.stdout.split("## a\n")[1].split("## b\n")[0]
         listed = re.findall(r"^- \[(REQ-\d{4})\]", topic_a, re.M)
         self.assertEqual(listed, sorted(listed))
         self.assertEqual(listed[:3], ["REQ-0001", "REQ-0002", "REQ-0004"])
