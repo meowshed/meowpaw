@@ -1,7 +1,7 @@
 ---
 id: RES-0371
 artifact: research
-status: draft # draft, then approved; a later finding is a new record
+status: approved
 revised: 2026-12-01
 elaborates: RES-0369
 ---
