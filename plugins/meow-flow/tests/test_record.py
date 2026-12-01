@@ -45,8 +45,9 @@ CLEAN = {
     "specs/SPC-0001-a-part.md": record(
         "spec", "SPC-0001", {"status": "live", "states": "[REQ-0001]"},
         ["Scope", "Boundary", "Behaviour", "Failure paths"]),
+    "research/README.md": index("index", ["RES-0001", "RES-0002"]),
     "research/RES-0001-synthesis.md": record(
-        "research", "RES-0001", {}, ["Summary", "Conclusions", "Sources"], "\nIt indexes RES-0002.\n"),
+        "research", "RES-0001", {}, ["Summary", "Method", "Conclusions", "Sources"], "\nIt indexes RES-0002.\n"),
     "research/RES-0002-a-finding.md": record(
         "research", "RES-0002", {"elaborates": "RES-0001"}, ["Summary", "Method", "Conclusions", "Sources"]),
     "requirements/README.md": index("index", ["REQ-0001"]),
@@ -453,7 +454,7 @@ class Checks(unittest.TestCase):
         first = repository.run("count")
         self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
         self.assertIn("requirement: 1: 1 withdrawn\n", first.stdout)
-        self.assertIn("research: 1: 1 approved\n", first.stdout)
+        self.assertIn("research: 2: 2 approved\n", first.stdout)
         self.assertIn("insight: 0\n", first.stdout)
         self.assertTrue(first.stdout.endswith("identifiers: 6\n"), first.stdout)
         self.assertEqual(first.stdout, repository.run("count").stdout)
@@ -885,7 +886,7 @@ class Frozen(unittest.TestCase):
 
     def test_a_kinds_own_index_is_never_frozen(self):
         repository = self.repo()
-        repository.edit("research/RES-0001-synthesis.md", "It indexes RES-0002.", "It indexes RES-0002, and more.")
+        repository.edit("research/README.md", "- RES-0002", "- RES-0002, and more")
         done = self.frozen(repository)
         self.assertEqual(done.returncode, 0, done.stdout)
         self.assertIn("frozen: 0 findings", done.stdout)
@@ -1638,9 +1639,8 @@ class Connections(unittest.TestCase):
     def test_a_kinds_index_revised_later_is_never_a_suspect_citation(self):
         """A kind's index is rewritten as its kind grows, so a record citing it is never suspect by its date."""
         repository = self.repo()
-        repository.edit("research/RES-0001-synthesis.md", "revised: 2026-01-01", "revised: 2026-02-01")
+        repository.edit("research/README.md", "revised: 2026-01-01", "revised: 2026-02-01")
         self.assertNotIn("suspect", repository.run("show", "RES-0002").stdout)
-        self.assertNotIn("RES-0002 elaborates RES-0001", repository.run("status").stdout)
 
 
 
@@ -1724,7 +1724,7 @@ REPOSITORY = UNIT.parent.parent
 # BUG-1264). Review is read apart: a page isn't under the record root, and review writes nothing.
 LANDS = {
     "research": ["research/res-nnnn-<topic>.md"],
-    "requirements": ["requirements/req-nnnn-<slug>.md"],
+    "requirements": ["requirements/<topic>.md"],
     "design": ["adrs/adr-nnnn-<slug>.md"],
     "spec": ["specs/spc-nnnn-<topic>.md"],
     "implement": ["the test files", "user-facing page", "the record itself"],
