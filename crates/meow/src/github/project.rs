@@ -569,7 +569,8 @@ pub fn run(layer: &mut Layer, target_id: &str, repository: Option<&str>, check: 
                 );
                 continue;
             }
-            // Computed from the two fingerprints each run, never stored (REQ-1388).
+            // The issue is read each run and its fingerprint compared with the
+            // stored `projected` one, which says which side changed (REQ-4704).
             let remote = match read_tracker(layer, &repository, &issue) {
                 Ok(state) => state,
                 Err(stop @ (Failure::Throttled(_) | Failure::Rejected(_))) => {

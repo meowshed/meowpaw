@@ -148,7 +148,11 @@ highest, stepping by two as the topic's neighbours do, and a requirement in a
 new topic starts a block a hundred above the highest in use. Every other kind
 gets the next block of ten above its highest, and research the next number. No
 identifier any file carries is printed again, withdrawn ones included, because
-an identifier becomes permanent at its first reference (REQ-0548).
+an identifier becomes permanent at its first reference (REQ-0548). Nor is one
+that a file name under the record's root carried on any branch git holds,
+because an identifier is allocated once: a deleted file's number is spent, and
+a number another branch took collides at its merge (REQ-0638). Outside git, the
+working tree alone decides.
 
 ### Searching
 

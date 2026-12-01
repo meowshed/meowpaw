@@ -714,6 +714,7 @@ fn check_frozen(rest: &[String]) -> u8 {
             ));
         }
     }
+    findings.extend(deleted_since(&record, &repository, &base));
     findings.extend(hash_citations(&record, &repository, &base));
     findings.sort();
     for finding in &findings {
@@ -725,6 +726,79 @@ fn check_frozen(rest: &[String]) -> u8 {
         if findings.len() == 1 { "" } else { "s" }
     );
     if findings.is_empty() { CLEAN } else { FOUND }
+}
+
+/// Each record approved or done at the base whose identifier no file in the
+/// working tree carries, because deleting an approved record is the largest
+/// change to it (BUG-1760, REQ-0398). A record that moved keeps its identifier,
+/// so it isn't reported here.
+fn deleted_since(record: &Record, repository: &Path, base: &str) -> Vec<String> {
+    let Ok(within) = declared_root(repository) else {
+        return Vec::new();
+    };
+    if Path::new(&within).is_absolute() {
+        return Vec::new();
+    }
+    let Ok(out) = profile::reading_git()
+        .args(["ls-tree", "-r", "--name-only", base, "--", &within])
+        .current_dir(repository)
+        .output()
+    else {
+        return Vec::new();
+    };
+    if !out.status.success() {
+        return Vec::new();
+    }
+    let carried: BTreeSet<&str> = record.docs.iter().map(|d| bare(d.id())).collect();
+    let present: BTreeSet<&str> = record.docs.iter().map(|d| d.shown.as_str()).collect();
+    let prefix = format!("{}/", within.trim_end_matches('/'));
+    let mut findings = Vec::new();
+    for shown in String::from_utf8_lossy(&out.stdout).lines() {
+        let Some(relative) = shown.strip_prefix(&prefix) else {
+            continue;
+        };
+        let name = relative.rsplit('/').next().unwrap_or(relative);
+        if !name.ends_with(".md") || name == record.layout.index_name || present.contains(shown) {
+            continue;
+        }
+        let parent = relative.rsplit_once('/').map(|(dir, _)| dir).unwrap_or("");
+        let Some(kind) = record.layout.kinds.iter().find(|kind| {
+            kind.file.as_deref() == Some(relative) || kind.dir.as_deref() == Some(parent)
+        }) else {
+            continue;
+        };
+        if kind.index.as_deref() == Some(relative) || kind.statuses.iter().any(|s| s == "live") {
+            continue;
+        }
+        let Ok(old) = profile::reading_git()
+            .args(["show", &format!("{base}:{shown}")])
+            .current_dir(repository)
+            .output()
+        else {
+            continue;
+        };
+        if !old.status.success() {
+            continue;
+        }
+        let text = String::from_utf8_lossy(&old.stdout).into_owned();
+        let before = Doc {
+            path: repository.join(shown),
+            relative: relative.to_string(),
+            shown: shown.to_string(),
+            fields: parse_front_matter(&text),
+            text,
+            kind: None,
+            is_index: false,
+        };
+        if matches!(bare(before.value("status")), "approved" | "done")
+            && !carried.contains(bare(before.id()))
+        {
+            findings.push(format!(
+                "{shown}: approved at {base}, and deleted since; deleting an approved record invalidates its approval"
+            ));
+        }
+    }
+    findings
 }
 
 /// Lines added since the base that cite a commit hash as the revision a check
@@ -4513,7 +4587,8 @@ fn index_command(rest: &[String]) -> u8 {
 /// The next identifier to allocate for a kind (ADR-1180): a requirement's
 /// next free number above its topic's highest, stepping by two, a new topic a
 /// block a hundred above the highest, research the next number, and every other
-/// kind the next block of ten. No identifier any file carries is given again.
+/// kind the next block of ten. No identifier any file carries, or any file name
+/// git has seen under the record's root on any branch, is given again.
 fn new_identifier(rest: &[String]) -> u8 {
     let (word, topic) = match rest {
         [word] => (word, None),
@@ -4523,7 +4598,7 @@ fn new_identifier(rest: &[String]) -> u8 {
             return USAGE;
         }
     };
-    let (record, _, _) = match open_record("new") {
+    let (record, repository, _) = match open_record("new") {
         Ok(opened) => opened,
         Err(code) => return code,
     };
@@ -4568,6 +4643,7 @@ fn new_identifier(rest: &[String]) -> u8 {
             taken.insert(n);
         }
     }
+    taken.extend(numbers_in_history(&repository, &number));
     let highest = taken.iter().max().copied().unwrap_or(0);
     let (mut next, step) = if kind.name == "requirement" {
         let Some(topic) = topic else {
@@ -4604,6 +4680,35 @@ fn new_identifier(rest: &[String]) -> u8 {
     }
     say!("{prefix}-{next:04}");
     CLEAN
+}
+
+/// The numbers in every file name under the record's root that git has seen on
+/// any branch, because a number is allocated once: a deleted file's number is
+/// spent, and one another branch took collides at its merge (BUG-1770,
+/// REQ-0638). Outside git, or with the root outside the repository, the working
+/// tree alone decides.
+fn numbers_in_history(repository: &Path, number: &Regex) -> BTreeSet<u32> {
+    let Ok(within) = declared_root(repository) else {
+        return BTreeSet::new();
+    };
+    if Path::new(&within).is_absolute() {
+        return BTreeSet::new();
+    }
+    let Ok(out) = profile::reading_git()
+        .args(["log", "--all", "--format=", "--name-only", "--", &within])
+        .current_dir(repository)
+        .output()
+    else {
+        return BTreeSet::new();
+    };
+    if !out.status.success() {
+        return BTreeSet::new();
+    }
+    String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .filter_map(|path| path.rsplit('/').next())
+        .filter_map(|name| number.captures(name)?[1].parse().ok())
+        .collect()
 }
 
 /// Each kind's artifacts by status, and the identifiers, for a migration's

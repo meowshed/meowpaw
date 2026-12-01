@@ -357,6 +357,12 @@ approved, and a later lesson on the same subject is a new insight that cites
 it (REQ-2662). A test pins that a change to an approved insight is reported. An archived record
 isn't compared, because `paw upgrade` writes `folded-into:` on it.
 
+A record approved or done at `<rev>` whose identifier no file in the working
+tree carries is reported as deleted, because deleting it is the largest change
+to it (REQ-0398). A record that moved keeps its identifier at its new path, so
+it isn't reported as deleted, and a draft or a living document is never
+reported.
+
 Without `--base`, the check compares with `HEAD`. It isn't among the checks
 `paw check` runs with no name, because it needs a base and git.
 
