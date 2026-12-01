@@ -659,7 +659,10 @@ fn check_frozen(rest: &[String]) -> u8 {
         // A part is compared with its own section at the base, so a change to
         // one requirement names that requirement alone (ADR-4950).
         let before = match &doc.part {
-            Some(id) => match parts_of(&whole, &kind.artifact).into_iter().find(|(p, _)| p == id) {
+            Some(id) => match parts_of(&whole, &kind.artifact)
+                .into_iter()
+                .find(|(p, _)| p == id)
+            {
                 Some((_, text)) => text,
                 None => continue,
             },
@@ -778,7 +781,13 @@ fn deleted_since(record: &Record, repository: &Path, base: &str) -> Vec<String> 
     let mut changed: BTreeSet<String> = BTreeSet::new();
     for args in [
         vec!["diff", "--name-only", base, "--", within.as_str()],
-        vec!["ls-files", "--others", "--exclude-standard", "--", within.as_str()],
+        vec![
+            "ls-files",
+            "--others",
+            "--exclude-standard",
+            "--",
+            within.as_str(),
+        ],
     ] {
         changed.extend(git(&args).unwrap_or_default().lines().map(str::to_string));
     }
@@ -787,7 +796,12 @@ fn deleted_since(record: &Record, repository: &Path, base: &str) -> Vec<String> 
         .iter()
         .filter(|d| changed.contains(&d.shown))
         .filter(|d| matches!(kind_of(record, d), "decision" | "mapping"))
-        .flat_map(|d| record.ids.find_iter(&d.text).map(|m| m.as_str().to_string()))
+        .flat_map(|d| {
+            record
+                .ids
+                .find_iter(&d.text)
+                .map(|m| m.as_str().to_string())
+        })
         .collect();
     let named = Regex::new(r"^[A-Z]{3}-\d{4}-").expect("named file pattern");
     let prefix = format!("{}/", within.trim_end_matches('/'));
@@ -1601,16 +1615,40 @@ fn deleted_at(repository: &Path, id: &str) -> Option<(String, String)> {
             .unwrap_or_default()
     };
     let mut commit = String::new();
-    for line in git(&["log", "--all", "--diff-filter=D", "--format=@%h", "--name-only", "--", &within]).lines() {
+    for line in git(&[
+        "log",
+        "--all",
+        "--diff-filter=D",
+        "--format=@%h",
+        "--name-only",
+        "--",
+        &within,
+    ])
+    .lines()
+    {
         if let Some(hash) = line.strip_prefix('@') {
             commit = hash.to_string();
-        } else if line.rsplit('/').next().is_some_and(|n| n.starts_with(&format!("{id}-"))) {
+        } else if line
+            .rsplit('/')
+            .next()
+            .is_some_and(|n| n.starts_with(&format!("{id}-")))
+        {
             return Some((line.to_string(), commit));
         }
     }
     let pattern = format!("^-## {id}\\s*$");
     let mut path = String::new();
-    for line in git(&["log", "--all", "--format=@%h", "-p", &format!("-G^## {id}"), "--", &within]).lines() {
+    for line in git(&[
+        "log",
+        "--all",
+        "--format=@%h",
+        "-p",
+        &format!("-G^## {id}"),
+        "--",
+        &within,
+    ])
+    .lines()
+    {
         if let Some(hash) = line.strip_prefix('@') {
             commit = hash.to_string();
         } else if let Some(file) = line.strip_prefix("--- a/") {
@@ -1709,11 +1747,17 @@ fn mapping_findings(record: &Record, doc: &Doc, known: &BTreeMap<String, &Doc>) 
         } else if name.ends_with(".md")
             && let Some(kind) = record.layout.kinds.iter().find(|k| {
                 k.group.is_some()
-                    && k.dir.as_deref().is_some_and(|d| path.contains(&format!("/{d}/")))
+                    && k.dir
+                        .as_deref()
+                        .is_some_and(|d| path.contains(&format!("/{d}/")))
             })
             && let Some(text) = git(&["show", &format!("{base}:{path}")])
         {
-            held.extend(parts_of(&text, &kind.artifact).into_iter().map(|(id, _)| id));
+            held.extend(
+                parts_of(&text, &kind.artifact)
+                    .into_iter()
+                    .map(|(id, _)| id),
+            );
         }
     }
     let row = Regex::new(
@@ -1722,7 +1766,9 @@ fn mapping_findings(record: &Record, doc: &Doc, known: &BTreeMap<String, &Doc>) 
     .expect("mapping row pattern");
     let mut given: BTreeSet<String> = BTreeSet::new();
     for (i, line) in doc.text.lines().enumerate() {
-        let Some(c) = row.captures(line) else { continue };
+        let Some(c) = row.captures(line) else {
+            continue;
+        };
         let id = c[1].to_string();
         let target = c.get(3).or(c.get(4)).map(|m| m.as_str().to_string());
         match (&c[2], target) {
@@ -1739,8 +1785,16 @@ fn mapping_findings(record: &Record, doc: &Doc, known: &BTreeMap<String, &Doc>) 
                 Some(i + 1),
                 format!(
                     "{} {id} {} {to}, which is not in the record",
-                    if outcome.starts_with("merged") { "merges" } else { "moves" },
-                    if outcome.starts_with("merged") { "into" } else { "to" }
+                    if outcome.starts_with("merged") {
+                        "merges"
+                    } else {
+                        "moves"
+                    },
+                    if outcome.starts_with("merged") {
+                        "into"
+                    } else {
+                        "to"
+                    }
                 ),
             )),
             _ => {}
@@ -1957,7 +2011,8 @@ fn identifiers(record: &Record) -> Vec<Finding> {
         // A part of a grouped file is named by its heading, so its identifier
         // is its name (ADR-4950).
         let from_part = doc.part.clone();
-        let Some(from_name) = from_part.or_else(|| named.captures(name).map(|c| c[1].to_string())) else {
+        let Some(from_name) = from_part.or_else(|| named.captures(name).map(|c| c[1].to_string()))
+        else {
             out.push(Finding::at(
                 doc,
                 None,
@@ -2006,7 +2061,11 @@ fn identifiers(record: &Record) -> Vec<Finding> {
             .filter(|m| m.as_str().starts_with("REQ-"))
         {
             if !known.contains_key(found.as_str()) && cited.insert(found.as_str().to_string()) {
-                unresolved.push((doc, line_of(&doc.text, found.start()), found.as_str().to_string()));
+                unresolved.push((
+                    doc,
+                    line_of(&doc.text, found.start()),
+                    found.as_str().to_string(),
+                ));
             }
         }
         if !(doc.relative.is_empty() || bare(doc.value("status")) == "live") || doc.is_index {
@@ -3021,7 +3080,10 @@ fn rules(record: &Record) -> Vec<Finding> {
                                 out.push(Finding::at(
                                     doc,
                                     Some(field.line),
-                                    format!("replaces {}, which is still in the record", found.as_str()),
+                                    format!(
+                                        "replaces {}, which is still in the record",
+                                        found.as_str()
+                                    ),
                                 ));
                             }
                         }
@@ -4427,7 +4489,9 @@ fn show(rest: &[String]) -> u8 {
     let Some(doc) = known.get(id.as_str()) else {
         // A deleted artifact resolves to its deletion (ADR-4950).
         if let Some((path, commit)) = deleted_at(&repository, id) {
-            say!("paw show: {id} was deleted; git history holds it at {path}, before commit {commit}");
+            say!(
+                "paw show: {id} was deleted; git history holds it at {path}, before commit {commit}"
+            );
             return CLEAN;
         }
         say!("paw show: {id} resolves to nothing in the record");
@@ -4489,7 +4553,10 @@ fn show(rest: &[String]) -> u8 {
         let records = closing_records(&record, id);
         let by = postponed_by(&record, id);
         let violated = violated_by(&record, id);
-        match (requirement_state(&records, by.as_deref(), &violated), stated(&record, id)) {
+        match (
+            requirement_state(&records, by.as_deref(), &violated),
+            stated(&record, id),
+        ) {
             ("postponed", _) => say!("  postponed by {}", by.unwrap_or_default()),
             ("reopened by a defect", _) => say!("  open, violated by {}", violated.join(", ")),
             ("closed", _) => say!("  closed"),
