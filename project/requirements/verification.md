@@ -1,0 +1,293 @@
+---
+artifact: requirements
+topic: verification
+revised: 2026-12-01
+---
+
+# Verification stages and judgement
+
+## REQ-0130
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1040
+- replaces: [REQ-0131, REQ-2908]
+
+The harness MUST expose exactly five verification stages, named `format`, `lint`, `check`, `test` and `build`, for formatting, static analysis, type checking, tests and build, with no unit adding a sixth.
+
+The five are the contract every pack implements and every report is read against, and a sixth stage is a command with no agreed meaning across repositories.
+
+## REQ-0132
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1090
+
+Everything the harness settles mechanically MUST go through the five verification stages.
+
+## REQ-0133
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: behavioural
+- elaborates: SPC-1190
+
+A pack MUST identify the toolchain it serves by a marker file in the repository.
+
+Detection is then a fact and not a guess, and it resolves per location in a repository holding several toolchains.
+
+## REQ-0134
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: behavioural
+- elaborates: SPC-1040
+
+A stage MUST resolve to a concrete command from the repository's own declaration first and an installed unit's detection second, and from nothing else.
+
+## REQ-0135
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: behavioural
+- elaborates: SPC-1040
+
+A failing stage MUST be reported with the failing portion of its output in context.
+
+## REQ-0136
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: behavioural
+- elaborates: SPC-1040
+
+When a stage resolves to no command, the harness MUST report it as unresolved, never as passed.
+
+## REQ-0137
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1070
+
+Checking the record MUST change nothing in it.
+
+No status describes the corpus, so the check has nothing to move.
+
+## REQ-0139
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: behavioural
+- elaborates: SPC-1100
+
+Checking coverage MUST report an item whose own links resolve where a provider further up its chain is uncovered.
+
+## REQ-0140
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: behavioural
+- elaborates: SPC-1040
+
+The harness MUST be able to run a stage over a subset of the work, such as one test, one file or one directory, where the underlying tool supports it.
+
+## REQ-0141
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: behavioural
+- elaborates: SPC-1100
+
+A citation MUST be reported as suspect where the artifact it names was revised after the citation was written.
+
+## REQ-0142
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: behavioural
+- elaborates: SPC-1040
+
+Where the underlying tool can't run over a subset, the harness MUST say so in place of running the whole and reporting it as the subset.
+
+## REQ-0143
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: behavioural
+- elaborates: SPC-1100
+
+An artifact that nothing cites and that cites nothing MUST be reported.
+
+It is either work nobody connected or a document that shouldn't exist.
+
+## REQ-0144
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1040
+
+A stage's result MUST record the exact command executed, its exit status and its output.
+
+## REQ-0145
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1070
+
+Checking the record MUST check the shape of each artifact.
+
+A research document with no conclusions and a requirement carrying two obligations are defects in the corpus like any other.
+
+## REQ-0146
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1040
+
+Evidence MUST cite a recorded stage result in place of restating it.
+
+## REQ-0147
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1090
+
+A judgement MUST be declared as a judgement and never encoded as a check.
+
+A check that encodes a judgement fires on the wrong thing and is switched off, which loses both.
+
+## REQ-0148
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: behavioural
+- elaborates: SPC-1040
+
+The harness MUST NOT report work as complete while a stage relevant to the change is failing or unresolved, unless a person has explicitly accepted that state.
+
+## REQ-0149
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: behavioural
+- elaborates: SPC-1090
+
+An agent MUST NOT judge work it produced.
+
+A model evaluating its own output is measurably biased in a direction capability doesn't correct.
+
+## REQ-0150
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: behavioural
+- elaborates: SPC-1040
+
+The harness MUST be able to report, for every stage, whether it resolves, to what and from where, without running any of them.
+
+## REQ-0151
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: behavioural
+- elaborates: SPC-1090
+
+A judge MUST NOT be told which candidate it produced, and where that can't be arranged the result is reported as self-assessed and not as a judgement.
+
+## REQ-0154
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: behavioural
+- elaborates: SPC-1040
+
+When a stage is unresolved, the harness MUST state whether nothing can resolve it for this language or nothing in this repository has.
+
+The first is a fact about the ecosystem and the second a gap in the repository's declaration, so they lead to different actions, and a report that collapses them tells the reader neither.
+
+## REQ-0157
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1090
+
+An agent's judgement MUST NOT be reported as a person's.
+
+An agent covers more and answers faster, and it can't answer whether the work should exist.
+
+## REQ-0158
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: behavioural
+- elaborates: SPC-1040
+
+The harness MUST NOT substitute a command it guessed for a stage that doesn't resolve.
+
+A guessed command that exits zero is indistinguishable in the record from the check the repository meant to run.
+
+## REQ-0161
+
+- class: non-functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1100
+
+The harness MUST be able to report how much of its requirement set rests on judgement and how much on a mechanical check.
+
+## REQ-2830
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: judgement
+- verifier: agent
+- elaborates: SPC-1090
+
+A rule that doesn't state its reason MUST be reported as a finding.
+
+A rule without its reason can't be applied to a case nobody foresaw.
+
+## REQ-2928
+
+- class: non-functional
+- status: approved
+- revised: 2026-12-01
+- verification: behavioural
+- elaborates: SPC-1080
+
+A check this repository runs against its own tree MUST run the binary that tree builds, never an installed release of the harness.
+
+Where the launcher prefers the install, a result attributed to the tree describes the installed binary, which once produced two false defect records in one day. A suite that runs a unit's launcher pins the launcher's data directory, so the fallback build beside the unit is what runs.

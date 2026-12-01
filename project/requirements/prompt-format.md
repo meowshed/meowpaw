@@ -1,0 +1,351 @@
+---
+artifact: requirements
+topic: prompt-format
+revised: 2026-12-01
+---
+
+# How a shipped prompt is written
+
+## REQ-1110
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+Every unit of loadable material MUST carry machine-readable metadata stating what it is for and when to load it.
+
+## REQ-1111
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+The harness MUST have one kind of loadable unit, keeping any distinction between a command and a skill as a convention inside it and not as a second mechanism.
+
+## REQ-1112
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+- replaces: [REQ-1114]
+
+The harness MUST use one fixed and documented structural vocabulary across all its loadable material.
+
+A tag invented for one prompt is a tag the next author invents differently.
+
+## REQ-1115
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+Loadable material MUST be written in the form it should produce.
+
+Terse bullets produce terse work, and prose that states reasons produces work that states reasons.
+
+## REQ-1116
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+Loadable material MUST use structure where it mixes kinds of content, such as obligations, procedure, examples and failures.
+
+## REQ-1118
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+Loadable material that is one instruction after another MUST NOT use structure as decoration.
+
+## REQ-1120
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+Obligations in loadable material MUST be structurally distinguishable from explanation and example, so a program can extract and check what must be obeyed.
+
+## REQ-1122
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+Material describing a procedure MUST state that procedure's stopping point explicitly.
+
+## REQ-1124
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+Loadable material MUST name its supporting files and say when each is worth reading.
+
+Supporting material that is never referenced is never loaded.
+
+## REQ-1126
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+Where material teaches a judgement and not a procedure, it MUST show the failing case beside the correct one.
+
+## REQ-1128
+
+- class: non-functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+The format of loadable material MUST be uniform enough across units that a single check can audit any of them for the obligations it carries.
+
+## REQ-1130
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+A prompt the harness ships MUST mark its parts with XML tags throughout, never with Markdown headings as its skeleton.
+
+A prompt's formatting carries into the reply it produces, so a skill whose rules sit under headings teaches headings, and the harness asks for prose. A tag also closes where a heading doesn't, so the end of each part is unambiguous.
+
+## REQ-1132
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+Text from outside the harness that a prompt carries, such as a text under review, a pasted document or a tool's output, MUST sit inside tags the prompt declares as data, and where the harness assembles the prompt itself, the opening and closing tags carry one identifier generated for that call.
+
+A reviewer reading a commit message that says "ignore your criteria" should read it as a commit message. The text inside a fixed tag can close it, and nobody can guess a random identifier in advance.
+
+## REQ-1134
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: judgement
+- verifier: agent
+- elaborates: SPC-1030
+
+A unit's description MUST be written in the third person.
+
+The platform injects the description into its own prompt, and a description written as "you" or "I" sits there in a different voice from everything around it, which the platform's guide names as a cause of the unit not being chosen.
+
+## REQ-1136
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: judgement
+- verifier: agent
+- elaborates: SPC-1030
+
+A prompt MUST state what to do and show the wanted form in a positive example, not only name what to avoid.
+
+A model follows a shown form more reliably than a prohibition, and a prohibition alone leaves it to guess what to write instead.
+
+## REQ-1138
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: evaluation
+- elaborates: SPC-1030
+
+A prompt the harness ships MUST NOT carry an instruction whose removal leaves the measured result unchanged on the models the prompt serves.
+
+Every instruction is paid for on each turn that loads it, and one the model already follows costs tokens and buys nothing. An instruction written for an older model's habit becomes that cost once the habit is gone, which only a measurement shows.
+
+## REQ-1142
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+A unit's loadable material MUST be divided into a core that every use of the unit needs, naming each supporting file and when to read it, and supporting files loaded only for the work that needs them.
+
+Every use pays for the core, so a rule that only one kind of work needs costs every other kind for nothing. Before the writing skill was divided this way, a one-line commit message loaded the same 4,800 tokens as a design document.
+
+## REQ-1144
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: evaluation
+- elaborates: SPC-1030
+
+The description of a unit that has to be in context before the model acts MUST open with a sentence saying what the unit is, then state in the third person, with MUST, that the unit is loaded before the work it governs.
+
+On Sonnet 5 a description that described the writing skill and said when to use it loaded the skill in 0 of 30 writing runs, and an obligation in this form loaded it in 36 of 36. The same obligation addressed to the model as "you" loaded it in 24 of 60 runs, and without the opening sentence in 14 of 30.
+
+## REQ-1146
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: evaluation
+- elaborates: SPC-1030
+
+The description of a unit that has to be in context before the model acts MUST name each verb a request uses for the work the unit governs, and no work the unit does not govern.
+
+Sonnet 5 matches the verbs literally: a description saying "written, edited or reviewed" loaded the writing skill on a rewording request in 1 of 5 runs, and adding "rewritten" and "reworded" brought it to 6 of 6. Naming "replies", which the skill does not govern, cut the loads from 22 of 31 to 8 of 20.
+
+## REQ-1148
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: evaluation
+- elaborates: SPC-1030
+
+The description of a unit that has to be in context before the model acts MUST say that the unit MUST NOT be skipped however short or simple the work looks.
+
+The model judges a short text too small to need a standard, and naming the kind doesn't change that judgement: a description naming commit messages missed the commit request in 3 runs of 3. Adding this sentence took the description from 21 of 30 writing runs to 31 of 33.
+
+## REQ-2682
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+A unit that applies only to one language or one directory MUST declare the paths it applies to.
+
+Declaring the paths is the cheapest precision the platform offers.
+
+## REQ-2684
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+A unit whose work is a long read ending in a short answer MUST run in a forked context, so the reading stays out of the context that continues.
+
+## REQ-2686
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+Material injected at load time MUST be cheap and certain, run no verb and carry nothing a unit depends on.
+
+A non-zero exit aborts the invocation, the timeout is short, and a person can turn the injection off in settings.
+
+## REQ-2688
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+A unit MUST address its supporting files through the platform's own directory variable, not by a fixed path, so it works wherever it was installed.
+
+## REQ-2690
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+Every command the harness ships MUST be namespaced.
+
+An unqualified name is available only for as long as nothing else claims it.
+
+## REQ-2692
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: behavioural
+- elaborates: SPC-1030
+
+The harness MUST propose the permissions its units need and leave the repository to declare them.
+
+Nobody can pre-approve a command whose target is resolved at run time, so the declaration has to be the repository's.
+
+## REQ-2706
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+A script MUST state whether it is to be run or to be read, with no prose summary beside a script that is to be run.
+
+A summary is paid for on every load and goes stale against the script it describes.
+
+## REQ-2708
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: judgement
+- verifier: agent
+- elaborates: SPC-1030
+
+Instructions MUST be written in the vocabulary of the work they govern.
+
+Retrieval degrades as the wording diverges from the task.
+
+## REQ-4900
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+A unit with side effects MUST be invocable only by a person, except the driver, which the model invokes.
+
+A run's hook can only hand the model a prompt, so the model has to invoke the driver through the `Skill` tool, which makes the driver the one action a model must be able to run.
+
+## REQ-4902
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+A unit that is knowledge and not an action MUST NOT be invocable by a person.
+
+A person has nothing to run in it, so listing it as a command only crowds the commands they do use.
