@@ -446,6 +446,16 @@ specification, or `imposed` naming the person's instruction, and the
 that replaces others names each in `replaces`, and `replaced-gone` reports one
 still in the record.
 
+### Upgrading to the grouped form
+
+`paw upgrade` moves each requirement held one to a file into its topic's file,
+appending a section that keeps its identifier, its fields in their order and
+its text, then removes the file it came from, so a run that stops leaves each
+requirement in one place and the next run finishes the move (REQ-5412). A
+second run reports nothing to upgrade. Until a repository upgrades, its record
+passes the checks it passed before: the ground rule holds a draft requirement
+only (REQ-5414), and a kind with no artifact needs no index (REQ-5416).
+
 ### Deletion and the reset
 
 The frozen check reports a record approved or done at the base whose identifier
@@ -456,6 +466,16 @@ repository's other Markdown outside code, that resolves to no artifact and that
 git history never held (REQ-5518). A specification marks what it requires and
 doesn't do under a `Not built yet` heading (REQ-5516).
 
+`paw reset` prints, writing nothing, the mapping it would write, one outcome
+for every artifact the record holds (REQ-5534). A requirement, a specification,
+a decision in work and an open defect start as kept, and everything else as
+dropped with its reason. Where no mapping exists, `paw reset --write` writes it
+with the commit it read as `base`, and refuses while the record holds changes
+no commit has (REQ-5536). Where the mapping exists, it deletes each artifact the
+mapping doesn't keep, a section of a grouped file included, and nothing else
+(REQ-5538), and with nothing left it reports that and changes nothing
+(REQ-5540).
+
 The reset's mapping, `reset.md`, carries a `base` and one line for every
 artifact the record held there: `- <id>: kept`, `merged into <id>`,
 `moved to <id>` or `dropped: <reason>`. The `mapping-complete` rule reports an
@@ -464,18 +484,6 @@ reason (REQ-5504, REQ-5506). Since the reset the record holds the vision, the
 specifications, the requirements, the defects not done, ADR-4950, the mapping
 and their indexes (REQ-5500), and BUG-1360 kept its identifier and file
 (REQ-5522).
-
-### Not built yet
-
-ADR-4960 decides these, and its plan hasn't landed:
-
-- `paw upgrade` moves each requirement held one to a file into its topic's
-  grouped file (REQ-5412), the ground rule applies to drafts only (REQ-5414),
-  and a kind with no artifact needs no index (REQ-5416). ADR-4960 decides it.
-- `paw reset` prints the mapping it would write (REQ-5534), writes it with its
-  base where none exists (REQ-5536), deletes what the mapping doesn't keep
-  (REQ-5538), and changes nothing when nothing is left (REQ-5540). ADR-4960
-  decides it.
 
 ## Failure paths
 

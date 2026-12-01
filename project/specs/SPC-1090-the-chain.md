@@ -880,7 +880,9 @@ not gain this prompt.
 
 ### The reset
 
-A reset of the record is carried out by agents, which write the consolidated
+`/meow-flow:reset`, a skill a person invokes, runs a reset from writing the
+mapping through an agent's consolidation to the deletion (REQ-5542). A reset of
+the record is carried out by agents, which write the consolidated
 requirements, the rebuilt specifications and the mapping, and the person who
 approves its pull request judges them (REQ-5502). Before a record is deleted,
 every reason and reversal condition in it that still constrains the system is
@@ -909,9 +911,6 @@ the record reads it as open until this section stops listing it.
 - The harness MUST NOT stack an epic whose tasks are independent of one another, and MUST say when it declined to, because stacking independent work adds ceremony rather than review capacity. (REQ-1840) It waits until: An epic's work is blocked on an unmerged epic twice, or the owner asks to review dependent epics together.
 - A review of one layer MUST be against that layer's own diff against its base, and MUST NOT be widened to the whole stack. (REQ-1842) It waits until: An epic's work is blocked on an unmerged epic twice, or the owner asks to review dependent epics together.
 - A stacked task MUST merge into the branch it targets rather than into the trunk directly, and reaches the trunk when every layer below it has merged. (REQ-1844) It waits until: An epic's work is blocked on an unmerged epic twice, or the owner asks to review dependent epics together.
-
-- `/meow-flow:reset` runs a reset from the mapping through an agent's
-  consolidation to the deletion (REQ-5542). ADR-4960 decides it.
 
 ## Failure paths
 
