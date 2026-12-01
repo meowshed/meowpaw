@@ -204,7 +204,7 @@ pub(crate) const COMMANDS: [Command; 15] = [
         run: show,
         determines: "what one artifact says, what it names and what cites it",
         by_hand: "open the artifact's file, read its front matter relations, and search the record for its identifier to find what cites it",
-        lines: "<id> vision <text> Names State Cited <relation>: body: nothing open, closed postponed paw",
+        lines: "<id> vision <text> Names State Cited <relation>: body: nothing open, closed built, postponed paw",
     },
     Command {
         name: "brief",
@@ -218,7 +218,7 @@ pub(crate) const COMMANDS: [Command; 15] = [
         run: index_command,
         determines: "the index table of one kind of artifact",
         by_hand: "list the kind's directory and write one row for each file from its front matter and its conclusion, and with `--write` replace the table between the index's markers",
-        lines: "<count> | Amended: By - paw",
+        lines: "<count> | Amended: By - ## paw",
     },
     Command {
         name: "new",
@@ -4911,6 +4911,7 @@ fn generate_index(record: &Record, k: usize) -> Option<String> {
             }
             out.push('\n');
         }
+        out.push_str(&amendments(&docs));
         return Some(out);
     }
     let header = [
@@ -4937,21 +4938,7 @@ fn generate_index(record: &Record, k: usize) -> Option<String> {
         })
         .collect();
     out.push_str(&aligned_table(&header, &rows));
-    let amended = Regex::new(r"\*\*Amended by ((?:ADR|BUG|EPC)-\d{4})").expect("amendment pattern");
-    let amendments: Vec<String> = docs
-        .iter()
-        .filter_map(|doc| {
-            let by: Vec<&str> = amended
-                .captures_iter(&doc.text)
-                .filter_map(|c| c.get(1))
-                .map(|m| m.as_str())
-                .collect();
-            (!by.is_empty()).then(|| format!("{} by {}", bare(doc.id()), by.join(" and ")))
-        })
-        .collect();
-    if !amendments.is_empty() {
-        out.push_str(&format!("\nAmended: {}.\n", amendments.join("; ")));
-    }
+    out.push_str(&amendments(&docs));
     let topical = docs.iter().any(|d| d.field("topic").is_some());
     if docs.len() > 36 && topical {
         let mut topics: BTreeMap<String, Vec<&str>> = BTreeMap::new();
@@ -4967,6 +4954,28 @@ fn generate_index(record: &Record, k: usize) -> Option<String> {
         }
     }
     Some(out)
+}
+
+/// The line naming each artifact an amendment changed and the record that
+/// amended it, or nothing where none was.
+fn amendments(docs: &[&Doc]) -> String {
+    let amended = Regex::new(r"\*\*Amended by ((?:ADR|BUG|EPC)-\d{4})").expect("amendment pattern");
+    let found: Vec<String> = docs
+        .iter()
+        .filter_map(|doc| {
+            let by: Vec<&str> = amended
+                .captures_iter(&doc.text)
+                .filter_map(|c| c.get(1))
+                .map(|m| m.as_str())
+                .collect();
+            (!by.is_empty()).then(|| format!("{} by {}", bare(doc.id()), by.join(" and ")))
+        })
+        .collect();
+    if found.is_empty() {
+        String::new()
+    } else {
+        format!("\nAmended: {}.\n", found.join("; "))
+    }
 }
 
 /// A table padded as the Markdown formatter leaves it, each column as wide as
