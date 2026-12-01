@@ -2,7 +2,7 @@
 id: SPC-1130
 artifact: spec
 status: live
-revised: 2026-10-11
+revised: 2026-12-01
 states:
   [
     REQ-0090,
@@ -20,7 +20,6 @@ states:
     REQ-1900,
     REQ-1902,
     REQ-2010,
-    REQ-2012,
     REQ-2014,
     REQ-2016,
     REQ-2018,
@@ -69,7 +68,7 @@ session offers one, and an answer from a text search states what the search
 can't cover (REQ-0094, REQ-0096). The model prefers a semantic edit for a
 symbol, a structural edit for a mechanical rewrite and a textual edit only for
 a literal, and makes a change one structural edit can express as that one edit
-(REQ-2010, REQ-2012). Reads and edits that don't depend on each other are
+(REQ-2010, REQ-2010). Reads and edits that don't depend on each other are
 batched (REQ-2014). After an edit the model reads the file's diagnostics before
 claiming anything about it, and its evidence comes from the verification stages,
 never from diagnostics (REQ-2016, REQ-2018). Every publicly reachable

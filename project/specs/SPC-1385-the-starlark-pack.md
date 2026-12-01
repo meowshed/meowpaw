@@ -2,7 +2,7 @@
 id: SPC-1385
 artifact: spec
 status: live
-revised: 2026-10-20
+revised: 2026-12-01
 states:
   [
     REQ-2348,
@@ -12,7 +12,7 @@ states:
     REQ-2442,
     REQ-2446,
     REQ-2450,
-    REQ-3048,
+    REQ-0078,
   ]
 ---
 
@@ -51,7 +51,7 @@ A directory activates the pack where git tracks a `MODULE.bazel`, a
 `REPO.bazel`, a `WORKSPACE` or a `WORKSPACE.bazel` in it, which marks a Bazel
 workspace, or a `.buckconfig`, which marks a Buck project (REQ-2348, RES-0360).
 Each report opens with the directory's scope line and names the markers
-(REQ-3048).
+(REQ-0078).
 
 ### The build system
 

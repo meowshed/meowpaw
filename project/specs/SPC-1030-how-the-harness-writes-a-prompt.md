@@ -2,7 +2,7 @@
 id: SPC-1030
 artifact: spec
 status: live
-revised: 2026-10-24
+revised: 2026-12-01
 states:
   [
     REQ-0077,
@@ -23,7 +23,6 @@ states:
     REQ-1110,
     REQ-1111,
     REQ-1112,
-    REQ-1114,
     REQ-1115,
     REQ-1116,
     REQ-1118,
@@ -129,7 +128,7 @@ tags, none nested inside another, with front matter in YAML (REQ-1130). Inside
 a tag the text is Markdown without headings, because a prompt's formatting
 carries into its reply and a heading is the skeleton the tags replace. The five
 tags are one vocabulary, fixed and stated here, and a prompt uses no other
-(REQ-1112, REQ-1114):
+(REQ-1112, REQ-1112):
 
 | Tag         | Holds                                                                                   |
 | ----------- | --------------------------------------------------------------------------------------- |

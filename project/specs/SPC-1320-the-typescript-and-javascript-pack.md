@@ -2,7 +2,7 @@
 id: SPC-1320
 artifact: spec
 status: live
-revised: 2026-10-13
+revised: 2026-12-01
 states:
   [
     REQ-0083,
@@ -16,7 +16,7 @@ states:
     REQ-2434,
     REQ-2442,
     REQ-2450,
-    REQ-3048,
+    REQ-0078,
   ]
 ---
 
@@ -63,7 +63,7 @@ Biome 2.5.15, oxlint 1.88.0, Vitest 5.0.4, Jest 30.5.2, pnpm 12.11.2, npm
 ### Detection
 
 Each `package.json` git tracks marks its directory as a package, and the pack
-reports for each such directory (REQ-2338, REQ-0133, REQ-3048, RES-0104). A
+reports for each such directory (REQ-2338, REQ-0133, REQ-0078, RES-0104). A
 tool's configuration counts for a package where it sits in the package's
 directory or in a directory above it, up to the root, because ESLint,
 Prettier and Biome search upwards for theirs (RES-0362).
@@ -102,7 +102,7 @@ Its first line is `meow-typescript status`, followed by the profile's state as
 SPC-1080 states. Then, for each package, in the order of its directory:
 
 1. `scope: <directory>`, or `scope: <part> <directory>` where a declared part
-   holds it (REQ-3048).
+   holds it (REQ-0078).
 2. `marker: <path>`, naming its `package.json`.
 3. `package manager: <name>, declared by <file>`, or `package manager:
 unresolved, <reason>`.

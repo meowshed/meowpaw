@@ -31,7 +31,6 @@ states:
     REQ-0225,
     REQ-0226,
     REQ-0227,
-    REQ-0228,
     REQ-0229,
     REQ-0230,
     REQ-0231,
@@ -40,7 +39,6 @@ states:
     REQ-0235,
     REQ-0236,
     REQ-3668,
-    REQ-0240,
     REQ-0242,
     REQ-0243,
     REQ-0244,
@@ -50,7 +48,6 @@ states:
     REQ-0250,
     REQ-0251,
     REQ-0253,
-    REQ-3680,
     REQ-0255,
     REQ-3672,
     REQ-0257,
@@ -130,8 +127,6 @@ states:
     REQ-0532,
     REQ-0534,
     REQ-0535,
-    REQ-0536,
-    REQ-0537,
     REQ-0544,
     REQ-0564,
     REQ-0566,
@@ -149,7 +144,6 @@ states:
     REQ-1230,
     REQ-1231,
     REQ-1232,
-    REQ-1233,
     REQ-1234,
     REQ-1235,
     REQ-1236,
@@ -170,7 +164,6 @@ states:
     REQ-1420,
     REQ-1422,
     REQ-1540,
-    REQ-1542,
     REQ-1544,
     REQ-1546,
     REQ-1548,
@@ -186,7 +179,6 @@ states:
     REQ-1564,
     REQ-1660,
     REQ-1666,
-    REQ-1668,
     REQ-1670,
     REQ-1764,
     REQ-1810,
@@ -199,7 +191,6 @@ states:
     REQ-1830,
     REQ-1832,
     REQ-1834,
-    REQ-1835,
     REQ-1836,
     REQ-1838,
     REQ-1840,
@@ -255,11 +246,9 @@ states:
     REQ-2778,
     REQ-2780,
     REQ-2782,
-    REQ-2794,
     REQ-2796,
     REQ-2830,
     REQ-2834,
-    REQ-2836,
     REQ-2858,
     REQ-2859,
     REQ-2860,
@@ -303,21 +292,17 @@ states:
     REQ-3216,
     REQ-3602,
     REQ-3610,
-    REQ-3612,
+    REQ-2070,
     REQ-3614,
-    REQ-3682,
+    REQ-2072,
     REQ-3620,
-    REQ-3622,
     REQ-3624,
     REQ-3632,
     REQ-3666,
     REQ-3644,
-    REQ-3684,
     REQ-3654,
-    REQ-3656,
     REQ-3658,
     REQ-3676,
-    REQ-3686,
     REQ-5300,
     REQ-3526,
     REQ-5502,
@@ -470,7 +455,7 @@ and writes the artifact from the draft the researcher returns (REQ-3526).
 
 A record's pull request carries all its work (REQ-3668). Each plan step lands
 in order: its tests first, in a commit of their own where they fail, then the
-implementation, the documentation it changes and its record marks (REQ-3682).
+implementation, the documentation it changes and its record marks (REQ-2072).
 `paw done <record> --pr <number>` stores `done` and `pr:` on the record in the
 pull request that completes the work, so the merge closes the record and the
 requirements it addresses (REQ-3678, REQ-3680). An acceptance criterion is
@@ -484,7 +469,7 @@ steps in order (ADR-2350).
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | research     | a question, REQ-2137, REQ-2139                                                                                                                                                                                                                                                                                                                                                      | a research record                                                    |
 | requirements | approved research, REQ-2131, REQ-2132, REQ-2133, REQ-2134                                                                                                                                                                                                                                                                                                                           | requirement records                                                  |
-| design       | approved requirements, REQ-1230, REQ-1231, REQ-1232, REQ-1233, REQ-1234, REQ-1235, REQ-1236, REQ-1237, REQ-1238, REQ-1239, REQ-1240, REQ-1242, REQ-1244, REQ-1246, REQ-1248, REQ-1250, REQ-1252, REQ-1254, REQ-1256, REQ-1258, REQ-2138, REQ-2140, REQ-2760, REQ-2762, REQ-2764, REQ-2766, REQ-2768, REQ-2770, REQ-2772, REQ-2776, REQ-2778, REQ-2780, REQ-2782, REQ-2794, REQ-2796 | a decision record with its plan                                      |
+| design       | approved requirements, REQ-1230, REQ-1231, REQ-1232, REQ-1231, REQ-1234, REQ-1235, REQ-1236, REQ-1237, REQ-1238, REQ-1239, REQ-1240, REQ-1242, REQ-1244, REQ-1246, REQ-1248, REQ-1250, REQ-1252, REQ-1254, REQ-1256, REQ-1258, REQ-2138, REQ-2140, REQ-2760, REQ-2762, REQ-2764, REQ-2766, REQ-2768, REQ-2770, REQ-2772, REQ-2776, REQ-2778, REQ-2780, REQ-2782, REQ-1256, REQ-2796 | a decision record with its plan                                      |
 | spec         | an approved decision, REQ-2256, REQ-2258                                                                                                                                                                                                                                                                                                                                            | the specification, updated                                           |
 | implement    | an approved decision or defect with a plan, REQ-2266, REQ-3216                                                                                                                                                                                                                                                                                                                      | the tests first, the change, its documentation and the stored `done` |
 | review       | the record's pull request, REQ-2268                                                                                                                                                                                                                                                                                                                                                 | findings, fixed in the pull request                                  |
@@ -509,7 +494,7 @@ changed files and each user-facing page at its own path.
 | design       | `adrs/ADR-NNNN-<slug>.md`, carrying its `## Plan`                                                |
 | spec         | `specs/SPC-NNNN-<topic>.md`                                                                      |
 | implement    | the test files, the changed files, each user-facing page it changed, and the record it completes |
-| review       | nothing in the record; its fixes land in the record's pull request (REQ-0544, REQ-3682)          |
+| review       | nothing in the record; its fixes land in the record's pull request (REQ-0544, REQ-2072)          |
 
 No step requires a command from a practice-layer unit to be installed
 (REQ-2130). Work that isn't code, a specification, a document, a decision or
@@ -547,9 +532,9 @@ The rules name no requirement, because the files ship to other repositories.
 | requirements     | REQ-0213, REQ-0214, REQ-0215, REQ-0231, REQ-0245, REQ-0253, REQ-0271, REQ-0273, REQ-2874, REQ-2876                                                                                                                                                                                               |
 | design           | REQ-0230, REQ-0232, REQ-0233, REQ-0235, REQ-0236, REQ-0249, REQ-0251, REQ-0255, REQ-0268, REQ-0270, REQ-0285, REQ-0305, REQ-0566, REQ-2638, REQ-2652, REQ-2694, REQ-2888, REQ-2890, REQ-3100, REQ-3172, REQ-3668, REQ-3670, REQ-3672, REQ-3680                                                   |
 | spec             | REQ-0242, REQ-0243, REQ-0244, REQ-0248, REQ-0250, REQ-0331, REQ-0333, REQ-0335, REQ-0337, REQ-0339, REQ-0341, REQ-0613, REQ-2858, REQ-2859, REQ-2860, REQ-2861, REQ-2862                                                                                                                         |
-| implement        | REQ-0257, REQ-0259, REQ-0267, REQ-0269, REQ-0272, REQ-0274, REQ-0276, REQ-0450, REQ-0458, REQ-0460, REQ-0462, REQ-0464, REQ-0466, REQ-2774, REQ-3104, REQ-0287, REQ-0289, REQ-0298, REQ-0300, REQ-1950, REQ-1952, REQ-1954, REQ-1956, REQ-1958, REQ-1960, REQ-1962, REQ-2836, REQ-3682, REQ-3644 |
-| review           | REQ-0306, REQ-0308, REQ-0310, REQ-0311, REQ-0312, REQ-0313, REQ-0314, REQ-0315, REQ-0316, REQ-0318, REQ-0320, REQ-0322, REQ-0324, REQ-0326, REQ-0544, REQ-2834, REQ-3108, REQ-3612, REQ-3682                                                                                                     |
-| templates        | REQ-0534, REQ-0535, REQ-0536, REQ-0537, REQ-2910, REQ-2916, REQ-2917, REQ-2918, REQ-2919, REQ-2920, REQ-2922, REQ-3672, REQ-3674                                                                                                                                                                 |
+| implement        | REQ-0257, REQ-0259, REQ-0267, REQ-0269, REQ-0272, REQ-0274, REQ-0276, REQ-0450, REQ-0458, REQ-0460, REQ-0462, REQ-0464, REQ-0466, REQ-2774, REQ-3104, REQ-0287, REQ-0289, REQ-0298, REQ-0300, REQ-1950, REQ-1952, REQ-1954, REQ-1956, REQ-1958, REQ-1960, REQ-1962, REQ-0287, REQ-2072, REQ-3644 |
+| review           | REQ-0306, REQ-0308, REQ-0310, REQ-0311, REQ-0312, REQ-0313, REQ-0314, REQ-0315, REQ-0316, REQ-0318, REQ-0320, REQ-0322, REQ-0324, REQ-0326, REQ-0544, REQ-2834, REQ-3108, REQ-2070, REQ-2072                                                                                                     |
+| templates        | REQ-0534, REQ-0535, REQ-0536, REQ-0535, REQ-2910, REQ-2916, REQ-2917, REQ-2918, REQ-2919, REQ-2920, REQ-2922, REQ-3672, REQ-3674                                                                                                                                                                 |
 
 The implement step holds the obligations of tests and documentation, because
 that work lands in the record's pull request. The method skill runs `paw check`
@@ -619,13 +604,13 @@ and 1 when one isn't, naming each missing or unapproved input on its own line
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
 | research     | always                                                                                                                               |
 | requirements | each named research record is approved (REQ-0212)                                                                                    |
-| design       | each named requirement is approved (REQ-0228)                                                                                        |
-| spec         | the named decision is approved (REQ-0240)                                                                                            |
+| design       | each named requirement is approved (REQ-0212)                                                                                        |
+| spec         | the named decision is approved (REQ-0212)                                                                                            |
 | implement    | the named decision or defect is approved, carries a plan, and a decision's requirements are all stated by a specification (REQ-3672) |
 | review       | nothing: the review reads the record's pull request                                                                                  |
 
 `ready implement` reads no tests: the first commit of a plan step holds its
-failing tests (REQ-3682), and the record doesn't name them. No record carries
+failing tests (REQ-2072), and the record doesn't name them. No record carries
 `## Cover`, `## Verified`, `## Open review findings` or `checked-at`: the layout
 retires them, and `paw check` reports one still carried.
 
@@ -680,7 +665,7 @@ reads silence, a change of subject or an unrelated instruction as approval
 Where a person asks for a decision's whole cycle, the method skill writes its
 research, requirements, decision record with its plan and specification changes,
 implements the plan on the same branch, and stops once, at the pull request,
-whose merge is the approval (REQ-3668, REQ-3656, ADR-2310). Where the record is
+whose merge is the approval (REQ-3668, REQ-0390, ADR-2310). Where the record is
 already approved on the trunk, the skill implements its plan on one branch in
 one pull request (REQ-3668). The method skill opens the pull request and names
 it in its report, and where the repository declares no code host it names the
@@ -729,8 +714,8 @@ reported as the fixes unreviewed, naming the round.
 The review judges whether the work meets its requirements and improves the
 codebase. It never judges whether the decision was right, which the decision's
 reversal condition answers (REQ-0329). It reports each test that would still
-pass against a wrong implementation (REQ-3612). Each finding that stands is
-fixed in that pull request (REQ-3682, REQ-0544).
+pass against a wrong implementation (REQ-2070). Each finding that stands is
+fixed in that pull request (REQ-2072, REQ-0544).
 
 A fresh agent reviews the fixes, for at most two rounds of fixes. A finding
 still open after the second round goes to the person in the pull request,
@@ -786,7 +771,7 @@ frames (REQ-2254).
 
 The harness is developed by its own method in this repository, from the
 first artifact: its record sits in the layout `paw template` gives its users,
-written by the same steps and held by the same checks (REQ-1660, REQ-1668). A
+written by the same steps and held by the same checks (REQ-1660, REQ-1660). A
 test in the crate fails where a file under the record's root sits outside
 that layout. Where the harness's own work needs a capability it doesn't have
 yet, the step writes a defect or a postponement, and never works round the
@@ -855,7 +840,7 @@ which runs once the record's pull request has merged.
 any existing harness and its code. It recovers the vision, the specifications
 and a missing constitution, each statement ending with its source file and a
 confidence, and it states nothing it can't trace to a source (REQ-1540,
-REQ-1542, REQ-1546, REQ-1548). It invents no requirement and no decision
+REQ-1540, REQ-1546, REQ-1548). It invents no requirement and no decision
 (REQ-1544), so it writes only the requirements and decisions it recovers, as
 drafts (REQ-3114, REQ-3116). It reads an existing harness in full as evidence
 (REQ-1552) and rewrites no existing file (REQ-3094).

@@ -2,7 +2,7 @@
 id: SPC-1240
 artifact: spec
 status: live
-revised: 2026-10-26
+revised: 2026-12-01
 states:
   [
     REQ-1426,

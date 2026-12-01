@@ -2,7 +2,7 @@
 id: SPC-1020
 artifact: spec
 status: live
-revised: 2026-10-11
+revised: 2026-12-01
 states: [REQ-2750]
 ---
 

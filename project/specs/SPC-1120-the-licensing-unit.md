@@ -2,12 +2,11 @@
 id: SPC-1120
 artifact: spec
 status: live
-revised: 2026-09-27
+revised: 2026-12-01
 states:
   [
     REQ-1008,
     REQ-1016,
-    REQ-1018,
     REQ-1020,
     REQ-1022,
     REQ-3058,
@@ -85,7 +84,7 @@ repository carries no licensing (REQ-3060).
 `meow-licence:header` loads before Claude Code creates a file in a repository
 that declares licensing. It adds the declared header to the new file in the
 comment form the file's format permits, a document included (REQ-1008,
-REQ-1018, REQ-1020). It writes the lines `[licence]` declares, and where the
+REQ-1008, REQ-1020). It writes the lines `[licence]` declares, and where the
 profile declares none, it copies the header the repository's own files carry
 (REQ-3066). It skips a file an annotation already covers. It never rewrites,
 reflows or moves a header a file already carries (REQ-3068). Where the

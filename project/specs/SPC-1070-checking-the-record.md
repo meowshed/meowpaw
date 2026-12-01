@@ -20,7 +20,6 @@ states:
     REQ-0396,
     REQ-0398,
     REQ-4002,
-    REQ-0512,
     REQ-0514,
     REQ-0520,
     REQ-0521,
@@ -30,7 +29,6 @@ states:
     REQ-0540,
     REQ-0552,
     REQ-0554,
-    REQ-0555,
     REQ-0556,
     REQ-0558,
     REQ-0560,
@@ -43,21 +41,18 @@ states:
     REQ-0573,
     REQ-0574,
     REQ-0576,
-    REQ-0577,
     REQ-0578,
     REQ-0580,
     REQ-0587,
     REQ-0588,
-    REQ-0589,
     REQ-0590,
     REQ-0592,
-    REQ-0593,
+    REQ-0584,
     REQ-0594,
     REQ-0622,
     REQ-0626,
-    REQ-0630,
     REQ-3676,
-    REQ-0656,
+    REQ-0654,
     REQ-1664,
     REQ-1673,
     REQ-2668,
@@ -91,7 +86,6 @@ states:
     REQ-0610,
     REQ-0612,
     REQ-0628,
-    REQ-0632,
     REQ-0666,
     REQ-0667,
     REQ-0668,
@@ -99,8 +93,6 @@ states:
     REQ-2662,
     REQ-1662,
     REQ-3046,
-    REQ-3680,
-    REQ-3684,
     REQ-5302,
     REQ-5304,
     REQ-5306,
@@ -202,7 +194,7 @@ The stored statuses come from one vocabulary, `draft`, `approved`, `done`,
 `withdrawn`, `rejected`, `superseded` and `live`, and each kind declares which
 it stores. Of the live kinds, only decisions and defects declare `done`, which
 `paw done` stores (REQ-3678). Observed statuses such as `open`, `in-progress` and `closed` are
-never stored (REQ-0587, REQ-0588, REQ-0589, REQ-0592, REQ-0593, REQ-2668).
+never stored (REQ-0587, REQ-0588, REQ-0587, REQ-0592, REQ-0584, REQ-2668).
 
 An insight, `INS-NNNN` in `insights/`, holds one generalisable lesson apart
 from decisions, requirements and history (REQ-0568). Its title states the
@@ -213,7 +205,7 @@ REQ-0574, REQ-0576). The `method` skill writes one only when something was
 learned and never on a schedule, keeps activity in the history, and finds one
 with `find` and never by default; a decision records a prediction under How I
 will know it was realised before the work that tests it (REQ-0570, REQ-0572,
-REQ-0577, REQ-0578, REQ-0580) (ADR-1220).
+REQ-0572, REQ-0578, REQ-0580) (ADR-1220).
 
 The specifications' index lists each specification after every specification
 it cites, so reading it in order never needs a forward reference (REQ-0525).
@@ -236,7 +228,7 @@ Three kinds are living, the vision, the specification and the constitution,
 and the check fails a record of any other kind that declares `status: live`
 (REQ-0610). An index file in a kind's directory is generated from the tree and
 is no kind of its own, so it keeps `status: live`. A specification carries no
-history (REQ-0612, REQ-0632): the check fails one that carries `~~struck~~`
+history (REQ-0612, REQ-0612): the check fails one that carries `~~struck~~`
 text, a heading naming a tombstone or a withdrawal, or a sentence naming an
 earlier version, which a list of phrases in the layout matches. A phrase
 outside the list passes until it joins the list. A withdrawn record opens its body with a line naming the
@@ -333,7 +325,7 @@ the form, the command prints `nothing to upgrade` and changes nothing
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
 | front matter | A missing field its kind requires, a revision that isn't a past date, and a status outside its kind's vocabulary (REQ-0573, REQ-0590)                                                                                                      | `check_front_matter`, extended |
 | identifiers  | A file whose name and identifier disagree, an identifier used twice, and a cited requirement that has no file                                                                                                                              | `check_ids`, over every kind   |
-| relations    | An identifier in a relation field that doesn't resolve, and a link inside the record whose target doesn't exist (REQ-0656)                                                                                                                 | new                            |
+| relations    | An identifier in a relation field that doesn't resolve, and a link inside the record whose target doesn't exist (REQ-0654)                                                                                                                 | new                            |
 | index        | A file its kind's index doesn't list, and an index entry with no file (REQ-0524)                                                                                                                                                           | new                            |
 | coverage     | A requirement an approved decision addresses that no specification states (REQ-0246)                                                                                                                                                       | `check_coverage`               |
 | shape        | An artifact missing a section its kind requires, not opening with the one it must (REQ-0145), or carrying a section the layout retired (REQ-3684)                                                                                          | `check_research`               |

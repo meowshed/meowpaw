@@ -2,8 +2,8 @@
 id: SPC-1360
 artifact: spec
 status: live
-revised: 2026-10-13
-states: [REQ-2340, REQ-2422, REQ-2428, REQ-2442, REQ-2444, REQ-2448, REQ-3048]
+revised: 2026-12-01
+states: [REQ-2340, REQ-2422, REQ-2428, REQ-2442, REQ-2432, REQ-2448, REQ-0078]
 ---
 
 <!-- Written to the writing standard meow-prose ships: lead with the answer, give each rule its reason in the same sentence, and show the failing case. -->
@@ -41,7 +41,7 @@ starting no .NET tool (SPC-1190).
 A directory activates the pack where git tracks a `*.sln`, `*.slnx`,
 `*.slnf` or `*.csproj` file in it (REQ-2340, RES-0105). A directory holding a
 project and lying under a directory that holds a solution is covered by that
-solution and doesn't activate on its own (REQ-3048). Each report names the
+solution and doesn't activate on its own (REQ-0078). Each report names the
 directory and the marker files it found there.
 
 A directory's target is its one `*.slnx` or `*.sln`, then its one `*.slnf`,
@@ -88,14 +88,14 @@ takes `--artifacts-path` from .NET 11 and `--report-trx` needs
 no warning as an error, no analysis level and no nullable context the
 repository didn't set (REQ-2422). Under `lint` and `check`, a comment names
 the `AnalysisLevel` the compiler runs at, or that the SDK's default applies
-where none is set (REQ-2444). `build` uses the `Release` configuration, a
+where none is set (REQ-2432). `build` uses the `Release` configuration, a
 choice this pack makes because `dotnet publish` defaults to it.
 
 ### What `check` finds
 
 `check` reads `Directory.Build.props` in the directory and its ancestors and
 every project under the directory, and prints a finding for each of these
-settings that no file sets (REQ-2444, RES-0105):
+settings that no file sets (REQ-2432, RES-0105):
 
 | Finding                                                     | When                                       |
 | ----------------------------------------------------------- | ------------------------------------------ |

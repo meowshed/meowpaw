@@ -2,7 +2,7 @@
 id: SPC-1000
 artifact: spec
 status: live
-revised: 2026-10-24
+revised: 2026-12-01
 states:
   [
     REQ-0930,
@@ -18,7 +18,6 @@ states:
     REQ-0946,
     REQ-0948,
     REQ-0950,
-    REQ-0952,
     REQ-0954,
   ]
 ---
@@ -94,7 +93,7 @@ stops, the reply names the command that resumes it (REQ-0942).
 Completeness outranks brevity (REQ-0950). No stage leaves a verification report,
 no finding leaves a review, no question leaves a gap list, and no hedge
 carrying real uncertainty is deleted. Where a rule of shape would delete part
-of an answer, the answer wins and the shape yields (REQ-0952).
+of an answer, the answer wins and the shape yields (REQ-0950).
 
 Every rule ships the condition under which it yields (REQ-0931), and the rules
 and their conditions are in one table in ADR-1000.
@@ -128,7 +127,7 @@ review is not repeated until it agrees.
 | The style file is missing, unreadable or has no rules block   | The hook prints nothing and exits 0, and the session starts in the platform's default shape |
 | A unit dispatches a subordinate agent without the rules block | The subordinate answers in the platform's default shape, which is a defect against REQ-0954 |
 | A reply has nothing in the record to compute progress from    | The reply states that, and states no step count it cannot support                           |
-| The shape would require dropping a stage or a finding         | The shape yields and the item stays (REQ-0952)                                              |
+| The shape would require dropping a stage or a finding         | The shape yields and the item stays (REQ-0950)                                              |
 
 ## Questions
 

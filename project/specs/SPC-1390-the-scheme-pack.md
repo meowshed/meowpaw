@@ -2,8 +2,8 @@
 id: SPC-1390
 artifact: spec
 status: live
-revised: 2026-10-20
-states: [REQ-2350, REQ-2416, REQ-2420, REQ-2442, REQ-2446, REQ-2450, REQ-3048]
+revised: 2026-12-01
+states: [REQ-2350, REQ-2416, REQ-2420, REQ-2442, REQ-2446, REQ-2450, REQ-0078]
 ---
 
 <!-- Written to the writing standard meow-prose ships: lead with the answer, give each rule its reason in the same sentence, and show the failing case. -->
@@ -41,7 +41,7 @@ A directory activates the pack where git tracks an `info.rkt`, which marks
 Racket, a `*.egg` file, which marks CHICKEN, or a `guix.scm`, which marks a
 Guix package and so Guile (REQ-2350, RES-0110, RES-0360). A `*.scm` file
 alone activates nothing, because it names Scheme and no implementation. Each
-report opens with the directory's scope line and names the markers (REQ-3048).
+report opens with the directory's scope line and names the markers (REQ-0078).
 
 ### The implementation
 

@@ -21,9 +21,7 @@ states:
     REQ-0038,
     REQ-0040,
     REQ-0072,
-    REQ-0084,
     REQ-0086,
-    REQ-0088,
     REQ-0343,
     REQ-1170,
     REQ-1172,
@@ -66,7 +64,6 @@ states:
     REQ-1494,
     REQ-1720,
     REQ-1722,
-    REQ-1724,
     REQ-1726,
     REQ-1728,
     REQ-1730,
@@ -136,10 +133,8 @@ states:
     REQ-3192,
     REQ-3196,
     REQ-3322,
-    REQ-3324,
     REQ-3326,
     REQ-3800,
-    REQ-3900,
     REQ-3672,
     REQ-3674,
     REQ-2928,
@@ -595,10 +590,10 @@ which later decisions add, are features no step of the method depends on
 Knowledge of a language, a platform, a domain or an external tool lives in a
 pack, a unit a repository may leave out, and the tools the harness itself
 uses, such as `git`, `gh` and `mise`, live in packs of the same kind:
-`meow-git`, `meow-github` and `meow-mise` (REQ-0072, REQ-0084). The method
+`meow-git`, `meow-github` and `meow-mise` (REQ-0072, REQ-0072). The method
 assumes no external tool is present, no step, gate or obligation needs a
 pack, and the method completes with none installed, each capability a missing
-pack would supply reported as unresolved (REQ-0086, REQ-0088) (ADR-2640).
+pack would supply reported as unresolved (REQ-0086, REQ-0086) (ADR-2640).
 
 ### What the harness writes and reads
 
@@ -739,7 +734,7 @@ from `X-Accepted-GitHub-Permissions`, and otherwise from
 both are empty, the report says `GitHub named no permission` and quotes
 GitHub's message. Every other line ends with `; GitHub said "<message>"`
 where GitHub's answer carries a message, so each report carries GitHub's own
-reason (REQ-3324). Each exits 3.
+reason (REQ-2574). Each exits 3.
 
 After a 401 the layer sends no further request in the run, because GitHub
 rejects an account's valid credentials too after several rejected requests
@@ -863,7 +858,7 @@ The commands that read the record write nothing and print the same text run
 twice with nothing changed, and a step reads the chain's state from the
 artifacts alone (REQ-1720, REQ-1728, REQ-1730, REQ-1732). `index --write`
 writes to a temporary file and renames it into place, so an interruption never
-leaves an index half-written (REQ-1722, REQ-1724). Each unit declares the
+leaves an index half-written (REQ-1722, REQ-1722). Each unit declares the
 Claude Code version it needs in `requires.toml`, and its page names the
 platform behaviours it relies on with where each is documented (REQ-1736,
 REQ-1740, REQ-1742). A unit that fails degrades alone through its launcher's

@@ -2,7 +2,7 @@
 id: SPC-1050
 artifact: spec
 status: live
-revised: 2026-10-03
+revised: 2026-12-01
 states:
   [
     REQ-1290,

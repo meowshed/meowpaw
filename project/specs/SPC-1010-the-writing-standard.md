@@ -2,7 +2,7 @@
 id: SPC-1010
 artifact: spec
 status: live
-revised: 2026-10-11
+revised: 2026-12-01
 states:
   [
     REQ-0990,
@@ -16,7 +16,6 @@ states:
     REQ-0998,
     REQ-0999,
     REQ-1000,
-    REQ-1002,
     REQ-1671,
     REQ-1674,
     REQ-3182,
@@ -25,14 +24,12 @@ states:
     REQ-3740,
     REQ-3742,
     REQ-3744,
-    REQ-3746,
     REQ-3748,
     REQ-3750,
     REQ-3752,
     REQ-3188,
     REQ-1012,
     REQ-1013,
-    REQ-1014,
     REQ-1024,
     REQ-1026,
     REQ-1426,
@@ -177,7 +174,7 @@ command in its place, which only the unit's fixtures do.
 
 The program keeps a judged finding only where its span is a slice of the text
 it read from the command, and occurs there at least once outside the code,
-URLs and identifiers P1 skips (REQ-3746, REQ-3183). It blocks only on a finding
+URLs and identifiers P1 skips (REQ-3183, REQ-3183). It blocks only on a finding
 whose rule and span both judgements report (REQ-3744). It prints those as
 `J1 | "span" | fix`, as it prints the exact rules' findings.
 
@@ -226,7 +223,7 @@ A comment exists only where the code cannot explain itself (REQ-1012), and the
 name is improved before a comment is added (REQ-1013). A comment is short and
 plain, one line where one line will do, and says why the code does what it
 does. A comment never restates
-what the code says (REQ-1014). Commented-out code does not survive a change
+what the code says (REQ-1012). Commented-out code does not survive a change
 (REQ-1024), and a marker for later work carries an issue or a record (REQ-1026).
 
 On a source file the reviewer reads the whole file to find a few lines of
@@ -247,7 +244,7 @@ the standard is about.
 ### Replacing the standard
 
 A repository writes its own standard in `.meowpaw/prose/`, and the replacement
-is total (REQ-1000, REQ-1002). The two are never merged, because two standards
+is total (REQ-1000, REQ-1000). The two are never merged, because two standards
 disagreeing in one repository leave an author no way to tell which applies.
 
 ### What the unit owes itself

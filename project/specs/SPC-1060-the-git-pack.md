@@ -2,7 +2,7 @@
 id: SPC-1060
 artifact: spec
 status: live
-revised: 2026-10-31
+revised: 2026-12-01
 states:
   [
     REQ-0079,
@@ -14,7 +14,6 @@ states:
     REQ-1312,
     REQ-1320,
     REQ-1322,
-    REQ-1324,
     REQ-1326,
     REQ-1328,
     REQ-2522,
@@ -169,7 +168,7 @@ merge, tag, release or publish without an instruction; one branch in one
 working tree, a locked tree with its reason; a grown branch split; a force
 push over a reviewed branch disclosed; and every commit signed and signed off
 where the repository asks (REQ-3668, REQ-3670, REQ-1298, REQ-1306, REQ-1320, REQ-1322,
-REQ-1324, REQ-1328, REQ-2534, REQ-2536, REQ-2538, REQ-2820, REQ-2822) (ADR-1320).
+REQ-1312, REQ-1328, REQ-2534, REQ-2536, REQ-2538, REQ-2820, REQ-2822) (ADR-1320).
 
 Every commit reaching the trunk leaves it building with its checks passing
 (REQ-2210): a record's work lands only as one squashed commit of a pull request whose

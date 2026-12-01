@@ -2,7 +2,7 @@
 id: SPC-1110
 artifact: spec
 status: live
-revised: 2026-10-11
+revised: 2026-12-01
 states:
   [
     REQ-3632,
@@ -14,7 +14,7 @@ states:
     REQ-3136,
     REQ-3138,
     REQ-3140,
-    REQ-3142,
+    REQ-0993,
     REQ-3144,
     REQ-3146,
     REQ-3148,
@@ -82,7 +82,7 @@ Every user-facing page opens with four fields:
 
 | Field       | Holds                                                                                         |
 | ----------- | --------------------------------------------------------------------------------------------- |
-| `reader`    | Who the page is written for (REQ-3142)                                                        |
+| `reader`    | Who the page is written for (REQ-0993)                                                        |
 | `answers`   | The question the page answers                                                                 |
 | `kind`      | One of `introduction`, `tutorial`, `how-to`, `reference`, `explanation` and `troubleshooting` |
 | `describes` | Each unit the page describes, as `<unit>@<version>` (REQ-2838)                                |

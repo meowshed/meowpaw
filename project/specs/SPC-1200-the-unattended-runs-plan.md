@@ -2,7 +2,7 @@
 id: SPC-1200
 artifact: spec
 status: live
-revised: 2026-10-03
+revised: 2026-12-01
 states:
   [
     REQ-2370,

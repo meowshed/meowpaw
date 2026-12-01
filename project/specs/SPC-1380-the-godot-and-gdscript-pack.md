@@ -2,7 +2,7 @@
 id: SPC-1380
 artifact: spec
 status: live
-revised: 2026-10-13
+revised: 2026-12-01
 states:
   [
     REQ-2346,
@@ -12,7 +12,7 @@ states:
     REQ-2446,
     REQ-2448,
     REQ-2450,
-    REQ-3048,
+    REQ-0078,
   ]
 ---
 
@@ -52,7 +52,7 @@ names everything it needs.
 
 A directory activates the pack where git tracks a `project.godot` in it
 (REQ-2346, RES-0108). Each report opens with the directory's scope line and
-names the marker (REQ-3048).
+names the marker (REQ-0078).
 
 ### The engine version
 

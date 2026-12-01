@@ -2,7 +2,7 @@
 id: SPC-1300
 artifact: spec
 status: live
-revised: 2026-10-31
+revised: 2026-12-01
 states:
   [
     REQ-4100,
@@ -13,10 +13,8 @@ states:
     REQ-4114,
     REQ-3666,
     REQ-4126,
-    REQ-3684,
     REQ-4130,
     REQ-4132,
-    REQ-4134,
     REQ-4138,
     REQ-4146,
     REQ-4610,
@@ -276,7 +274,7 @@ in the Claude Code plugin.
 ### The reply shape
 
 The `@meowshed/meow-core` extension alone injects the reply shape into the
-system prompt guidelines on `before_agent_start` (REQ-4108, REQ-4134). No
+system prompt guidelines on `before_agent_start` (REQ-4108, REQ-4108). No
 other package's extension injects it. A package that makes a nested model
 call — the prose reviewer and the researcher — carries its own
 bundled copy of the reply shape into that call's messages, because a nested
