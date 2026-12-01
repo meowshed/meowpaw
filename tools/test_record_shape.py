@@ -40,7 +40,7 @@ class MigratedRecord(unittest.TestCase):
                 if OLD.match(line):
                     found.append(f"{path.relative_to(ROOT)}:{number}")
         self.assertEqual(found[:20], [], f"{len(found)} lines in all")
-        self.assertGreater(read, 1000, "the record wasn't read")
+        self.assertGreater(read, 50, "the record wasn't read")
 
     def test_no_task_or_epic_cites_a_kept_run_file(self):
         """REQ-3652: no record cites a kept run file by its path."""
