@@ -9,7 +9,8 @@ base: 5bf787fa
 # The reset of ADR-4950
 
 One outcome for every artifact the record held at the base, the trunk before
-#1160, and for every record #1160 added: kept, merged into a requirement that
+pull request 1160, and for every record that pull request added: kept, merged
+into a requirement that
 replaces it, moved to the specification that states what it decided, or
 dropped with the reason. `paw check` reports an artifact this list gives no
 outcome. Git history holds every artifact that isn't kept.
