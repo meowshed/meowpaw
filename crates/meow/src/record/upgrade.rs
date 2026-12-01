@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! `paw upgrade`: moves a record from epics and tasks to the form ADR-3090
-//! states, and this module holds the one copy of the old marks' rules.
+//! states and its requirements into one file per topic (ADR-4960), and this
+//! module holds the one copy of the old marks' rules.
 //!
 //! SPC-1070 "The upgrade" states the behaviour. With no flag it reports and
 //! writes nothing, and a run on a record already in the form says so.
@@ -403,9 +404,41 @@ pub(super) fn upgrade(rest: &[String]) -> u8 {
     let profile_path = repository.join(PROFILE_SHOWN);
     let profile_text = std::fs::read_to_string(&profile_path).unwrap_or_default();
     let new_profile = without_retired_gate(&profile_text);
-    if !old_form(&root) && new_profile.is_none() {
-        say!("paw upgrade: nothing to upgrade; the record is in the form ADR-3090 states");
+    let topics = singles_by_topic(&record);
+    if !old_form(&root) && new_profile.is_none() && topics.is_empty() {
+        say!(
+            "paw upgrade: nothing to upgrade; the record is in the form ADR-3090 and ADR-4960 state"
+        );
         return CLEAN;
+    }
+    let dir = record
+        .layout
+        .kinds
+        .iter()
+        .find(|k| k.group.is_some())
+        .and_then(|k| k.dir.clone())
+        .unwrap_or_default();
+    let verb = if write { "grouped" } else { "would group" };
+    for (topic, docs) in &topics {
+        say!(
+            "  {verb} {} into {dir}/{topic}.md",
+            count(docs.len(), "requirement")
+        );
+    }
+    if !old_form(&root) && new_profile.is_none() {
+        if !write {
+            return CLEAN;
+        }
+        return match group_requirements(&root.join(&dir), &topics) {
+            Ok(()) => {
+                regenerate(&["requirement".to_string()]);
+                CLEAN
+            }
+            Err(reason) => {
+                say!("paw upgrade: {reason}");
+                FOUND
+            }
+        };
     }
     let (tasks, mut unread) = retired_docs(&root.join("tasks"), &repository);
     let (epics, others) = retired_docs(&root.join("epics"), &repository);
@@ -463,8 +496,95 @@ pub(super) fn upgrade(rest: &[String]) -> u8 {
         say!("paw upgrade: {}: {e}", profile_path.display());
         return FOUND;
     }
-    regenerate(&["decision".to_string(), "defect".to_string()]);
+    if let Err(reason) = group_requirements(&root.join(&dir), &topics) {
+        say!("paw upgrade: {reason}");
+        return FOUND;
+    }
+    regenerate(&[
+        "decision".to_string(),
+        "defect".to_string(),
+        "requirement".to_string(),
+    ]);
     CLEAN
+}
+
+/// Each requirement still held one to a file, by its topic (ADR-4960).
+fn singles_by_topic(record: &Record) -> BTreeMap<String, Vec<&Doc>> {
+    let mut out: BTreeMap<String, Vec<&Doc>> = BTreeMap::new();
+    for doc in of_kind(record, "requirement") {
+        if doc.part.is_some() || bare(doc.id()).is_empty() {
+            continue;
+        }
+        let topic = bare(doc.value("topic"));
+        let topic = if topic.is_empty() { "general" } else { topic };
+        out.entry(topic.to_string()).or_default().push(doc);
+    }
+    for docs in out.values_mut() {
+        docs.sort_by(|a, b| bare(a.id()).cmp(bare(b.id())));
+    }
+    out
+}
+
+/// A requirement written as a section of its topic's file: its heading, its
+/// fields but the three the file and the heading carry, and its text.
+fn as_section(doc: &Doc) -> String {
+    let id = bare(doc.id());
+    let mut out = format!("## {id}\n\n");
+    for field in doc.fields.iter().flatten() {
+        if !matches!(field.key.as_str(), "id" | "artifact" | "topic") {
+            out.push_str(&format!("- {}: {}\n", field.key, field.value));
+        }
+    }
+    let heading = format!("# {id}");
+    let lines: Vec<&str> = doc.text.lines().collect();
+    let start = lines
+        .iter()
+        .position(|l| l.trim() == heading)
+        .map(|i| i + 1)
+        .unwrap_or_else(|| body_start(doc));
+    let body: Vec<&str> = lines[start..]
+        .iter()
+        .copied()
+        .filter(|l| !l.trim_start().starts_with("<!--"))
+        .collect();
+    let body = trimmed(&body);
+    if !body.is_empty() {
+        out.push_str(&format!("\n{body}\n"));
+    }
+    out
+}
+
+/// Appends each topic's requirements to its file, then removes the files they
+/// came from, so a run that stops leaves each requirement in one place or the
+/// other and the next run finishes the move.
+fn group_requirements(dir: &Path, topics: &BTreeMap<String, Vec<&Doc>>) -> Result<(), String> {
+    for (topic, docs) in topics {
+        let path = dir.join(format!("{topic}.md"));
+        let mut text = match std::fs::read_to_string(&path) {
+            Ok(text) => text,
+            Err(_) => {
+                let mut title = topic.replace('-', " ");
+                if let Some(first) = title.get(..1) {
+                    title = first.to_uppercase() + &title[1..];
+                }
+                format!(
+                    "---\nartifact: requirements\ntopic: {topic}\nrevised: {}\n---\n\n# {title}\n",
+                    today()
+                )
+            }
+        };
+        for doc in docs {
+            if text.contains(&format!("\n## {}\n", bare(doc.id()))) {
+                continue;
+            }
+            text = format!("{}\n\n{}", text.trim_end(), as_section(doc));
+        }
+        write_text(&path, &text)?;
+        for doc in docs {
+            std::fs::remove_file(&doc.path).map_err(|e| format!("{}: {e}", doc.shown))?;
+        }
+    }
+    Ok(())
 }
 
 /// Writes the moves, the records first and the directories last, so a run that

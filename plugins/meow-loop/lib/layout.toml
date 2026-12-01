@@ -93,7 +93,7 @@ artifact = "research"
 prefix = "RES"
 dir = "research"
 statuses = ["draft", "approved", "withdrawn", "rejected", "superseded"]
-index = "research/README.md"
+index = "research/RES-0001-synthesis.md"
 sections = ["Summary", "Method", "Conclusions", "Sources"]
 first_section = "Summary"
 draft_rules = ["sources-dated", "cites-no-requirement"]
@@ -114,8 +114,10 @@ optional_fields = ["elaborates", "imposed", "replaces", "verifier"]
 statuses = ["draft", "approved", "withdrawn", "rejected", "superseded"]
 index = "requirements/README.md"
 forbidden_fields = ["priority", "owner", "difficulty"]
-draft_rules = ["judgement-verifier", "one-obligation", "stands-alone", "no-negated-requirement"]
-rules = ["prompted-by-defect", "verification-kind", "withdrawn-names-record", "names-ground", "replaced-gone"]
+# The ground rule is a draft rule, so a requirement approved before it keeps
+# the rules it was approved under (ADR-4960).
+draft_rules = ["judgement-verifier", "one-obligation", "stands-alone", "no-negated-requirement", "names-ground"]
+rules = ["prompted-by-defect", "verification-kind", "withdrawn-names-record", "replaced-gone"]
 
 [[kind]]
 name = "decision"

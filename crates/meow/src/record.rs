@@ -33,6 +33,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
+mod reset;
 mod upgrade;
 
 const CHECKS: [&str; 7] = [
@@ -170,7 +171,7 @@ pub(crate) struct Command {
     pub(crate) lines: &'static str,
 }
 
-pub(crate) const COMMANDS: [Command; 15] = [
+pub(crate) const COMMANDS: [Command; 16] = [
     Command {
         name: "check",
         run: check,
@@ -268,6 +269,13 @@ pub(crate) const COMMANDS: [Command; 15] = [
         determines: "what moving the record to the current form would change, and with `--write` changes it",
         by_hand: "move `epics/` and `tasks/` under `archive/`, store done on each decision and defect whose tasks are all finished, add each open task to its live authority's `## Plan` with `folded-into:` on the task, and remove epic from the profile's gates",
         lines: "paw would archived folded stored removed needs",
+    },
+    Command {
+        name: "reset",
+        run: reset::reset,
+        determines: "what a reset of the record would map and delete, and with `--write` writes the mapping where none exists or deletes what it doesn't keep",
+        by_hand: "list every artifact with its status and give each an outcome in `reset.md` with the commit you read as `base`, then delete each artifact whose line isn't `kept`",
+        lines: "- paw would deleted",
     },
     Command {
         name: "onboarding",
@@ -2278,6 +2286,10 @@ fn index(record: &Record, root: &Path, repository: &Path) -> Vec<Finding> {
         };
         let path = root.join(index);
         let Some(listing) = record.docs.iter().find(|d| d.path == path) else {
+            // An index that would list nothing isn't required (ADR-4960).
+            if !record.docs.iter().any(|d| d.kind == Some(k) && !d.is_index) {
+                continue;
+            }
             out.push(Finding {
                 shown: shown(&path, repository),
                 line: None,
