@@ -1,7 +1,8 @@
 ---
 id: ADR-4960
 artifact: adr
-status: approved
+status: done
+pr: 1160
 revised: 2026-12-01
 addresses:
   [
