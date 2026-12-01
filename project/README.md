@@ -23,7 +23,7 @@ its outcome, and `paw show <id>` says where git history holds a deleted one.
 | Specification | `specs/SPC-NNNN-<topic>.md`      | `SPC-NNNN` | living   |
 | Requirement   | [`requirements/`](requirements/) | `REQ-NNNN` | record   |
 | Decision      | [`adrs/`](adrs/)                 | `ADR-NNNN` | record   |
-| Research      | [`research/`](research/)         | `RES-NNNN` | record   |
+| Research      | `research/`                      | `RES-NNNN` | record   |
 | Defect        | `bugs/`                          | `BUG-NNNN` | record   |
 
 A specification states a part as it is and marks under Not built yet what it

@@ -58,7 +58,7 @@ specifications, requirements and open defects.
 | Document                                                | Answers                                                                                                                              |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | [project/vision.md](project/vision.md)                  | What this is, who it's for, what it won't do, and how you'd judge whether it worked.                                                 |
-| [project/research/](project/research/README.md)         | Research records: what was read and what it showed. The record holds none since the reset; git history holds the research before it. |
+| `project/research/`                                     | Research records: what was read and what it showed. The record holds none since the reset; git history holds the research before it. |
 | [project/requirements/](project/requirements/README.md) | What the harness must do: one file per topic, one obligation per section, each resting on a specification.                           |
 | [project/README.md](project/README.md)                  | The record: which kinds accumulate, where each lives, and what's written so far.                                                     |
 | [CLAUDE.md](CLAUDE.md)                                  | The constitution for working _in this repository_.                                                                                   |
