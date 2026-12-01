@@ -421,8 +421,9 @@ pub(super) fn upgrade(rest: &[String]) -> u8 {
     let verb = if write { "grouped" } else { "would group" };
     for (topic, docs) in &topics {
         say!(
-            "  {verb} {} into {dir}/{topic}.md",
-            count(docs.len(), "requirement")
+            "  {verb} {} into {dir}/{}.md",
+            count(docs.len(), "requirement"),
+            slug(topic)
         );
     }
     if !old_form(&root) && new_profile.is_none() {
@@ -508,6 +509,25 @@ pub(super) fn upgrade(rest: &[String]) -> u8 {
     CLEAN
 }
 
+/// A topic as a file name: lower case, with each run of other characters a
+/// hyphen, so a topic such as `Type Inference` links as `type-inference.md`.
+fn slug(topic: &str) -> String {
+    let mut out = String::new();
+    for c in topic.chars() {
+        if c.is_ascii_alphanumeric() {
+            out.push(c.to_ascii_lowercase());
+        } else if !out.ends_with('-') {
+            out.push('-');
+        }
+    }
+    let out = out.trim_matches('-').to_string();
+    if out.is_empty() {
+        "general".to_string()
+    } else {
+        out
+    }
+}
+
 /// Each requirement still held one to a file, by its topic (ADR-4960).
 fn singles_by_topic(record: &Record) -> BTreeMap<String, Vec<&Doc>> {
     let mut out: BTreeMap<String, Vec<&Doc>> = BTreeMap::new();
@@ -559,7 +579,7 @@ fn as_section(doc: &Doc) -> String {
 /// other and the next run finishes the move.
 fn group_requirements(dir: &Path, topics: &BTreeMap<String, Vec<&Doc>>) -> Result<(), String> {
     for (topic, docs) in topics {
-        let path = dir.join(format!("{topic}.md"));
+        let path = dir.join(format!("{}.md", slug(topic)));
         let mut text = match std::fs::read_to_string(&path) {
             Ok(text) => text,
             Err(_) => {
