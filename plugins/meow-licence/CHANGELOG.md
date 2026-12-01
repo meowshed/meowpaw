@@ -1,5 +1,9 @@
 # meow-licence
 
+## 0.7.2
+
+- Its launcher runs the shared executable, which now reads grouped requirements and runs `paw reset`; the unit itself is unchanged.
+
 ## 0.7.1
 
 - Its launcher runs the build beside it in a checkout. An installed unit resolves its binary as before.

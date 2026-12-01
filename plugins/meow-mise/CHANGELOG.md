@@ -1,5 +1,9 @@
 # meow-mise
 
+## 0.6.2
+
+- Its launcher runs the shared executable, which now reads grouped requirements and runs `paw reset`; the unit itself is unchanged.
+
 ## 0.6.1
 
 - Its launcher runs the build beside it in a checkout. An installed unit resolves its binary as before.
