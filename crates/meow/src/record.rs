@@ -5800,17 +5800,14 @@ mod tests {
     }
 
     #[test]
-    fn an_active_requirement_without_a_provider_is_reported() {
-        // TSK-5140 criterion 1, REQ-3900: an approved requirement names an
-        // approved decision that addresses or postpones it.
+    fn an_active_requirement_without_a_provider_passes() {
+        // REQ-5512: a requirement in force needs no decision addressing it.
         let (record, dir) = gap_fixture(true, false, false, false);
         let found = relations(&record);
         let _ = std::fs::remove_dir_all(&dir);
         assert!(
-            found
-                .iter()
-                .any(|f| f.message.contains("REQ-0001") && f.message.contains("REQ-3900")),
-            "the providerless requirement went unreported: {:?}",
+            found.iter().all(|f| !f.message.contains("names no approved decision")),
+            "a requirement with no decision was reported: {:?}",
             found.iter().map(|f| &f.message).collect::<Vec<_>>()
         );
     }
