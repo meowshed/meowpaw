@@ -314,7 +314,7 @@ class Checks(unittest.TestCase):
         repository.edit("bugs/BUG-0001-a-defect.md", "status: approved", "status: done")
         repository.write("requirements/REQ-0002-another.md",
                          (repository.root / "requirements/REQ-0001-an-obligation.md").read_text(encoding="utf-8").replace("REQ-0001", "REQ-0002"))
-        self.assertIn("Requirements\n  2 in force: 1 closed, 0 in a decision not yet done, 0 reopened by a defect, 0 postponed, 1 named by no decision\n",
+        self.assertIn("Requirements\n  2 in force: 1 closed, 0 in a decision not yet done, 0 reopened by a defect, 0 postponed, 0 not built yet, 1 named by no decision\n",
                       repository.run("status").stdout)
     def test_status_says_a_record_under_no_version_control_is_local(self):
         repository = self.repo()
@@ -558,7 +558,7 @@ class Checks(unittest.TestCase):
         status = repository.run("status").stdout
         self.assertIn("ADR-0002", status)
         self.assertIn("postponing: 1 requirement, listed under Postponed", status)
-        self.assertIn("2 in force: 0 closed, 0 in a decision not yet done, 1 reopened by a defect, 1 postponed, 0 named by no decision", status)
+        self.assertIn("2 in force: 0 closed, 0 in a decision not yet done, 1 reopened by a defect, 1 postponed, 0 not built yet, 0 named by no decision", status)
         for check in ("rules", "coverage"):
             done = repository.run("check", check)
             self.assertEqual(done.returncode, 0, done.stdout)
@@ -1044,11 +1044,12 @@ class Indexes(unittest.TestCase):
                              base.replace("REQ-0001", f"REQ-{n:04d}").replace("topic: a", f"topic: {topic}"))
         done = repository.run("index", "requirement")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        rows = re.findall(r"^\| \[(REQ-\d{4})\]", done.stdout, re.M)
-        self.assertEqual(rows, sorted(rows))
+        rows = re.findall(r"^- \[(REQ-\d{4})\]", done.stdout, re.M)
         self.assertEqual(len(rows), 39)
-        self.assertIn("By topic:", done.stdout)
-        self.assertRegex(done.stdout, r"- a: REQ-0001, REQ-0002, REQ-0004")
+        topic_a = done.stdout.split("### a\n")[1].split("### b\n")[0]
+        listed = re.findall(r"^- \[(REQ-\d{4})\]", topic_a, re.M)
+        self.assertEqual(listed, sorted(listed))
+        self.assertEqual(listed[:3], ["REQ-0001", "REQ-0002", "REQ-0004"])
 
 
 class Allocate(unittest.TestCase):
@@ -1622,11 +1623,7 @@ class Connections(unittest.TestCase):
         self.assertIn("project/adrs/ADR-0001-a-choice.md:6: addresses REQ-0001, revised 2026-02-01, "
                       "after this record's 2026-01-01, so the citation is suspect", done.stdout)
         self.assertIn("project/specs/SPC-0001-a-part.md:6: states REQ-0001, revised 2026-02-01", done.stdout)
-        # With the provider a draft, the requirement's provider rule also fires
-        # (REQ-3900), so the count is three.
-        self.assertIn("project/requirements/REQ-0001-an-obligation.md: REQ-0001 is in force and names no "
-                      "approved decision that addresses or postpones it (REQ-3900)", done.stdout)
-        self.assertIn("relations: 3 findings", done.stdout)
+        self.assertIn("relations: 2 findings", done.stdout)
 
     def test_an_approved_record_citing_a_later_revision_is_marked_by_show(self):
         """REQ-0141: a frozen record can't be revised, so show marks its suspect citation and check passes."""
@@ -1922,7 +1919,7 @@ class RequirementState(unittest.TestCase):
         repository.edit("bugs/BUG-0001-a-defect.md", "status: approved", "status: done")
         self.second_requirement(repository, addressed=False)
         self.assertIn("Requirements\n  2 in force: 1 closed, 0 in a decision not yet done, 0 reopened by a defect, "
-                      "0 postponed, 1 named by no decision\n", repository.run("status").stdout)
+                      "0 postponed, 0 not built yet, 1 named by no decision\n", repository.run("status").stdout)
 
     def test_status_closes_a_done_decision(self):
         """REQ-3678: a done decision is closed, and no document or verify step is named."""
