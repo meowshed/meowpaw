@@ -247,3 +247,63 @@ as not planned.
 
 An open issue reads as work still to do, and its record no longer exists to
 say otherwise.
+
+## REQ-5534
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: behavioural
+- elaborates: SPC-1070
+
+`paw reset` MUST print, writing nothing, the mapping it would write, with one outcome for every artifact the record holds.
+
+A person sees what a reset would delete before anything is deleted.
+
+## REQ-5536
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: behavioural
+- elaborates: SPC-1070
+
+Where no mapping exists, `paw reset --write` MUST write one, naming the commit it read as its base.
+
+The mapping's check reads every artifact at the base, so the base is the commit the outcomes were taken from.
+
+## REQ-5538
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: behavioural
+- elaborates: SPC-1070
+
+Where the mapping exists, `paw reset --write` MUST delete each artifact the mapping doesn't keep, and nothing else.
+
+The agent's consolidation changes the mapping first, so the deletion follows the mapping as the person approved it.
+
+## REQ-5540
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: behavioural
+- elaborates: SPC-1070
+
+`paw reset --write` with nothing left to delete MUST change nothing.
+
+A reset interrupted halfway is finished by running it again.
+
+## REQ-5542
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1090
+
+The harness MUST ship a skill a person invokes that runs a reset, from writing the mapping through an agent's consolidation to the deletion.
+
+Another repository runs the reset this repository ran by hand, without the scripts that ran it.

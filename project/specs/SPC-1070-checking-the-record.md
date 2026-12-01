@@ -112,6 +112,13 @@ states:
     REQ-5518,
     REQ-5522,
     REQ-5526,
+    REQ-5412,
+    REQ-5414,
+    REQ-5416,
+    REQ-5534,
+    REQ-5536,
+    REQ-5538,
+    REQ-5540,
   ]
 ---
 
@@ -457,6 +464,18 @@ reason (REQ-5504, REQ-5506). Since the reset the record holds the vision, the
 specifications, the requirements, the defects not done, ADR-4950, the mapping
 and their indexes (REQ-5500), and BUG-1360 kept its identifier and file
 (REQ-5522).
+
+### Not built yet
+
+ADR-4960 decides these, and its plan hasn't landed:
+
+- `paw upgrade` moves each requirement held one to a file into its topic's
+  grouped file (REQ-5412), the ground rule applies to drafts only (REQ-5414),
+  and a kind with no artifact needs no index (REQ-5416). ADR-4960 decides it.
+- `paw reset` prints the mapping it would write (REQ-5534), writes it with its
+  base where none exists (REQ-5536), deletes what the mapping doesn't keep
+  (REQ-5538), and changes nothing when nothing is left (REQ-5540). ADR-4960
+  decides it.
 
 ## Failure paths
 

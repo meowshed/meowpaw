@@ -16,7 +16,7 @@ Each names its ground: the specification it elaborates, or who imposed it.
 
 <!-- meow-flow index -->
 
-1057 requirements in all: 1057 approved.
+1065 requirements in all: 1065 approved.
 
 ## adoption
 
@@ -674,6 +674,9 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-5406](record-storage.md#req-5406): The generated requirement index MUST grow with the statements it lists, and never with the longest of them.
 - [REQ-5408](record-storage.md#req-5408): The record MUST let one requirement replace several, naming each requirement it replaces.
 - [REQ-5410](record-storage.md#req-5410): Every listing of a decision's or a defect's state outside the record's own file MUST be generated from the record's file.
+- [REQ-5412](record-storage.md#req-5412): `paw upgrade` MUST move every requirement held one to a file into its topic's grouped file, keeping its identifier, its fields and its text.
+- [REQ-5414](record-storage.md#req-5414): The ground rule MUST apply only to a draft requirement, so a requirement approved before the rule keeps the rules it was approved under.
+- [REQ-5416](record-storage.md#req-5416): A kind with no artifact in the record MUST need no index.
 
 ## record-writes
 
@@ -1108,6 +1111,11 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-5528](the-reset.md#req-5528): The reset and the change to how requirements are stored MUST land in one pull request.
 - [REQ-5530](the-reset.md#req-5530): The record MUST resolve a deleted artifact's identifier to a statement saying it was deleted, and where git history holds it.
 - [REQ-5532](the-reset.md#req-5532): When a deleted decision or defect has an open issue, the issue MUST be closed as not planned.
+- [REQ-5534](the-reset.md#req-5534): `paw reset` MUST print, writing nothing, the mapping it would write, with one outcome for every artifact the record holds.
+- [REQ-5536](the-reset.md#req-5536): Where no mapping exists, `paw reset --write` MUST write one, naming the commit it read as its base.
+- [REQ-5538](the-reset.md#req-5538): Where the mapping exists, `paw reset --write` MUST delete each artifact the mapping doesn't keep, and nothing else.
+- [REQ-5540](the-reset.md#req-5540): `paw reset --write` with nothing left to delete MUST change nothing.
+- [REQ-5542](the-reset.md#req-5542): The harness MUST ship a skill a person invokes that runs a reset, from writing the mapping through an agent's consolidation to the deletion.
 
 ## the-short-chain
 

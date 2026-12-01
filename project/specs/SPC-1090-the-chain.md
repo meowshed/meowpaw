@@ -308,6 +308,7 @@ states:
     REQ-5502,
     REQ-5508,
     REQ-5528,
+    REQ-5542,
   ]
 ---
 
@@ -908,6 +909,9 @@ the record reads it as open until this section stops listing it.
 - The harness MUST NOT stack an epic whose tasks are independent of one another, and MUST say when it declined to, because stacking independent work adds ceremony rather than review capacity. (REQ-1840) It waits until: An epic's work is blocked on an unmerged epic twice, or the owner asks to review dependent epics together.
 - A review of one layer MUST be against that layer's own diff against its base, and MUST NOT be widened to the whole stack. (REQ-1842) It waits until: An epic's work is blocked on an unmerged epic twice, or the owner asks to review dependent epics together.
 - A stacked task MUST merge into the branch it targets rather than into the trunk directly, and reaches the trunk when every layer below it has merged. (REQ-1844) It waits until: An epic's work is blocked on an unmerged epic twice, or the owner asks to review dependent epics together.
+
+- `/meow-flow:reset` runs a reset from the mapping through an agent's
+  consolidation to the deletion (REQ-5542). ADR-4960 decides it.
 
 ## Failure paths
 
