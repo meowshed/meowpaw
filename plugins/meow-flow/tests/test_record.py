@@ -2920,6 +2920,16 @@ class UpgradeRequirements(unittest.TestCase):
         self.assertIn("project/requirements/b.md#REQ-0005", shown.stdout)
         self.assertIn("identifiers: 0 findings", repository.run("check").stdout)
 
+    def test_a_topic_with_spaces_gets_a_file_named_by_its_slug(self):
+        """REQ-5412: the file's name is a slug, and the topic stays as the requirement states it."""
+        repository = self.repo()
+        repository.edit("requirements/REQ-0005-five.md", "topic: b", "topic: Type Inference")
+        repository.run("upgrade", "--write")
+        path = repository.root / "requirements/type-inference.md"
+        self.assertTrue(path.exists(), sorted(p.name for p in (repository.root / "requirements").iterdir()))
+        self.assertIn("topic: Type Inference", path.read_text())
+        self.assertIn("relations: 0 findings", repository.run("check", "relations").stdout)
+
     def test_a_second_upgrade_changes_nothing(self):
         repository = self.repo()
         repository.run("upgrade", "--write")
