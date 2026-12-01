@@ -52,13 +52,9 @@ fn fixture(name: &str, lines: Option<usize>, finding: bool) -> Dir {
         "README.md",
         "adrs/README.md",
         "requirements/README.md",
-        "research/RES-0001-synthesis.md",
+        "research/README.md",
     ] {
-        let text = if index.starts_with("research") {
-            "---\nid: RES-0001\nartifact: research\nstatus: approved\nrevised: 2026-01-01\n---\n\n# Research\n"
-        } else {
-            "# Index\n"
-        };
+        let text = "# Index\n";
         write(&dir.0.join("project"), index, text);
     }
     if let Some(n) = lines {

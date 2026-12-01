@@ -47,6 +47,8 @@ fn record_root() -> PathBuf {
 /// and the name an index file carries.
 struct Layout {
     directories: Vec<(String, String)>,
+    /// The directories of the kinds a topic's file groups (ADR-4950).
+    groups: Vec<String>,
     files: Vec<String>,
     index_name: String,
 }
@@ -55,6 +57,7 @@ fn read_layout() -> Layout {
     let text = std::fs::read_to_string(layout_path()).expect("the layout file is readable");
     let data: toml::Table = text.parse().expect("the layout parses");
     let mut directories = Vec::new();
+    let mut groups = Vec::new();
     let mut files = Vec::new();
     for kind in data["kind"].as_array().expect("the layout lists kinds") {
         let kind = kind.as_table().expect("a kind is a table");
@@ -66,6 +69,11 @@ fn read_layout() -> Layout {
             kind.get("prefix").and_then(|v| v.as_str()),
         ) {
             directories.push((dir.to_string(), prefix.to_string()));
+            // A grouped kind holds one file per topic beside its records
+            // (ADR-4950).
+            if kind.get("group").is_some() {
+                groups.push(dir.to_string());
+            }
         }
     }
     let index_name = data
@@ -75,6 +83,7 @@ fn read_layout() -> Layout {
         .to_string();
     Layout {
         directories,
+        groups,
         files,
         index_name,
     }
@@ -116,6 +125,7 @@ fn outside_the_layout(layout: &Layout, root: &Path) -> Vec<String> {
                     .is_some_and(|name| {
                         name == layout.index_name
                             || (name.starts_with(&format!("{prefix}-")) && name.ends_with(".md"))
+                            || (layout.groups.contains(dir) && name.ends_with(".md"))
                     })
             });
         if !placed {
