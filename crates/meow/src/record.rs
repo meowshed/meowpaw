@@ -5806,7 +5806,9 @@ mod tests {
         let found = relations(&record);
         let _ = std::fs::remove_dir_all(&dir);
         assert!(
-            found.iter().all(|f| !f.message.contains("names no approved decision")),
+            found
+                .iter()
+                .all(|f| !f.message.contains("names no approved decision")),
             "a requirement with no decision was reported: {:?}",
             found.iter().map(|f| &f.message).collect::<Vec<_>>()
         );
