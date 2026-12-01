@@ -180,11 +180,10 @@ archived kind.
 
 ## Plan
 
-Step 1 lands in the pull request that carries RES-0370 and RES-0371, on
-`spec/record-reset-research`, as the owner asked. Steps 2 to 8 land in one
-further pull request on its own branch, with this decision's one issue, mechanical
-commits apart from editorial ones (M17) and `paw count` before and after (M18).
-Each step lands its failing tests first where a program can check it.
+Every step lands in #1160, on `spec/record-reset-research`, beside RES-0370
+and RES-0371, as the owner asked, with mechanical commits apart from editorial
+ones (M17) and `paw count` before and after (M18). Each step lands its failing
+tests first where a program can check it.
 
 1. Records: RES-0370, RES-0371, this decision and REQ-5400 to REQ-5532, each
    stated under Not built yet in SPC-1070, SPC-1080, SPC-1090, SPC-1100 and
