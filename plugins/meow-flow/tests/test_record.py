@@ -2930,6 +2930,15 @@ class UpgradeRequirements(unittest.TestCase):
         self.assertIn("topic: Type Inference", path.read_text())
         self.assertIn("relations: 0 findings", repository.run("check", "relations").stdout)
 
+    def test_a_field_named_with_an_underscore_keeps_the_fields_after_it(self):
+        """REQ-5412: every field moves, whatever characters its name holds."""
+        repository = self.repo()
+        repository.edit("requirements/REQ-0003-three.md", "topic: a", "topic: a\nimposed_by: the owner")
+        repository.run("upgrade", "--write")
+        done = repository.run("check", "front-matter")
+        self.assertIn("front-matter: 0 findings", done.stdout)
+        self.assertIn("verification", repository.run("show", "REQ-0003").stdout + (repository.root / "requirements/a.md").read_text())
+
     def test_a_second_upgrade_changes_nothing(self):
         repository = self.repo()
         repository.run("upgrade", "--write")
