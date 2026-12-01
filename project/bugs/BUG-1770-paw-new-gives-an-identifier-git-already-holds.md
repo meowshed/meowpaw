@@ -1,7 +1,8 @@
 ---
 id: BUG-1770
 artifact: bug
-status: approved
+status: done
+pr: 1160
 severity: minor
 violates: REQ-0638
 enters: implement
@@ -57,7 +58,11 @@ branches reach the trunk.
 
 ## Closed by
 
-Not closed.
+`plugins/meow-flow/tests/test_record.py::Allocate::test_a_number_a_deleted_file_held_is_never_given_again`
+and `test_a_number_another_branch_holds_is_never_given_again` now fail if
+`paw new` issues either number again, and
+`test_a_record_outside_git_is_still_allocated` guards allocation outside git.
+The reproduction now prints `ADR-0020` at steps 3 and 5.
 
 ## Plan
 

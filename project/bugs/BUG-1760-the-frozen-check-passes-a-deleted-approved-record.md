@@ -1,7 +1,8 @@
 ---
 id: BUG-1760
 artifact: bug
-status: approved
+status: done
+pr: 1160
 severity: major
 violates: REQ-0398
 enters: implement
@@ -52,7 +53,12 @@ approved records, and this check is what has to see every one of them.
 
 ## Closed by
 
-Not closed.
+`plugins/meow-flow/tests/test_record.py::Frozen::test_deleting_an_approved_record_invalidates_it`
+and `test_deleting_a_done_record_invalidates_it` now fail if a deleted approved
+or done record passes. `test_moving_an_approved_record_is_no_deletion` and
+`test_deleting_a_draft_or_a_living_document_passes` guard against reporting too
+much. The reproduction now prints that REQ-0010 was approved at `HEAD` and
+deleted since, and exits 1.
 
 ## Plan
 
