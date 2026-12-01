@@ -55,10 +55,10 @@ the set grow without bound.
 
 ## Method
 
-A researcher agent read the primary sources at revision 5bf787fa on
+A researcher agent read the primary sources at the trunk after #1151 on
 2026-12-01, without a shell. The list is in Sources. I then took the
 measurements the agent couldn't, M1 to M4 below, with the commands named in
-each. Vlie was read at revision f560d44f2.
+each. Vlie was read at Vlie's trunk on 2026-12-01.
 
 The GitHub figures come from three documentation pages fetched with WebFetch,
 which returns a summary written by a small model, so they're quoted as that
@@ -82,7 +82,7 @@ beginning `|`, before and after the substitution `re.sub(r' {2,}', ' ', line)`.
 
 `/usr/bin/time -p` on 2026-12-01 gave `paw check` 1.01 s, `paw status`
 0.84 s, `paw count` 0.13 s and `paw find requirement storage` 0.04 s in this
-repository at 5bf787fa, and `paw check` 3.45 s in Vlie at f560d44f2. Each ran
+repository at the trunk after #1151, and `paw check` 3.45 s in Vlie at Vlie's trunk on 2026-12-01. Each ran
 once, warm, on one machine.
 
 ### M3. Requirements arrive in bulk, and in Vlie the rate stays high
@@ -145,7 +145,7 @@ the size nor the growth of the set can be read from an identifier.
 ### F6. Specifications cite requirements by identifier
 
 The 34 specifications cite requirement identifiers 2,473 times, and 260 files
-outside `project/` cite them, counted with `grep` at 5bf787fa. The `states`
+outside `project/` cite them, counted with `grep` at the trunk after #1151. The `states`
 lists in SPC-1070, SPC-1090 and SPC-1100 hold between about 50 and about 300
 identifiers each, so any consolidation rewrites them.
 
@@ -389,33 +389,33 @@ on whether the stored fingerprint earns its field.
 
 ## Sources
 
-- `plugins/meow-flow/lib/layout.toml`, revision 5bf787fa, read 2026-12-01 - the
+- `plugins/meow-flow/lib/layout.toml`, the trunk after #1151, read 2026-12-01 - the
   kinds, their fields, statuses, index files and rules.
-- `CLAUDE.md`, revision 5bf787fa, read 2026-12-01 - the layout,
+- `CLAUDE.md`, the trunk after #1151, read 2026-12-01 - the layout,
   living_and_record and claude_pi_parity.
-- `project/README.md`, revision 5bf787fa, read 2026-12-01 - the decision list,
+- `project/README.md`, the trunk after #1151, read 2026-12-01 - the decision list,
   the archive paragraphs and the defects table (F12).
 - Read 2026-12-01: `project/requirements/README.md` and `project/requirements/`,
-  revision 5bf787fa - the index, the withdrawn files and samples (F1, F4, M1).
+  the trunk after #1151 - the index, the withdrawn files and samples (F1, F4, M1).
 - Read 2026-12-01: ADR-1180, ADR-1240, ADR-1810, ADR-2300, ADR-2740, ADR-2890
-  and ADR-3090 under `project/adrs/`, revision 5bf787fa - index generation,
+  and ADR-3090 under `project/adrs/`, the trunk after #1151 - index generation,
   migration, the request layer, closure, providers, fingerprint sync and one
   record to one issue.
-- RES-0369 under `project/research/`, revision 5bf787fa, read 2026-12-01 - the
+- RES-0369 under `project/research/`, the trunk after #1151, read 2026-12-01 - the
   last retirement's counts.
 - Read 2026-12-01: SPC-1070, SPC-1080, SPC-1090 and SPC-1100 under
-  `project/specs/`, revision 5bf787fa - checks, the frozen table, projection,
+  `project/specs/`, the trunk after #1151 - checks, the frozen table, projection,
   the chain and relations.
-- `crates/meow/src/record.rs`, revision 5bf787fa, read 2026-12-01, at the lines
+- `crates/meow/src/record.rs`, the trunk after #1151, read 2026-12-01, at the lines
   cited in F1 to F12 - reading, identifiers, the frozen check, the index
   generator and allocation.
 - Read 2026-12-01: `crates/meow/src/github/project.rs` and
-  `crates/meow/src/github/sync.rs`, revision 5bf787fa - the fingerprint and the
+  `crates/meow/src/github/sync.rs`, the trunk after #1151 - the fingerprint and the
   mapped fields (F13).
-- `mise.toml`, revision 5bf787fa, read 2026-12-01 - the format task that runs
+- `mise.toml`, the trunk after #1151, read 2026-12-01 - the format task that runs
   prettier (F1).
 - Read 2026-12-01: `~/workspace/vlie/project/requirements/`, `AGENTS.md` and
-  `WORKFLOW.md`, revision f560d44f2 - the index, statuses, samples and how Vlie
+  `WORKFLOW.md`, Vlie's trunk on 2026-12-01 - the index, statuses, samples and how Vlie
   searches (M1, M4, F17).
 - Read 2026-12-01: [Rate limits for the REST
   API](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)

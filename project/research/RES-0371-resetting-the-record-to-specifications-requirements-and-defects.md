@@ -55,7 +55,7 @@ the reset sits against the format change.
 
 ## Method
 
-I read these sources at revision 5bf787fa on 2026-12-01: `CLAUDE.md`,
+I read these sources at the trunk after #1151 on 2026-12-01: `CLAUDE.md`,
 `project/README.md`, `project/vision.md`, SPC-1070, SPC-1090, SPC-1100,
 `plugins/meow-flow/lib/layout.toml`, ADR-1240, ADR-2740, ADR-3090, ADR-1330,
 RES-0369, BUG-1360, the front matter and opening sections of the seven
@@ -64,7 +64,7 @@ approved decisions, `crates/meow/src/record.rs` at the ranges cited, and
 
 I searched the tree for approved decisions and defects by front matter and for
 citations in `project/specs/` and `plugins/`. The record's counts come from
-`paw count`, exit 0 at 5bf787fa on 2026-12-01: 1,288 requirements (1,082
+`paw count`, exit 0 at the trunk after #1151 on 2026-12-01: 1,288 requirements (1,082
 approved, 206 withdrawn), 151 decisions (7 approved, 131 done, 13 superseded),
 89 defects (1 approved, 87 done, 1 withdrawn), 182 research, 34
 specifications, 115 archived epics and 394 archived tasks.
@@ -429,38 +429,36 @@ conclusions below.
 
 ## Sources
 
-- `CLAUDE.md`, revision 5bf787fa, read 2026-12-01 - the principles
+- `CLAUDE.md`, the trunk after #1151, read 2026-12-01 - the principles
   living_and_record and artifacts_stay_current, the layout and the maintenance
   clause.
-- `project/README.md`, revision 5bf787fa, read 2026-12-01 - the index, its
+- `project/README.md`, the trunk after #1151, read 2026-12-01 - the index, its
   counts and its archive section.
-- `project/vision.md`, revision 5bf787fa, read 2026-12-01 - Who it is for and
+- `project/vision.md`, the trunk after #1151, read 2026-12-01 - Who it is for and
   What it will not do.
-- Read 2026-12-01: `project/specs/SPC-1070-checking-the-record.md`, revision
-  5bf787fa - the checks, the frozen table, the archived kinds, the upgrade and
+- Read 2026-12-01: `project/specs/SPC-1070-checking-the-record.md`, the trunk after #1151 - the checks, the frozen table, the archived kinds, the upgrade and
   the record's writes.
-- `project/specs/SPC-1090-the-chain.md`, revision 5bf787fa, read 2026-12-01 -
+- `project/specs/SPC-1090-the-chain.md`, the trunk after #1151, read 2026-12-01 -
   the gate, the steps and the review.
-- Read 2026-12-01: `project/specs/SPC-1100-the-records-relations.md`, revision
-  5bf787fa - identifiers, search, resolution, closure and a requirement's state.
-- `plugins/meow-flow/lib/layout.toml`, revision 5bf787fa, read 2026-12-01 -
+- Read 2026-12-01: `project/specs/SPC-1100-the-records-relations.md`, the trunk after #1151 - identifiers, search, resolution, closure and a requirement's state.
+- `plugins/meow-flow/lib/layout.toml`, the trunk after #1151, read 2026-12-01 -
   retired names, history phrases, the kinds and their fields.
 - Read 2026-12-01: ADR-1240, ADR-1330, ADR-2740 and ADR-3090 under
-  `project/adrs/`, revision 5bf787fa - migration of the record's shape,
+  `project/adrs/`, the trunk after #1151 - migration of the record's shape,
   postponement, the provider rule and the last retirement.
-- RES-0369 under `project/research/`, revision 5bf787fa, read 2026-12-01 - the
+- RES-0369 under `project/research/`, the trunk after #1151, read 2026-12-01 - the
   twelve requirements closed through tasks and the counts of drifted wording.
-- BUG-1360 under `project/bugs/`, revision 5bf787fa, read 2026-12-01 - the one
+- BUG-1360 under `project/bugs/`, the trunk after #1151, read 2026-12-01 - the one
   approved defect.
 - Read 2026-12-01: ADR-3010, ADR-1340, ADR-1360, ADR-3030, ADR-2430, ADR-2440
-  and ADR-3000 under `project/adrs/`, revision 5bf787fa - the approved decisions
+  and ADR-3000 under `project/adrs/`, the trunk after #1151 - the approved decisions
   and their `postpones` fields.
-- `crates/meow/src/record.rs`, revision 5bf787fa, read 2026-12-01, lines 629 to
+- `crates/meow/src/record.rs`, the trunk after #1151, read 2026-12-01, lines 629 to
   716, 1555 to 1608, 1675 to 1695, 1893 to 1921, 2293 to 2315, 2849 to 2873,
   3339 to 3346, 4531, 4551 to 4560 and 4867 to 4902 - the checks named in the
   findings.
-- `crates/meow/src/record/upgrade.rs`, revision 5bf787fa, read 2026-12-01, lines
+- `crates/meow/src/record/upgrade.rs`, the trunk after #1151, read 2026-12-01, lines
   1 to 80 - the retired-kind helpers.
-- `paw count`, exit 0 at 5bf787fa, run 2026-12-01 - the record's counts.
+- `paw count`, exit 0 at the trunk after #1151, run 2026-12-01 - the record's counts.
 - `~/workspace/vlie/project/`, counted with `find` on 2026-12-01 - the Vlie
   figures in F33.
