@@ -77,7 +77,7 @@ fn fixture(name: &str, status: &str, extra: &str, headings: &str) -> Dir {
     write(
         &root,
         "requirements/REQ-0001-copy.md",
-        "---\nid: REQ-0001\nartifact: requirement\ntopic: a\nclass: functional\nstatus: approved\nrevised: 2026-01-01\nverification: static\nelaborates: []\n---\n\n# REQ-0001\n\nThe harness MUST copy a constraint as it stands.\n",
+        "---\nid: REQ-0001\nartifact: requirement\ntopic: a\nclass: functional\nstatus: approved\nrevised: 2026-01-01\nverification: static\nimposed: the fixture\n---\n\n# REQ-0001\n\nThe harness MUST copy a constraint as it stands.\n",
     );
     write(
         &root,
