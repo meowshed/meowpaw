@@ -4890,7 +4890,7 @@ fn generate_index(record: &Record, k: usize) -> Option<String> {
                 .push(doc);
         }
         for (topic, listed) in &topics {
-            out.push_str(&format!("### {topic}\n\n"));
+            out.push_str(&format!("## {topic}\n\n"));
             for doc in listed {
                 let id = bare(doc.id());
                 let anchor = match &doc.part {
