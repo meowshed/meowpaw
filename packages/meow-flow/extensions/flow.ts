@@ -153,6 +153,7 @@ export default async function (pi: ExtensionAPI) {
     ["meow-flow:init", "Initialise a repository with a profile and constitution", "init"],
     ["meow-flow:onboard", "Bring a repository's existing documents into the record", "onboard"],
     ["meow-flow:upgrade", "Move a repository's record from epics and tasks to one record per pull request", "upgrade"],
+    ["meow-flow:reset", "Reset the record to its specifications, consolidated requirements and open defects", "reset"],
   ];
 
   for (const [name, description, skill] of commands) {
