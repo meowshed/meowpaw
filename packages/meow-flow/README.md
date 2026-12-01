@@ -141,9 +141,21 @@ paw withdraw <requirement> --by <decision> --replaced-by <id>...
 record you named. `done` refuses a record that isn't approved, a decision that
 addresses work with no plan, and a defect whose Closed by names no check.
 `withdraw` writes the
-tombstone, the status and today's date. Each command changes only the lines it
+tombstone, the status and today's date, and deletes a requirement held as a
+section of its topic's file, which the decision that ends it names. Each command changes only the lines it
 owns and regenerates the index of each kind it touched, and a result passes
 `paw check` without the command, so you can still edit a record in your editor.
+
+## Grouped requirements
+
+The requirements of one topic sit in `requirements/<topic>.md`, each a
+`## REQ-NNNN` section with its fields as `- key: value` lines, and `paw` reads,
+resolves, freezes and indexes each section on its own. Where no decision names a
+requirement, the specifications decide its state: closed where one states it,
+not built yet where one lists it under a `Not built yet` heading. A record
+approved at the base and deleted since fails `paw check frozen` unless a
+decision or the reset's mapping, `reset.md`, changed in the same change names
+it.
 
 ## Postpone requirements
 

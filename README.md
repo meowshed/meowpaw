@@ -49,18 +49,19 @@ because a harness that demands six steps for a typo is one you'd work around.
 
 The harness is built by its own method, so its artifacts come before its code.
 [`project/README.md`](project/README.md) says what's decided, what's in force and
-what's open. Each requirement carries one obligation, cites the research it came
-from, and declares what would verify it.
+what's open. Each requirement carries one obligation, names the specification
+it rests on, and declares what would verify it, and ADR-4950 reset the record to
+specifications, requirements and open defects.
 
 ## Read in this order
 
-| Document                                                | Answers                                                                                                                                                                                                                     |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [project/vision.md](project/vision.md)                  | What this is, who it's for, what it won't do, and how you'd judge whether it worked.                                                                                                                                        |
-| [project/research/](project/research/)                  | What exists - six private harnesses, ten public ones, the platform, the toolchains, what a skill costs - and what the evidence says a new harness has to do. Indexed by [RES-0001](project/research/RES-0001-synthesis.md). |
-| [project/requirements/](project/requirements/README.md) | What the harness must do: one obligation per file, traced to the research behind it.                                                                                                                                        |
-| [project/README.md](project/README.md)                  | The record: which kinds accumulate, where each lives, and what's written so far.                                                                                                                                            |
-| [CLAUDE.md](CLAUDE.md)                                  | The constitution for working _in this repository_.                                                                                                                                                                          |
+| Document                                                | Answers                                                                                                                              |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| [project/vision.md](project/vision.md)                  | What this is, who it's for, what it won't do, and how you'd judge whether it worked.                                                 |
+| [project/research/](project/research/README.md)         | Research records: what was read and what it showed. The record holds none since the reset; git history holds the research before it. |
+| [project/requirements/](project/requirements/README.md) | What the harness must do: one file per topic, one obligation per section, each resting on a specification.                           |
+| [project/README.md](project/README.md)                  | The record: which kinds accumulate, where each lives, and what's written so far.                                                     |
+| [CLAUDE.md](CLAUDE.md)                                  | The constitution for working _in this repository_.                                                                                   |
 
 ## The proposed plugins
 
