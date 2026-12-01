@@ -54,6 +54,22 @@ Review the result as one pull request with `paw count` before and after in its
 body. Once it merges, run `meow-github upgrade` to retire the archived tasks'
 issues, as `meow-github`'s page says.
 
+## Group the requirements and reset the record
+
+`paw upgrade` also moves each requirement held one to a file into its topic's
+file, `requirements/<topic>.md`, one section each, keeping its identifier, its
+fields and its text, and a second run changes nothing. A record on the old form
+passes the checks it passed before until you run it.
+
+`/meow-flow:reset` resets the record under an approved decision that authorises
+it, in one pull request. `paw reset` previews the mapping, an outcome for every
+artifact, and `paw reset --write` writes it as `reset.md` naming the commit it
+read as its base. An agent then consolidates each topic's requirements and
+records each merge and drop in the mapping, and the specifications list what
+isn't built under `Not built yet`. Run `paw reset --write` again and it deletes
+each artifact the mapping doesn't keep, and a further run reports nothing left
+to delete. Git history holds everything deleted, and `paw show` says where.
+
 ## Declare where the record lives
 
 Put it under `[record]` in `.meowpaw/profile.toml` at the repository's root:
@@ -188,8 +204,8 @@ The layout it reads each kind by is `packages/meow-flow/lib/layout.toml`.
 
 Each command sends its skill's instructions into the session, so the step
 runs: the six step commands load the method skill, `/meow-flow:run` the
-driver skill, and `/meow-flow:init`, `/meow-flow:onboard` and
-`/meow-flow:upgrade` their own. Type
+driver skill, and `/meow-flow:init`, `/meow-flow:onboard`,
+`/meow-flow:upgrade` and `/meow-flow:reset` their own. Type
 the command and its arguments, and the model carries out what the skill
 says.
 

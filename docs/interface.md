@@ -213,6 +213,8 @@ person reads in its place:
   By hand: read that a decision carries its `## Plan` or a defect's Closed by names its check, then change its `status:` to done and add `pr:` with the pull request
 - `upgrade` — what moving the record to the current form would change, and with `--write` changes it
   By hand: move `epics/` and `tasks/` under `archive/`, store done on each decision and defect whose tasks are all finished, add each open task to its live authority's `## Plan` with `folded-into:` on the task, and remove epic from the profile's gates
+- `reset` — what a reset of the record would map and delete, and with `--write` writes the mapping where none exists or deletes what it doesn't keep
+  By hand: list every artifact with its status and give each an outcome in `reset.md` with the commit you read as `base`, then delete each artifact whose line isn't `kept`
 - `onboarding` — what an approved onboarding report placed, and removes it
   By hand: check the report is approved and each migrated or superseded destination exists, then delete each file whose outcome is migrated, superseded or discarded
 
