@@ -196,7 +196,7 @@ Where a runner declares the toolchain versions a repository pins, the harness MU
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1140
 
 Scripts declared in a package manager's manifest MUST be read only by the language pack that owns the manifest, and never also as a runner's tasks.
 
@@ -232,7 +232,7 @@ The include makes the project depend on a third party at the moment the verb run
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1140
 
 The harness MUST surface a warning that a remote source's checksum changed as a supply-chain event, and never as a difference in the work.
 
@@ -266,7 +266,7 @@ A task body can be written in another language entirely, and at least one runner
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1140
 
 Where a runner's task can be shadowed by a file of the same name, the harness MUST report a task that isn't protected against it as unreliable.
 
@@ -288,7 +288,7 @@ The harness MUST report the runner's version, and report a failure on a feature 
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1140
 
 The harness MUST NOT attribute interleaved output or a summarising exit status to one task where the run was parallel without output synchronisation or continued past its first failure.
 
@@ -310,7 +310,7 @@ At least one runner replaces a task silently, so the verb runs somebody else's t
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1140
 
 Where the harness changes a declared tool version, it MUST update the lock recording the resolved version in the same change.
 

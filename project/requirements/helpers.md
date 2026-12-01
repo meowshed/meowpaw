@@ -184,7 +184,7 @@ The index doesn't travel with the repository, so what it didn't find says nothin
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1130
 
 The harness MUST leave a packer's credential check enabled, and report a repository configured to disable it without packing under that setting.
 
@@ -196,7 +196,7 @@ The check is the only automatic protection between a repository's credentials an
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1130
 
 The harness MUST treat a credential check as a filter and never as proof, so the prohibition on reading or transmitting secret material holds whatever the check reports.
 
@@ -208,7 +208,7 @@ The check matches patterns, and its own documentation promises no completeness.
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1130
 
 Where a pack was produced in a mode that removes content, the harness MUST record the mode with every finding drawn from the pack and use the pack only for questions about structure.
 
@@ -220,7 +220,7 @@ A conclusion about behaviour can't come from a pack with the bodies removed, and
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1130
 
 The harness MUST check a pack's size against the budget it will be read under, and divide a pack that would be truncated before sending it.
 
@@ -230,7 +230,7 @@ The harness MUST check a pack's size against the budget it will be read under, a
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1130
 
 The harness MUST write the exclusions it needs to a file only the harness reads, and never to a file the repository uses for another purpose.
 
@@ -240,7 +240,7 @@ The harness MUST write the exclusions it needs to a file only the harness reads,
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1130
 
 The harness MUST disclose every exclusion with the pack it applies to.
 
@@ -328,7 +328,7 @@ Where the harness shares files between working trees, it MUST share only ignored
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1130
 
 Where the harness answers a symbol question through a language server, it MUST name the request that produced the answer, so the answer's provenance is visible.
 
@@ -338,7 +338,7 @@ Where the harness answers a symbol question through a language server, it MUST n
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1130
 
 The harness MUST check that a language server supports a feature before using it, reading the announced capabilities defensively.
 
@@ -350,7 +350,7 @@ The protocol states that not every server supports every feature, and it allows 
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1130
 
 The harness MUST prepare a rename through a language server before applying it, so an impossible rename is refused and never half applied.
 
@@ -360,7 +360,7 @@ The harness MUST prepare a rename through a language server before applying it, 
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1130
 
 The harness MUST keep three answer sources distinct, an answer from a language server, one from search because no server is available and one from search because the server lacks the capability, and never present a search result as a server's answer.
 
@@ -370,7 +370,7 @@ The harness MUST keep three answer sources distinct, an answer from a language s
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1130
 
 The harness MUST wait for a language server that is starting, and never treat it as absent.
 

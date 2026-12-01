@@ -115,7 +115,7 @@ A run that stalls waiting for an answer nobody will give spends its time doing n
 - status: approved
 - revised: 2026-12-01
 - verification: static
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1200
 
 An unattended run MUST have both filesystem and network isolation in force.
 
@@ -127,7 +127,7 @@ Without network isolation a compromised run sends keys out, and without filesyst
 - status: approved
 - revised: 2026-12-01
 - verification: static
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1200
 
 The hosts an unattended run can reach MUST be listed one by one, and never allowed by a broad pattern.
 
@@ -139,7 +139,7 @@ The proxy decides from the hostname the client supplies and doesn't decrypt the 
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1200
 
 Credentials MUST be removed from the environment of everything an unattended run executes.
 
@@ -163,7 +163,7 @@ A hostile instruction read with no person present isn't one turn away from a per
 - status: approved
 - revised: 2026-12-01
 - verification: static
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1200
 
 The design of an unattended run MUST NOT treat sandboxing as a complete isolation boundary.
 

@@ -21,6 +21,10 @@ states:
     REQ-3718,
     REQ-3720,
     REQ-3722,
+    REQ-2396,
+    REQ-2398,
+    REQ-2400,
+    REQ-2404,
   ]
 ---
 
@@ -149,6 +153,16 @@ the command, and the report holds:
 `meow-unattended plan` prints, in this order: the resolved `[unattended]`
 table with each default filled in, each deny rule one a line, and the limits
 of the deny rules above. It writes nothing and starts nothing.
+
+### Not built yet
+
+These are required and not built. Each waits on the condition it names, and
+the record reads it as open until this section stops listing it.
+
+- An unattended run MUST have both filesystem and network isolation in force. (REQ-2396) It waits until: A run that compaction made lose track of the record, shown by a stuck ending whose counts a fresh session moves at once.
+- The hosts an unattended run can reach MUST be listed one by one, and never allowed by a broad pattern. (REQ-2398) It waits until: A run that compaction made lose track of the record, shown by a stuck ending whose counts a fresh session moves at once.
+- Credentials MUST be removed from the environment of everything an unattended run executes. (REQ-2400) It waits until: A run that compaction made lose track of the record, shown by a stuck ending whose counts a fresh session moves at once.
+- The design of an unattended run MUST NOT treat sandboxing as a complete isolation boundary. (REQ-2404) It waits until: A run that compaction made lose track of the record, shown by a stuck ending whose counts a fresh session moves at once.
 
 ## Failure paths
 

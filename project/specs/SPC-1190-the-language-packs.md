@@ -39,6 +39,7 @@ states:
     REQ-2446,
     REQ-2448,
     REQ-2450,
+    REQ-2424,
   ]
 ---
 
@@ -229,6 +230,13 @@ supporting file beside it carries what a reviewer of the language needs that no
 command reports, and the skill loads that file when the language is reviewed,
 not on every turn (REQ-0083). The skill names the tool versions the pack was
 observed against.
+
+### Not built yet
+
+These are required and not built. Each waits on the condition it names, and
+the record reads it as open until this section stops listing it.
+
+- Where a pack changes a tool's configuration, it MUST edit the configuration as structured data, never as text, and verify that the result parses. (REQ-2424) It waits until: I would drop the classification and bind lychee directly if lychee gave an unreachable source an exit status of its own. I would let `meow-verbs` report a `links` exit of 3 as unresolved, not failed, if a later decision gave a verb's command a declared way to say it couldn't run. I would drop the finding for a missing markdownlint configuration if markdownlint-cli2 started naming the configuration it applied. I would bind `build` for a site generator once its build command has been observed failing on a broken page. I would move 403 from `unreachable` to `finding` if a corpus's link check showed deleted pages returning 403 more often than pages behind a login.
 
 ## Failure paths
 

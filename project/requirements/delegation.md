@@ -223,7 +223,7 @@ Nested delegation is where cost and incoherence grow without a matching gain, an
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1030
 
 Where a plugin's settings can set the session's nesting depth for delegation and the platform ranks them below the user's and the repository's settings, the harness MUST set the depth so that no subagent the main conversation dispatches can dispatch another.
 

@@ -44,6 +44,17 @@ states:
     REQ-3052,
     REQ-3054,
     REQ-3056,
+    REQ-2356,
+    REQ-1300,
+    REQ-2520,
+    REQ-2532,
+    REQ-2542,
+    REQ-2544,
+    REQ-2546,
+    REQ-2548,
+    REQ-2550,
+    REQ-2552,
+    REQ-2554,
   ]
 ---
 
@@ -231,6 +242,23 @@ denial in settings is a strong default and never a boundary: a shell search
 in a directory holding denied files still returns them, so no step relies on
 a denial to keep a file out of an agent's reach (REQ-3056). The `commit`
 skill and the implement step carry these rules.
+
+### Not built yet
+
+These are required and not built. Each waits on the condition it names, and
+the record reads it as open until this section stops listing it.
+
+- Where a repository uses a version control system other than the default, the harness MUST detect it and use its commands. (REQ-1300) It waits until: A repository using the harness adopts a version control tool other than git, or the owner asks for one.
+- The harness MUST be able to work with the version control system in use, using its own commands and not assuming the default one. (REQ-2356) It waits until: A repository using the harness adopts a version control tool other than git, or the owner asks for one.
+- Where a tool documents one of its output formats as stable, the harness MUST treat only that one as a contract and MUST read any other as best effort. (REQ-2520) It waits until: A repository using the harness adopts a version control tool other than git, or the owner asks for one.
+- The harness MUST record the signer, the key and the fingerprint alongside a signature verdict, so the verification can be re-checked later. (REQ-2532) It waits until: The `-z`, lock and configuration rules follow from git's documented interfaces, and change only if git drops them. I would move the check from release to the pull request if it refused a release for a commit marked breaking by mistake more than once, because the mistake is cheaper to fix before the merge. I would take up REQ-2544 once the harness runs an operation git records in its reflog, such as a rebase or a reset, and REQ-2532 once the harness keeps its own verdicts beside evidence.
+- Where a source-control tool has no read-only invocation, the harness MUST inspect through the read-only commands of the tool beneath it. (REQ-2542) It waits until: A repository using the harness adopts a version control tool other than git, or the owner asks for one.
+- Where an operation is recorded in a log that makes it reversible, the harness MUST state that rather than rely on it silently. (REQ-2544) It waits until: The `-z`, lock and configuration rules follow from git's documented interfaces, and change only if git drops them. I would move the check from release to the pull request if it refused a release for a commit marked breaking by mistake more than once, because the mistake is cheaper to fix before the merge. I would take up REQ-2544 once the harness runs an operation git records in its reflog, such as a rebase or a reset, and REQ-2532 once the harness keeps its own verdicts beside evidence.
+- Where the source-control tool in use does not run a repository's hooks, the harness MUST report that the checks those hooks carried are absent rather than assume the two tools are equivalent. (REQ-2546) It waits until: A repository using the harness adopts a version control tool other than git, or the owner asks for one.
+- Where the source-control tool in use cannot perform something the repository depends on, the harness MUST report the capability as absent. (REQ-2548) It waits until: A repository using the harness adopts a version control tool other than git, or the owner asks for one.
+- Where the tool is configured to drop signatures during ordinary work, the harness MUST report that for a repository that requires signatures. (REQ-2550) It waits until: A repository using the harness adopts a version control tool other than git, or the owner asks for one.
+- Where a tool provides an identifier that survives a rewrite of the change it names, the harness MUST cite that identifier rather than the one that does not. (REQ-2552) It waits until: A repository using the harness adopts a version control tool other than git, or the owner asks for one.
+- Where the harness asks a tool for machine-readable output through a template, the template MUST be one the harness stores and owns rather than a string assembled per call. (REQ-2554) It waits until: A repository using the harness adopts a version control tool other than git, or the owner asks for one.
 
 ## Failure paths
 

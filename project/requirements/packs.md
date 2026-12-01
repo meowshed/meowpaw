@@ -109,7 +109,7 @@ lint.
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1190
 
 Where a pack changes a tool's configuration, it MUST edit the configuration
 as structured data, never as text, and verify that the result parses.

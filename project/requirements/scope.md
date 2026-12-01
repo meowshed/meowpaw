@@ -144,7 +144,7 @@ The harness MUST be able to work with a task runner the repository declares, inv
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1060
 
 The harness MUST be able to work with the version control system in use, using its own commands and not assuming the default one.
 
@@ -174,7 +174,7 @@ The harness MUST be able to work with the tracker the repository declares, proje
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1130
 
 The harness MUST be able to work with a repository packer, packing the repository for a model without reading its secret material.
 
@@ -194,6 +194,6 @@ The harness MUST be able to work with a worktree manager, working on several bra
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1130
 
 The harness MUST be able to work with a document query tool, querying the corpus without loading it.

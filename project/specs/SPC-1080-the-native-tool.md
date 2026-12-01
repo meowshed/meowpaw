@@ -157,6 +157,7 @@ states:
     REQ-4702,
     REQ-4704,
     REQ-5532,
+    REQ-2580,
   ]
 ---
 
@@ -924,6 +925,18 @@ process uses, and maps each to the control that answers it, or says none does
 ADR-4950 decides this, and its plan hasn't landed: when the reset deletes a
 decision or a defect whose issue is open, the issue closes as not planned
 (REQ-5532).
+
+- Where the grouping mechanism does not support the tracker's own automatic closing, the harness MUST say so rather than rely on it. (REQ-1366) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
+- Where a link cannot be made by the mechanism the harness used, the harness MUST report it rather than leave text that silently does nothing. (REQ-1370) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
+- The projection MUST be expressible for any tracker as a mapping rather than an integration, so that no one tracker is privileged by the design. (REQ-1390) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
+- A marked write MUST NOT enqueue another synchronisation, or the synchronisation loops. (REQ-1398) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
+- Where a client offers both a converted and a literal form for a field value, the harness MUST choose between them deliberately rather than by default, because the conversion changes what the service receives. (REQ-2562) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
+- The harness MUST report a forge status as passing, failing or pending, and MUST NOT collapse pending into either of the others. (REQ-2570) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
+- Where a service bills by query cost rather than by request count, the harness MUST ask few wide questions rather than many narrow ones, and MUST NOT poll items individually. (REQ-2580) It waits until: I would drop the parsing of `--include` if `gh` reported a response's limit headers in a structured form of its own.
+- The harness MUST use a keyword that closes a tracked item only where merging the change finishes the work, and MUST reference rather than close from one part of a series. (REQ-2584) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
+- The harness MUST report which link it made and MUST NOT report the status that will result, because the mapping from an event to a status is team configuration the harness cannot see. (REQ-2586) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
+- Where a tracker derives its link from a branch name, the harness MUST cite the tracker's own identifier and MUST put it in the branch name. (REQ-2588) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
+- A proposal's description MUST state what changed in the terms of the requirement it serves, why, and the evidence, rather than leaving the reviewer to derive the intent from the difference. (REQ-2824) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
 
 ## Failure paths
 

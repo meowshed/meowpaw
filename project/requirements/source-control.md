@@ -73,7 +73,7 @@ instruction.
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1060
 
 Where a repository uses a version control system other than the default, the
 harness MUST detect it and use its commands.
@@ -248,7 +248,7 @@ that from inside it.
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1060
 
 Where a tool documents one of its output formats as stable, the harness MUST
 treat only that one as a contract and MUST read any other as best effort.
@@ -332,7 +332,7 @@ trusted, and all of them pass a test written as not bad.
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1060
 
 The harness MUST record the signer, the key and the fingerprint alongside a
 signature verdict, so the verification can be re-checked later.
@@ -389,7 +389,7 @@ only a repository's own configuration and its committed control files.
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1060
 
 Where a source-control tool has no read-only invocation, the harness MUST
 inspect through the read-only commands of the tool beneath it.
@@ -403,7 +403,7 @@ inspecting with it changes the thing being inspected.
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1060
 
 Where an operation is recorded in a log that makes it reversible, the harness
 MUST state that rather than rely on it silently.
@@ -414,7 +414,7 @@ MUST state that rather than rely on it silently.
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1060
 
 Where the source-control tool in use does not run a repository's hooks, the
 harness MUST report that the checks those hooks carried are absent rather than
@@ -426,7 +426,7 @@ assume the two tools are equivalent.
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1060
 
 Where the source-control tool in use cannot perform something the repository
 depends on, the harness MUST report the capability as absent.
@@ -441,7 +441,7 @@ the repository believes it has and does not.
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1060
 
 Where the tool is configured to drop signatures during ordinary work, the
 harness MUST report that for a repository that requires signatures.
@@ -452,7 +452,7 @@ harness MUST report that for a repository that requires signatures.
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1060
 
 Where a tool provides an identifier that survives a rewrite of the change it
 names, the harness MUST cite that identifier rather than the one that does not.
@@ -466,7 +466,7 @@ stale the first time the change is amended.
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1060
 
 Where the harness asks a tool for machine-readable output through a template,
 the template MUST be one the harness stores and owns rather than a string

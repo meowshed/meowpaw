@@ -28,6 +28,19 @@ states:
     REQ-2074,
     REQ-2076,
     REQ-2078,
+    REQ-2598,
+    REQ-2600,
+    REQ-2602,
+    REQ-2604,
+    REQ-2606,
+    REQ-2607,
+    REQ-2840,
+    REQ-2842,
+    REQ-2844,
+    REQ-2846,
+    REQ-2848,
+    REQ-2362,
+    REQ-2366,
   ]
 ---
 
@@ -100,6 +113,25 @@ before the change and passing after it (REQ-1898). The model fixes the cause,
 and says so where it treated only the symptom (REQ-1900). Where the defect
 shows a requirement to be wrong, the model routes the defect through an
 amendment and patches nothing (REQ-1902).
+
+### Not built yet
+
+These are required and not built. Each waits on the condition it names, and
+the record reads it as open until this section stops listing it.
+
+- The harness MUST be able to work with a repository packer, packing the repository for a model without reading its secret material. (REQ-2362) It waits until: A step of the method needs the whole repository or the whole corpus read by a model in one go, or the owner asks for a packer or a query tool.
+- The harness MUST be able to work with a document query tool, querying the corpus without loading it. (REQ-2366) It waits until: A step of the method needs the whole repository or the whole corpus read by a model in one go, or the owner asks for a packer or a query tool.
+- The harness MUST leave a packer's credential check enabled, and report a repository configured to disable it without packing under that setting. (REQ-2598) It waits until: A step of the method needs the whole repository or the whole corpus read by a model in one go, or the owner asks for a packer or a query tool.
+- The harness MUST treat a credential check as a filter and never as proof, so the prohibition on reading or transmitting secret material holds whatever the check reports. (REQ-2600) It waits until: A step of the method needs the whole repository or the whole corpus read by a model in one go, or the owner asks for a packer or a query tool.
+- Where a pack was produced in a mode that removes content, the harness MUST record the mode with every finding drawn from the pack and use the pack only for questions about structure. (REQ-2602) It waits until: A step of the method needs the whole repository or the whole corpus read by a model in one go, or the owner asks for a packer or a query tool.
+- The harness MUST check a pack's size against the budget it will be read under, and divide a pack that would be truncated before sending it. (REQ-2604) It waits until: A step of the method needs the whole repository or the whole corpus read by a model in one go, or the owner asks for a packer or a query tool.
+- The harness MUST write the exclusions it needs to a file only the harness reads, and never to a file the repository uses for another purpose. (REQ-2606) It waits until: A step of the method needs the whole repository or the whole corpus read by a model in one go, or the owner asks for a packer or a query tool.
+- The harness MUST disclose every exclusion with the pack it applies to. (REQ-2607) It waits until: A step of the method needs the whole repository or the whole corpus read by a model in one go, or the owner asks for a packer or a query tool.
+- Where the harness answers a symbol question through a language server, it MUST name the request that produced the answer, so the answer's provenance is visible. (REQ-2840) It waits until: A unit of the harness needs to ask a language server directly, or the owner asks for one.
+- The harness MUST check that a language server supports a feature before using it, reading the announced capabilities defensively. (REQ-2842) It waits until: A unit of the harness needs to ask a language server directly, or the owner asks for one.
+- The harness MUST prepare a rename through a language server before applying it, so an impossible rename is refused and never half applied. (REQ-2844) It waits until: A unit of the harness needs to ask a language server directly, or the owner asks for one.
+- The harness MUST keep three answer sources distinct, an answer from a language server, one from search because no server is available and one from search because the server lacks the capability, and never present a search result as a server's answer. (REQ-2846) It waits until: A unit of the harness needs to ask a language server directly, or the owner asks for one.
+- The harness MUST wait for a language server that is starting, and never treat it as absent. (REQ-2848) It waits until: A unit of the harness needs to ask a language server directly, or the owner asks for one.
 
 ## Failure paths
 

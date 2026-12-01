@@ -368,7 +368,7 @@ shared helper that assumes one is wrong by a factor of a thousand.
 - status: approved
 - revised: 2026-12-01
 - verification: behavioural
-- imposed: kept through the reset of ADR-4950
+- elaborates: SPC-1080
 
 Where a service bills by query cost rather than by request count, the harness
 MUST ask few wide questions rather than many narrow ones, and MUST NOT poll
