@@ -2,7 +2,7 @@
 id: SPC-1070
 artifact: spec
 status: live
-revised: 2026-10-31
+revised: 2026-12-01
 states:
   [
     REQ-3678,
@@ -108,6 +108,18 @@ states:
     REQ-5310,
     REQ-5312,
     REQ-5314,
+    REQ-5400,
+    REQ-5404,
+    REQ-5406,
+    REQ-5410,
+    REQ-5500,
+    REQ-5504,
+    REQ-5506,
+    REQ-5510,
+    REQ-5516,
+    REQ-5518,
+    REQ-5522,
+    REQ-5526,
   ]
 ---
 
@@ -415,6 +427,33 @@ repository's root, or absolute where the record lies outside it. Each check
 ends with a line counting its findings. The identifiers check reads citations
 of requirements in the record and in the repository's other Markdown, as
 `check_ids` did.
+
+### Not built yet
+
+ADR-4950 decides these, and its plan hasn't landed, so `paw` doesn't do them
+yet:
+
+- The requirements of one topic sit in one file, each a section headed by its
+  own identifier with its own status, class, verification and ground (REQ-5400),
+  and the frozen check names the changed requirement alone (REQ-5404).
+- The requirement index lists statements without padding, so it grows with what
+  it lists (REQ-5406), and the project index's listings of decisions and
+  defects are generated from their files (REQ-5410).
+- After the reset the record holds only the vision, the specifications, the
+  requirements, the defects not done, ADR-4950, the reset's mapping and their
+  indexes (REQ-5500), and every defect not done keeps its identifier and file
+  (REQ-5522).
+- The mapping gives every artifact the record held one outcome (REQ-5504), and
+  a check reports each artifact it gives none (REQ-5506).
+- The frozen check passes a deleted approved record only where a decision in
+  the same change names it (REQ-5510).
+- A specification marks each behaviour it states that isn't built (REQ-5516),
+  as this section does.
+- The checks report a citation of any kind's identifier that resolves to no
+  artifact, in a living document and in the repository's other Markdown
+  (REQ-5518).
+- A requirement names its ground: a research record, a specification or a
+  person's instruction (REQ-5526).
 
 ## Failure paths
 

@@ -2,7 +2,7 @@
 id: SPC-1100
 artifact: spec
 status: live
-revised: 2026-10-31
+revised: 2026-12-01
 states:
   [
     REQ-0139,
@@ -58,6 +58,12 @@ states:
     REQ-2595,
     REQ-2596,
     REQ-2597,
+    REQ-5402,
+    REQ-5408,
+    REQ-5512,
+    REQ-5514,
+    REQ-5520,
+    REQ-5530,
   ]
 ---
 
@@ -253,6 +259,20 @@ and no later decision closes is derived as postponed: `show` names the decision
 and `status` counts it, and a decision that only postpones needs no plan and no
 specification. `status` lists every postponement and its condition on each
 run, which is where a deferral is looked at again (REQ-3622) (ADR-2300).
+
+### Not built yet
+
+ADR-4950 decides these, and its plan hasn't landed, so `paw` doesn't do them
+yet:
+
+- An identifier resolves to its own requirement's statement in a file holding
+  several (REQ-5402), and one requirement can name the requirements it replaces
+  (REQ-5408).
+- A requirement in force passes the checks with no decision addressing it
+  (REQ-5512), and with no decision it reads as built where a specification
+  states its behaviour as built, and open otherwise (REQ-5514).
+- A deleted identifier is never allocated again (REQ-5520) and resolves to a
+  statement that it was deleted, naming where git history holds it (REQ-5530).
 
 ## Failure paths
 

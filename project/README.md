@@ -254,6 +254,9 @@ Every decision below is approved and in force, as amended by the ones after it.
 - [ADR-3090](adrs/ADR-3090-a-decision-or-a-defect-is-one-issue-and-one-pull-request-and-carries-its-plan.md):
   a decision or a defect is one issue and one pull request and carries its plan,
   and epics and tasks retire into an archive.
+- [ADR-4950](adrs/ADR-4950-the-record-resets-to-specifications-grouped-requirements-and-open-defects.md):
+  the record resets to specifications, grouped requirements and open defects,
+  and an agent rewrites it.
 
 ## Specifications
 

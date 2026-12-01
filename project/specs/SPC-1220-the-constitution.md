@@ -2,7 +2,7 @@
 id: SPC-1220
 artifact: spec
 status: live
-revised: 2026-10-03
+revised: 2026-12-01
 states:
   [
     REQ-2732,
@@ -13,6 +13,7 @@ states:
     REQ-2744,
     REQ-2745,
     REQ-2746,
+    REQ-5524,
   ]
 ---
 
@@ -82,6 +83,12 @@ check that holds it where one exists.
 For each decision that adds a rule to the constitution, the design step asks
 whether the rule pulls against one already there. Two that do become one rule
 with its exception stated, written in the same decision (REQ-2738).
+
+### Not built yet
+
+ADR-4950 decides this, and its plan hasn't landed: the constitution states
+when an approved record may be deleted, and what records the deletion
+(REQ-5524).
 
 ## Failure paths
 

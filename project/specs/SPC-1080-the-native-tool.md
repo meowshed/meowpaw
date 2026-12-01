@@ -2,7 +2,7 @@
 id: SPC-1080
 artifact: spec
 status: live
-revised: 2026-10-31
+revised: 2026-12-01
 states:
   [
     REQ-0010,
@@ -161,6 +161,7 @@ states:
     REQ-4700,
     REQ-4702,
     REQ-4704,
+    REQ-5532,
   ]
 ---
 
@@ -922,6 +923,12 @@ process uses, and maps each to the control that answers it, or says none does
 | Information disclosure | None by program; the instruction in `CLAUDE.md` alone                                                                                    |
 | Denial of service      | The request layer's ceilings for the code host; none for a slow hook                                                                     |
 | Elevation of privilege | The governance guard's `ask`, the write allow list, and `meow-author check` refusing `Agent`, `Task` or `*` in a shipped agent's `tools` |
+
+### Not built yet
+
+ADR-4950 decides this, and its plan hasn't landed: when the reset deletes a
+decision or a defect whose issue is open, the issue closes as not planned
+(REQ-5532).
 
 ## Failure paths
 

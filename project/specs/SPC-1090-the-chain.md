@@ -2,7 +2,7 @@
 id: SPC-1090
 artifact: spec
 status: live
-revised: 2026-10-31
+revised: 2026-12-01
 states:
   [
     REQ-0080,
@@ -320,6 +320,9 @@ states:
     REQ-3686,
     REQ-5300,
     REQ-3526,
+    REQ-5502,
+    REQ-5508,
+    REQ-5528,
   ]
 ---
 
@@ -888,6 +891,19 @@ fresh platform confirmation for that invocation (REQ-1420). An approval is
 never requested as a reusable prefix and never carries to the next action
 (REQ-1422). Reads, repository-local writes and ADR-2380's unattended path do
 not gain this prompt.
+
+### Not built yet
+
+ADR-4950 decides these for the reset, and its plan hasn't landed:
+
+- An agent writes the rebuilt specifications, the consolidated requirements and
+  the mapping, and the person approving the pull request judges them
+  (REQ-5502).
+- Before a record is deleted, every reason and reversal condition in it that
+  still constrains the system is stated in the specification it constrains
+  (REQ-5508).
+- The reset and the change to how requirements are stored land in one pull
+  request (REQ-5528).
 
 ## Failure paths
 
