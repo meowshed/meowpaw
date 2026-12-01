@@ -920,11 +920,18 @@ process uses, and maps each to the control that answers it, or says none does
 | Denial of service      | The request layer's ceilings for the code host; none for a slow hook                                                                     |
 | Elevation of privilege | The governance guard's `ask`, the write allow list, and `meow-author check` refusing `Agent`, `Task` or `*` in a shipped agent's `tools` |
 
+### Retiring the issues of deleted records
+
+`meow-github retire --base <rev>` reads each decision and defect that carried an
+`issue:` at `<rev>` and that no file in the working tree carries any more, and
+closes each open issue as not planned with a line saying the record was
+deleted. `--check` names what it would close and writes nothing, and a closed
+issue is left as it is (REQ-5532).
+
 ### Not built yet
 
-ADR-4950 decides this, and its plan hasn't landed: when the reset deletes a
-decision or a defect whose issue is open, the issue closes as not planned
-(REQ-5532).
+These are required and not built. Each waits on the condition it names, and
+the record reads it as open until this section stops listing it.
 
 - Where the grouping mechanism does not support the tracker's own automatic closing, the harness MUST say so rather than rely on it. (REQ-1366) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
 - Where a link cannot be made by the mechanism the harness used, the harness MUST report it rather than leave text that silently does nothing. (REQ-1370) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.

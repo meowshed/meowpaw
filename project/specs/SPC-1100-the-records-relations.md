@@ -258,19 +258,20 @@ and `status` counts it, and a decision that only postpones needs no plan and no
 specification. `status` lists every postponement and its condition on each
 run, which is where a deferral is looked at again (REQ-3622) (ADR-2300).
 
-### Not built yet
+### Grouped requirements and deleted identifiers
 
-ADR-4950 decides these, and its plan hasn't landed, so `paw` doesn't do them
-yet:
+An identifier resolves to its own requirement's section in a grouped file, and
+`paw show` prints that section alone with the file and the identifier as its
+path (REQ-5402). One requirement names the requirements it replaces in
+`replaces` (REQ-5408). A requirement in force needs no decision: no check
+reports one that no decision addresses (REQ-5512). Where no decision names it,
+its state comes from the specifications: closed where one states it, not built
+yet where one lists it under `Not built yet` (REQ-5514).
 
-- An identifier resolves to its own requirement's statement in a file holding
-  several (REQ-5402), and one requirement can name the requirements it replaces
-  (REQ-5408).
-- A requirement in force passes the checks with no decision addressing it
-  (REQ-5512), and with no decision it reads as built where a specification
-  states its behaviour as built, and open otherwise (REQ-5514).
-- A deleted identifier is never allocated again (REQ-5520) and resolves to a
-  statement that it was deleted, naming where git history holds it (REQ-5530).
+A deleted artifact's identifier is never allocated again, because `paw new`
+counts every identifier git has seen under the record's root on any branch
+(REQ-5520). `paw show` resolves it to a line saying it was deleted, with the
+path and the commit git history holds it at (REQ-5530).
 
 ## Failure paths
 

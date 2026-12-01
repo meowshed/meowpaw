@@ -420,32 +420,43 @@ ends with a line counting its findings. The identifiers check reads citations
 of requirements in the record and in the repository's other Markdown, as
 `check_ids` did.
 
-### Not built yet
+### Grouped requirements
 
-ADR-4950 decides these, and its plan hasn't landed, so `paw` doesn't do them
-yet:
+The requirements of one topic sit in one file, `requirements/<topic>.md`, whose
+front matter carries `artifact: requirements` and the topic. Each requirement is
+a `## REQ-NNNN` section whose fields follow as `- key: value` lines, and `paw`
+reads each section as a requirement of its own, so every check, resolution and
+index treats it as it treats a file (REQ-5400). The frozen check compares a
+section with the same section at the base and names the changed requirement
+alone (REQ-5404). The requirement index lists each topic's statements as a
+list with no padding, so it grows with what it lists (REQ-5406). The project
+index names decisions and defects by link, and only the generated indexes list
+their state (REQ-5410).
 
-- The requirements of one topic sit in one file, each a section headed by its
-  own identifier with its own status, class, verification and ground (REQ-5400),
-  and the frozen check names the changed requirement alone (REQ-5404).
-- The requirement index lists statements without padding, so it grows with what
-  it lists (REQ-5406), and the project index's listings of decisions and
-  defects are generated from their files (REQ-5410).
-- After the reset the record holds only the vision, the specifications, the
-  requirements, the defects not done, ADR-4950, the reset's mapping and their
-  indexes (REQ-5500), and every defect not done keeps its identifier and file
-  (REQ-5522).
-- The mapping gives every artifact the record held one outcome (REQ-5504), and
-  a check reports each artifact it gives none (REQ-5506).
-- The frozen check passes a deleted approved record only where a decision in
-  the same change names it (REQ-5510).
-- A specification marks each behaviour it states that isn't built (REQ-5516),
-  as this section does.
-- The checks report a citation of any kind's identifier that resolves to no
-  artifact, in a living document and in the repository's other Markdown
-  (REQ-5518).
-- A requirement names its ground: a research record, a specification or a
-  person's instruction (REQ-5526).
+A requirement names its ground, `elaborates` a research record or a
+specification, or `imposed` naming the person's instruction, and the
+`names-ground` rule reports one that names neither (REQ-5526). A requirement
+that replaces others names each in `replaces`, and `replaced-gone` reports one
+still in the record.
+
+### Deletion and the reset
+
+The frozen check reports a record approved or done at the base whose identifier
+no file carries, and passes it where a decision or the reset's mapping that
+changed in the same change names it (REQ-5510). The identifiers check reports a
+citation of any kind's identifier, in the prose of a living document or the
+repository's other Markdown outside code, that resolves to no artifact and that
+git history never held (REQ-5518). A specification marks what it requires and
+doesn't do under a `Not built yet` heading (REQ-5516).
+
+The reset's mapping, `reset.md`, carries a `base` and one line for every
+artifact the record held there: `- <id>: kept`, `merged into <id>`,
+`moved to <id>` or `dropped: <reason>`. The `mapping-complete` rule reports an
+artifact it gives no outcome, a target not in the record and a drop with no
+reason (REQ-5504, REQ-5506). Since the reset the record holds the vision, the
+specifications, the requirements, the defects not done, ADR-4950, the mapping
+and their indexes (REQ-5500), and BUG-1360 kept its identifier and file
+(REQ-5522).
 
 ## Failure paths
 

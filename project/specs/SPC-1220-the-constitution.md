@@ -84,11 +84,11 @@ For each decision that adds a rule to the constitution, the design step asks
 whether the rule pulls against one already there. Two that do become one rule
 with its exception stated, written in the same decision (REQ-2738).
 
-### Not built yet
+### Deleting an approved record
 
-ADR-4950 decides this, and its plan hasn't landed: the constitution states
-when an approved record may be deleted, and what records the deletion
-(REQ-5524).
+The constitution states when an approved record may be deleted: only where a
+decision or the reset's mapping in the same change names it, with git history
+holding what it said (REQ-5524).
 
 ## Failure paths
 

@@ -877,18 +877,20 @@ never requested as a reusable prefix and never carries to the next action
 (REQ-1422). Reads, repository-local writes and ADR-2380's unattended path do
 not gain this prompt.
 
+### The reset
+
+A reset of the record is carried out by agents, which write the consolidated
+requirements, the rebuilt specifications and the mapping, and the person who
+approves its pull request judges them (REQ-5502). Before a record is deleted,
+every reason and reversal condition in it that still constrains the system is
+stated in the specification it constrains, as each `Not built yet` section's
+conditions are (REQ-5508). The reset of ADR-4950 and the change to how
+requirements are stored landed in one pull request, #1160 (REQ-5528).
+
 ### Not built yet
 
-ADR-4950 decides these for the reset, and its plan hasn't landed:
-
-- An agent writes the rebuilt specifications, the consolidated requirements and
-  the mapping, and the person approving the pull request judges them
-  (REQ-5502).
-- Before a record is deleted, every reason and reversal condition in it that
-  still constrains the system is stated in the specification it constrains
-  (REQ-5508).
-- The reset and the change to how requirements are stored land in one pull
-  request (REQ-5528).
+These are required and not built. Each waits on the condition it names, and
+the record reads it as open until this section stops listing it.
 
 - The six source harnesses MUST be able to migrate onto the harness without losing behaviour they rely on, demonstrated and not asserted. (REQ-1666) It waits until: I would rebuild the machinery before the redesign if a review missed a regression in what a prompt produces — a shipped rule change whose behaviour a reader faulted and review had passed — because that is the failure the case set existed to catch.
 - A task whose dependency has not merged MUST open its pull request against the dependency's branch rather than against the trunk. (REQ-1810) It waits until: An epic's work is blocked on an unmerged epic twice, or the owner asks to review dependent epics together.
