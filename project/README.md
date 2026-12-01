@@ -917,6 +917,8 @@ whether the repository can be worked on.
 | [BUG-1730](bugs/BUG-1730-the-doctor-test-reads-an-error-as-status.md)                                   | The doctor test reads an error as the output of `paw status`                                                                                                                               |
 | [BUG-1740](bugs/BUG-1740-one-refused-package-stops-the-pi-release.md)                                   | One package with no trusted publisher stops the whole Pi release                                                                                                                           |
 | [BUG-1750](bugs/BUG-1750-the-pi-release-names-an-incomplete-npm-trust-command.md)                       | The Pi release names an `npm trust` command that npm refuses                                                                                                                               |
+| [BUG-1760](bugs/BUG-1760-the-frozen-check-passes-a-deleted-approved-record.md)                          | The frozen check passes an approved record that was deleted                                                                                                                                |
+| [BUG-1770](bugs/BUG-1770-paw-new-gives-an-identifier-git-already-holds.md)                              | `paw new` gives an identifier that a deleted file or another branch already holds                                                                                                          |
 
 BUG-1040, BUG-1100 and BUG-1360 are open. BUG-1040 routes to design, because
 the mechanism ADR-1000 chose does not deliver what the decision claims. BUG-1100
