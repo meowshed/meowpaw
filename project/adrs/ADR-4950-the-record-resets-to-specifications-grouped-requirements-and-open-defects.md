@@ -32,8 +32,8 @@ addresses:
   ]
 supersedes: []
 issue: 1159
-projected: 808009cd78c4
-tracked: db33ec7bce08
+projected: f8c6125a23fb
+tracked: 03617d79c00d
 ---
 
 <!-- Written to the writing standard meow-prose ships: lead with the answer, give each rule its reason in the same sentence, and show the failing case. -->
