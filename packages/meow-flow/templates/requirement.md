@@ -1,21 +1,25 @@
 ---
-id: REQ-NNNN
-artifact: requirement
-topic: <topic> # identifiers are allocated in blocks per topic, with gaps
-class: functional # functional | non-functional
-status: draft # draft, approved, then withdrawn or superseded; never reworded
+artifact: requirements
+topic: <topic> # this file holds the requirements of one topic, one section each
 revised: YYYY-MM-DD
-elaborates: RES-NNNN # the research conclusion this rests on
-verification: behavioural # static | behavioural | judgement | evaluation
 ---
 
 <!-- Written to the writing standard meow-prose ships: lead with the answer, give each rule its reason in the same sentence, and show the failing case. -->
 
-# REQ-NNNN
+# <The topic, as a short title>
+
+## REQ-NNNN
+
+- class: functional # functional | non-functional
+- status: draft # draft, then approved; a requirement that stops holding is deleted, named by the decision that ends it
+- revised: YYYY-MM-DD
+- elaborates: SPC-NNNN # the specification or research it rests on, or `imposed:` naming the person's instruction
+- verification: behavioural # static | behavioural | judgement | evaluation
 
 The <subject> MUST <one observable obligation>.
 
 The reason, where the obligation would otherwise look arbitrary, and nothing
-where the sentence above already carries it. One obligation per file, stating
-what must be true and never how, because a requirement that names a mechanism
-has decided what the design hasn't.
+where the sentence above already carries it. One obligation per section,
+stating what must be true and never how, because a requirement that names a
+mechanism has decided what the design hasn't. A later requirement in this topic
+is another `## REQ-NNNN` section below this one.

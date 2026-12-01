@@ -57,6 +57,16 @@ statuses = ["live"]
 sections = ["Who it is for", "Quality goals", "What it will not do", "Risks"]
 rules = ["vision-no-date", "vision-no-obligation", "vision-length"]
 
+# The reset's mapping: one outcome for every artifact the record held at its
+# `base` (ADR-4950).
+[[kind]]
+name = "mapping"
+artifact = "mapping"
+file = "reset.md"
+fields = ["base"]
+statuses = ["live"]
+rules = ["mapping-complete"]
+
 [[kind]]
 name = "onboarding"
 artifact = "onboarding"
@@ -83,23 +93,29 @@ artifact = "research"
 prefix = "RES"
 dir = "research"
 statuses = ["draft", "approved", "withdrawn", "rejected", "superseded"]
-index = "research/RES-0001-synthesis.md"
+index = "research/README.md"
 sections = ["Summary", "Method", "Conclusions", "Sources"]
 first_section = "Summary"
 draft_rules = ["sources-dated", "cites-no-requirement"]
 rules = ["prompted-by-defect", "withdrawn-names-record"]
 
+# The requirements of one topic sit in one file whose `artifact` is
+# `requirements`, each a `## REQ-NNNN` section with its fields as `- key: value`
+# lines, and a requirement names its ground: what it elaborates, or who imposed
+# it (ADR-4950).
 [[kind]]
 name = "requirement"
 artifact = "requirement"
 prefix = "REQ"
 dir = "requirements"
-fields = ["topic", "class", "verification", "elaborates"]
+group = "requirements"
+fields = ["topic", "class", "verification"]
+optional_fields = ["elaborates", "imposed", "replaces", "verifier"]
 statuses = ["draft", "approved", "withdrawn", "rejected", "superseded"]
 index = "requirements/README.md"
 forbidden_fields = ["priority", "owner", "difficulty"]
 draft_rules = ["judgement-verifier", "one-obligation", "stands-alone", "no-negated-requirement"]
-rules = ["prompted-by-defect", "verification-kind", "withdrawn-names-record"]
+rules = ["prompted-by-defect", "verification-kind", "withdrawn-names-record", "names-ground", "replaced-gone"]
 
 [[kind]]
 name = "decision"

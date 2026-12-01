@@ -10,7 +10,7 @@ and `paw template <kind>` prints the one in force.
 | `constitution.md` | Constitution  | Living                                 |
 | `spec.md`         | Specification | Living                                 |
 | `research.md`     | Research      | A record, frozen on approval           |
-| `requirement.md`  | Requirement   | A record, one obligation per file      |
+| `requirement.md`  | Requirement   | A topic's file, one section each       |
 | `adr.md`          | Decision      | A record, its plan editable until done |
 | `bug.md`          | Defect        | A record, its plan editable until done |
 | `insight.md`      | Insight       | A record, written when learned         |
