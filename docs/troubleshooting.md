@@ -4,7 +4,7 @@ answers: what each message a unit prints means, why it appeared and what fixes i
 kind: troubleshooting
 describes:
   [
-    meow-core@0.11.0,
+    meow-core@0.12.0,
     meow-git@0.7.2,
     meow-github@0.19.0,
     meow-flow@0.55.0,

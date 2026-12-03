@@ -1,5 +1,9 @@
 # meow-core
 
+## 0.12.0
+
+- Its shared executable reads requirements grouped one file per topic, and gains `paw reset`, which writes a reset's mapping and deletes what the mapping doesn't keep, and `paw upgrade`, which moves requirements held one to a file into their topic files. `meow-github retire` closes the issues of deleted records. Every unit that runs `paw` needs this release, so update it with meow-flow 0.55.0.
+
 ## 0.11.0
 
 - Its launcher runs the shared executable, which now reads the record ADR-3090 describes; the unit itself is unchanged. This release retires epics and tasks. Before using it, run `paw upgrade` to preview and `paw upgrade --write` on a branch: `paw` refuses a record holding `tasks/` or `epics/` until then.
