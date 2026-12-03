@@ -5,13 +5,13 @@ kind: introduction
 describes:
   [
     meow-core@0.11.0,
-    meow-git@0.7.1,
-    meow-github@0.18.1,
-    meow-flow@0.54.1,
-    meow-prose-gate@0.8.1,
+    meow-git@0.7.2,
+    meow-github@0.19.0,
+    meow-flow@0.55.0,
+    meow-prose-gate@0.8.2,
     meow-prose@0.9.0,
-    meow-scm@0.9.1,
-    meow-checks@0.15.1,
+    meow-scm@0.9.2,
+    meow-checks@0.15.2,
   ]
 ---
 

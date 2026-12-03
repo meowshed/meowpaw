@@ -1,5 +1,9 @@
 # meow-github
 
+## 0.19.0
+
+- `meow-github retire --base <rev>` closes as not planned the open issue of each decision and defect deleted since `<rev>`.
+
 ## 0.18.1
 
 - Its launcher runs the build beside it in a checkout. An installed unit resolves its binary as before.

@@ -1,5 +1,13 @@
 # meow-flow
 
+## 0.55.0
+
+- Requirements live one file per topic, `requirements/<topic>.md`, one section each, and `paw` reads, resolves, freezes and indexes each section on its own.
+- `paw upgrade --write` moves requirements held one to a file into their topic files. Run it, then `paw index requirement --write`, because the requirement index is now a list by topic.
+- `paw reset` and `/meow-flow:reset` reset a record to its specifications, consolidated requirements and open defects under an approved decision, with every deleted artifact given an outcome in `reset.md`.
+- A requirement needs no decision: where none names it, its state comes from the specifications, and a specification lists what isn't built under `Not built yet`. A draft requirement names its ground, `elaborates` or `imposed`.
+- `paw check frozen` reports an approved record deleted since its base unless a decision or the reset's mapping names it, and `paw new` never issues a number git has seen on any branch.
+
 ## 0.54.1
 
 - Its launcher runs the build beside it in a checkout. An installed unit resolves its binary as before.

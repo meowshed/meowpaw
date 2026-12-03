@@ -1,5 +1,9 @@
 # meow-loop
 
+## 0.18.2
+
+- Its copy of the record's layout reads grouped requirements and the reset's mapping, as meow-flow's does.
+
 ## 0.18.1
 
 - Its launcher runs the build beside it in a checkout. An installed unit resolves its binary as before.
