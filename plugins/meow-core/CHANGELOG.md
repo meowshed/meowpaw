@@ -2,7 +2,7 @@
 
 ## 0.12.0
 
-- Its shared executable reads requirements grouped one file per topic, and gains `paw reset`, which writes a reset's mapping and deletes what the mapping doesn't keep, and `paw upgrade`, which moves requirements held one to a file into their topic files. `meow-github retire` closes the issues of deleted records. Every unit that runs `paw` needs this release, so update it with meow-flow 0.55.0.
+- Its shared executable reads requirements grouped one file per topic, and gains `paw reset`, which writes a reset's mapping and deletes what the mapping doesn't keep, and `paw upgrade`, which moves requirements held one to a file into their topic files. Every unit that runs the executable needs this release to use them.
 
 ## 0.11.0
 
