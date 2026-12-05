@@ -345,18 +345,18 @@ I ranked each candidate by the method decision it helps a person make, then
 by whether its source exists today, then by cost. The failure to guard
 against is a view nobody looks at, so each entry names the case against it.
 
-| Rank | View | Decision it serves | Source today | Cost |
-| ---- | ---- | ------------------ | ------------ | ---- |
-| 1 | Needs you now | Which gate or which session to attend to | `paw status --waiting` (F3); `Notification` with `permission_prompt` or `idle_prompt` per session (F10) | Low for the gates; a hook for the sessions |
-| 2 | The chain | Where each record stands and its next step | `paw status`, `paw ready` (F9) | Low |
-| 3 | Verification | Whether a worktree can merge, and which stage fails | `meow-checks status` and `evidence` per worktree (F6) | Low per tree |
-| 4 | Worktrees | Which worktree is dirty, behind or abandoned, and which session holds it | git, with `wt` where installed (F17, F18) | Low |
-| 5 | Requirements, grouped by topic file | What is not built yet, reopened or postponed | `paw status`, `paw show`, the `Not built yet` sections (F1, F2, F35) | Low |
-| 6 | Record health | What `paw check` would refuse before the next step | `paw check` (F9) | Low |
-| 7 | Runs | Whether a `meow-loop` or unattended run is working, and what it decided | `run.toml`, `log.jsonl`, `report.md` (F5) | Low |
-| 8 | Pull requests | Whether a record's pull request can merge | The code host, on demand only (F7) | High |
-| 9 | Plan progress | Which plan step is done, and whether its tests came first | The record's `## Plan` and the branch's commits | Moderate, and unverified |
-| 10 | Releases | Which unit has unreleased changes | Tags and manifests | Low |
+| Rank | View                                | Decision it serves                                                       | Source today                                                                                            | Cost                                       |
+| ---- | ----------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| 1    | Needs you now                       | Which gate or which session to attend to                                 | `paw status --waiting` (F3); `Notification` with `permission_prompt` or `idle_prompt` per session (F10) | Low for the gates; a hook for the sessions |
+| 2    | The chain                           | Where each record stands and its next step                               | `paw status`, `paw ready` (F9)                                                                          | Low                                        |
+| 3    | Verification                        | Whether a worktree can merge, and which stage fails                      | `meow-checks status` and `evidence` per worktree (F6)                                                   | Low per tree                               |
+| 4    | Worktrees                           | Which worktree is dirty, behind or abandoned, and which session holds it | git, with `wt` where installed (F17, F18)                                                               | Low                                        |
+| 5    | Requirements, grouped by topic file | What is not built yet, reopened or postponed                             | `paw status`, `paw show`, the `Not built yet` sections (F1, F2, F35)                                    | Low                                        |
+| 6    | Record health                       | What `paw check` would refuse before the next step                       | `paw check` (F9)                                                                                        | Low                                        |
+| 7    | Runs                                | Whether a `meow-loop` or unattended run is working, and what it decided  | `run.toml`, `log.jsonl`, `report.md` (F5)                                                               | Low                                        |
+| 8    | Pull requests                       | Whether a record's pull request can merge                                | The code host, on demand only (F7)                                                                      | High                                       |
+| 9    | Plan progress                       | Which plan step is done, and whether its tests came first                | The record's `## Plan` and the branch's commits                                                         | Moderate, and unverified                   |
+| 10   | Releases                            | Which unit has unreleased changes                                        | Tags and manifests                                                                                      | Low                                        |
 
 The case against each is short. Needs you now repeats what the session
 already prints at start, and earns its place only by staying open while the

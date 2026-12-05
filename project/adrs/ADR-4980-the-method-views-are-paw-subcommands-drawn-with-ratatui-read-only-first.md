@@ -114,12 +114,12 @@ question RES-0372 leaves open, such as how a process is tied to an agent.
 
 ## Alternatives
 
-| Option | Better at | Why it lost |
-| ------ | --------- | ----------- |
-| Do nothing: `paw status` under a watcher in a pane | Costs nothing, and tests whether anyone keeps it open | It redraws on a timer, blanks on an error, has no colour, symbol, filter or keys, and can't group requirements by topic |
-| A new unit, `meow-dash`, with its own binary | Keeps the terminal dependency out of the core binary | The derivation it reads lives in `paw`, so a second binary either links it in or shells out to `paw` and parses text meant for people |
-| Plain escape sequences written by hand | Adds no dependency to the crate | The view would own the alternate screen, the diff, the resize and the panic path, each to write and test, which ratatui already does |
-| Every view in RES-0372's ranking at once | The owner's whole set arrives in one release | Several pull requests' worth, and the agent views wait on questions RES-0372 left open |
+| Option                                             | Better at                                             | Why it lost                                                                                                                           |
+| -------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Do nothing: `paw status` under a watcher in a pane | Costs nothing, and tests whether anyone keeps it open | It redraws on a timer, blanks on an error, has no colour, symbol, filter or keys, and can't group requirements by topic               |
+| A new unit, `meow-dash`, with its own binary       | Keeps the terminal dependency out of the core binary  | The derivation it reads lives in `paw`, so a second binary either links it in or shells out to `paw` and parses text meant for people |
+| Plain escape sequences written by hand             | Adds no dependency to the crate                       | The view would own the alternate screen, the diff, the resize and the panic path, each to write and test, which ratatui already does  |
+| Every view in RES-0372's ranking at once           | The owner's whole set arrives in one release          | Several pull requests' worth, and the agent views wait on questions RES-0372 left open                                                |
 
 ## What it costs
 
