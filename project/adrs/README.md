@@ -15,11 +15,12 @@ git history holds every decision before it, and `paw show` says where.
 
 <!-- meow-flow index -->
 
-2 decisions in all: 2 done.
+3 decisions in all: 1 approved, 2 done.
 
-| Identifier                                                                                               | What it concluded                                                                                    | Status |
-| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------ |
-| [ADR-4950](ADR-4950-the-record-resets-to-specifications-grouped-requirements-and-open-defects.md)        | The record resets to specifications, grouped requirements and open defects, and an agent rewrites it | done   |
-| [ADR-4960](ADR-4960-paw-upgrades-requirements-to-the-grouped-form-and-runs-a-reset-in-any-repository.md) | `paw` upgrades requirements to the grouped form and runs a reset in any repository                   | done   |
+| Identifier                                                                                               | What it concluded                                                                                                          | Status   |
+| -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | -------- |
+| [ADR-4950](ADR-4950-the-record-resets-to-specifications-grouped-requirements-and-open-defects.md)        | The record resets to specifications, grouped requirements and open defects, and an agent rewrites it                       | done     |
+| [ADR-4960](ADR-4960-paw-upgrades-requirements-to-the-grouped-form-and-runs-a-reset-in-any-repository.md) | `paw` upgrades requirements to the grouped form and runs a reset in any repository                                         | done     |
+| [ADR-4980](ADR-4980-the-method-views-are-paw-subcommands-drawn-with-ratatui-read-only-first.md)          | The method's views are read-only `paw` subcommands drawn with ratatui, starting with attention, the chain and requirements | approved |
 
 <!-- /meow-flow index -->
