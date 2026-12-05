@@ -2872,6 +2872,15 @@ class OldForm(unittest.TestCase):
         repository.edit("requirements/REQ-0001-an-obligation.md", "status: approved", "status: draft")
         self.assertIn("names no ground", repository.run("check").stdout)
 
+    def test_a_research_record_is_indexed_by_its_readme(self):
+        """BUG-1780: research written after the reset, with no RES-0001, is indexed by research/README.md."""
+        repository = self.repo()
+        (repository.root / "research/RES-0001-synthesis.md").unlink()
+        repository.edit("research/RES-0002-a-finding.md", "elaborates: RES-0001\n", "")
+        repository.write("research/README.md", index("index", ["RES-0002"]))
+        done = repository.run("check", "index")
+        self.assertEqual(done.returncode, 0, done.stdout)
+
     def test_a_kind_with_no_artifact_needs_no_index(self):
         """REQ-5416: an index that would list nothing isn't required."""
         repository = self.repo()
