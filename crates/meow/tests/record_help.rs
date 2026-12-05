@@ -126,6 +126,11 @@ fn fixture(name: &str) -> Dir {
             "",
         ),
     );
+    write(
+        &root,
+        "research/README.md",
+        &index(&["RES-0001", "RES-0002"]),
+    );
     write(&root, "requirements/README.md", &index(&["REQ-0001"]));
     write(
         &root,

@@ -454,7 +454,7 @@ class Checks(unittest.TestCase):
         first = repository.run("count")
         self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
         self.assertIn("requirement: 1: 1 withdrawn\n", first.stdout)
-        self.assertIn("research: 1: 1 approved\n", first.stdout)
+        self.assertIn("research: 2: 2 approved\n", first.stdout)
         self.assertIn("insight: 0\n", first.stdout)
         self.assertTrue(first.stdout.endswith("identifiers: 6\n"), first.stdout)
         self.assertEqual(first.stdout, repository.run("count").stdout)
@@ -2871,6 +2871,15 @@ class OldForm(unittest.TestCase):
         repository.edit("requirements/REQ-0001-an-obligation.md", "elaborates: RES-0002\n", "")
         repository.edit("requirements/REQ-0001-an-obligation.md", "status: approved", "status: draft")
         self.assertIn("names no ground", repository.run("check").stdout)
+
+    def test_a_research_record_is_indexed_by_its_readme(self):
+        """BUG-1780: research written after the reset, with no RES-0001, is indexed by research/README.md."""
+        repository = self.repo()
+        (repository.root / "research/RES-0001-synthesis.md").unlink()
+        repository.edit("research/RES-0002-a-finding.md", "elaborates: RES-0001\n", "")
+        repository.write("research/README.md", index("index", ["RES-0002"]))
+        done = repository.run("check", "index")
+        self.assertEqual(done.returncode, 0, done.stdout)
 
     def test_a_kind_with_no_artifact_needs_no_index(self):
         """REQ-5416: an index that would list nothing isn't required."""

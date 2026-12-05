@@ -47,7 +47,7 @@ fn large_record() -> Dir {
         "research/RES-0001-synthesis.md",
         "---\nid: RES-0001\nartifact: research\nstatus: approved\nrevised: 2026-01-01\n---\n\n# Research\n",
     );
-    for kind in ["adrs", "requirements", "epics", "tasks"] {
+    for kind in ["research", "adrs", "requirements"] {
         write(&project, &format!("{kind}/README.md"), "# Index\n");
     }
     for r in 0..1000 {
