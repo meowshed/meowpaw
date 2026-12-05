@@ -12,7 +12,7 @@ waits on them, where each record stands, and what each agent is doing.
 ## REQ-5600
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0372
@@ -26,7 +26,7 @@ either changes.
 ## REQ-5602
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0372
@@ -39,7 +39,7 @@ only clue that a clean view is wrong.
 ## REQ-5604
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0372
@@ -50,7 +50,7 @@ to do.
 ## REQ-5606
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0372
@@ -61,7 +61,7 @@ it, with the command that approves it.
 ## REQ-5608
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0372
@@ -72,7 +72,7 @@ the attention view MUST list that session and what it waits for.
 ## REQ-5610
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: judgement
 - verifier: person
@@ -84,7 +84,7 @@ what fails or is unresolved, then the next step, then the rest.
 ## REQ-5612
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0372
@@ -94,7 +94,7 @@ A view MUST NOT show an unresolved verification stage as passed.
 ## REQ-5614
 
 - class: non-functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0372
@@ -107,7 +107,7 @@ has to tell passed from failed.
 ## REQ-5616
 
 - class: non-functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0372
@@ -117,7 +117,7 @@ When `NO_COLOR` is set to a non-empty value, a view MUST print no colour.
 ## REQ-5618
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0372
@@ -128,7 +128,7 @@ reverse or visible outside the repository.
 ## REQ-5620
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0372
@@ -139,7 +139,7 @@ changes state is offered.
 ## REQ-5622
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0372
@@ -150,7 +150,7 @@ would produce the state.
 ## REQ-5624
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0372
@@ -161,7 +161,7 @@ its refresh as stale.
 ## REQ-5626
 
 - class: non-functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0372
@@ -172,7 +172,7 @@ batch of resizes.
 ## REQ-5628
 
 - class: non-functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0372
@@ -183,7 +183,7 @@ saying so, never a clipped screen.
 ## REQ-5630
 
 - class: non-functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0372
@@ -197,7 +197,7 @@ framework restores it on a signal.
 ## REQ-5632
 
 - class: non-functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: static
 - elaborates: RES-0372
@@ -207,7 +207,7 @@ A view MUST NOT need a language runtime beyond what the harness's units carry.
 ## REQ-5634
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0372
@@ -217,7 +217,7 @@ Each view MUST run with no other view running.
 ## REQ-5636
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0372
@@ -228,7 +228,7 @@ worktree manager adds about it.
 ## REQ-5638
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0372
@@ -239,7 +239,7 @@ be listed.
 ## REQ-5640
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0372
@@ -250,7 +250,7 @@ agent as unowned.
 ## REQ-5642
 
 - class: non-functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0372
@@ -260,7 +260,7 @@ A hook that feeds a view MUST NOT block the session it runs in.
 ## REQ-5644
 
 - class: non-functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: static
 - elaborates: RES-0372
@@ -271,7 +271,7 @@ tool's input.
 ## REQ-5646
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0372
@@ -284,7 +284,7 @@ Each read spends the code host's request budget, which a timer would exhaust.
 ## REQ-5648
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0372
@@ -295,7 +295,7 @@ the harness can report pending.
 ## REQ-5650
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0372
@@ -306,7 +306,7 @@ from the agent's own report, with that report's age.
 ## REQ-5652
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: static
 - elaborates: RES-0372
@@ -317,7 +317,7 @@ tools.
 ## REQ-5654
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0372
@@ -327,7 +327,7 @@ The requirements view MUST group requirements by their topic.
 ## REQ-5656
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0372
@@ -338,7 +338,7 @@ describes them.
 ## REQ-5658
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: judgement
 - verifier: person
@@ -350,7 +350,7 @@ keys to move, and `/` to filter.
 ## REQ-5660
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: static
 - imposed: the owner's instruction of 2026-12-05: "not a single dashboard" and
@@ -362,7 +362,7 @@ pane of their choice.
 ## REQ-5662
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: static
 - imposed: the owner's instruction of 2026-12-05: "do not support directly tmux
@@ -374,7 +374,7 @@ views.
 ## REQ-5664
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - imposed: the owner's instruction of 2026-12-05: "it should support multiple
@@ -386,7 +386,7 @@ machine at once, each with its subagents.
 ## REQ-5666
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - imposed: the owner's instruction of 2026-12-05: "need to support not only wt,
@@ -398,7 +398,7 @@ and Pi's own worktree support.
 ## REQ-5668
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0372
@@ -408,7 +408,7 @@ A view MUST run an action that only reads without asking for confirmation.
 ## REQ-5670
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0372

@@ -16,7 +16,7 @@ Each names its ground: the specification it elaborates, or who imposed it.
 
 <!-- meow-flow index -->
 
-1101 requirements in all: 1065 approved, 36 draft.
+1101 requirements in all: 1101 approved.
 
 ## adoption
 
@@ -178,42 +178,42 @@ Each names its ground: the specification it elaborates, or who imposed it.
 
 ## dashboards
 
-- [REQ-5600](dashboards.md#req-5600): A view of the method MUST take the chain, the requirements, the verification and the record's health from `paw` and git alone. (draft)
-- [REQ-5602](dashboards.md#req-5602): A view that runs `paw` MUST show which binary and version it ran. (draft)
-- [REQ-5604](dashboards.md#req-5604): A view MUST NOT show a record that `paw` read as empty as a record with nothing to do. (draft)
-- [REQ-5606](dashboards.md#req-5606): When an artifact waits for a person's approval, the attention view MUST list it, with the command that approves it. (draft)
-- [REQ-5608](dashboards.md#req-5608): When any session on the machine waits on a permission prompt or has gone idle, the attention view MUST list that session and what it waits for. (draft)
-- [REQ-5610](dashboards.md#req-5610): A view MUST order its screen by urgency: what waits on a person first, then what fails or is unresolved, then the next step, then the rest. (draft)
-- [REQ-5612](dashboards.md#req-5612): A view MUST NOT show an unresolved verification stage as passed. (draft)
-- [REQ-5614](dashboards.md#req-5614): A view MUST show every state as a word or a symbol as well as a colour. (draft)
-- [REQ-5616](dashboards.md#req-5616): When `NO_COLOR` is set to a non-empty value, a view MUST print no colour. (draft)
-- [REQ-5618](dashboards.md#req-5618): A view MUST ask for a fresh confirmation before an action that is hard to reverse or visible outside the repository. (draft)
-- [REQ-5620](dashboards.md#req-5620): A view MUST be able to start in a read-only mode in which no action that changes state is offered. (draft)
-- [REQ-5622](dashboards.md#req-5622): When a view's source is missing, the view MUST say so and name the command that would produce the state. (draft)
-- [REQ-5624](dashboards.md#req-5624): A view MUST show the age of every value it shows, and mark a value older than its refresh as stale. (draft)
-- [REQ-5626](dashboards.md#req-5626): When its terminal is resized, a view MUST redraw at the new size, once for a batch of resizes. (draft)
-- [REQ-5628](dashboards.md#req-5628): When its terminal is smaller than the view needs, the view MUST show one line saying so, never a clipped screen. (draft)
-- [REQ-5630](dashboards.md#req-5630): A view MUST leave the terminal as it found it when it exits, when it panics and when it receives SIGTERM, SIGINT or SIGHUP. (draft)
-- [REQ-5632](dashboards.md#req-5632): A view MUST NOT need a language runtime beyond what the harness's units carry. (draft)
-- [REQ-5634](dashboards.md#req-5634): Each view MUST run with no other view running. (draft)
-- [REQ-5636](dashboards.md#req-5636): The worktree view MUST list every worktree git lists, with what each installed worktree manager adds about it. (draft)
-- [REQ-5638](dashboards.md#req-5638): The worktree view MUST say that a worktree created without git metadata can't be listed. (draft)
-- [REQ-5640](dashboards.md#req-5640): A view that ties a process to an agent MUST show a process it can't tie to any agent as unowned. (draft)
-- [REQ-5642](dashboards.md#req-5642): A hook that feeds a view MUST NOT block the session it runs in. (draft)
-- [REQ-5644](dashboards.md#req-5644): A hook that feeds a view MUST record identifiers and states only, never a tool's input. (draft)
-- [REQ-5646](dashboards.md#req-5646): A view of pull requests MUST read the code host only when a person asks it to refresh. (draft)
-- [REQ-5648](dashboards.md#req-5648): A view of pull requests MUST show a check's pending state as unavailable until the harness can report pending. (draft)
-- [REQ-5650](dashboards.md#req-5650): An agent's card MUST show what the agent does, why and what comes next only from the agent's own report, with that report's age. (draft)
-- [REQ-5652](dashboards.md#req-5652): A view that the harness ships MUST NOT name a repository's domain, language or tools. (draft)
-- [REQ-5654](dashboards.md#req-5654): The requirements view MUST group requirements by their topic. (draft)
-- [REQ-5656](dashboards.md#req-5656): A view MUST show Pi's worktrees and subagents as unknown until a source describes them. (draft)
-- [REQ-5658](dashboards.md#req-5658): A view MUST offer `?` for its keys, `j`, `k`, `h` and `l` as well as the arrow keys to move, and `/` to filter. (draft)
-- [REQ-5660](dashboards.md#req-5660): "just dashboards which i put in rex myself" (draft)
-- [REQ-5662](dashboards.md#req-5662): or rex" (draft)
-- [REQ-5664](dashboards.md#req-5664): running agents with their subagents" (draft)
-- [REQ-5666](dashboards.md#req-5666): but also claude/pi own subtrees" (draft)
-- [REQ-5668](dashboards.md#req-5668): A view MUST run an action that only reads without asking for confirmation. (draft)
-- [REQ-5670](dashboards.md#req-5670): The harness MUST let a repository supply a view of its own domain, which runs beside the harness's views. (draft)
+- [REQ-5600](dashboards.md#req-5600): A view of the method MUST take the chain, the requirements, the verification and the record's health from `paw` and git alone.
+- [REQ-5602](dashboards.md#req-5602): A view that runs `paw` MUST show which binary and version it ran.
+- [REQ-5604](dashboards.md#req-5604): A view MUST NOT show a record that `paw` read as empty as a record with nothing to do.
+- [REQ-5606](dashboards.md#req-5606): When an artifact waits for a person's approval, the attention view MUST list it, with the command that approves it.
+- [REQ-5608](dashboards.md#req-5608): When any session on the machine waits on a permission prompt or has gone idle, the attention view MUST list that session and what it waits for.
+- [REQ-5610](dashboards.md#req-5610): A view MUST order its screen by urgency: what waits on a person first, then what fails or is unresolved, then the next step, then the rest.
+- [REQ-5612](dashboards.md#req-5612): A view MUST NOT show an unresolved verification stage as passed.
+- [REQ-5614](dashboards.md#req-5614): A view MUST show every state as a word or a symbol as well as a colour.
+- [REQ-5616](dashboards.md#req-5616): When `NO_COLOR` is set to a non-empty value, a view MUST print no colour.
+- [REQ-5618](dashboards.md#req-5618): A view MUST ask for a fresh confirmation before an action that is hard to reverse or visible outside the repository.
+- [REQ-5620](dashboards.md#req-5620): A view MUST be able to start in a read-only mode in which no action that changes state is offered.
+- [REQ-5622](dashboards.md#req-5622): When a view's source is missing, the view MUST say so and name the command that would produce the state.
+- [REQ-5624](dashboards.md#req-5624): A view MUST show the age of every value it shows, and mark a value older than its refresh as stale.
+- [REQ-5626](dashboards.md#req-5626): When its terminal is resized, a view MUST redraw at the new size, once for a batch of resizes.
+- [REQ-5628](dashboards.md#req-5628): When its terminal is smaller than the view needs, the view MUST show one line saying so, never a clipped screen.
+- [REQ-5630](dashboards.md#req-5630): A view MUST leave the terminal as it found it when it exits, when it panics and when it receives SIGTERM, SIGINT or SIGHUP.
+- [REQ-5632](dashboards.md#req-5632): A view MUST NOT need a language runtime beyond what the harness's units carry.
+- [REQ-5634](dashboards.md#req-5634): Each view MUST run with no other view running.
+- [REQ-5636](dashboards.md#req-5636): The worktree view MUST list every worktree git lists, with what each installed worktree manager adds about it.
+- [REQ-5638](dashboards.md#req-5638): The worktree view MUST say that a worktree created without git metadata can't be listed.
+- [REQ-5640](dashboards.md#req-5640): A view that ties a process to an agent MUST show a process it can't tie to any agent as unowned.
+- [REQ-5642](dashboards.md#req-5642): A hook that feeds a view MUST NOT block the session it runs in.
+- [REQ-5644](dashboards.md#req-5644): A hook that feeds a view MUST record identifiers and states only, never a tool's input.
+- [REQ-5646](dashboards.md#req-5646): A view of pull requests MUST read the code host only when a person asks it to refresh.
+- [REQ-5648](dashboards.md#req-5648): A view of pull requests MUST show a check's pending state as unavailable until the harness can report pending.
+- [REQ-5650](dashboards.md#req-5650): An agent's card MUST show what the agent does, why and what comes next only from the agent's own report, with that report's age.
+- [REQ-5652](dashboards.md#req-5652): A view that the harness ships MUST NOT name a repository's domain, language or tools.
+- [REQ-5654](dashboards.md#req-5654): The requirements view MUST group requirements by their topic.
+- [REQ-5656](dashboards.md#req-5656): A view MUST show Pi's worktrees and subagents as unknown until a source describes them.
+- [REQ-5658](dashboards.md#req-5658): A view MUST offer `?` for its keys, `j`, `k`, `h` and `l` as well as the arrow keys to move, and `/` to filter.
+- [REQ-5660](dashboards.md#req-5660): "just dashboards which i put in rex myself"
+- [REQ-5662](dashboards.md#req-5662): or rex"
+- [REQ-5664](dashboards.md#req-5664): running agents with their subagents"
+- [REQ-5666](dashboards.md#req-5666): but also claude/pi own subtrees"
+- [REQ-5668](dashboards.md#req-5668): A view MUST run an action that only reads without asking for confirmation.
+- [REQ-5670](dashboards.md#req-5670): The harness MUST let a repository supply a view of its own domain, which runs beside the harness's views.
 
 ## debugging
 
