@@ -1,7 +1,7 @@
 ---
 id: ADR-4970
 artifact: adr
-status: draft
+status: approved
 revised: 2026-12-05
 addresses:
   [
