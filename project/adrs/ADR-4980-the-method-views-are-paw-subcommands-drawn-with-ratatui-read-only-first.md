@@ -2,7 +2,7 @@
 id: ADR-4980
 artifact: adr
 status: draft
-revised: 2026-12-06
+revised: 2026-12-05
 addresses:
   [
     REQ-5600,
