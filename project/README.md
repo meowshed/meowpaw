@@ -33,6 +33,10 @@ are generated from the tree.
 
 ## Defects
 
+[BUG-1780](bugs/BUG-1780-the-first-research-after-the-reset-has-no-index-it-can-have.md)
+is open: the layout names a deleted record as the research index, so the
+first research after the reset can't be indexed.
+
 [BUG-1360](bugs/BUG-1360-a-session-calls-a-tool-before-it-reports-the-route.md)
 is open: a session calls a tool before it reports the route, and its cause is
 unknown.
