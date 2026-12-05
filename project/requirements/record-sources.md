@@ -12,7 +12,7 @@ is mirrored.
 ## REQ-5700
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0373
@@ -23,7 +23,7 @@ in use.
 ## REQ-5702
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0373
@@ -35,7 +35,7 @@ Jira, Confluence or GitHub.
 ## REQ-5704
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0373
@@ -49,7 +49,7 @@ breaking change nobody asked for.
 ## REQ-5706
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0373
@@ -60,7 +60,7 @@ declaration that would make it run.
 ## REQ-5708
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0373
@@ -72,7 +72,7 @@ passed.
 ## REQ-5710
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0373
@@ -85,7 +85,7 @@ The plan the implement step follows lives in the decision.
 ## REQ-5712
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0373
@@ -96,7 +96,7 @@ the revision of the tracker artifact the decision relied on.
 ## REQ-5714
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0373
@@ -107,7 +107,7 @@ approval, the harness MUST report the change.
 ## REQ-5716
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0373
@@ -118,7 +118,7 @@ tracker.
 ## REQ-5718
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: static
 - elaborates: RES-0373
@@ -131,7 +131,7 @@ A bare `#456` names a different issue in every repository.
 ## REQ-5720
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0373
@@ -141,7 +141,7 @@ A bare `#456` names a different issue in every repository.
 ## REQ-5722
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0373
@@ -152,7 +152,7 @@ of one record.
 ## REQ-5724
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0373
@@ -163,7 +163,7 @@ inside the kind's directory.
 ## REQ-5726
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0373
@@ -174,7 +174,7 @@ files.
 ## REQ-5728
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0373
@@ -185,7 +185,7 @@ declares.
 ## REQ-5730
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: static
 - elaborates: RES-0373
@@ -196,7 +196,7 @@ Every step, check and skill MUST read the record's kinds and sources through
 ## REQ-5732
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0373
@@ -207,7 +207,7 @@ affects, with a mapping that names each artifact's outcome.
 ## REQ-5734
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0373
@@ -218,7 +218,7 @@ artifact, update it, keep its metadata and name each of its versions.
 ## REQ-5736
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0373
@@ -231,7 +231,7 @@ The requirements step and `paw new` allocate within a topic.
 ## REQ-5738
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - elaborates: RES-0373
@@ -245,7 +245,7 @@ while the team works in the tracker.
 ## REQ-5740
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: static
 - elaborates: RES-0373
@@ -256,7 +256,7 @@ the Pi side in one pull request.
 ## REQ-5742
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - imposed: the owner's instruction of 2026-12-05: "any jira/github tickets instead of reqs and specs"
@@ -268,7 +268,7 @@ that kind, whatever its shape.
 ## REQ-5744
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - imposed: the owner's instruction of 2026-12-05: "we can keep researches and adrs and everything in confluence too"
@@ -279,7 +279,7 @@ kind, research and decisions included.
 ## REQ-5746
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - imposed: the owner's instruction of 2026-12-05: "we also need mode when we sync everything to github but keep record in repo"
@@ -290,7 +290,7 @@ every kind to GitHub.
 ## REQ-5748
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - imposed: CLAUDE.md, own_method_first: "A decision or a defect is one issue and one pull request", and the owner's message of 2026-12-05
@@ -301,7 +301,7 @@ MUST give each decision or defect exactly one issue.
 ## REQ-5750
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - imposed: the owner's message of 2026-12-05: "reqs can be stored in some other type of issues"
@@ -312,7 +312,7 @@ other than the type its decisions and defects use.
 ## REQ-5752
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - imposed: the owner's instruction of 2026-12-05: "configure for some already configured types of issues of jira and confluence"
@@ -323,7 +323,7 @@ type or a template that its Jira or Confluence site already has configured.
 ## REQ-5754
 
 - class: functional
-- status: draft
+- status: approved
 - revised: 2026-12-05
 - verification: behavioural
 - imposed: the owner's instruction of 2026-12-05: "design proper granular configuration"

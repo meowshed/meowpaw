@@ -16,7 +16,7 @@ Each names its ground: the specification it elaborates, or who imposed it.
 
 <!-- meow-flow index -->
 
-1129 requirements in all: 1101 approved, 28 draft.
+1129 requirements in all: 1129 approved.
 
 ## adoption
 
@@ -707,34 +707,34 @@ Each names its ground: the specification it elaborates, or who imposed it.
 
 ## record-sources
 
-- [REQ-5700](record-sources.md#req-5700): A repository MUST be able to declare, for each record kind, whether the kind is in use. (draft)
-- [REQ-5702](record-sources.md#req-5702): A repository MUST be able to declare, for each record kind, where the kind's artifacts come from: files in this repository, files in another repository, Jira, Confluence or GitHub. (draft)
-- [REQ-5704](record-sources.md#req-5704): A repository that declares nothing about its record kinds MUST get exactly the record it gets today. (draft)
-- [REQ-5706](record-sources.md#req-5706): When a step's input kind is not in use, the step MUST refuse and name the declaration that would make it run. (draft)
-- [REQ-5708](record-sources.md#req-5708): When a check can't run because a kind is not in use or comes from a source that can't support it, the harness MUST report the check as unavailable, never as passed. (draft)
-- [REQ-5710](record-sources.md#req-5710): The harness MUST refuse a declaration that takes the decision kind out of use while any step after design is in use. (draft)
-- [REQ-5712](record-sources.md#req-5712): When a decision relies on an artifact from a tracker, the harness MUST record the revision of the tracker artifact the decision relied on. (draft)
-- [REQ-5714](record-sources.md#req-5714): When a tracker artifact a decision relied on changes after the decision's approval, the harness MUST report the change. (draft)
-- [REQ-5716](record-sources.md#req-5716): A gate MUST be able to run with no network for every kind whose source is a tracker. (draft)
-- [REQ-5718](record-sources.md#req-5718): An identifier from a source other than this repository's files MUST carry its source in its spelling. (draft)
-- [REQ-5720](record-sources.md#req-5720): `paw show` MUST resolve an identifier from any declared source. (draft)
-- [REQ-5722](record-sources.md#req-5722): Identifiers of one kind MUST stay unique across every folder and every source of one record. (draft)
-- [REQ-5724](record-sources.md#req-5724): A repository MUST be able to keep a kind's files in folders split by area inside the kind's directory. (draft)
-- [REQ-5726](record-sources.md#req-5726): A repository MUST be able to declare the directory that holds each kind's files. (draft)
-- [REQ-5728](record-sources.md#req-5728): A kind taken from another repository MUST be read at a revision the repository declares. (draft)
-- [REQ-5730](record-sources.md#req-5730): Every step, check and skill MUST read the record's kinds and sources through `paw`, never from the profile itself. (draft)
-- [REQ-5732](record-sources.md#req-5732): A change to a repository's declared sources MUST move every artifact it affects, with a mapping that names each artifact's outcome. (draft)
-- [REQ-5734](record-sources.md#req-5734): A kind the method writes MUST NOT be declared on a source that can't create an artifact, update it, keep its metadata and name each of its versions. (draft)
-- [REQ-5736](record-sources.md#req-5736): When requirements come from a tracker, the harness MUST group them by topic from a field the repository declares. (draft)
-- [REQ-5738](record-sources.md#req-5738): A repository MUST be able to keep a kind's source in its own files and mirror that kind to a tracker, declared separately from the source. (draft)
-- [REQ-5740](record-sources.md#req-5740): Any change to a skill that reads the record MUST land on the Claude Code and the Pi side in one pull request. (draft)
-- [REQ-5742](record-sources.md#req-5742): When a repository declares a tracker as a kind's source, the harness MUST accept any artifact of that tracker the declaration selects as an artifact of that kind, whatever its shape. (draft)
-- [REQ-5744](record-sources.md#req-5744): A repository MUST be able to declare Confluence as the source of every record kind, research and decisions included. (draft)
-- [REQ-5746](record-sources.md#req-5746): A repository MUST be able to keep its whole record in its own files and mirror every kind to GitHub. (draft)
-- [REQ-5748](record-sources.md#req-5748): Where a repository mirrors a decision or a defect to a tracker, the harness MUST give each decision or defect exactly one issue. (draft)
-- [REQ-5750](record-sources.md#req-5750): A repository MUST be able to keep requirements in tracker issues of a type other than the type its decisions and defects use. (draft)
-- [REQ-5752](record-sources.md#req-5752): A repository MUST be able to map each record kind onto an issue type, a page type or a template that its Jira or Confluence site already has configured. (draft)
-- [REQ-5754](record-sources.md#req-5754): A repository MUST be able to declare, for each record kind, its source, its folders, its sync target and its tracker type independently of every other kind. (draft)
+- [REQ-5700](record-sources.md#req-5700): A repository MUST be able to declare, for each record kind, whether the kind is in use.
+- [REQ-5702](record-sources.md#req-5702): A repository MUST be able to declare, for each record kind, where the kind's artifacts come from: files in this repository, files in another repository, Jira, Confluence or GitHub.
+- [REQ-5704](record-sources.md#req-5704): A repository that declares nothing about its record kinds MUST get exactly the record it gets today.
+- [REQ-5706](record-sources.md#req-5706): When a step's input kind is not in use, the step MUST refuse and name the declaration that would make it run.
+- [REQ-5708](record-sources.md#req-5708): When a check can't run because a kind is not in use or comes from a source that can't support it, the harness MUST report the check as unavailable, never as passed.
+- [REQ-5710](record-sources.md#req-5710): The harness MUST refuse a declaration that takes the decision kind out of use while any step after design is in use.
+- [REQ-5712](record-sources.md#req-5712): When a decision relies on an artifact from a tracker, the harness MUST record the revision of the tracker artifact the decision relied on.
+- [REQ-5714](record-sources.md#req-5714): When a tracker artifact a decision relied on changes after the decision's approval, the harness MUST report the change.
+- [REQ-5716](record-sources.md#req-5716): A gate MUST be able to run with no network for every kind whose source is a tracker.
+- [REQ-5718](record-sources.md#req-5718): An identifier from a source other than this repository's files MUST carry its source in its spelling.
+- [REQ-5720](record-sources.md#req-5720): `paw show` MUST resolve an identifier from any declared source.
+- [REQ-5722](record-sources.md#req-5722): Identifiers of one kind MUST stay unique across every folder and every source of one record.
+- [REQ-5724](record-sources.md#req-5724): A repository MUST be able to keep a kind's files in folders split by area inside the kind's directory.
+- [REQ-5726](record-sources.md#req-5726): A repository MUST be able to declare the directory that holds each kind's files.
+- [REQ-5728](record-sources.md#req-5728): A kind taken from another repository MUST be read at a revision the repository declares.
+- [REQ-5730](record-sources.md#req-5730): Every step, check and skill MUST read the record's kinds and sources through `paw`, never from the profile itself.
+- [REQ-5732](record-sources.md#req-5732): A change to a repository's declared sources MUST move every artifact it affects, with a mapping that names each artifact's outcome.
+- [REQ-5734](record-sources.md#req-5734): A kind the method writes MUST NOT be declared on a source that can't create an artifact, update it, keep its metadata and name each of its versions.
+- [REQ-5736](record-sources.md#req-5736): When requirements come from a tracker, the harness MUST group them by topic from a field the repository declares.
+- [REQ-5738](record-sources.md#req-5738): A repository MUST be able to keep a kind's source in its own files and mirror that kind to a tracker, declared separately from the source.
+- [REQ-5740](record-sources.md#req-5740): Any change to a skill that reads the record MUST land on the Claude Code and the Pi side in one pull request.
+- [REQ-5742](record-sources.md#req-5742): When a repository declares a tracker as a kind's source, the harness MUST accept any artifact of that tracker the declaration selects as an artifact of that kind, whatever its shape.
+- [REQ-5744](record-sources.md#req-5744): A repository MUST be able to declare Confluence as the source of every record kind, research and decisions included.
+- [REQ-5746](record-sources.md#req-5746): A repository MUST be able to keep its whole record in its own files and mirror every kind to GitHub.
+- [REQ-5748](record-sources.md#req-5748): Where a repository mirrors a decision or a defect to a tracker, the harness MUST give each decision or defect exactly one issue.
+- [REQ-5750](record-sources.md#req-5750): A repository MUST be able to keep requirements in tracker issues of a type other than the type its decisions and defects use.
+- [REQ-5752](record-sources.md#req-5752): A repository MUST be able to map each record kind onto an issue type, a page type or a template that its Jira or Confluence site already has configured.
+- [REQ-5754](record-sources.md#req-5754): A repository MUST be able to declare, for each record kind, its source, its folders, its sync target and its tracker type independently of every other kind.
 
 ## record-storage
 
