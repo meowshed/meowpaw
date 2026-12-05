@@ -1,7 +1,8 @@
 ---
 id: BUG-1780
 artifact: bug
-status: draft
+status: done
+pr: 1166
 severity: minor
 violates: REQ-0522
 enters: implement
