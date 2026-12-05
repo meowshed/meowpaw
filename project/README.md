@@ -97,6 +97,10 @@ the record contradicts itself, and each requirement's derived state.
 the live, read-only `attention`, `chain` and `requirements` views `paw dash`
 draws, their data, refresh, keys and terminal handling.
 
+[SPC-1410](specs/SPC-1410-declaring-the-record.md) states how a repository
+declares each record kind, its source, its folders and its mirror, and what
+`paw` refuses.
+
 [SPC-1110](specs/SPC-1110-the-documentation.md) states the documentation the
 harness writes for its users: each unit's page, the introduction, the route
 file for agents, the catalogue fields and the check that holds them.

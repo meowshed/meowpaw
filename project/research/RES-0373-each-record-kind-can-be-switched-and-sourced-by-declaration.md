@@ -268,13 +268,13 @@ book chapter on submodules and the `git-sparse-checkout` page (git 2.55.0).
 
 ### What each kind's source can support
 
-| Source | List and read | Revision of an approved input | History | Offline |
-| ------ | ------------- | ----------------------------- | ------- | ------- |
-| Files in this repository | Yes | The commit | git (F5) | Yes |
-| Files in another repository | Through a checkout | The pinned commit (F27) | That repository's git | Only from a checkout |
-| GitHub issues | Yes (F14) | `lastEditedAt`, an edit id (F18) | `userContentEdits` (F18) | Only from a snapshot |
-| Jira issues | Yes | The changelog entry (F19) | The changelog (F19) | Only from a snapshot |
-| Confluence pages | Yes | The version number (F20) | Versions (F20) | Only from a snapshot |
+| Source                      | List and read      | Revision of an approved input    | History                  | Offline              |
+| --------------------------- | ------------------ | -------------------------------- | ------------------------ | -------------------- |
+| Files in this repository    | Yes                | The commit                       | git (F5)                 | Yes                  |
+| Files in another repository | Through a checkout | The pinned commit (F27)          | That repository's git    | Only from a checkout |
+| GitHub issues               | Yes (F14)          | `lastEditedAt`, an edit id (F18) | `userContentEdits` (F18) | Only from a snapshot |
+| Jira issues                 | Yes                | The changelog entry (F19)        | The changelog (F19)      | Only from a snapshot |
+| Confluence pages            | Yes                | The version number (F20)         | Versions (F20)           | Only from a snapshot |
 
 Every source can name the revision a decision relied on, so every source can
 show a later edit. Only a source in git can run the gate and the frozen check

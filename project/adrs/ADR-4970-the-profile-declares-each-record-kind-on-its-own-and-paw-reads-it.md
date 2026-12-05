@@ -155,12 +155,12 @@ declaration that already parses.
 
 ## Alternatives
 
-| Option | Better at | Why it lost |
-| ------ | --------- | ----------- |
-| Do nothing | Every approved rule holds and nothing changes for anyone | It meets none of the owner's cases: no kind can be turned off, moved or sourced elsewhere |
+| Option                                                           | Better at                                                                        | Why it lost                                                                                                   |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Do nothing                                                       | Every approved rule holds and nothing changes for anyone                         | It meets none of the owner's cases: no kind can be turned off, moved or sourced elsewhere                     |
 | A few named presets, such as `files`, `tickets` and `confluence` | Each preset is one tested whole, and a reader knows its guarantees from its name | The owner asked for granular configuration, and a team whose mix isn't a preset has no path at all (RES-0373) |
-| One flat table of keys per kind, with the site in every kind | Shorter for a repository that uses one tracker | Two kinds on one site repeat the site, and moving a site means editing every kind |
-| Each source and adapter decided and built in this decision | The owner's widest case works in one release | It is several pull requests' worth of work, and a decision is one reviewable change |
+| One flat table of keys per kind, with the site in every kind     | Shorter for a repository that uses one tracker                                   | Two kinds on one site repeat the site, and moving a site means editing every kind                             |
+| Each source and adapter decided and built in this decision       | The owner's widest case works in one release                                     | It is several pull requests' worth of work, and a decision is one reviewable change                           |
 
 ## What it costs
 
