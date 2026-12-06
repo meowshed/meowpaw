@@ -441,6 +441,30 @@ mod tests {
     }
 
     #[test]
+    fn a_topic_file_holding_an_approved_requirement_is_protected() {
+        let record = std::env::temp_dir().join(format!(
+            "meow-unattended-approved-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let topic = |status: &str| {
+            format!(
+                "---\nartifact: requirements\ntopic: t\nrevised: 2026-01-01\n---\n\n# T\n\n## REQ-0001\n\n- class: functional\n- status: draft\n\nThe run MUST stop.\n\n## REQ-0002\n\n- class: functional\n- status: {status}\n\nThe run MUST end.\n"
+            )
+        };
+        let dir = record.join("requirements");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("held.md"), topic("approved")).unwrap();
+        std::fs::write(dir.join("drafts.md"), topic("draft")).unwrap();
+        let found = approved(&record);
+        let _ = std::fs::remove_dir_all(&record);
+        assert_eq!(found, vec![dir.join("held.md")]);
+    }
+
+    #[test]
     fn front_matter_reads_top_level_keys() {
         let fields = front_matter("---\nid: REQ-1\nstatus: approved # frozen\n---\n\n# T\n");
         assert_eq!(bare(&fields[1].1), "approved");
