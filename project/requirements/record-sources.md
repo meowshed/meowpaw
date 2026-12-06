@@ -20,6 +20,8 @@ is mirrored.
 A repository MUST be able to declare, for each record kind, whether the kind is
 in use.
 
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
+
 ## REQ-5702
 
 - class: functional
@@ -31,6 +33,8 @@ in use.
 A repository MUST be able to declare, for each record kind, where the kind's
 artifacts come from: files in this repository, files in another repository,
 Jira, Confluence or GitHub.
+
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
 
 ## REQ-5704
 
@@ -46,6 +50,8 @@ record it gets today.
 An upgrade that changes the record of a repository that changed nothing is a
 breaking change nobody asked for.
 
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
+
 ## REQ-5706
 
 - class: functional
@@ -56,6 +62,8 @@ breaking change nobody asked for.
 
 When a step's input kind is not in use, the step MUST refuse and name the
 declaration that would make it run.
+
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
 
 ## REQ-5708
 
@@ -68,6 +76,8 @@ declaration that would make it run.
 When a check can't run because a kind is not in use or comes from a source that
 can't support it, the harness MUST report the check as unavailable, never as
 passed.
+
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
 
 ## REQ-5710
 
@@ -82,6 +92,8 @@ while any step after design is in use.
 
 The plan the implement step follows lives in the decision.
 
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
+
 ## REQ-5712
 
 - class: functional
@@ -92,6 +104,8 @@ The plan the implement step follows lives in the decision.
 
 When a decision relies on an artifact from a tracker, the harness MUST record
 the revision of the tracker artifact the decision relied on.
+
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
 
 ## REQ-5714
 
@@ -104,6 +118,8 @@ the revision of the tracker artifact the decision relied on.
 When a tracker artifact a decision relied on changes after the decision's
 approval, the harness MUST report the change.
 
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
+
 ## REQ-5716
 
 - class: functional
@@ -114,6 +130,8 @@ approval, the harness MUST report the change.
 
 A gate MUST be able to run with no network for every kind whose source is a
 tracker.
+
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
 
 ## REQ-5718
 
@@ -128,6 +146,8 @@ source in its spelling.
 
 A bare `#456` names a different issue in every repository.
 
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
+
 ## REQ-5720
 
 - class: functional
@@ -137,6 +157,8 @@ A bare `#456` names a different issue in every repository.
 - elaborates: SPC-1410
 
 `paw show` MUST resolve an identifier from any declared source.
+
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
 
 ## REQ-5722
 
@@ -149,6 +171,8 @@ A bare `#456` names a different issue in every repository.
 Identifiers of one kind MUST stay unique across every folder and every source
 of one record.
 
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
+
 ## REQ-5724
 
 - class: functional
@@ -159,6 +183,8 @@ of one record.
 
 A repository MUST be able to keep a kind's files in folders split by area
 inside the kind's directory.
+
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
 
 ## REQ-5726
 
@@ -171,6 +197,8 @@ inside the kind's directory.
 A repository MUST be able to declare the directory that holds each kind's
 files.
 
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
+
 ## REQ-5728
 
 - class: functional
@@ -181,6 +209,8 @@ files.
 
 A kind taken from another repository MUST be read at a revision the repository
 declares.
+
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
 
 ## REQ-5730
 
@@ -193,6 +223,8 @@ declares.
 Every step, check and skill MUST read the record's kinds and sources through
 `paw`, never from the profile itself.
 
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
+
 ## REQ-5732
 
 - class: functional
@@ -204,6 +236,8 @@ Every step, check and skill MUST read the record's kinds and sources through
 A change to a repository's declared sources MUST move every artifact it
 affects, with a mapping that names each artifact's outcome.
 
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
+
 ## REQ-5734
 
 - class: functional
@@ -214,6 +248,8 @@ affects, with a mapping that names each artifact's outcome.
 
 A kind the method writes MUST NOT be declared on a source that can't create an
 artifact, update it, keep its metadata and name each of its versions.
+
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
 
 ## REQ-5736
 
@@ -227,6 +263,8 @@ When requirements come from a tracker, the harness MUST group them by topic
 from a field the repository declares.
 
 The requirements step and `paw new` allocate within a topic.
+
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
 
 ## REQ-5738
 
@@ -242,6 +280,8 @@ that kind to a tracker, declared separately from the source.
 This is the one arrangement that keeps the repository the system of record
 while the team works in the tracker.
 
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
+
 ## REQ-5740
 
 - class: functional
@@ -252,6 +292,8 @@ while the team works in the tracker.
 
 Any change to a skill that reads the record MUST land on the Claude Code and
 the Pi side in one pull request.
+
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
 
 ## REQ-5742
 

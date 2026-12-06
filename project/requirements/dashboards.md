@@ -23,6 +23,8 @@ and the record's health from `paw` and git alone.
 A second derivation is a second answer, and the two disagree the first time
 either changes.
 
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
+
 ## REQ-5602
 
 - class: functional
@@ -36,6 +38,8 @@ A view that runs `paw` MUST show which binary and version it ran.
 A stale launcher reads an empty record and still exits 0, so the binary is the
 only clue that a clean view is wrong.
 
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
+
 ## REQ-5604
 
 - class: functional
@@ -46,6 +50,8 @@ only clue that a clean view is wrong.
 
 A view MUST NOT show a record that `paw` read as empty as a record with nothing
 to do.
+
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
 
 ## REQ-5606
 
@@ -58,6 +64,8 @@ to do.
 When an artifact waits for a person's approval, the attention view MUST list
 it, with the command that approves it.
 
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
+
 ## REQ-5608
 
 - class: functional
@@ -68,6 +76,8 @@ it, with the command that approves it.
 
 When any session on the machine waits on a permission prompt or has gone idle,
 the attention view MUST list that session and what it waits for.
+
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
 
 ## REQ-5610
 
@@ -81,6 +91,8 @@ the attention view MUST list that session and what it waits for.
 A view MUST order its screen by urgency: what waits on a person first, then
 what fails or is unresolved, then the next step, then the rest.
 
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
+
 ## REQ-5612
 
 - class: functional
@@ -90,6 +102,8 @@ what fails or is unresolved, then the next step, then the rest.
 - elaborates: SPC-1400
 
 A view MUST NOT show an unresolved verification stage as passed.
+
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
 
 ## REQ-5614
 
@@ -104,6 +118,8 @@ A view MUST show every state as a word or a symbol as well as a colour.
 A reader who can't tell the colours apart, or a terminal without colour, still
 has to tell passed from failed.
 
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
+
 ## REQ-5616
 
 - class: non-functional
@@ -113,6 +129,8 @@ has to tell passed from failed.
 - elaborates: SPC-1400
 
 When `NO_COLOR` is set to a non-empty value, a view MUST print no colour.
+
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
 
 ## REQ-5618
 
@@ -125,6 +143,8 @@ When `NO_COLOR` is set to a non-empty value, a view MUST print no colour.
 A view MUST ask for a fresh confirmation before an action that is hard to
 reverse or visible outside the repository.
 
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
+
 ## REQ-5620
 
 - class: functional
@@ -135,6 +155,8 @@ reverse or visible outside the repository.
 
 A view MUST be able to start in a read-only mode in which no action that
 changes state is offered.
+
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
 
 ## REQ-5622
 
@@ -147,6 +169,8 @@ changes state is offered.
 When a view's source is missing, the view MUST say so and name the command that
 would produce the state.
 
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
+
 ## REQ-5624
 
 - class: functional
@@ -157,6 +181,8 @@ would produce the state.
 
 A view MUST show the age of every value it shows, and mark a value older than
 its refresh as stale.
+
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
 
 ## REQ-5626
 
@@ -169,6 +195,8 @@ its refresh as stale.
 When its terminal is resized, a view MUST redraw at the new size, once for a
 batch of resizes.
 
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
+
 ## REQ-5628
 
 - class: non-functional
@@ -179,6 +207,8 @@ batch of resizes.
 
 When its terminal is smaller than the view needs, the view MUST show one line
 saying so, never a clipped screen.
+
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
 
 ## REQ-5630
 
@@ -194,6 +224,8 @@ when it receives SIGTERM, SIGINT or SIGHUP.
 A pane left in raw mode on the alternate screen has to be reset by hand, and no
 framework restores it on a signal.
 
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
+
 ## REQ-5632
 
 - class: non-functional
@@ -204,6 +236,8 @@ framework restores it on a signal.
 
 A view MUST NOT need a language runtime beyond what the harness's units carry.
 
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
+
 ## REQ-5634
 
 - class: functional
@@ -213,6 +247,8 @@ A view MUST NOT need a language runtime beyond what the harness's units carry.
 - elaborates: SPC-1400
 
 Each view MUST run with no other view running.
+
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
 
 ## REQ-5636
 
@@ -225,6 +261,8 @@ Each view MUST run with no other view running.
 The worktree view MUST list every worktree git lists, with what each installed
 worktree manager adds about it.
 
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
+
 ## REQ-5638
 
 - class: functional
@@ -235,6 +273,8 @@ worktree manager adds about it.
 
 The worktree view MUST say that a worktree created without git metadata can't
 be listed.
+
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
 
 ## REQ-5640
 
@@ -247,6 +287,8 @@ be listed.
 A view that ties a process to an agent MUST show a process it can't tie to any
 agent as unowned.
 
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
+
 ## REQ-5642
 
 - class: non-functional
@@ -256,6 +298,8 @@ agent as unowned.
 - elaborates: SPC-1400
 
 A hook that feeds a view MUST NOT block the session it runs in.
+
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
 
 ## REQ-5644
 
@@ -267,6 +311,8 @@ A hook that feeds a view MUST NOT block the session it runs in.
 
 A hook that feeds a view MUST record identifiers and states only, never a
 tool's input.
+
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
 
 ## REQ-5646
 
@@ -281,6 +327,8 @@ refresh.
 
 Each read spends the code host's request budget, which a timer would exhaust.
 
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
+
 ## REQ-5648
 
 - class: functional
@@ -291,6 +339,8 @@ Each read spends the code host's request budget, which a timer would exhaust.
 
 A view of pull requests MUST show a check's pending state as unavailable until
 the harness can report pending.
+
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
 
 ## REQ-5650
 
@@ -303,6 +353,8 @@ the harness can report pending.
 An agent's card MUST show what the agent does, why and what comes next only
 from the agent's own report, with that report's age.
 
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
+
 ## REQ-5652
 
 - class: functional
@@ -314,6 +366,8 @@ from the agent's own report, with that report's age.
 A view that the harness ships MUST NOT name a repository's domain, language or
 tools.
 
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
+
 ## REQ-5654
 
 - class: functional
@@ -323,6 +377,8 @@ tools.
 - elaborates: SPC-1400
 
 The requirements view MUST group requirements by their topic.
+
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
 
 ## REQ-5656
 
@@ -335,6 +391,8 @@ The requirements view MUST group requirements by their topic.
 A view MUST show Pi's worktrees and subagents as unknown until a source
 describes them.
 
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
+
 ## REQ-5658
 
 - class: functional
@@ -346,6 +404,8 @@ describes them.
 
 A view MUST offer `?` for its keys, `j`, `k`, `h` and `l` as well as the arrow
 keys to move, and `/` to filter.
+
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
 
 ## REQ-5660
 
@@ -405,6 +465,8 @@ and Pi's own worktree support.
 
 A view MUST run an action that only reads without asking for confirmation.
 
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
+
 ## REQ-5670
 
 - class: functional
@@ -415,3 +477,5 @@ A view MUST run an action that only reads without asking for confirmation.
 
 The harness MUST let a repository supply a view of its own domain, which runs
 beside the harness's views.
+
+Amended by ADR-4990: it elaborated RES-0372, which the reset deleted after moving its findings into SPC-1400.
