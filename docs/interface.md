@@ -384,6 +384,8 @@ person reads in its place:
 
 - `plan` — the posture and deny rules an unattended run is held to, from the profile
   By hand: read the `[unattended]` table of `.meowpaw/profile.toml` and each default the specification states
+- `guard` — whether a call to a tool that needs a person is denied, because a run holds the session
+  By hand: read whether `paw loop` holds an active run for the session the hook names
 
 ## The form of a piece of evidence
 

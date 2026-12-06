@@ -64,6 +64,7 @@ The hooks the units declare:
 | `meow-loop`       | `PreToolUse` on Bash, Edit and Write   | `guard`              | A write into a run's own state, or a status the run can't give                                                    |
 | `meow-prose-gate` | `PreToolUse` on Bash                   | `check`              | A publish whose text breaks a rule the gate holds                                                                 |
 | `meow-checks`     | `PostToolUse` and `PostToolUseFailure` | `revision`           | Nothing: it advances the revision counter                                                                         |
+| `meow-unattended` | `PreToolUse` on AskUserQuestion        | `guard`              | A question to a person while a run holds the session                                                              |
 
 ## Behaviour
 
@@ -141,8 +142,8 @@ read (REQ-2730).
 ### The revision counter
 
 `meow-checks revision` runs on `PostToolUse` and on `PostToolUseFailure` for
-Bash, Edit, Write and NotebookEdit, and advances the revision counter the five
-verbs' specification states each time, because a tool use that failed can
+Bash, Edit, Write and NotebookEdit, and advances the revision counter the
+stages' specification states each time, because a tool use that failed can
 still have changed the tree (REQ-2728).
 
 ### A hook whose program is missing
@@ -214,7 +215,7 @@ tree, or that writes its input into the run state. The same test fails
 These are required and not built. Each waits on the condition it names, and
 the record reads it as open until this section stops listing it.
 
-- A design MUST NOT be safe only because a hook blocks something. (REQ-2712) It waits until a check in the gate finds what `meow-loop`'s `guard` and `meow-loop`'s `stop` stop: a run's own state edited by hand, and a run whose turn ended with work left. Until then those two hooks hold their rules alone.
+- A design MUST NOT be safe only because a hook blocks something. (REQ-2712) It waits until a check in the gate finds what `meow-loop`'s `guard`, `meow-loop`'s `stop` and `meow-unattended`'s `guard` stop: a run's own state edited by hand, a run whose turn ended with work left, and a question a run put to a person. Until then those three hooks hold their rules alone.
 
 ## Failure paths
 

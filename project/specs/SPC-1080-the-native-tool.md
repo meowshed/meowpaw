@@ -351,7 +351,7 @@ the same step adds `/.meowpaw/profile.local.toml` to `.git/info/exclude` unless
 a line there already excludes it, so no file the repository keeps changes
 (REQ-2944).
 
-The five verbs' specification states what a stage resolves to from either
+The stages' specification states what a stage resolves to from either
 file, and what it reports where it can't resolve.
 
 ### Each unit is a plugin

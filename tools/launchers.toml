@@ -498,11 +498,54 @@ usage = 'meow-typescript status | bind [<directory>] | check [<directory>]'
 subcommand = 'unattended'
 comment = [
   "Where there is none, it reports the repository as unresolved, because a",
+  "report nobody could make must never read as one that found nothing, and",
+  "its hook's guard denies every call it matches and says how to install the",
+  "binary.",
+]
+tail = '''
+@REASON@
+case "$1" in
+guard)
+  # A launcher with no binary can't tell whether a run holds the session, so
+  # the guard denies every call it matches and says how to install the binary
+  # (SPC-1240).
+  cat >/dev/null
+  echo "meow-unattended: denied $1 because $reason, with this command in a terminal outside the session: $fix" >&2
+  exit 2
+  ;;
+plan)
+  echo "meow-unattended $1: unresolved: $reason"
+  exit 3
+  ;;
+*)
+  echo "usage: meow-unattended plan | guard" >&2
+  exit 2
+  ;;
+esac
+'''
+[launcher.meow-unattended.pi]
+comment = [
+  "Where there is none, it reports the repository as unresolved, because a",
   "report nobody could make must never read as one that found nothing.",
 ]
-commands = 'plan'
-state = 'unresolved'
-usage = 'meow-unattended plan'
+tail = '''
+@REASON@
+case "$1" in
+guard)
+  # Pi runs no hook on this subcommand, so with no binary it says nothing.
+  cat >/dev/null
+  exit 0
+  ;;
+plan)
+  echo "meow-unattended $1: unresolved: $reason"
+  exit 3
+  ;;
+*)
+  echo "usage: meow-unattended plan | guard" >&2
+  exit 2
+  ;;
+esac
+'''
 
 [extension]
 units = [

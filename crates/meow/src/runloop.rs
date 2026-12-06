@@ -1392,7 +1392,7 @@ fn status_rule(event: &Value, target: &Path) {
 /// Denies the call with `reason`, and where the session holds an active
 /// run, adds the denial to the run's report as a thing it couldn't do, so
 /// the report's list is built from the denials themselves (REQ-2386).
-fn refuse(event: &Value, reason: &str) {
+pub(crate) fn refuse(event: &Value, reason: &str) {
     deny(reason);
     if let Some(dir) = active_dir(event) {
         report(&dir, reason);

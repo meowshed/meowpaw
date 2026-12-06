@@ -46,14 +46,15 @@ and removing credentials are listed under Not built yet.
 
 ## Boundary
 
-| Surface                                                   | What it is                                                      |
-| --------------------------------------------------------- | --------------------------------------------------------------- |
-| `plugins/meow-unattended/bin/meow-unattended plan`        | Prints the resolved posture and its deny rules, writing nothing |
-| `plugins/meow-unattended/README.md`                       | The unit's page, which states the limits of the deny rules      |
-| `plugins/meow-flow/skills/run/SKILL.md`, "in a run"       | How an iteration decides a gate, lands, releases and reports    |
-| `.meowpaw/profile.toml`, `[unattended]`                   | The posture, which no unit writes                               |
-| `crates/meow`, feature `unattended`                       | The posture's code, which the `loop` feature compiles in too    |
-| `<state>/meowpaw/runs/<work tree key>/<run id>/report.md` | The run's report                                                |
+| Surface                                                   | What it is                                                          |
+| --------------------------------------------------------- | ------------------------------------------------------------------- |
+| `plugins/meow-unattended/bin/meow-unattended plan`        | Prints the resolved posture and its deny rules, writing nothing     |
+| `plugins/meow-unattended/README.md`                       | The unit's page, which states the limits of the deny rules          |
+| `plugins/meow-flow/skills/run/SKILL.md`, "in a run"       | How an iteration decides a gate, lands, releases and reports        |
+| `.meowpaw/profile.toml`, `[unattended]`                   | The posture, which no unit writes                                   |
+| `crates/meow`, feature `unattended`                       | The posture's code, which the `loop` feature compiles in too        |
+| `plugins/meow-unattended/hooks/hooks.json`                | The hook that runs `meow-unattended guard` before `AskUserQuestion` |
+| `<state>/meowpaw/runs/<work tree key>/<run id>/report.md` | The run's report                                                    |
 
 `plan` exits 0 for a resolved posture, 3 for an unresolved one and 2 for a
 usage error.
@@ -154,6 +155,16 @@ prints and the unit's page states:
   retires it without editing its file, and `paw withdraw` edits a topic file
   from Bash, so no deny rule stops either.
 
+### Tools that need a person
+
+While a run holds the session, `meow-unattended guard`, run before each
+`AskUserQuestion` call, denies the call with a reason telling the run to decide
+the question itself against the written principles, and the denial joins the
+run's report. With no run it says nothing, so an attended session keeps the
+tool. `AskUserQuestion` is the one built-in tool Claude Code names as needing
+a person, and in `dontAsk` mode Claude Code denies it itself. Pi ships no tool
+that needs a person, so its package registers no handler.
+
 ### The report
 
 The run appends a line to `report.md` as it goes, so a run that stops early
@@ -198,7 +209,7 @@ the record reads it as open until this section stops listing it.
 - The hosts an unattended run can reach MUST be listed one by one, and never allowed by a broad pattern. (REQ-2398) It waits until: A run that compaction made lose track of the record, shown by a stuck ending whose counts a fresh session moves at once.
 - Credentials MUST be removed from the environment of everything an unattended run executes. (REQ-2400) It waits until: A run that compaction made lose track of the record, shown by a stuck ending whose counts a fresh session moves at once.
 - The design of an unattended run MUST NOT treat sandboxing as a complete isolation boundary. (REQ-2404) It waits until: A run that compaction made lose track of the record, shown by a stuck ending whose counts a fresh session moves at once.
-- Where no person is available, an unattended run MUST remove the tools that require a person, so they don't fail during the run. (REQ-2390) It waits until: a decision addresses it, because the run is told to ask nothing and no tool is removed.
+- Where no person is available, an unattended run MUST remove the tools that require a person, so they don't fail during the run. (REQ-2390) It waits until: the platform lets a unit remove a tool from a session. Claude Code removes a tool only through a deny rule naming it in the session's settings, which no unit writes and a run may not edit, so the guard denies each call to `AskUserQuestion` and the tool stays offered. An MCP tool marked as needing a person matches no name a hook can list, so it passes the guard.
 
 ## Failure paths
 

@@ -52,13 +52,27 @@ pub(crate) struct Posture {
 /// What each subcommand determines, what a person reads in its place, and its
 /// kinds of line (SPC-1080).
 #[cfg_attr(not(feature = "unattended"), allow(dead_code))]
-pub(crate) const HELP: [crate::help::Entry; 1] = [crate::help::Entry {
-    name: "plan",
-    determines: "the posture and deny rules an unattended run is held to, from the profile",
-    by_hand: "read the `[unattended]` table of `.meowpaw/profile.toml` and each default the specification states",
-    lines: "profile: unresolved: [unattended] permission_mode gates release amend_approved the deny Edit Bash none A The - denied, it. second it so",
-    json: "",
-}];
+pub(crate) const HELP: [crate::help::Entry; 2] = [
+    crate::help::Entry {
+        name: "plan",
+        determines: "the posture and deny rules an unattended run is held to, from the profile",
+        by_hand: "read the `[unattended]` table of `.meowpaw/profile.toml` and each default the specification states",
+        lines: "profile: unresolved: [unattended] permission_mode gates release amend_approved the deny Edit Bash none A The - denied, it. second it so",
+        json: "",
+    },
+    crate::help::Entry {
+        name: "guard",
+        determines: "whether a call to a tool that needs a person is denied, because a run holds the session",
+        by_hand: "read whether `paw loop` holds an active run for the session the hook names",
+        lines: "<json>",
+        json: "hookSpecificOutput",
+    },
+];
+
+/// Why a run denies a tool that needs a person: nobody is there to answer, so
+/// a call would wait for nothing (REQ-2390).
+#[cfg(feature = "loop")]
+const NO_PERSON: &str = "meow-unattended: a run holds this session and no person answers it, so a question to a person is denied; decide it yourself against the written principles and record the decision in the run's report (REQ-2390)";
 
 #[cfg_attr(not(feature = "unattended"), allow(dead_code))]
 pub fn main(args: &[String]) -> u8 {
@@ -68,11 +82,28 @@ pub fn main(args: &[String]) -> u8 {
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     match args.as_slice() {
         ["plan"] => plan(&root()),
+        ["guard"] => guard(),
         _ => {
-            eprintln!("usage: meow-unattended plan");
+            eprintln!("usage: meow-unattended plan | guard");
             2
         }
     }
+}
+
+/// The `PreToolUse` hook on the tools that need a person: while the session
+/// holds an active run, it denies the call, and the denial joins the run's
+/// report. With no run, or in a build without the runner, it says nothing.
+fn guard() -> u8 {
+    let mut text = String::new();
+    let _ = std::io::Read::read_to_string(&mut std::io::stdin(), &mut text);
+    #[cfg(feature = "loop")]
+    {
+        let event: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
+        if crate::runloop::run_is_active(&event) {
+            crate::runloop::refuse(&event, NO_PERSON);
+        }
+    }
+    0
 }
 
 fn root() -> PathBuf {

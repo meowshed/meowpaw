@@ -85,6 +85,26 @@ While a run is active, `meow-loop`'s guard denies:
   approved section included, so the run amends or withdraws an approved record
   only through a new one.
 
+## The tools that need a person
+
+<!-- host-specific: claude -->
+
+While a run holds the session, this unit's hook denies each call to
+`AskUserQuestion`, the one tool Claude Code names as needing a person, with a
+reason telling the run to decide the question itself against the written
+principles, and the denial joins the run's report. A run never waits on an
+answer nobody will give. The hook denies the call and doesn't remove the tool,
+because a plugin can't change the session's permission rules, and a deny rule
+in the person's settings is the only way Claude Code removes a tool. In
+`dontAsk` mode Claude Code denies the tool itself. An MCP tool marked as
+needing a person matches no name the hook can list, so it passes the hook.
+
+## Hooks
+
+<!-- host-specific: claude -->
+
+`guard` stops a question to a person while a run holds the session; the `meow-loop:run` skill says why, and no gate check holds the rule yet.
+
 ## What the deny rules don't stop
 
 A Bash deny matches the command's text, so a push hidden in a script passes
