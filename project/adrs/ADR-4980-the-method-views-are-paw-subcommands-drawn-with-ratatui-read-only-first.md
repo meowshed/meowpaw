@@ -1,7 +1,8 @@
 ---
 id: ADR-4980
 artifact: adr
-status: approved
+status: done
+pr: 1174
 revised: 2026-12-05
 addresses:
   [
@@ -47,6 +48,9 @@ postpones:
   ]
 supersedes: []
 concerns: [upgrade]
+issue: 1173
+projected: c732ce0dee3f
+tracked: 9b0a10e3ed5b
 ---
 
 <!-- Written to the writing standard meow-prose ships: lead with the answer, give each rule its reason in the same sentence, and show the failing case. -->

@@ -67,6 +67,10 @@ standard both follow.
 declares each record kind, its source, its folders and its mirror, and what
 `paw` refuses.
 
+[SPC-1400](specs/SPC-1400-the-method-s-views.md) states the method's views:
+the live, read-only `attention`, `chain` and `requirements` views `paw dash`
+draws, their data, refresh, keys and terminal handling.
+
 [SPC-1080](specs/SPC-1080-the-native-tool.md) states the native tool, its
 launchers, its release, the marketplace address, the checks the crate passes,
 the GitHub request layer, projecting a record onto its issue and retiring the
@@ -100,10 +104,6 @@ implements it.
 [SPC-1100](specs/SPC-1100-the-records-relations.md) states the record's
 relations, resolving an identifier to its artifact and to what cites it, where
 the record contradicts itself, and each requirement's derived state.
-
-[SPC-1400](specs/SPC-1400-the-method-s-views.md) states the method's views:
-the live, read-only `attention`, `chain` and `requirements` views `paw dash`
-draws, their data, refresh, keys and terminal handling.
 
 [SPC-1110](specs/SPC-1110-the-documentation.md) states the documentation the
 harness writes for its users: each unit's page, the introduction, the route

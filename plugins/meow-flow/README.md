@@ -474,6 +474,26 @@ gets the unit's definition, and only a dispatch that names `researcher` gets
 yours. So your definition doesn't win over the unit's name, and you ask for
 `researcher` by name when you want yours.
 
+## Watch the method in a terminal
+
+`paw dash <view>` draws one live view of the record in the terminal you run it
+in, and redraws it when a file under the record root or git's refs change.
+Open each view in a terminal pane of your own:
+
+```sh
+paw dash attention     # what waits for your approval, then what fails, then each next step
+paw dash chain         # each open decision and defect, its step and what paw ready says
+paw dash requirements  # the requirements by topic, closed, not built yet, postponed and reopened
+```
+
+`?` lists the keys: `j`, `k` and the arrows move, Enter opens the selection,
+Escape goes back, `/` filters the list and `q` quits. No key changes anything.
+Each state shows as a word and a symbol beside its colour, and with `NO_COLOR`
+set a view prints no colour. The footer names the binary that drew the view,
+with its version and the age of what it shows. A view needs a terminal of at
+least 60 columns by 8 rows, and it gives the terminal back as it found it when
+it quits or receives SIGTERM, SIGINT or SIGHUP.
+
 ## Tools
 
 The `researcher` agent holds four tools, each for one step of its procedure:
