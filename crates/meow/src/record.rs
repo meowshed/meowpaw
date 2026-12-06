@@ -49,7 +49,8 @@ const CHECKS: [&str; 7] = [
     "rules",
 ];
 /// What every command says of a record in the form ADR-3090 retired.
-const OLD_FORM: &str = "the record holds epics or tasks, a form ADR-3090 retired; run paw upgrade";
+const OLD_FORM: &str =
+    "the record holds epics or tasks, a form SPC-1070 states is retired; run paw upgrade";
 
 const CLEAN: u8 = 0;
 const FOUND: u8 = 1;
@@ -5018,7 +5019,7 @@ fn brief(rest: &[String]) -> u8 {
     say!("# Report back");
     say!();
     quote(
-        "the method, ADR-1710 and ADR-2730",
+        "the method, SPC-1090 \"Delegated work\"",
         &BRIEF_REPORT.replace("RECORD", id),
     );
     CLEAN
@@ -5355,7 +5356,7 @@ fn new_identifier(rest: &[String]) -> u8 {
         Err(code) => return code,
     };
     if kind_named(&record, word).is_some_and(|k| record.layout.kinds[k].archived) {
-        say!("paw new: the {word} is retired (ADR-3090); a decision or a defect carries its plan");
+        say!("paw new: the {word} is retired (SPC-1070); a decision or a defect carries its plan");
         return FOUND;
     }
     let Some(k) = kind_named(&record, word).filter(|&k| record.layout.kinds[k].prefix.is_some())

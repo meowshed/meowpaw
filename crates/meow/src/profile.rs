@@ -38,8 +38,8 @@ pub struct Key {
 }
 
 const VERB: &str = "Only the repository knows the command its stage runs, and guessing one reports a pass nothing ran (REQ-0134)";
-const WHOLE: &str = "The command a stage declared as a table runs over the whole work, and only the repository knows it (ADR-1520)";
-const SUBSET: &str = "How the repository's tool takes a part of the work differs per tool, and no detection can tell it (ADR-1520)";
+const WHOLE: &str = "The command a stage declared as a table runs over the whole work, and only the repository knows it (SPC-1040)";
+const SUBSET: &str = "How the repository's tool takes a part of the work differs per tool, and no detection can tell it (SPC-1040)";
 const DECLARED_KIND: &str = "Whether a kind is in use, where it comes from, where its files sit and where it is mirrored is the repository's choice, one kind at a time, and the files already written can't say it (SPC-1410)";
 
 /// The table of keys: every key path a unit reads, with its reason. A key
