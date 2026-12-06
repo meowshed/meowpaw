@@ -148,25 +148,46 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-2923](artifacts.md#req-2923): A defect record MUST NOT record a priority.
 - [REQ-2924](artifacts.md#req-2924): A defect record MUST carry its triage decision, including a decision that it wasn't a defect, so the same observation isn't reported again.
 
-## context-cost
+## code-host
 
-- [REQ-1050](context-cost.md#req-1050): The harness MUST NOT place material in permanently loaded context beyond what is needed to decide whether a capability is relevant.
-- [REQ-1052](context-cost.md#req-1052): Material needed only once a capability has been chosen MUST load at that point and not before.
-- [REQ-1054](context-cost.md#req-1054): Material needed only in an unusual case MUST load only in that case, and never be carried by material that is always loaded.
-- [REQ-1060](context-cost.md#req-1060): The always-loaded description of a unit MUST fit the platform's cap of 1536 characters.
-- [REQ-1062](context-cost.md#req-1062): A unit's always-loaded description MUST state when to load the unit, not summarise what it contains, because the model routes on it.
-- [REQ-1064](context-cost.md#req-1064): The obligations of a unit MUST appear within the first 5,000 tokens of its body, because that is the part the platform restores after compaction.
-- [REQ-1066](context-cost.md#req-1066): Where material can be truncated, its obligations MUST precede its explanations, so that what survives truncation is what has to be obeyed.
-- [REQ-1068](context-cost.md#req-1068): A capability MUST be expressed as one unit of loadable material, not several overlapping ones, so invoking it loads one body and not four.
-- [REQ-1070](context-cost.md#req-1070): Each unit MUST belong to exactly one discipline, so material spanning two disciplines is split into two units.
-- [REQ-1076](context-cost.md#req-1076): A rule MUST carry its reason beside it only where the rule is counter-intuitive or the model's default behaviour is the wrong one, and leave every other reason to material loaded on demand.
-- [REQ-2696](context-cost.md#req-2696): Instruction that applies only to certain files MUST be carried by a path-scoped rule, not by always-loaded material.
-- [REQ-2698](context-cost.md#req-2698): The harness MUST NOT count splitting always-loaded material into imported files as a saving.
-- [REQ-2700](context-cost.md#req-2700): The harness MUST NOT load a unit because it might be relevant.
-- [REQ-2702](context-cost.md#req-2702): An obligation MUST NOT be placed in a file that is read at the model's discretion.
-- [REQ-2704](context-cost.md#req-2704): Mutually exclusive branches of an instruction MUST be placed in separate files, or both load whenever either is needed.
-- [REQ-2748](context-cost.md#req-2748): The harness MUST NOT state or read a size budget for a unit of loadable material.
-- [REQ-2750](context-cost.md#req-2750): A change that moves explanation out of always-loaded material MUST be reviewed against the behaviour the material produces, not asserted safe.
+- [REQ-2556](code-host.md#req-2556): The harness MUST take the field names it requests from the tool or the schema and not assume them.
+- [REQ-2558](code-host.md#req-2558): The harness MUST NOT parse output intended for a person, and calls the interface beneath the tool where the tool offers no structured output.
+- [REQ-2560](code-host.md#req-2560): A query the harness pages through MUST request the paging information it needs, or the harness reports the result as a first page.
+- [REQ-2562](code-host.md#req-2562): Where a client offers both a converted and a literal form for a field value, the harness MUST choose between them deliberately rather than by default, because the conversion changes what the service receives.
+- [REQ-2564](code-host.md#req-2564): The harness MUST cache reads from the code host.
+- [REQ-2566](code-host.md#req-2566): The harness MUST read the limit and reset signals on every response and wait exactly as long as a stated wait before retrying.
+- [REQ-2568](code-host.md#req-2568): The harness MUST account separately for each limit the service imposes, including limits on creating content, limits that differ by how the run is authenticated and limits that apply only inside an automated workflow.
+- [REQ-2570](code-host.md#req-2570): The harness MUST report a forge status as passing, failing or pending, and MUST NOT collapse pending into either of the others.
+- [REQ-2572](code-host.md#req-2572): Where a sequence of writes stops part way, the harness MUST report the result as partial, naming what succeeded.
+- [REQ-2574](code-host.md#req-2574): The harness MUST report a permission failure with the endpoint it called, the permission that was missing and the reason the service gave for the refusal.
+- [REQ-2576](code-host.md#req-2576): The harness MUST NOT change repository settings, branch protection, required checks or a team's workflow configuration unless asked to.
+- [REQ-2578](code-host.md#req-2578): A wait the harness derives from a service's response MUST use the unit that service documents.
+- [REQ-2580](code-host.md#req-2580): Where a service bills by query cost rather than by request count, the harness MUST ask few wide questions rather than many narrow ones, and MUST NOT poll items individually.
+- [REQ-2582](code-host.md#req-2582): The harness MUST record which form of authentication a run used.
+- [REQ-2826](code-host.md#req-2826): A code host pack MUST be able to read a repository's issues, pull requests, conversation comments and review comments in full, as structured data.
+- [REQ-2832](code-host.md#req-2832): Reading a code host's history MUST NOT write to the code host.
+- [REQ-2906](code-host.md#req-2906): A pull request read from a code host MUST carry whether it was merged.
+
+## coding
+
+- [REQ-1010](coding.md#req-1010): Every publicly reachable declaration MUST carry documentation.
+- [REQ-1015](coding.md#req-1015): Where a language runs the examples in its documentation, the harness MUST prefer an executable example.
+- [REQ-1890](coding.md#req-1890): Debugging MUST begin by reproducing the defect as small as it can be made, in a reproduction that is kept.
+- [REQ-1892](coding.md#req-1892): The harness MUST record what the system actually does before it offers a cause.
+- [REQ-1894](coding.md#req-1894): The harness MUST hold one falsifiable hypothesis at a time and test it by trying to refute it.
+- [REQ-1896](coding.md#req-1896): Where the hypotheses are exhausted, the harness MUST bisect in place of guessing further.
+- [REQ-1898](coding.md#req-1898): The evidence that closes a defect MUST be the reproduction failing before the change and passing after it.
+- [REQ-1900](coding.md#req-1900): The harness MUST fix the cause of a defect, or say so where it has treated only the symptom.
+- [REQ-1902](coding.md#req-1902): A defect that reveals a requirement to be wrong MUST be routed through amendment, never patched in the code.
+- [REQ-2010](coding.md#req-2010): The harness MUST use a semantic edit for a symbol, a structural edit for a mechanical rewrite, one structural edit where one expresses the change in place of several textual ones, and a textual edit only for a literal.
+- [REQ-2014](coding.md#req-2014): The harness MUST batch reads and edits that don't depend on each other.
+- [REQ-2016](coding.md#req-2016): The harness MUST read the diagnostics for a file after editing it and before claiming anything about it.
+- [REQ-2018](coding.md#req-2018): Evidence MUST come from the verification stages, never from a language server's diagnostics.
+- [REQ-2070](coding.md#req-2070): A check whose assertion is weak or tautological, so that it would still pass against a wrong implementation, MUST be reported as a defect in the check, including by the code review of each change.
+- [REQ-2072](coding.md#req-2072): Where the language and the pack support it, a pull request MUST add the tests for each plan step a program can check in a commit of their own, where they fail, before the commit that implements that step.
+- [REQ-2074](coding.md#req-2074): Where the ecosystem provides mutation testing, the harness MUST be able to run it as an occasional check on whether the checks would catch a change.
+- [REQ-2076](coding.md#req-2076): An obligation MUST be checked statically where it can be, behaviourally only where it can't, and by evaluation only where neither can.
+- [REQ-2078](coding.md#req-2078): A check that wouldn't fail if its requirement were violated MUST be rewritten, never supplemented with another.
 
 ## dashboards
 
@@ -207,15 +228,20 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-5668](dashboards.md#req-5668): A view MUST run an action that only reads without asking for confirmation.
 - [REQ-5670](dashboards.md#req-5670): The harness MUST let a repository supply a view of its own domain, which runs beside the harness's views.
 
-## debugging
+## defects
 
-- [REQ-1890](debugging.md#req-1890): Debugging MUST begin by reproducing the defect as small as it can be made, in a reproduction that is kept.
-- [REQ-1892](debugging.md#req-1892): The harness MUST record what the system actually does before it offers a cause.
-- [REQ-1894](debugging.md#req-1894): The harness MUST hold one falsifiable hypothesis at a time and test it by trying to refute it.
-- [REQ-1896](debugging.md#req-1896): Where the hypotheses are exhausted, the harness MUST bisect in place of guessing further.
-- [REQ-1898](debugging.md#req-1898): The evidence that closes a defect MUST be the reproduction failing before the change and passing after it.
-- [REQ-1900](debugging.md#req-1900): The harness MUST fix the cause of a defect, or say so where it has treated only the symptom.
-- [REQ-1902](debugging.md#req-1902): A defect that reveals a requirement to be wrong MUST be routed through amendment, never patched in the code.
+- [REQ-0348](defects.md#req-0348): Defect work MUST have a path distinct from work on new behaviour, beginning with reproduction.
+- [REQ-0350](defects.md#req-0350): A defect MUST be recorded as evidence that a requirement is not met, never as new work needing a decision.
+- [REQ-0352](defects.md#req-0352): A defect record MUST authorise work exactly as a decision record does.
+- [REQ-0358](defects.md#req-0358): Triage of a defect MUST first answer whether a requirement in force covers the behaviour.
+- [REQ-0360](defects.md#req-0360): Whether a requirement in force covers a defect's behaviour MUST decide which step of the chain the defect enters at.
+- [REQ-0362](defects.md#req-0362): Research, a requirement or a decision that a defect prompts MUST cite the defect as what prompted it.
+- [REQ-0364](defects.md#req-0364): A defect MUST carry a reproduction before it is triaged.
+- [REQ-0368](defects.md#req-0368): The check that closes a defect MUST stay afterwards as a regression check.
+- [REQ-0370](defects.md#req-0370): A defect closed as not a defect MUST record the reasoning, so the same report isn't triaged from scratch when it arrives again.
+- [REQ-0372](defects.md#req-0372): A defect MUST record its severity.
+- [REQ-0374](defects.md#req-0374): The harness MUST be able to report the proportion of work authorised by defects and not by decisions.
+- [REQ-3174](defects.md#req-3174): A defect MUST carry a record of its own, unless a gate caught it and the same change closed it.
 
 ## delegation
 
@@ -336,13 +362,6 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-3152](documentation.md#req-3152): A change that outdates a document MUST, in the same change, update that document or, where it can't, delete it or mark it stale.
 - [REQ-3154](documentation.md#req-3154): The documentation index MUST state, for each document it lists, what that document answers and which reader it was written for.
 
-## editing
-
-- [REQ-2010](editing.md#req-2010): The harness MUST use a semantic edit for a symbol, a structural edit for a mechanical rewrite, one structural edit where one expresses the change in place of several textual ones, and a textual edit only for a literal.
-- [REQ-2014](editing.md#req-2014): The harness MUST batch reads and edits that don't depend on each other.
-- [REQ-2016](editing.md#req-2016): The harness MUST read the diagnostics for a file after editing it and before claiming anything about it.
-- [REQ-2018](editing.md#req-2018): Evidence MUST come from the verification stages, never from a language server's diagnostics.
-
 ## evidence
 
 - [REQ-0450](evidence.md#req-0450): A claim that work is done MUST cite evidence: the command that ran, its result and the identifier of what it closes.
@@ -420,6 +439,20 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-3018](keeping-artifacts-current.md#req-3018): A migration MUST be split into separately reviewable parts.
 - [REQ-3019](keeping-artifacts-current.md#req-3019): A migration MUST keep its mechanical part separate from its editorial part.
 - [REQ-3020](keeping-artifacts-current.md#req-3020): A migration MUST report a count of the artifacts before and after, because a lost artifact is lost silently and every check still passes.
+
+## licensing
+
+- [REQ-1008](licensing.md#req-1008): The harness MUST give code the licence and copyright header the repository declares, in the declared form and never in a default form of its own.
+- [REQ-1016](licensing.md#req-1016): The form of the licence header MUST be declarable per repository.
+- [REQ-1020](licensing.md#req-1020): Where a repository declares licence headers, the harness MUST be able to apply them to documents as well as to code, by a means the document's format permits.
+- [REQ-1022](licensing.md#req-1022): A licence declaration MUST carry both the copyright and the licence identifier.
+- [REQ-3058](licensing.md#req-3058): Every file the project owns MUST be covered by a licensing declaration, either a header in the file or a pattern in the bulk declaration.
+- [REQ-3060](licensing.md#req-3060): Where prose is declared in bulk and not by a header in each file, the cost of doing so MUST be stated.
+- [REQ-3062](licensing.md#req-3062): A check MUST enforce that the licence directory contains only licences in use, so a licence that stops being used has its text removed.
+- [REQ-3064](licensing.md#req-3064): Licensing, authorship and build provenance MUST be reported as three separate claims.
+- [REQ-3066](licensing.md#req-3066): The harness MUST NOT declare a licence on a project's behalf: it copies the style the repository already uses, and reports without writing where the repository declares nothing.
+- [REQ-3068](licensing.md#req-3068): The harness MUST NOT rewrite an existing licence header.
+- [REQ-3070](licensing.md#req-3070): A copyright line MUST NOT be treated as attribution to a tool, so the attribution ban doesn't reach it.
 
 ## long-runs
 
@@ -560,21 +593,33 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-4622](pi-packages.md#req-4622): A package's page MUST mirror its unit's page, held by the same check that holds a unit's description to its copies.
 - [REQ-4624](pi-packages.md#req-4624): A unit's launcher, and a Pi extension that only puts that launcher on the path, MUST be generated from one template by a program of this repository, never written by hand for each unit.
 
-## practice
+## profile
 
-- [REQ-2130](practice.md#req-2130): A step of the chain MUST NOT require a practice command, so each practice command stays optional to install.
-- [REQ-2131](practice.md#req-2131): Elicitation MUST read what the repository already contains before it asks a question, and ask only what that reading can't answer.
-- [REQ-2132](practice.md#req-2132): Elicitation MUST present its result in sections and stop after each, because a design presented whole is approved whole.
-- [REQ-2133](practice.md#req-2133): Elicitation MUST refine an idea by asking about it, never by assuming what was meant.
-- [REQ-2134](practice.md#req-2134): Elicitation MUST NOT write an artifact.
-- [REQ-2137](practice.md#req-2137): A survey of options MUST drop an option that is better at nothing, because a survey padded with weak options looks like diligence and manufactures consent.
-- [REQ-2138](practice.md#req-2138): A recommendation MUST carry the condition that would reverse it, or be marked as a preference.
-- [REQ-2139](practice.md#req-2139): The verdicts an assessment may reach MUST include abandoning the idea.
-- [REQ-2140](practice.md#req-2140): The adversarial pass over a draft MUST run before implementation and produce findings against the draft, never a rewrite of it.
-- [REQ-2142](practice.md#req-2142): The model MUST be able to record an insight without a person's prompt, because the party that did the work and holds the numbers is the one that can recognise the insight.
+- [REQ-2940](profile.md#req-2940): The harness MUST NOT look for a profile above the repository root.
+- [REQ-2942](profile.md#req-2942): The harness MUST ignore a profile key it does not know and report that key.
+- [REQ-2944](profile.md#req-2944): The shared profile and the personal profile MUST be separate files, the shared one committed and the personal one excluded from version control by the harness when it creates it.
+- [REQ-2946](profile.md#req-2946): The harness MUST report a machine-specific tool path in a personal profile as a symptom and not accept it.
+- [REQ-2948](profile.md#req-2948): The harness MUST tell an absent profile, an unparseable profile and a profile with unknown keys apart, and leave every stage unresolved, without falling back to detection, when the profile can't be parsed.
+- [REQ-2950](profile.md#req-2950): The profile MUST NOT carry what the ecosystem already declares, what the platform owns, prose, or anything detection can answer.
+- [REQ-2952](profile.md#req-2952): A check over a vocabulary the repository declares MUST validate against that declaration, not against a list built into the tool.
+- [REQ-3080](profile.md#req-3080): The harness MUST answer whether the repository can be worked on as a question separate from where the work stands.
+- [REQ-3084](profile.md#req-3084): The harness MUST name a finding that depends on the machine it runs on as machine-dependent.
+- [REQ-3086](profile.md#req-3086): The diagnostic command MUST repair nothing and write nothing, a cache included.
+- [REQ-3090](profile.md#req-3090): The harness MUST report which packs matched which markers, so a wrong detection is visible before it shows up as a wrong command.
+- [REQ-3800](profile.md#req-3800): The profile's format MUST permit comments.
 
 ## prompt-format
 
+- [REQ-1050](prompt-format.md#req-1050): The harness MUST NOT place material in permanently loaded context beyond what is needed to decide whether a capability is relevant.
+- [REQ-1052](prompt-format.md#req-1052): Material needed only once a capability has been chosen MUST load at that point and not before.
+- [REQ-1054](prompt-format.md#req-1054): Material needed only in an unusual case MUST load only in that case, and never be carried by material that is always loaded.
+- [REQ-1060](prompt-format.md#req-1060): The always-loaded description of a unit MUST fit the platform's cap of 1536 characters.
+- [REQ-1062](prompt-format.md#req-1062): A unit's always-loaded description MUST state when to load the unit, not summarise what it contains, because the model routes on it.
+- [REQ-1064](prompt-format.md#req-1064): The obligations of a unit MUST appear within the first 5,000 tokens of its body, because that is the part the platform restores after compaction.
+- [REQ-1066](prompt-format.md#req-1066): Where material can be truncated, its obligations MUST precede its explanations, so that what survives truncation is what has to be obeyed.
+- [REQ-1068](prompt-format.md#req-1068): A capability MUST be expressed as one unit of loadable material, not several overlapping ones, so invoking it loads one body and not four.
+- [REQ-1070](prompt-format.md#req-1070): Each unit MUST belong to exactly one discipline, so material spanning two disciplines is split into two units.
+- [REQ-1076](prompt-format.md#req-1076): A rule MUST carry its reason beside it only where the rule is counter-intuitive or the model's default behaviour is the wrong one, and leave every other reason to material loaded on demand.
 - [REQ-1110](prompt-format.md#req-1110): Every unit of loadable material MUST carry machine-readable metadata stating what it is for and when to load it.
 - [REQ-1111](prompt-format.md#req-1111): The harness MUST have one kind of loadable unit, keeping any distinction between a command and a skill as a convention inside it and not as a second mechanism.
 - [REQ-1112](prompt-format.md#req-1112): The harness MUST use one fixed and documented structural vocabulary across all its loadable material.
@@ -601,8 +646,15 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-2688](prompt-format.md#req-2688): A unit MUST address its supporting files through the platform's own directory variable, not by a fixed path, so it works wherever it was installed.
 - [REQ-2690](prompt-format.md#req-2690): Every command the harness ships MUST be namespaced.
 - [REQ-2692](prompt-format.md#req-2692): The harness MUST propose the permissions its units need and leave the repository to declare them.
+- [REQ-2696](prompt-format.md#req-2696): Instruction that applies only to certain files MUST be carried by a path-scoped rule, not by always-loaded material.
+- [REQ-2698](prompt-format.md#req-2698): The harness MUST NOT count splitting always-loaded material into imported files as a saving.
+- [REQ-2700](prompt-format.md#req-2700): The harness MUST NOT load a unit because it might be relevant.
+- [REQ-2702](prompt-format.md#req-2702): An obligation MUST NOT be placed in a file that is read at the model's discretion.
+- [REQ-2704](prompt-format.md#req-2704): Mutually exclusive branches of an instruction MUST be placed in separate files, or both load whenever either is needed.
 - [REQ-2706](prompt-format.md#req-2706): A script MUST state whether it is to be run or to be read, with no prose summary beside a script that is to be run.
 - [REQ-2708](prompt-format.md#req-2708): Instructions MUST be written in the vocabulary of the work they govern.
+- [REQ-2748](prompt-format.md#req-2748): The harness MUST NOT state or read a size budget for a unit of loadable material.
+- [REQ-2750](prompt-format.md#req-2750): A change that moves explanation out of always-loaded material MUST be reviewed against the behaviour the material produces, not asserted safe.
 - [REQ-4900](prompt-format.md#req-4900): A unit with side effects MUST be invocable only by a person, except the driver, which the model invokes.
 - [REQ-4902](prompt-format.md#req-4902): A unit that is knowledge and not an action MUST NOT be invocable by a person.
 
@@ -619,14 +671,8 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-0998](prose-and-comments.md#req-0998): The writing standard MUST cover the shape of a document as well as its sentences: which sections each document type has, and in which order.
 - [REQ-0999](prose-and-comments.md#req-0999): A quotation MUST keep the wording and the spelling its author used, and no check applies to it.
 - [REQ-1000](prose-and-comments.md#req-1000): The writing standard MUST be replaceable per repository by a standard that replaces it whole and is never merged with the default.
-- [REQ-1008](prose-and-comments.md#req-1008): The harness MUST give code the licence and copyright header the repository declares, in the declared form and never in a default form of its own.
-- [REQ-1010](prose-and-comments.md#req-1010): Every publicly reachable declaration MUST carry documentation.
 - [REQ-1012](prose-and-comments.md#req-1012): The harness MUST NOT write a code comment, other than a licence header or the documentation of a publicly reachable declaration, unless the code can't be made to explain itself, so it never writes a comment restating what the code says.
 - [REQ-1013](prose-and-comments.md#req-1013): Where a name can carry the meaning, the harness MUST improve the name in place of adding a comment, unless the name is an interface others depend on.
-- [REQ-1015](prose-and-comments.md#req-1015): Where a language runs the examples in its documentation, the harness MUST prefer an executable example.
-- [REQ-1016](prose-and-comments.md#req-1016): The form of the licence header MUST be declarable per repository.
-- [REQ-1020](prose-and-comments.md#req-1020): Where a repository declares licence headers, the harness MUST be able to apply them to documents as well as to code, by a means the document's format permits.
-- [REQ-1022](prose-and-comments.md#req-1022): A licence declaration MUST carry both the copyright and the licence identifier.
 - [REQ-1024](prose-and-comments.md#req-1024): The harness MUST NOT leave commented-out code.
 - [REQ-1026](prose-and-comments.md#req-1026): The harness MUST NOT write a marker for later work without an issue or a record carrying that work.
 - [REQ-3182](prose-and-comments.md#req-3182): The harness MUST check every text it produces against the writing standard before publishing it, and report what the check found in place of publishing.
@@ -647,20 +693,10 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-2198](public-repository.md#req-2198): A workflow the harness writes MUST NOT check out untrusted code under a trigger that runs with write access.
 - [REQ-2200](public-repository.md#req-2200): A workflow the harness writes MUST NOT let a value it doesn't control reach anything executable.
 - [REQ-2202](public-repository.md#req-2202): Where the harness reviewed its own work, it MUST report the change as unreviewed by a human and not count its own pass as a review.
-- [REQ-2206](public-repository.md#req-2206): The sign-off chain MUST record the route a change actually took, with the first entry naming its author, and not serve as a list of people who approved.
-- [REQ-2208](public-repository.md#req-2208): The harness MUST NOT write a trailer naming a person without that person's explicit permission, except a trailer that records where something came from.
 - [REQ-2210](public-repository.md#req-2210): Every commit reaching the trunk MUST leave it building with its checks passing.
-- [REQ-2212](public-repository.md#req-2212): A commit that breaks an interface MUST say so in the commit itself.
 - [REQ-2214](public-repository.md#req-2214): A public repository MUST carry the files a newcomer needs before they can contribute: how to contribute, how to report a vulnerability, what behaviour is expected, who owns what, and templates for an issue and a change.
 - [REQ-2216](public-repository.md#req-2216): Each file a newcomer needs before contributing MUST be placed where the platform looks for it, not where it reads well.
 - [REQ-2218](public-repository.md#req-2218): A released artifact MUST carry a record of what it was built from that a consumer can verify without trusting the publisher.
-- [REQ-3058](public-repository.md#req-3058): Every file the project owns MUST be covered by a licensing declaration, either a header in the file or a pattern in the bulk declaration.
-- [REQ-3060](public-repository.md#req-3060): Where prose is declared in bulk and not by a header in each file, the cost of doing so MUST be stated.
-- [REQ-3062](public-repository.md#req-3062): A check MUST enforce that the licence directory contains only licences in use, so a licence that stops being used has its text removed.
-- [REQ-3064](public-repository.md#req-3064): Licensing, authorship and build provenance MUST be reported as three separate claims.
-- [REQ-3066](public-repository.md#req-3066): The harness MUST NOT declare a licence on a project's behalf: it copies the style the repository already uses, and reports without writing where the repository declares nothing.
-- [REQ-3068](public-repository.md#req-3068): The harness MUST NOT rewrite an existing licence header.
-- [REQ-3070](public-repository.md#req-3070): A copyright line MUST NOT be treated as attribution to a tool, so the attribution ban doesn't reach it.
 - [REQ-5100](public-repository.md#req-5100): A workflow under `.github/workflows/` MUST NOT run a model call, name a model credential or run the measurement of a prompt.
 
 ## quality-attributes
@@ -724,6 +760,7 @@ Each names its ground: the specification it elaborates, or who imposed it.
 
 ## record-storage
 
+- [REQ-4602](record-storage.md#req-4602): A command that writes a record MUST change only the lines it owns, leaving a result that passes `paw check` without the command's help.
 - [REQ-5400](record-storage.md#req-5400): The record MUST hold the requirements of one area together in one file, each requirement keeping its own identifier.
 - [REQ-5402](record-storage.md#req-5402): The record MUST resolve a requirement's identifier to its own statement alone, in a file holding several requirements.
 - [REQ-5404](record-storage.md#req-5404): When an approved requirement changes in a file holding several, the frozen check MUST name the changed requirement alone, by its identifier.
@@ -733,10 +770,6 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-5412](record-storage.md#req-5412): `paw upgrade` MUST move every requirement held one to a file into its topic's grouped file, keeping its identifier, its fields and its text.
 - [REQ-5414](record-storage.md#req-5414): The rule that a requirement names what it rests on MUST apply only to a draft requirement, so a requirement approved before the rule keeps the rules it was approved under.
 - [REQ-5416](record-storage.md#req-5416): A kind with no artifact in the record MUST need no index.
-
-## record-writes
-
-- [REQ-4602](record-writes.md#req-4602): A command that writes a record MUST change only the lines it owns, leaving a result that passes `paw check` without the command's help.
 
 ## reporting
 
@@ -767,30 +800,6 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-0342](routing.md#req-0342): The harness MUST classify a change on the request and the repository together, not on keywords in the request.
 - [REQ-0344](routing.md#req-0344): The classification MUST be able to conclude that a request is several separate changes.
 - [REQ-0346](routing.md#req-0346): The classification MUST NOT write an artifact.
-- [REQ-0348](routing.md#req-0348): Defect work MUST have a path distinct from work on new behaviour, beginning with reproduction.
-- [REQ-0350](routing.md#req-0350): A defect MUST be recorded as evidence that a requirement is not met, never as new work needing a decision.
-- [REQ-0352](routing.md#req-0352): A defect record MUST authorise work exactly as a decision record does.
-- [REQ-0358](routing.md#req-0358): Triage of a defect MUST first answer whether a requirement in force covers the behaviour.
-- [REQ-0360](routing.md#req-0360): Whether a requirement in force covers a defect's behaviour MUST decide which step of the chain the defect enters at.
-- [REQ-0362](routing.md#req-0362): Research, a requirement or a decision that a defect prompts MUST cite the defect as what prompted it.
-- [REQ-0364](routing.md#req-0364): A defect MUST carry a reproduction before it is triaged.
-- [REQ-0368](routing.md#req-0368): The check that closes a defect MUST stay afterwards as a regression check.
-- [REQ-0370](routing.md#req-0370): A defect closed as not a defect MUST record the reasoning, so the same report isn't triaged from scratch when it arrives again.
-- [REQ-0372](routing.md#req-0372): A defect MUST record its severity.
-- [REQ-0374](routing.md#req-0374): The harness MUST be able to report the proportion of work authorised by defects and not by decisions.
-- [REQ-2940](routing.md#req-2940): The harness MUST NOT look for a profile above the repository root.
-- [REQ-2942](routing.md#req-2942): The harness MUST ignore a profile key it does not know and report that key.
-- [REQ-2944](routing.md#req-2944): The shared profile and the personal profile MUST be separate files, the shared one committed and the personal one excluded from version control by the harness when it creates it.
-- [REQ-2946](routing.md#req-2946): The harness MUST report a machine-specific tool path in a personal profile as a symptom and not accept it.
-- [REQ-2948](routing.md#req-2948): The harness MUST tell an absent profile, an unparseable profile and a profile with unknown keys apart, and leave every stage unresolved, without falling back to detection, when the profile can't be parsed.
-- [REQ-2950](routing.md#req-2950): The profile MUST NOT carry what the ecosystem already declares, what the platform owns, prose, or anything detection can answer.
-- [REQ-2952](routing.md#req-2952): A check over a vocabulary the repository declares MUST validate against that declaration, not against a list built into the tool.
-- [REQ-3080](routing.md#req-3080): The harness MUST answer whether the repository can be worked on as a question separate from where the work stands.
-- [REQ-3084](routing.md#req-3084): The harness MUST name a finding that depends on the machine it runs on as machine-dependent.
-- [REQ-3086](routing.md#req-3086): The diagnostic command MUST repair nothing and write nothing, a cache included.
-- [REQ-3090](routing.md#req-3090): The harness MUST report which packs matched which markers, so a wrong detection is visible before it shows up as a wrong command.
-- [REQ-3174](routing.md#req-3174): A defect MUST carry a record of its own, unless a gate caught it and the same change closed it.
-- [REQ-3800](routing.md#req-3800): The profile's format MUST permit comments.
 
 ## runners
 
@@ -881,6 +890,7 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-4506](shared-binary.md#req-4506): A unit whose launcher finds no shared binary MUST report each of its checks as unresolved, naming the core unit as what would supply the binary.
 - [REQ-4508](shared-binary.md#req-4508): Each unit MUST release on its own tag and its own version number, independently of every other unit.
 - [REQ-4510](shared-binary.md#req-4510): A unit's launcher MUST resolve its binary's path once per machine and reuse that resolution, never probing the machine again or walking the core unit's data directory on each guarded call.
+- [REQ-5200](shared-binary.md#req-5200): Where a launcher can't resolve a binary for an install whose marketplace source ships none, its diagnostic MUST name that cause and the address of the marketplace that does.
 
 ## source-control
 
@@ -903,6 +913,9 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-1322](source-control.md#req-1322): A repository MUST name the keys whose signatures it accepts, so that someone who clones it can verify a signature with nothing else.
 - [REQ-1326](source-control.md#req-1326): Where signing is configured and a commit can't be signed, the harness MUST NOT commit unsigned, and reports the failure.
 - [REQ-1328](source-control.md#req-1328): Work MUST happen on short-lived branches taken from one long-lived trunk, with no parallel long-lived branch kept beside it.
+- [REQ-2206](source-control.md#req-2206): The sign-off chain MUST record the route a change actually took, with the first entry naming its author, and not serve as a list of people who approved.
+- [REQ-2208](source-control.md#req-2208): The harness MUST NOT write a trailer naming a person without that person's explicit permission, except a trailer that records where something came from.
+- [REQ-2212](source-control.md#req-2212): A commit that breaks an interface MUST say so in the commit itself.
 - [REQ-2520](source-control.md#req-2520): Where a tool documents one of its output formats as stable, the harness MUST treat only that one as a contract and MUST read any other as best effort.
 - [REQ-2522](source-control.md#req-2522): Where a tool escapes special characters in paths by default, the harness MUST request the unescaped form.
 - [REQ-2524](source-control.md#req-2524): Where a tool offers a way to inspect state without taking a lock or refreshing what it stores, the harness MUST use it.
@@ -924,6 +937,7 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-2818](source-control.md#req-2818): A branch name MUST NOT carry information the code host already stores, such as the author or the date.
 - [REQ-2820](source-control.md#req-2820): A branch that has grown past one reviewable change MUST be split and not extended.
 - [REQ-2822](source-control.md#req-2822): The harness MUST disclose a force push over a branch that has been reviewed.
+- [REQ-2824](source-control.md#req-2824): A proposal's description MUST state what changed in the terms of the requirement it serves, why, and the evidence, rather than leaving the reviewer to derive the intent from the difference.
 - [REQ-3176](source-control.md#req-3176): A record MUST cite a change by the pull request that carried it and not by a commit hash, including in a field naming the revision a check ran at.
 - [REQ-3192](source-control.md#req-3192): A commit marked as breaking an interface MUST map to a major version in the release it lands in, or to a minor version while the major version is zero.
 
@@ -947,12 +961,6 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-1842](stacked-changes.md#req-1842): A review of one layer MUST be against that layer's own diff against its base, and MUST NOT be widened to the whole stack.
 - [REQ-1844](stacked-changes.md#req-1844): A stacked task MUST merge into the branch it targets rather than into the trunk directly, and reaches the trunk when every layer below it has merged.
 
-## stage-term
-
-- [REQ-4200](stage-term.md#req-4200): Living and shipped text MUST call `format`, `lint`, `check`, `test` and `build` stages, with each page that introduces the word defining them as independent.
-- [REQ-4202](stage-term.md#req-4202): A repository's profile MUST declare the five stages under a `[stages]` table.
-- [REQ-4204](stage-term.md#req-4204): A profile that declares the five stages under a `[verbs]` table MUST still resolve them, with a report naming `[stages]` as the table to use, until the second release after the one that adds `[stages]`.
-
 ## state
 
 - [REQ-0752](state.md#req-0752): Run state MUST be keyed by the path of the working tree it belongs to, with the repository's identity recorded inside the state and not in its location.
@@ -969,61 +977,6 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-2969](state.md#req-2969): Interrupted MUST be an outcome of a gate beside passed, failed and unresolved.
 - [REQ-2970](state.md#req-2970): Where state exists for several working trees, the harness MUST report the current one by default and offer aggregation without assuming it.
 - [REQ-3072](state.md#req-3072): Run state MUST live outside the repository, meaning what a second person on another machine doesn't need to trust the work: the current step, the fact that an approval is pending, the revision counter, and the harness's log of what it did as distinct from the output it found.
-
-## test-stage-speed
-
-- [REQ-4300](test-stage-speed.md#req-4300): The `test` stage MUST finish within 300 seconds on the owner's machine, with the units' binaries already built.
-
-## testing
-
-- [REQ-2070](testing.md#req-2070): A check whose assertion is weak or tautological, so that it would still pass against a wrong implementation, MUST be reported as a defect in the check, including by the code review of each change.
-- [REQ-2072](testing.md#req-2072): Where the language and the pack support it, a pull request MUST add the tests for each plan step a program can check in a commit of their own, where they fail, before the commit that implements that step.
-- [REQ-2074](testing.md#req-2074): Where the ecosystem provides mutation testing, the harness MUST be able to run it as an occasional check on whether the checks would catch a change.
-- [REQ-2076](testing.md#req-2076): An obligation MUST be checked statically where it can be, behaviourally only where it can't, and by evaluation only where neither can.
-- [REQ-2078](testing.md#req-2078): A check that wouldn't fail if its requirement were violated MUST be rewritten, never supplemented with another.
-
-## the-forge
-
-- [REQ-1351](the-forge.md#req-1351): Which tracker a repository uses, if any, MUST be declared in its profile.
-- [REQ-1354](the-forge.md#req-1354): An issue the harness projects MUST cite the requirement identifiers it closes and not paraphrase them.
-- [REQ-1355](the-forge.md#req-1355): Synchronisation MUST be deterministic and idempotent.
-- [REQ-1356](the-forge.md#req-1356): An issue the harness projects MUST state its dependencies and the reason for each.
-- [REQ-1358](the-forge.md#req-1358): A plan MUST mark a step that follows another only for convenience as not blocking.
-- [REQ-1366](the-forge.md#req-1366): Where the grouping mechanism does not support the tracker's own automatic closing, the harness MUST say so rather than rely on it.
-- [REQ-1368](the-forge.md#req-1368): The harness MUST verify that a link it created exists by reading it back from the tracker.
-- [REQ-1370](the-forge.md#req-1370): Where a link cannot be made by the mechanism the harness used, the harness MUST report it rather than leave text that silently does nothing.
-- [REQ-1372](the-forge.md#req-1372): The artifacts in the repository MUST be the system of record for what is being built and what was decided, with a tracker only a projection of them.
-- [REQ-1380](the-forge.md#req-1380): The method MUST complete with no tracker at all, with no step, gate or obligation written to depend on one.
-- [REQ-1384](the-forge.md#req-1384): The tracker mapping MUST be recoverable from the repository alone.
-- [REQ-1390](the-forge.md#req-1390): The harness MUST project the record onto whichever tracker the repository declares as a mapping, never as an integration, so that no one tracker is privileged by the design.
-- [REQ-1392](the-forge.md#req-1392): Synchronisation MUST state conflict authority for each field and not once for all fields.
-- [REQ-1396](the-forge.md#req-1396): A write that a synchronisation makes MUST be marked as coming from a synchronisation.
-- [REQ-1398](the-forge.md#req-1398): A marked write MUST NOT enqueue another synchronisation, or the synchronisation loops.
-- [REQ-1400](the-forge.md#req-1400): Synchronisation MUST poll on demand and not wait to be notified.
-- [REQ-1402](the-forge.md#req-1402): The harness MUST be able to project the record onto a tracker by ordinary commands with no tool installed, producing the same mapping and the same links the tool would.
-- [REQ-2556](the-forge.md#req-2556): The harness MUST take the field names it requests from the tool or the schema and not assume them.
-- [REQ-2558](the-forge.md#req-2558): The harness MUST NOT parse output intended for a person, and calls the interface beneath the tool where the tool offers no structured output.
-- [REQ-2560](the-forge.md#req-2560): A query the harness pages through MUST request the paging information it needs, or the harness reports the result as a first page.
-- [REQ-2562](the-forge.md#req-2562): Where a client offers both a converted and a literal form for a field value, the harness MUST choose between them deliberately rather than by default, because the conversion changes what the service receives.
-- [REQ-2564](the-forge.md#req-2564): The harness MUST cache reads from the code host.
-- [REQ-2566](the-forge.md#req-2566): The harness MUST read the limit and reset signals on every response and wait exactly as long as a stated wait before retrying.
-- [REQ-2568](the-forge.md#req-2568): The harness MUST account separately for each limit the service imposes, including limits on creating content, limits that differ by how the run is authenticated and limits that apply only inside an automated workflow.
-- [REQ-2570](the-forge.md#req-2570): The harness MUST report a forge status as passing, failing or pending, and MUST NOT collapse pending into either of the others.
-- [REQ-2572](the-forge.md#req-2572): Where a sequence of writes stops part way, the harness MUST report the result as partial, naming what succeeded.
-- [REQ-2574](the-forge.md#req-2574): The harness MUST report a permission failure with the endpoint it called, the permission that was missing and the reason the service gave for the refusal.
-- [REQ-2576](the-forge.md#req-2576): The harness MUST NOT change repository settings, branch protection, required checks or a team's workflow configuration unless asked to.
-- [REQ-2578](the-forge.md#req-2578): A wait the harness derives from a service's response MUST use the unit that service documents.
-- [REQ-2580](the-forge.md#req-2580): Where a service bills by query cost rather than by request count, the harness MUST ask few wide questions rather than many narrow ones, and MUST NOT poll items individually.
-- [REQ-2582](the-forge.md#req-2582): The harness MUST record which form of authentication a run used.
-- [REQ-2584](the-forge.md#req-2584): The harness MUST use a keyword that closes a tracked item only where merging the change finishes the work, and MUST reference rather than close from one part of a series.
-- [REQ-2586](the-forge.md#req-2586): The harness MUST report which link it made and MUST NOT report the status that will result, because the mapping from an event to a status is team configuration the harness cannot see.
-- [REQ-2588](the-forge.md#req-2588): Where a tracker derives its link from a branch name, the harness MUST cite the tracker's own identifier and MUST put it in the branch name.
-- [REQ-2824](the-forge.md#req-2824): A proposal's description MUST state what changed in the terms of the requirement it serves, why, and the evidence, rather than leaving the reviewer to derive the intent from the difference.
-- [REQ-2826](the-forge.md#req-2826): A code host pack MUST be able to read a repository's issues, pull requests, conversation comments and review comments in full, as structured data.
-- [REQ-2832](the-forge.md#req-2832): Reading a code host's history MUST NOT write to the code host.
-- [REQ-2906](the-forge.md#req-2906): A pull request read from a code host MUST carry whether it was merged.
-- [REQ-3322](the-forge.md#req-3322): The read-back of the issues a projection run created MUST include every such issue the tracker still holds, whichever request was the run's first.
-- [REQ-3326](the-forge.md#req-3326): When the tracker rejects the run's credential, the run MUST NOT send another request with it.
 
 ## the-harness-on-itself
 
@@ -1121,6 +1074,17 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-0339](the-method.md#req-0339): The specification MUST describe how the system is deployed only where deployment is the subject, and never uses deployment as the key it is organised by.
 - [REQ-0341](the-method.md#req-0341): A specification document's identifier MUST be allocated to its subject and not to a package.
 - [REQ-0343](the-method.md#req-0343): The repository MUST declare what its parts are, so that the harness never assumes a part is a unit of installation.
+- [REQ-1358](the-method.md#req-1358): A plan MUST mark a step that follows another only for convenience as not blocking.
+- [REQ-2130](the-method.md#req-2130): A step of the chain MUST NOT require a practice command, so each practice command stays optional to install.
+- [REQ-2131](the-method.md#req-2131): Elicitation MUST read what the repository already contains before it asks a question, and ask only what that reading can't answer.
+- [REQ-2132](the-method.md#req-2132): Elicitation MUST present its result in sections and stop after each, because a design presented whole is approved whole.
+- [REQ-2133](the-method.md#req-2133): Elicitation MUST refine an idea by asking about it, never by assuming what was meant.
+- [REQ-2134](the-method.md#req-2134): Elicitation MUST NOT write an artifact.
+- [REQ-2137](the-method.md#req-2137): A survey of options MUST drop an option that is better at nothing, because a survey padded with weak options looks like diligence and manufactures consent.
+- [REQ-2138](the-method.md#req-2138): A recommendation MUST carry the condition that would reverse it, or be marked as a preference.
+- [REQ-2139](the-method.md#req-2139): The verdicts an assessment may reach MUST include abandoning the idea.
+- [REQ-2140](the-method.md#req-2140): The adversarial pass over a draft MUST run before implementation and produce findings against the draft, never a rewrite of it.
+- [REQ-2142](the-method.md#req-2142): The model MUST be able to record an insight without a person's prompt, because the party that did the work and holds the numbers is the one that can recognise the insight.
 - [REQ-2630](the-method.md#req-2630): A step MUST bound the number of clarifying questions it asks, and declare the bound.
 - [REQ-2632](the-method.md#req-2632): A step that validates its own output MUST cap the number of revision rounds, so that the loop ends by design and not by exhaustion.
 - [REQ-2638](the-method.md#req-2638): Where the system has an interface, the design MAY produce a contract and a rationale as separate artifacts.
@@ -1185,13 +1149,31 @@ Each names its ground: the specification it elaborates, or who imposed it.
 
 ## tracker
 
+- [REQ-1351](tracker.md#req-1351): Which tracker a repository uses, if any, MUST be declared in its profile.
+- [REQ-1354](tracker.md#req-1354): An issue the harness projects MUST cite the requirement identifiers it closes and not paraphrase them.
+- [REQ-1355](tracker.md#req-1355): Synchronisation MUST be deterministic and idempotent.
+- [REQ-1356](tracker.md#req-1356): An issue the harness projects MUST state its dependencies and the reason for each.
+- [REQ-1366](tracker.md#req-1366): Where the grouping mechanism does not support the tracker's own automatic closing, the harness MUST say so rather than rely on it.
+- [REQ-1368](tracker.md#req-1368): The harness MUST verify that a link it created exists by reading it back from the tracker.
+- [REQ-1370](tracker.md#req-1370): Where a link cannot be made by the mechanism the harness used, the harness MUST report it rather than leave text that silently does nothing.
+- [REQ-1372](tracker.md#req-1372): The artifacts in the repository MUST be the system of record for what is being built and what was decided, with a tracker only a projection of them.
+- [REQ-1380](tracker.md#req-1380): The method MUST complete with no tracker at all, with no step, gate or obligation written to depend on one.
+- [REQ-1384](tracker.md#req-1384): The tracker mapping MUST be recoverable from the repository alone.
+- [REQ-1390](tracker.md#req-1390): The harness MUST project the record onto whichever tracker the repository declares as a mapping, never as an integration, so that no one tracker is privileged by the design.
+- [REQ-1392](tracker.md#req-1392): Synchronisation MUST state conflict authority for each field and not once for all fields.
+- [REQ-1396](tracker.md#req-1396): A write that a synchronisation makes MUST be marked as coming from a synchronisation.
+- [REQ-1398](tracker.md#req-1398): A marked write MUST NOT enqueue another synchronisation, or the synchronisation loops.
+- [REQ-1400](tracker.md#req-1400): Synchronisation MUST poll on demand and not wait to be notified.
+- [REQ-1402](tracker.md#req-1402): The harness MUST be able to project the record onto a tracker by ordinary commands with no tool installed, producing the same mapping and the same links the tool would.
+- [REQ-2584](tracker.md#req-2584): The harness MUST use a keyword that closes a tracked item only where merging the change finishes the work, and MUST reference rather than close from one part of a series.
+- [REQ-2586](tracker.md#req-2586): The harness MUST report which link it made and MUST NOT report the status that will result, because the mapping from an event to a status is team configuration the harness cannot see.
+- [REQ-2588](tracker.md#req-2588): Where a tracker derives its link from a branch name, the harness MUST cite the tracker's own identifier and MUST put it in the branch name.
+- [REQ-3322](tracker.md#req-3322): The read-back of the issues a projection run created MUST include every such issue the tracker still holds, whichever request was the run's first.
+- [REQ-3326](tracker.md#req-3326): When the tracker rejects the run's credential, the run MUST NOT send another request with it.
 - [REQ-4002](tracker.md#req-4002): Where a repository declares a tracker, the harness MUST be able to project each approved decision or defect onto one issue, recording the issue and a fingerprint of what it wrote on the decision or defect.
-
-## tracker-sync
-
-- [REQ-4700](tracker-sync.md#req-4700): A synchronisation MUST apply the change of the one side that changed since the last synchronisation, and the record's change where both sides changed.
-- [REQ-4702](tracker-sync.md#req-4702): A synchronisation MUST NOT write a title or a body from the tracker into an approved record, and reports the difference instead.
-- [REQ-4704](tracker-sync.md#req-4704): The tracker mapping MUST carry a fingerprint of the tracker side at the last synchronisation, beside the fingerprint of the record side.
+- [REQ-4700](tracker.md#req-4700): A synchronisation MUST apply the change of the one side that changed since the last synchronisation, and the record's change where both sides changed.
+- [REQ-4702](tracker.md#req-4702): A synchronisation MUST NOT write a title or a body from the tracker into an approved record, and reports the difference instead.
+- [REQ-4704](tracker.md#req-4704): The tracker mapping MUST carry a fingerprint of the tracker side at the last synchronisation, beside the fingerprint of the record side.
 
 ## unattended-runs
 
@@ -1243,10 +1225,6 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-3054](universality.md#req-3054): Settings that must apply inside a working tree MUST live in the repository root's settings file, because a session in a working tree loads from that tree's root.
 - [REQ-3056](universality.md#req-3056): The harness MUST treat a read denial as a strong default and never as a boundary, because a shell search over a directory holding denied files still returns them.
 
-## unresolved-binary-message
-
-- [REQ-5200](unresolved-binary-message.md#req-5200): Where a launcher can't resolve a binary for an install whose marketplace source ships none, its diagnostic MUST name that cause and the address of the marketplace that does.
-
 ## upgrade
 
 - [REQ-5300](upgrade.md#req-5300): The harness MUST offer an upgrade command beside init and onboard that moves a repository's record to the form the harness requires.
@@ -1286,5 +1264,9 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-0161](verification.md#req-0161): The harness MUST be able to report how much of its requirement set rests on judgement and how much on a mechanical check.
 - [REQ-2830](verification.md#req-2830): A rule that doesn't state its reason MUST be reported as a finding.
 - [REQ-2928](verification.md#req-2928): A check this repository runs against its own tree MUST run the binary that tree builds, never an installed release of the harness.
+- [REQ-4200](verification.md#req-4200): Living and shipped text MUST call `format`, `lint`, `check`, `test` and `build` stages, with each page that introduces the word defining them as independent.
+- [REQ-4202](verification.md#req-4202): A repository's profile MUST declare the five stages under a `[stages]` table.
+- [REQ-4204](verification.md#req-4204): A profile that declares the five stages under a `[verbs]` table MUST still resolve them, with a report naming `[stages]` as the table to use, until the second release after the one that adds `[stages]`.
+- [REQ-4300](verification.md#req-4300): The `test` stage MUST finish within 300 seconds on the owner's machine, with the units' binaries already built.
 
 <!-- /meow-flow index -->

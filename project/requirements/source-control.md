@@ -247,6 +247,40 @@ A branch that lives longer than the change it carries gathers divergence nobody
 sees until merging it is expensive, and an agent working on one can't notice
 that from inside it.
 
+## REQ-2206
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1050
+
+The sign-off chain MUST record the route a change actually took, with the first
+entry naming its author, and not serve as a list of people who approved.
+
+## REQ-2208
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1050
+
+The harness MUST NOT write a trailer naming a person without that person's
+explicit permission, except a trailer that records where something came from.
+
+## REQ-2212
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1050
+
+A commit that breaks an interface MUST say so in the commit itself.
+
+Left out, the break has to be remembered when the release is cut.
+
 ## REQ-2520
 
 - class: functional
@@ -522,6 +556,18 @@ past a point the review becomes an approval.
 The harness MUST disclose a force push over a branch that has been reviewed.
 
 The force push removes the evidence of what was reviewed.
+
+## REQ-2824
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1080
+
+A proposal's description MUST state what changed in the terms of the requirement
+it serves, why, and the evidence, rather than leaving the reviewer to derive the
+intent from the difference.
 
 ## REQ-3176
 

@@ -135,27 +135,6 @@ The writing standard MUST be replaceable per repository by a standard that repla
 
 Two standards disagreeing about voice produce text that follows neither.
 
-## REQ-1008
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: behavioural
-- elaborates: SPC-1120
-- replaces: [REQ-1018]
-
-The harness MUST give code the licence and copyright header the repository declares, in the declared form and never in a default form of its own.
-
-## REQ-1010
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: static
-- elaborates: SPC-1130
-
-Every publicly reachable declaration MUST carry documentation.
-
 ## REQ-1012
 
 - class: functional
@@ -178,50 +157,6 @@ The harness MUST NOT write a code comment, other than a licence header or the do
 Where a name can carry the meaning, the harness MUST improve the name in place of adding a comment, unless the name is an interface others depend on.
 
 A comment carries the meaning of an interface's name, because the name can't change without breaking its callers.
-
-## REQ-1015
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: behavioural
-- elaborates: SPC-1130
-
-Where a language runs the examples in its documentation, the harness MUST prefer an executable example.
-
-An executable example is the only form of comment a check can fail.
-
-## REQ-1016
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: static
-- elaborates: SPC-1120
-
-The form of the licence header MUST be declarable per repository.
-
-## REQ-1020
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: behavioural
-- elaborates: SPC-1120
-
-Where a repository declares licence headers, the harness MUST be able to apply them to documents as well as to code, by a means the document's format permits.
-
-## REQ-1022
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: static
-- elaborates: SPC-1120
-
-A licence declaration MUST carry both the copyright and the licence identifier.
-
-One without the other is an incomplete statement.
 
 ## REQ-1024
 
