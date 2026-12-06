@@ -3,6 +3,8 @@
 
 """The Pi extensions load a command's skill, start a loop run from the session, run the readers as cheap nested calls, and carry the style the plugin ships (BUG-1600, BUG-1610, BUG-1630, REQ-4618, REQ-3526)."""
 
+import json
+import os
 import re
 import subprocess
 import tempfile
@@ -203,6 +205,45 @@ class StyleParity(unittest.TestCase):
                     copy.read_text(encoding="utf-8"), adapted,
                     f"{copy.name} has drifted from the style the plugin ships",
                 )
+
+
+class HookParity(unittest.TestCase):
+    """REQ-4104, REQ-4130: each Claude Code hook has its Pi handler, and a package resolves nothing outside itself."""
+
+    def extensions(self, unit):
+        manifest = json.loads((ROOT / "packages" / unit / "package.json").read_text(encoding="utf-8"))
+        return "".join((ROOT / "packages" / unit / path).read_text(encoding="utf-8")
+                       for path in manifest["pi"]["extensions"])
+
+    def test_the_revision_counter_advances_on_every_tool_result(self):
+        """REQ-4104: `PostToolUse` and `PostToolUseFailure` map to `tool_result`, which runs `revision`."""
+        text = self.extensions("meow-checks")
+        self.assertIn('pi.on("tool_result"', text, "no tool_result handler is registered")
+        self.assertIn('["revision"]', text, "the handler runs no revision subcommand")
+
+    def test_the_pi_launcher_counts_nothing_and_blocks_nothing_with_no_binary(self):
+        """REQ-4104: with no binary, `revision` says the revision wasn't counted and exits 0."""
+        with tempfile.TemporaryDirectory() as tmp:
+            launcher = Path(tmp) / "bin" / "meow-checks"
+            launcher.parent.mkdir()
+            launcher.write_text((ROOT / "packages" / "meow-checks" / "bin" / "meow-checks").read_text(encoding="utf-8"))
+            done = subprocess.run(["sh", str(launcher), "revision"], input="{}", capture_output=True, text=True,
+                                  env={"PATH": os.environ["PATH"], "HOME": tmp})
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn("not counted", done.stdout)
+
+    def test_the_git_package_finds_the_scm_launcher_through_the_installed_package(self):
+        """REQ-4130: no path climbs out of the package root to a sibling package."""
+        text = self.extensions("meow-git")
+        self.assertNotIn('"..", "..", "meow-scm"', text, "the extension climbs out of its package")
+        self.assertIn('"@meowshed/meow-scm/package.json"', text, "the extension doesn't resolve the installed package")
+
+    def test_the_governance_guard_reads_every_gh_api_call(self):
+        """SPC-1300: the Claude Code hook hands every Bash call to the guard, so Pi skips no `gh api` call."""
+        text = self.extensions("meow-github")
+        skip = re.search(r"/\\bgh\\s\+\(\?:([a-z|]+)\)\\b/", text)
+        self.assertIsNotNone(skip, "the extension's skip list moved; read it again")
+        self.assertNotIn("api", skip.group(1).split("|"), "the extension skips gh api")
 
 
 class ModelsModule(unittest.TestCase):
