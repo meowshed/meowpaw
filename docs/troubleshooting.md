@@ -7,7 +7,7 @@ describes:
     meow-core@0.12.0,
     meow-git@0.7.2,
     meow-github@0.19.0,
-    meow-flow@0.55.0,
+    meow-flow@0.55.1,
     meow-prose-gate@0.8.2,
     meow-scm@0.9.2,
     meow-checks@0.15.2,
