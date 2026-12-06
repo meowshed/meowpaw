@@ -271,7 +271,7 @@ class SkillLoading(unittest.TestCase):
     """TSK-5370, BUG-1550: the description routes the skill on every operation its rules bound."""
 
     RAW = (UNIT / "skills/commit/SKILL.md").read_text(encoding="utf-8")
-    DESCRIPTION = " ".join(RAW.split("---")[1].split()).removeprefix("name: commit description: ")
+    DESCRIPTION = next(line for line in RAW.split("---")[1].splitlines() if line.startswith("description: ")).removeprefix("description: ")
     OBLIGATION = DESCRIPTION[DESCRIPTION.index("It MUST be loaded before") : DESCRIPTION.index("It MUST NOT be skipped")]
 
     def test_the_obligation_names_each_operation_the_rules_bound(self):
