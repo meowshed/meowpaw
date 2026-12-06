@@ -81,13 +81,15 @@ Amended by ADR-4990: records the approval in the pull request with the run's id,
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1200
 
-An unattended run MUST produce a list of what it couldn't do, built mechanically from the permissions it was denied and the gates it declined to cross.
+An unattended run MUST produce a list of what it couldn't do, built mechanically from the denials its own guards made and the gates it declined to cross.
 
 Built mechanically, the list is complete. Left to the run to mention, it holds whatever the run remembered at the end.
+
+Amended by ADR-4990: names the denials the harness's guards make, because the platform's own permission denials reach no hook a unit can register in every mode.
 
 ## REQ-2388
 
@@ -103,13 +105,15 @@ An unattended run MUST declare the permission posture it runs under, and never i
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1200
 
-Where no person is available, an unattended run MUST remove the tools that require a person, so they don't fail during the run.
+Where no person is available, an unattended run MUST deny each call to a tool that requires a person, so the run decides the question itself.
 
 A run that stalls waiting for an answer nobody will give spends its time doing nothing and reports nothing about why.
+
+Amended by ADR-4990: says deny, because Claude Code removes a tool only through a deny rule in the person's own settings, which no unit writes.
 
 ## REQ-2396
 

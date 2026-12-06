@@ -578,7 +578,7 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-4108](pi-packages.md#req-4108): The `@meowshed/meow-core` extension, and no other package's extension, MUST add the reply shape to the system prompt guidelines from its `before_agent_start` handler.
 - [REQ-4112](pi-packages.md#req-4112): A Pi tool that makes a nested model call MUST pass the reply shape as that call's system prompt, from a copy bundled in its own package.
 - [REQ-4114](pi-packages.md#req-4114): Each Pi package MUST declare `@earendil-works/pi-coding-agent` and the other host packages Pi supplies, `@earendil-works/pi-ai`, `@earendil-works/pi-agent-core`, `@earendil-works/pi-tui` and `typebox`, in `peerDependencies` with a `"*"` range and never in `dependencies`.
-- [REQ-4126](pi-packages.md#req-4126): Where a Pi extension must run its handler for an event before another extension's, its package MUST declare that order in its documentation and in the package's `package.json` ordering.
+- [REQ-4126](pi-packages.md#req-4126): Where a Pi extension must run its handler for an event before another extension's, its package MUST declare that order in its documentation, as the order of the settings' `packages` list.
 - [REQ-4130](pi-packages.md#req-4130): A Pi package MUST carry inside its own directory every prompt, fragment, template and supporting file its extension or skills load at runtime, and resolve no path outside the package root.
 - [REQ-4132](pi-packages.md#req-4132): A skill in a Pi package MUST name its unit's binary by its plain command name and a supporting file by its path relative to the skill's own directory, never through `${CLAUDE_SKILL_DIR}`.
 - [REQ-4138](pi-packages.md#req-4138): The repository's source control MUST ignore the platform binaries an install script downloads into a package's `bin/` directory, so no commit carries a binary fetched at install time.
@@ -1183,9 +1183,9 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-2380](unattended-runs.md#req-2380): An approval the harness makes on its own behalf MUST be made against written principles, which are the constitution, the requirements in force and the record that authorised the work, and never on preference.
 - [REQ-2382](unattended-runs.md#req-2382): An unattended run MUST find and fix its own faults in a pass separate from accepting the result, and never take the absence of findings as acceptance.
 - [REQ-2384](unattended-runs.md#req-2384): Every artifact an unattended run approves MUST carry, in its pull request, an approval naming the harness and the run's id.
-- [REQ-2386](unattended-runs.md#req-2386): An unattended run MUST produce a list of what it couldn't do, built mechanically from the permissions it was denied and the gates it declined to cross.
+- [REQ-2386](unattended-runs.md#req-2386): An unattended run MUST produce a list of what it couldn't do, built mechanically from the denials its own guards made and the gates it declined to cross.
 - [REQ-2388](unattended-runs.md#req-2388): An unattended run MUST declare the permission posture it runs under, and never inherit whatever the session would default to.
-- [REQ-2390](unattended-runs.md#req-2390): Where no person is available, an unattended run MUST remove the tools that require a person, so they don't fail during the run.
+- [REQ-2390](unattended-runs.md#req-2390): Where no person is available, an unattended run MUST deny each call to a tool that requires a person, so the run decides the question itself.
 - [REQ-2396](unattended-runs.md#req-2396): An unattended run MUST have both filesystem and network isolation in force.
 - [REQ-2398](unattended-runs.md#req-2398): The hosts an unattended run can reach MUST be listed one by one, and never allowed by a broad pattern.
 - [REQ-2400](unattended-runs.md#req-2400): Credentials MUST be removed from the environment of everything an unattended run executes.

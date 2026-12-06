@@ -152,8 +152,9 @@ prints and the unit's page states:
 - A merge through the code host's interface needs no push. The checks the run
   makes before a merge hold it, and the deny rules are a second line.
 - A new record whose front matter supersedes or withdraws an approved one
-  retires it without editing its file, and `paw withdraw` edits a topic file
-  from Bash, so no deny rule stops either.
+  retires it without editing its file, so no deny rule stops it. `paw
+withdraw` from Bash is denied where the posture doesn't allow amending an
+  approved record (REQ-2406).
 
 ### Tools that need a person
 
@@ -163,12 +164,13 @@ the question itself against the written principles, and the denial joins the
 run's report. With no run it says nothing, so an attended session keeps the
 tool. `AskUserQuestion` is the one built-in tool Claude Code names as needing
 a person, and in `dontAsk` mode Claude Code denies it itself. Pi ships no tool
-that needs a person, so its package registers no handler.
+that needs a person, so its package registers no handler (REQ-2390).
 
 ### The report
 
 The run appends a line to `report.md` as it goes, so a run that stops early
-still leaves what it did (REQ-2386). Each line names the record, the pull
+still leaves what it did, and every denial its guards make joins it
+(REQ-2386). Each line names the record, the pull
 request or the command, for:
 
 - each gate it decided and each record it approved;
@@ -209,7 +211,6 @@ the record reads it as open until this section stops listing it.
 - The hosts an unattended run can reach MUST be listed one by one, and never allowed by a broad pattern. (REQ-2398) It waits until: A run that compaction made lose track of the record, shown by a stuck ending whose counts a fresh session moves at once.
 - Credentials MUST be removed from the environment of everything an unattended run executes. (REQ-2400) It waits until: A run that compaction made lose track of the record, shown by a stuck ending whose counts a fresh session moves at once.
 - The design of an unattended run MUST NOT treat sandboxing as a complete isolation boundary. (REQ-2404) It waits until: A run that compaction made lose track of the record, shown by a stuck ending whose counts a fresh session moves at once.
-- Where no person is available, an unattended run MUST remove the tools that require a person, so they don't fail during the run. (REQ-2390) It waits until: the platform lets a unit remove a tool from a session. Claude Code removes a tool only through a deny rule naming it in the session's settings, which no unit writes and a run may not edit, so the guard denies each call to `AskUserQuestion` and the tool stays offered. An MCP tool marked as needing a person matches no name a hook can list, so it passes the guard.
 
 ## Failure paths
 

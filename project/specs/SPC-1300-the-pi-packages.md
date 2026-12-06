@@ -301,12 +301,18 @@ The release publishes through npm's trusted publishing, so no npm token is
 stored in the repository. npm's exit status decides each publish, with no pipe
 between it and the step.
 
+### Handler order
+
+Pi runs handlers in the order the settings' `packages` list loads the
+packages, and a blocking handler stops the later ones. `@meowshed/meow-prose-gate`
+runs before `@meowshed/meow-git`, so a message the prose gate blocks never
+reaches the commit convention check, and both pages say to list them in that
+order (REQ-4126).
+
 ### Not built yet
 
 These are required and not built. Each waits on the condition it names, and
 the record reads it as open until this section stops listing it.
-
-- Where a Pi extension must run its handler for an event before another extension's, its package MUST declare that order in its documentation and in the package's `package.json` ordering. (REQ-4126) It waits until: Pi offers a way for a package to declare its handlers' order against another package's. A package's `pi.extensions` list orders only that package's own extensions, handlers run in the order Pi loads the extensions, and no `package.json` key names another package; the prose gate's handler and the commit guard both block, so either order blocks the same call.
 
 ## Failure paths
 

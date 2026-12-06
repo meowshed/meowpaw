@@ -107,18 +107,20 @@ and registries, and Pi reports it as a warning.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1300
 
 Where a Pi extension must run its handler for an event before another
-extension's, its package MUST declare that order in its documentation and in
-the package's `package.json` ordering.
+extension's, its package MUST declare that order in its documentation, as the
+order of the settings' `packages` list.
 
 Pi runs handlers in extension load and registration order and offers no
 other mechanism, and a blocking handler stops the later ones, so the prose
 gate has to run before the commit guard: a message that fails the prose gate
 must not reach the convention check.
+
+Amended by ADR-4990: names the settings' `packages` list, because a `package.json` orders only its own extensions and Pi offers no key that orders another package.
 
 ## REQ-4130
 
