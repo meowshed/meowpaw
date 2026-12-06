@@ -325,3 +325,31 @@ fn the_pack_leaves_the_tree_as_it_found_it() {
     }
     assert_eq!(repo.files(), before);
 }
+
+#[test]
+fn check_names_each_bazel_symlink_no_rule_ignores() {
+    // REQ-2442: ignoring bazel-out alone leaves bazel-bin, bazel-testlogs and
+    // the workspace's own link in the tree, and check names each of them.
+    let repo = Repo::new(
+        "starlark-out-only",
+        &[
+            (
+                ".meowpaw/profile.toml",
+                "[stages]\ntest = \"bazel test //...\"\n",
+            ),
+            ("MODULE.bazel", "module(name = \"s\")\n"),
+            (".gitignore", "bazel-out\n"),
+        ],
+    );
+    let name = repo.0.file_name().unwrap().to_string_lossy().into_owned();
+    let run = repo.run(&["starlark", "check"], &[]);
+    assert_eq!(run.code(), 1, "{}", run.out());
+    assert!(
+        run.lines().iter().any(|l| l
+            == &format!(
+                ".: bazel-* symlinks aren't ignored: bazel-bin, bazel-testlogs, bazel-{name}"
+            )),
+        "{}",
+        run.out()
+    );
+}
