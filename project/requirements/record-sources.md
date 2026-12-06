@@ -40,17 +40,17 @@ Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after movin
 
 - class: functional
 - status: approved
-- revised: 2026-12-05
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1410
 
 A repository that declares nothing about its record kinds MUST get exactly the
-record it gets today.
+record the layout describes.
 
 An upgrade that changes the record of a repository that changed nothing is a
 breaking change nobody asked for.
 
-Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410; it also names the record the layout describes, as SPC-1410 does, in place of "today", which dates.
 
 ## REQ-5706
 

@@ -318,13 +318,15 @@ A repository's profile MUST declare the five stages under a `[stages]` table.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1040
 
-A profile that declares the five stages under a `[verbs]` table MUST still resolve them, with a report naming `[stages]` as the table to use, until the second release after the one that adds `[stages]`.
+A profile that declares the five stages under a `[verbs]` table MUST still resolve them, with a report naming `[stages]` as the table to use.
 
 A repository's profile is a file the harness doesn't own, so a release that stopped reading `[verbs]` would report every stage unresolved on a repository that changed nothing.
+
+Amended by ADR-4990: drops its sunset, which passed with meow-checks 0.13.0, the second release after 0.11.0 added `[stages]`, because `paw` still reads `[verbs]` and reports it as deprecated.
 
 ## REQ-4300
 
