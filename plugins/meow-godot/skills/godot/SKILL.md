@@ -1,6 +1,7 @@
 ---
 name: godot
 description: The stages a Godot project binds, which engine version its project file names, and what a reviewer of GDScript and scenes checks. It MUST be loaded before binding a stage in, reporting the toolchain of, or reviewing code in a repository holding a project.godot. It MUST NOT be used to write the profile or a tool's configuration.
+user-invocable: false
 ---
 
 <role>

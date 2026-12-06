@@ -1,6 +1,7 @@
 ---
 name: typescript
 description: The stages a TypeScript or JavaScript package binds, the package manager it runs its tools through, and what a reviewer of its code checks. It MUST be loaded before binding a stage in, reporting the tools of, or reviewing code in a repository with a package.json. It MUST NOT be used to write the profile or a tool's configuration.
+user-invocable: false
 ---
 
 <role>

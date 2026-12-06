@@ -1,6 +1,7 @@
 ---
 name: markdown
 description: The stages a Markdown repository binds, what its configuration says, and what a reviewer of its documents checks. It MUST be loaded before binding a stage in, reporting the tools of, or reviewing a document in a repository whose Markdown documents are checked. It MUST NOT be used to write the profile or a tool's configuration.
+user-invocable: false
 ---
 
 <role>

@@ -1,6 +1,7 @@
 ---
 name: scheme
 description: The stages a Scheme project binds, which implementation runs it, and what a reviewer of Scheme checks. It MUST be loaded before binding a stage in, reporting the toolchain of, or reviewing code in a repository holding an info.rkt, a .egg file or a guix.scm. It MUST NOT be used to write the profile or a tool's configuration.
+user-invocable: false
 ---
 
 <role>

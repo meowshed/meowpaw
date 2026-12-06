@@ -1,6 +1,7 @@
 ---
 name: csharp
 description: The stages a C# repository binds, the SDK it pins and the settings that decide whether its lint means anything, and what a reviewer of C# checks. It MUST be loaded before binding a stage in, reporting the toolchain of, or reviewing code in a repository holding a .NET solution or project. It MUST NOT be used to write the profile or a project file.
+user-invocable: false
 ---
 
 <role>

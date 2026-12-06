@@ -41,6 +41,7 @@ states:
     REQ-2446,
     REQ-2448,
     REQ-2450,
+    REQ-4902,
   ]
 ---
 
@@ -245,7 +246,10 @@ language needs that no command reports, and the skill loads that file when the
 language is reviewed, not on every turn (REQ-0083). The skill names the tool
 versions the pack was observed against, and the README states the versions of
 the toolchain the pack is current as of, because a tool's defaults change under
-the same command name (REQ-0085).
+the same command name (REQ-0085). The skill is knowledge the model loads, so
+its Claude Code copy declares `user-invocable: false` and a person never
+invokes it, and the Pi copy, whose platform has no such key, leaves it out
+(REQ-4902).
 
 ## Failure paths
 

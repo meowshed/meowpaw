@@ -1,6 +1,7 @@
 ---
 name: go
 description: The stages a Go repository binds, what its modules and linter configuration say, and what a reviewer of Go checks. It MUST be loaded before binding a stage in, reporting the tools of, or reviewing Go in a repository that tracks a go.mod. It MUST NOT be used to write the profile, a module file or a tool's configuration.
+user-invocable: false
 ---
 
 <role>
