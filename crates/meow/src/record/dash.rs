@@ -7,8 +7,9 @@
 //! other program.
 
 use super::{
-    CHECKS, Doc, OLD_FORM, Record, USAGE, approved, bare, check_needs, kind_of, known, load_layout,
-    of_kind, position, read_record, record_root, run_check, title, unavailable_for, upgrade,
+    CHECKS, Doc, OLD_FORM, Record, USAGE, approved, bare, check_needs, conclusion, defect_open,
+    gate_of, kind_of, known, load_layout, of_kind, position, read_record, record_root, run_check,
+    show_lines, state_of, title, unavailable_for, unready, upgrade,
 };
 use crate::profile;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
@@ -17,6 +18,7 @@ use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
 use ratatui::{DefaultTerminal, Frame};
+use std::collections::BTreeMap;
 use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -24,7 +26,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
-const VIEWS: [&str; 1] = ["attention"];
+const VIEWS: [&str; 3] = ["attention", "chain", "requirements"];
 
 /// How often a view reads the record where the platform gives no file events.
 const POLL: Duration = Duration::from_secs(2);
@@ -40,6 +42,13 @@ pub(crate) enum State {
     Failing,
     Unresolved,
     Next,
+    NotReady,
+    Ready,
+    Reopened,
+    NotBuilt,
+    Postponed,
+    Open,
+    Closed,
 }
 
 impl State {
@@ -49,6 +58,13 @@ impl State {
             State::Failing => "failing",
             State::Unresolved => "unresolved",
             State::Next => "next",
+            State::NotReady => "not ready",
+            State::Ready => "ready",
+            State::Reopened => "reopened",
+            State::NotBuilt => "not built yet",
+            State::Postponed => "postponed",
+            State::Open => "open",
+            State::Closed => "closed",
         }
     }
 
@@ -58,6 +74,13 @@ impl State {
             State::Failing => "x",
             State::Unresolved => "?",
             State::Next => ">",
+            State::NotReady => "-",
+            State::Ready => "+",
+            State::Reopened => "^",
+            State::NotBuilt => ".",
+            State::Postponed => "~",
+            State::Open => "o",
+            State::Closed => "=",
         }
     }
 
@@ -67,6 +90,13 @@ impl State {
             State::Failing => Color::Red,
             State::Unresolved => Color::Magenta,
             State::Next => Color::Cyan,
+            State::NotReady => Color::Yellow,
+            State::Ready => Color::Green,
+            State::Reopened => Color::Red,
+            State::NotBuilt => Color::Yellow,
+            State::Postponed => Color::Blue,
+            State::Open => Color::Cyan,
+            State::Closed => Color::Green,
         }
     }
 }
@@ -79,6 +109,9 @@ pub(crate) struct Row {
     pub(crate) text: String,
     pub(crate) detail: Vec<String>,
     pub(crate) children: Vec<Row>,
+    /// The artifact whose `paw show` text Enter opens, read only then,
+    /// because reading it for every row would cost a read of the record each.
+    pub(crate) shows: Option<String>,
 }
 
 impl Row {
@@ -88,6 +121,7 @@ impl Row {
             text,
             detail: Vec::new(),
             children: Vec::new(),
+            shows: None,
         }
     }
 }
@@ -96,6 +130,9 @@ impl Row {
 /// place where there is nothing to show them from.
 struct Snapshot {
     rows: Vec<Row>,
+    /// The record the rows came from, which Enter reads an artifact's text
+    /// from, and the repository it is in.
+    record: Option<(Record, PathBuf)>,
     notice: Option<String>,
     read: Instant,
     took: Duration,
@@ -115,7 +152,7 @@ fn binary() -> String {
 
 /// The rows of `view`, read from the record of `repository`, or the notice
 /// that says why there are none.
-fn read(view: &str, repository: &Path) -> Result<Vec<Row>, String> {
+fn read(view: &str, repository: &Path) -> Result<(Vec<Row>, Record), String> {
     let layout = load_layout()?;
     let root = record_root(repository)?;
     if !root.is_dir() {
@@ -140,9 +177,12 @@ fn read(view: &str, repository: &Path) -> Result<Vec<Row>, String> {
             binary()
         ));
     }
-    Ok(match view {
+    let rows = match view {
+        "chain" => chain(&record),
+        "requirements" => requirements(&record),
         _ => attention(&record, repository, &root),
-    })
+    };
+    Ok((rows, record))
 }
 
 /// What waits on a person, then what fails or is unresolved, then each
@@ -213,6 +253,140 @@ pub(crate) fn attention(record: &Record, repository: &Path, root: &Path) -> Vec<
     rows
 }
 
+/// Each open decision and defect with the step it stands at, its next step
+/// and what `paw ready` says about that step, the waiting ones first.
+pub(crate) fn chain(record: &Record) -> Vec<Row> {
+    let mut rows: Vec<(u8, Row)> = Vec::new();
+    let mut docs: Vec<&Doc> = of_kind(record, "decision")
+        .into_iter()
+        .chain(of_kind(record, "defect"))
+        .collect();
+    docs.sort_by_key(|doc| bare(doc.id()).to_string());
+    for doc in docs {
+        let id = bare(doc.id()).to_string();
+        let kind = kind_of(record, doc);
+        let status = bare(doc.value("status"));
+        if status == "draft" {
+            let mut row = Row::new(
+                State::Waiting,
+                format!(
+                    "{id} {}: at {}, next: paw approve {id}, paw ready implement: not approved",
+                    title(doc),
+                    gate_of(kind)
+                ),
+            );
+            row.detail = vec![doc.shown.clone()];
+            rows.push((0, row));
+            continue;
+        }
+        let open = approved(doc) && (kind != "defect" || defect_open(doc));
+        if !open || position(record, doc).starts_with("postponing:") {
+            continue;
+        }
+        let missing = unready(record, "implement", std::slice::from_ref(&id));
+        let (rank, state, verdict) = match missing.first() {
+            None => (2, State::Ready, "ready".to_string()),
+            Some(first) => (1, State::NotReady, format!("not ready, {first}")),
+        };
+        let mut row = Row::new(
+            state,
+            format!(
+                "{id} {}: at implement, next: implement {id}, paw ready implement: {verdict}",
+                title(doc)
+            ),
+        );
+        row.detail = std::iter::once(doc.shown.clone()).chain(missing).collect();
+        rows.push((rank, row));
+    }
+    rows.sort_by_key(|(rank, _)| *rank);
+    rows.into_iter().map(|(_, row)| row).collect()
+}
+
+/// How many of a topic's requirements in force stand in each state.
+#[derive(Default)]
+pub(crate) struct Tally {
+    pub(crate) in_force: usize,
+    closed: usize,
+    not_built: usize,
+    postponed: usize,
+    reopened: usize,
+    open: usize,
+}
+
+/// The state a row shows for a requirement's derived state.
+fn requirement_row_state(state: &str) -> State {
+    match state {
+        "closed" => State::Closed,
+        "not built yet" => State::NotBuilt,
+        "postponed" => State::Postponed,
+        "reopened by a defect" => State::Reopened,
+        _ => State::Open,
+    }
+}
+
+/// The requirement topics, one row a topic file with its counts, each
+/// opening on its requirements, each of which opens on what `paw show`
+/// prints for it (REQ-5654).
+pub(crate) fn requirements(record: &Record) -> Vec<Row> {
+    let mut topics: BTreeMap<String, (Tally, Vec<Row>)> = BTreeMap::new();
+    for doc in of_kind(record, "requirement")
+        .into_iter()
+        .filter(|doc| approved(doc))
+    {
+        let topic = doc
+            .path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or_default()
+            .to_string();
+        let id = bare(doc.id());
+        let derived = state_of(record, id);
+        let state = requirement_row_state(derived);
+        let (tally, rows) = topics.entry(topic).or_default();
+        tally.in_force += 1;
+        match state {
+            State::Closed => tally.closed += 1,
+            State::NotBuilt => tally.not_built += 1,
+            State::Postponed => tally.postponed += 1,
+            State::Reopened => tally.reopened += 1,
+            _ => tally.open += 1,
+        }
+        let mut row = Row::new(state, format!("{id}: {}", conclusion(record, doc)));
+        row.shows = Some(id.to_string());
+        rows.push(row);
+    }
+    topics
+        .into_iter()
+        .map(|(topic, (tally, children))| {
+            let state = if tally.reopened > 0 {
+                State::Reopened
+            } else if tally.not_built > 0 {
+                State::NotBuilt
+            } else if tally.open > 0 {
+                State::Open
+            } else if tally.postponed > 0 {
+                State::Postponed
+            } else {
+                State::Closed
+            };
+            let mut row = Row::new(
+                state,
+                format!(
+                    "{topic}: {} in force, {} closed, {} not built yet, {} postponed, {} reopened, {} open",
+                    tally.in_force,
+                    tally.closed,
+                    tally.not_built,
+                    tally.postponed,
+                    tally.reopened,
+                    tally.open
+                ),
+            );
+            row.children = children;
+            row
+        })
+        .collect()
+}
+
 /// What reads the record again: a file change under the record root or in
 /// git's refs, or the poll where the platform gives no file events.
 struct Trigger {
@@ -248,7 +422,7 @@ impl Trigger {
 
 enum Message {
     Changed,
-    Read(Snapshot),
+    Read(Box<Snapshot>),
 }
 
 /// Watches the record root and git's `HEAD` and refs, and returns the watcher,
@@ -293,17 +467,18 @@ fn reader(
     std::thread::spawn(move || {
         loop {
             let start = Instant::now();
-            let (rows, notice) = match read(view, &repository) {
-                Ok(rows) => (rows, None),
-                Err(notice) => (Vec::new(), Some(notice)),
+            let (rows, record, notice) = match read(view, &repository) {
+                Ok((rows, record)) => (rows, Some((record, repository.clone())), None),
+                Err(notice) => (Vec::new(), None, Some(notice)),
             };
             let snapshot = Snapshot {
                 rows,
+                record,
                 notice,
                 read: Instant::now(),
                 took: start.elapsed(),
             };
-            if tell.send(Message::Read(snapshot)).is_err() {
+            if tell.send(Message::Read(Box::new(snapshot))).is_err() {
                 return;
             }
             trigger.wait(polling.then_some(POLL));
@@ -441,6 +616,14 @@ impl Screen {
             self.stack.push(Level::List {
                 rows: row.children,
                 selected: 0,
+            });
+        } else if let Some(id) = &row.shows
+            && let Some((record, repository)) =
+                self.snapshot.as_ref().and_then(|s| s.record.as_ref())
+        {
+            self.stack.push(Level::Detail {
+                lines: show_lines(record, repository, id).0,
+                scroll: 0,
             });
         } else if !row.detail.is_empty() {
             self.stack.push(Level::Detail {
@@ -627,7 +810,7 @@ fn run(terminal: &mut DefaultTerminal, view: &'static str) -> u8 {
         while let Ok(message) = heard.try_recv() {
             match message {
                 Message::Changed => screen.stale = true,
-                Message::Read(snapshot) => screen.take(snapshot),
+                Message::Read(snapshot) => screen.take(*snapshot),
             }
             dirty = true;
         }

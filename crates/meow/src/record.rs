@@ -4649,34 +4649,53 @@ fn show(rest: &[String]) -> u8 {
         Ok(opened) => opened,
         Err(code) => return code,
     };
-    let known = known(&record);
+    let (lines, code) = show_lines(&record, &repository, id);
+    for line in lines {
+        say!("{line}");
+    }
+    code
+}
+
+/// What `paw show <id>` prints, one entry a line, and its exit status, so a
+/// view shows the same text (SPC-1400).
+pub(crate) fn show_lines(record: &Record, repository: &Path, id: &str) -> (Vec<String>, u8) {
+    let mut lines: Vec<String> = Vec::new();
+    macro_rules! out {
+        () => {
+            lines.push(String::new())
+        };
+        ($($t:tt)*) => {
+            lines.push(format!($($t)*))
+        };
+    }
+    let known = known(record);
     let mut unavailable = false;
-    if let Some(kind) = kind_of_id(&record, id)
+    if let Some(kind) = kind_of_id(record, id)
         && let Some(why) = record.declaration.unavailable(kind)
     {
-        say!("paw show: {id} is a {kind}, and {why}");
-        return UNCHECKED;
+        out!("paw show: {id} is a {kind}, and {why}");
+        return (lines, UNCHECKED);
     }
-    let Some(doc) = known.get(id.as_str()) else {
+    let Some(doc) = known.get(id) else {
         // A deleted artifact resolves to its deletion (ADR-4950).
-        if let Some((path, commit)) = deleted_at(&repository, id) {
-            say!(
+        if let Some((path, commit)) = deleted_at(repository, id) {
+            out!(
                 "paw show: {id} was deleted; git history holds it at {path}, before commit {commit}"
             );
-            return CLEAN;
+            return (lines, CLEAN);
         }
-        say!("paw show: {id} resolves to nothing in the record");
-        return FOUND;
+        out!("paw show: {id} resolves to nothing in the record");
+        return (lines, FOUND);
     };
-    say!(
+    out!(
         "{id} {}, {}: {}",
-        kind_of(&record, doc),
+        kind_of(record, doc),
         bare(doc.value("status")),
         doc.shown
     );
     let heading = title(doc);
-    if heading != id.as_str() {
-        say!("{heading}");
+    if heading != id {
+        out!("{heading}");
     }
     let first = doc
         .text
@@ -4685,10 +4704,10 @@ fn show(rest: &[String]) -> u8 {
         .map(|p| p.split_whitespace().collect::<Vec<_>>().join(" "))
         .unwrap_or_default();
     if !first.is_empty() {
-        say!("{first}");
+        out!("{first}");
     }
-    say!();
-    say!("Names");
+    out!();
+    out!("Names");
     let mut named = false;
     for key in &record.layout.relations {
         if let Some(field) = doc.field(key) {
@@ -4699,7 +4718,7 @@ fn show(rest: &[String]) -> u8 {
                     let marked = known
                         .get(m.as_str())
                         .filter(|_| key != "supersedes")
-                        .and_then(|target| suspect(&record, doc, target));
+                        .and_then(|target| suspect(record, doc, target));
                     match marked {
                         Some(why) if why.starts_with("revised") => {
                             format!("{} (suspect: {why}, after this record)", m.as_str())
@@ -4710,52 +4729,52 @@ fn show(rest: &[String]) -> u8 {
                 })
                 .collect();
             if !ids.is_empty() {
-                say!("  {key}: {}", ids.join(", "));
+                out!("  {key}: {}", ids.join(", "));
                 named = true;
             }
         }
     }
     if !named {
-        say!("  nothing");
+        out!("  nothing");
     }
-    if kind_of(&record, doc) == "requirement" {
-        say!();
-        say!("State");
-        match unavailable_for(&record, &["decision", "specification", "defect"]) {
+    if kind_of(record, doc) == "requirement" {
+        out!();
+        out!("State");
+        match unavailable_for(record, &["decision", "specification", "defect"]) {
             Some(why) => {
-                say!("  unavailable: {why}");
+                out!("  unavailable: {why}");
                 unavailable = true;
             }
             None => {
-                let records = closing_records(&record, id);
-                let by = postponed_by(&record, id);
-                let violated = violated_by(&record, id);
+                let records = closing_records(record, id);
+                let by = postponed_by(record, id);
+                let violated = violated_by(record, id);
                 match (
                     requirement_state(&records, by.as_deref(), &violated),
-                    stated(&record, id),
+                    stated(record, id),
                 ) {
-                    ("postponed", _) => say!("  postponed by {}", by.unwrap_or_default()),
+                    ("postponed", _) => out!("  postponed by {}", by.unwrap_or_default()),
                     ("reopened by a defect", _) => {
-                        say!("  open, violated by {}", violated.join(", "))
+                        out!("  open, violated by {}", violated.join(", "))
                     }
-                    ("closed", _) => say!("  closed"),
+                    ("closed", _) => out!("  closed"),
                     ("named by no decision", Stated::Built(spec)) => {
-                        say!("  built, stated by {spec}")
+                        out!("  built, stated by {spec}")
                     }
                     ("named by no decision", Stated::Unbuilt(spec)) => {
-                        say!("  open, not built yet in {spec}")
+                        out!("  open, not built yet in {spec}")
                     }
-                    (state, _) => say!("  open, {state}"),
+                    (state, _) => out!("  open, {state}"),
                 }
                 for (name, mark) in &records {
                     let done = if *mark == 'x' { "done" } else { "open" };
-                    say!("  {name} {done}");
+                    out!("  {name} {done}");
                 }
             }
         }
     }
-    say!();
-    say!("Cited by");
+    out!();
+    out!("Cited by");
     let mut cited: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for other in &record.docs {
         if other.shown == doc.shown {
@@ -4783,7 +4802,7 @@ fn show(rest: &[String]) -> u8 {
         }
     }
     if cited.is_empty() {
-        say!("  nothing");
+        out!("  nothing");
     }
     for key in record
         .layout
@@ -4793,13 +4812,13 @@ fn show(rest: &[String]) -> u8 {
         .chain(std::iter::once("body"))
     {
         if let Some(who) = cited.get(key) {
-            say!(
+            out!(
                 "  {key}: {}",
                 who.iter().cloned().collect::<Vec<_>>().join(", ")
             );
         }
     }
-    if unavailable { UNCHECKED } else { CLEAN }
+    (lines, if unavailable { UNCHECKED } else { CLEAN })
 }
 
 /// The agent a brief names where `--agent` names none: the platform's own
