@@ -150,6 +150,13 @@ class LoopRun(unittest.TestCase):
         self.assertIn("continue: true", block, "the boundary continues nothing")
 
 
+    def test_the_guard_names_the_session_so_a_denial_reaches_the_run(self):
+        """REQ-2386: the guard's events carry the session and the directory, as the Claude Code hook's do."""
+        block = self.text[self.text.index('pi.on("tool_call"'):self.text.index('pi.on("user_bash"')]
+        self.assertEqual(block.count("session_id: sessionId(ctx)"), 2, block)
+        self.assertEqual(block.count("cwd: ctx.cwd"), 2, block)
+
+
 class ProseReview(unittest.TestCase):
     def setUp(self):
         self.text = (PROSE / "extensions" / "prose.ts").read_text(encoding="utf-8")

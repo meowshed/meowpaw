@@ -210,6 +210,53 @@ class Guarding(Session):
         self.assertIsNone(self.guard("Write", file_path=str(directory / "report.md")))
 
 
+class Reporting(Guarding):
+    """REQ-2386: the list of what the run couldn't do is built from the guard's denials and the gates it declined."""
+
+    def report(self):
+        _, directory = self.run_toml()
+        return (directory / "report.md").read_text()
+
+    def stop(self):
+        return self.hook("stop", {"hook_event_name": "Stop", "session_id": SESSION, "cwd": str(self.repo),
+                                  "stop_hook_active": False})
+
+    def draft_decision(self):
+        self.write("project/adrs/ADR-0002-a-choice.md", front(
+            id="ADR-0002", artifact="adr", status="draft", revised="2026-01-01", addresses="[REQ-0001]")
+            + "\n# 2. A choice\n")
+
+    def test_each_denial_of_an_active_run_is_a_line_of_its_report(self):
+        self.start()
+        self.assertEqual(self.guard("Bash", command="git push origin main"), "deny")
+        self.assertEqual(self.guard("Edit", file_path=str(self.repo / ".meowpaw" / "profile.toml")), "deny")
+        lines = [line for line in self.report().splitlines() if line.startswith("- couldn't: ")]
+        self.assertEqual(len(lines), 2, self.report())
+        self.assertIn("git push", lines[0])
+        self.assertIn(".meowpaw/", lines[1])
+
+    def test_a_denial_with_no_run_writes_no_report(self):
+        self.assertEqual(self.guard("Bash", command=" ".join(["meow-loop", "st" + "art", "--prompt", "p"])), "deny")
+        self.assertEqual(list(self.state.glob("**/report.md")), [])
+
+    def test_a_gate_the_posture_does_not_name_is_a_line_of_the_report_once(self):
+        self.start()
+        self.draft_decision()
+        self.stop()
+        self.stop()
+        lines = [line for line in self.report().splitlines() if "ADR-0002" in line]
+        self.assertEqual(len(lines), 1, self.report())
+        self.assertIn("the design gate", lines[0])
+        self.assertTrue(lines[0].startswith("- couldn't: "), lines[0])
+
+    def test_a_gate_the_posture_names_is_left_to_the_run(self):
+        self.write(".meowpaw/profile.toml", PROFILE.replace("gates = []", 'gates = ["design"]'))
+        self.start()
+        self.draft_decision()
+        self.stop()
+        self.assertNotIn("ADR-0002", self.report())
+
+
 class Stopping(Session):
     FROZEN = ("meow-loop run {id}: run /meow-flow:run once and carry the chain to its next stop. Read {progress} "
               "first and update it before you finish. The record decides when this run ends; you don't.")
