@@ -1,7 +1,8 @@
 ---
 id: BUG-1800
 artifact: bug
-status: approved
+status: done
+pr: 1175
 severity: major
 violates: REQ-5730
 enters: implement
