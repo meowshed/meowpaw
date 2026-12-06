@@ -10,7 +10,9 @@
 //! read.
 
 use super::name_repository;
-use super::project::{self, CLEAN, FOUND, Record, UNREAD, halt, read_tracker, records, report};
+use super::project::{
+    self, CLEAN, FOUND, Record, UNREAD, halt, read_tracker, records, records_of, report,
+};
 use super::request::{Failure, Layer};
 use crate::profile::{self, Profile};
 use serde_json::Value;
@@ -53,13 +55,13 @@ fn fate(task: &Record) -> Fate {
 }
 
 /// The issue a folded task's record carries, once `project` has run.
-fn issue_of(base: &std::path::Path, id: &str) -> String {
-    let dir = if id.starts_with("BUG-") {
-        "bugs"
+fn issue_of(base: &std::path::Path, table: &toml::Table, id: &str) -> String {
+    let kind = if id.starts_with("BUG-") {
+        "defect"
     } else {
-        "adrs"
+        "decision"
     };
-    records(&base.join(dir), &format!("{id}-"))
+    records_of(base, table, kind, &format!("{id}-"))
         .first()
         .map(|record| record.field("issue"))
         .unwrap_or_default()
@@ -67,10 +69,10 @@ fn issue_of(base: &std::path::Path, id: &str) -> String {
 
 /// Each issue a live record owns, with that record, which `upgrade` leaves
 /// alone: a defect and its tasks often shared one issue.
-fn owned_issues(base: &std::path::Path) -> BTreeMap<String, String> {
-    [("adrs", "ADR-"), ("bugs", "BUG-")]
+fn owned_issues(base: &std::path::Path, table: &toml::Table) -> BTreeMap<String, String> {
+    [("decision", "ADR-"), ("defect", "BUG-")]
         .iter()
-        .flat_map(|(dir, prefix)| records(&base.join(dir), prefix))
+        .flat_map(|(kind, prefix)| records_of(base, table, kind, prefix))
         .filter(|record| !record.field("issue").is_empty())
         .map(|record| (record.field("issue"), record.field("id")))
         .collect()
@@ -181,7 +183,7 @@ pub fn run(layer: &mut Layer, repository: Option<&str>, check: bool) -> u8 {
             worst = worst.max(UNREAD);
         }
     }
-    let owned = owned_issues(&base);
+    let owned = owned_issues(&base, &table);
     let mut deciding: BTreeMap<String, &Record> = BTreeMap::new();
     for task in &tasks {
         let issue = task.field("issue");
@@ -240,7 +242,7 @@ pub fn run(layer: &mut Layer, repository: Option<&str>, check: bool) -> u8 {
                 format!("{id} was dropped and is archived (ADR-3090)."),
             ),
             Fate::Folded(carrier) => {
-                let successor = issue_of(&base, carrier);
+                let successor = issue_of(&base, &table, carrier);
                 if successor.is_empty() && !check {
                     println!(
                         "{id}: issue #{issue} is left open, because {carrier} has no issue to name"

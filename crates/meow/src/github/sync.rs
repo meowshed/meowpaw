@@ -15,7 +15,7 @@
 use super::name_repository;
 use super::project::{
     CLEAN, FOUND, Tracker, UNREAD, fingerprint, halt, marker, projection, read_tracker,
-    record_mapping, records, report, tracker_fingerprint,
+    record_mapping, records_of, report, tracker_fingerprint,
 };
 use super::request::{Failure, Layer};
 use crate::profile::{self, Profile};
@@ -53,17 +53,17 @@ pub fn run(layer: &mut Layer, target_id: &str, repository: Option<&str>, check: 
         .unwrap_or("project")
         .to_string();
     let base = root.join(record_root);
-    let dir = if target_id.starts_with("ADR-") {
-        "adrs"
+    let kind = if target_id.starts_with("ADR-") {
+        "decision"
     } else if target_id.starts_with("BUG-") {
-        "bugs"
+        "defect"
     } else {
         println!(
             "meow-github sync: {target_id} is no decision or defect, and only those map to an issue"
         );
         return FOUND;
     };
-    let tasks = records(&base.join(dir), &format!("{target_id}-"));
+    let tasks = records_of(&base, &table, kind, &format!("{target_id}-"));
     let Some(authoriser) = tasks.first() else {
         println!(
             "meow-github sync: {target_id} resolves to no record under {}",

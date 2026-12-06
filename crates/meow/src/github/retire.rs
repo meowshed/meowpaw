@@ -10,17 +10,22 @@
 //! one call, as `upgrade` does, so a repeated run skips what is already closed.
 
 use super::name_repository;
-use super::project::{CLEAN, Record, UNREAD, halt, read_tracker, records, report};
+use super::project::{CLEAN, Record, UNREAD, folders, halt, read_tracker, records_of, report};
 use super::request::{Failure, Layer};
 use crate::profile::{self, Profile};
 use std::path::{Path, PathBuf};
 
-/// The kinds whose issues a deletion retires, by directory and prefix.
-const KINDS: [(&str, &str); 2] = [("adrs", "ADR-"), ("bugs", "BUG-")];
+/// The kinds whose issues a deletion retires, by name and prefix.
+const KINDS: [(&str, &str); 2] = [("decision", "ADR-"), ("defect", "BUG-")];
 
 /// Each decision and defect at `base` that carries an issue and that no file
 /// in the working tree carries any more, as its identifier and its issue.
-fn deleted(root: &Path, record_root: &str, base: &str) -> Result<Vec<(String, String)>, String> {
+fn deleted(
+    root: &Path,
+    table: &toml::Table,
+    record_root: &str,
+    base: &str,
+) -> Result<Vec<(String, String)>, String> {
     let git = |args: &[&str]| {
         profile::reading_git()
             .args(args)
@@ -31,17 +36,24 @@ fn deleted(root: &Path, record_root: &str, base: &str) -> Result<Vec<(String, St
             .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
     };
     let mut out = Vec::new();
-    for (dir, prefix) in KINDS {
-        let within = format!("{record_root}/{dir}");
-        let listed = git(&["ls-tree", "--name-only", base, "--", &format!("{within}/")])
-            .ok_or_else(|| format!("{within} can't be read from git at {base}"))?;
+    let held = root.join(record_root);
+    for (kind, prefix) in KINDS {
+        let listed = folders(table, kind)
+            .iter()
+            .map(|folder| {
+                let within = format!("{record_root}/{folder}");
+                git(&["ls-tree", "--name-only", base, "--", &format!("{within}/")])
+                    .ok_or_else(|| format!("{within} can't be read from git at {base}"))
+            })
+            .collect::<Result<Vec<_>, _>>()?
+            .concat();
         for path in listed.lines() {
             let name = path.rsplit('/').next().unwrap_or(path);
             if !name.starts_with(prefix) || !name.ends_with(".md") {
                 continue;
             }
             let id: String = name.splitn(3, '-').take(2).collect::<Vec<_>>().join("-");
-            if !records(&root.join(&within), &format!("{id}-")).is_empty() {
+            if !records_of(&held, table, kind, &format!("{id}-")).is_empty() {
                 continue;
             }
             let text = git(&["show", &format!("{base}:{path}")])
@@ -86,7 +98,7 @@ pub fn run(layer: &mut Layer, base: &str, repository: Option<&str>, check: bool)
         .and_then(|r| r.get("root"))
         .and_then(|r| r.as_str())
         .unwrap_or("project");
-    let gone = match deleted(&root, record_root, base) {
+    let gone = match deleted(&root, &table, record_root, base) {
         Ok(gone) => gone,
         Err(e) => {
             println!("meow-github retire: unread: {e}; name a revision git holds");

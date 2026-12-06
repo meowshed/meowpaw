@@ -122,6 +122,45 @@ pub(super) fn records(dir: &Path, prefix: &str) -> Vec<Record> {
     out
 }
 
+/// The folders under the record's root that hold `kind`, as `paw` resolves
+/// the profile (REQ-5730): the layout's directory where the profile declares
+/// none, and the usual one where no layout reaches this binary, as in a
+/// repository with `meow-github` and no `meow-flow`.
+pub(super) fn folders(table: &toml::Table, kind: &str) -> Vec<String> {
+    let layout = crate::record::load_layout().ok();
+    crate::record::declaration::resolve_with(Some(table), |name| {
+        layout
+            .as_ref()
+            .and_then(|l| l.kinds.iter().find(|k| k.name == name))
+            .and_then(|k| k.dir.clone())
+            .unwrap_or_else(|| {
+                match name {
+                    "decision" => "adrs",
+                    "defect" => "bugs",
+                    _ => "",
+                }
+                .to_string()
+            })
+    })
+    .folders(kind)
+}
+
+/// Each record of `kind` under `base`, the record's root, whose file name
+/// starts with `prefix`, from every folder the kind sits in.
+pub(super) fn records_of(
+    base: &Path,
+    table: &toml::Table,
+    kind: &str,
+    prefix: &str,
+) -> Vec<Record> {
+    let mut out: Vec<Record> = folders(table, kind)
+        .iter()
+        .flat_map(|folder| records(&base.join(folder), prefix))
+        .collect();
+    out.sort_by(|a, b| a.path.cmp(&b.path));
+    out
+}
+
 pub fn fingerprint(title: &str, body: &str) -> String {
     let digest = Sha256::digest(format!("{title}\n{body}").as_bytes());
     digest.iter().take(6).map(|b| format!("{b:02x}")).collect()
@@ -513,17 +552,17 @@ pub fn run(layer: &mut Layer, target_id: &str, repository: Option<&str>, check: 
         .unwrap_or("project")
         .to_string();
     let base = root.join(record_root);
-    let (dir, kind) = if target_id.starts_with("ADR-") {
-        ("adrs", "decision")
+    let kind = if target_id.starts_with("ADR-") {
+        "decision"
     } else if target_id.starts_with("BUG-") {
-        ("bugs", "defect")
+        "defect"
     } else {
         println!(
             "meow-github project: {target_id} is no decision or defect, and only those map to an issue"
         );
         return FOUND;
     };
-    let tasks = records(&base.join(dir), &format!("{target_id}-"));
+    let tasks = records_of(&base, &table, kind, &format!("{target_id}-"));
     let Some(authoriser) = tasks.first() else {
         println!(
             "meow-github project: {target_id} resolves to no {kind} under {}",
