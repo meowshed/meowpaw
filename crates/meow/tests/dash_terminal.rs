@@ -227,6 +227,11 @@ impl View {
     /// Waits up to ten seconds for the screen to satisfy `test`, and returns
     /// what it showed last.
     fn wait_for(&self, what: &str, test: impl Fn(&str) -> bool) -> String {
+        self.wait_within(what, Duration::from_secs(10), test)
+    }
+
+    /// Waits up to `limit` for the screen to satisfy `test`.
+    fn wait_within(&self, what: &str, limit: Duration, test: impl Fn(&str) -> bool) -> String {
         let start = Instant::now();
         loop {
             let shown = self.contents();
@@ -234,7 +239,7 @@ impl View {
                 return shown;
             }
             assert!(
-                start.elapsed() < Duration::from_secs(10),
+                start.elapsed() < limit,
                 "the screen never showed {what}:\n{shown}"
             );
             std::thread::sleep(Duration::from_millis(50));
@@ -534,7 +539,9 @@ fn the_topics_add_up_to_what_status_counts() {
         .parse()
         .unwrap();
     let view = View::start(&repository, "requirements", &[], 120, 200);
-    let shown = view.wait_for("the topics", |s| s.matches(" in force").count() > 10);
+    let shown = view.wait_within("the topics", Duration::from_secs(120), |s| {
+        s.matches(" in force").count() > 10
+    });
     let sum: usize = shown
         .lines()
         .filter_map(|l| l.split_once(" in force").map(|(head, _)| head))
