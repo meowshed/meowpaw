@@ -84,6 +84,22 @@ pub(crate) struct Kind {
     /// The `artifact` of a file that holds several of the kind, one a section
     /// headed by its identifier (ADR-4950).
     pub(crate) group: Option<String>,
+    /// The area folders inside `dir`, each holding this kind only (SPC-1410).
+    pub(crate) areas: Vec<String>,
+}
+
+impl Kind {
+    /// Whether a file whose directory under the record's root is `parent` is
+    /// one of this kind's: in its directory or in one of its area folders.
+    pub(crate) fn holds(&self, parent: &str) -> bool {
+        let Some(dir) = self.dir.as_deref() else {
+            return false;
+        };
+        parent == dir
+            || self.areas.iter().any(|area| {
+                parent.strip_prefix(dir).and_then(|r| r.strip_prefix('/')) == Some(area)
+            })
+    }
 }
 
 pub(crate) struct Layout {
@@ -847,9 +863,12 @@ fn deleted_since(record: &Record, repository: &Path, base: &str) -> Vec<String> 
             continue;
         }
         let parent = relative.rsplit_once('/').map(|(dir, _)| dir).unwrap_or("");
-        let Some(kind) = record.layout.kinds.iter().find(|kind| {
-            kind.file.as_deref() == Some(relative) || kind.dir.as_deref() == Some(parent)
-        }) else {
+        let Some(kind) = record
+            .layout
+            .kinds
+            .iter()
+            .find(|kind| kind.file.as_deref() == Some(relative) || kind.holds(parent))
+        else {
             continue;
         };
         if kind.index.as_deref() == Some(relative) || kind.statuses.iter().any(|s| s == "live") {
@@ -1161,6 +1180,7 @@ pub(crate) fn load_layout() -> Result<Layout, String> {
                 .and_then(|v| v.as_bool())
                 .unwrap_or(false),
             group: string(table, "group"),
+            areas: Vec::new(),
         });
     }
     let retired = |key: &str| -> BTreeMap<String, String> {
@@ -1416,6 +1436,7 @@ fn declared_kinds(repository: &Path, layout: &Layout) -> (Vec<Kind>, Vec<Finding
             outranks: Vec::new(),
             archived: false,
             group: None,
+            areas: Vec::new(),
         });
     }
     for (name, list) in outranks {
@@ -1437,6 +1458,7 @@ fn declared_kinds(repository: &Path, layout: &Layout) -> (Vec<Kind>, Vec<Finding
 
 fn read_record(mut layout: Layout, repository: &Path, root: &Path) -> Record {
     let declaration = declaration::read(repository, &layout);
+    declaration.apply(&mut layout);
     let (declared, declarations) = declared_kinds(repository, &layout);
     layout.kinds.extend(declared);
     let mut paths = Vec::new();
@@ -1454,8 +1476,7 @@ fn read_record(mut layout: Layout, repository: &Path, root: &Path) -> Record {
         let parent = relative.rsplit_once('/').map(|(dir, _)| dir).unwrap_or("");
         doc.is_index = name == layout.index_name;
         doc.kind = layout.kinds.iter().position(|kind| {
-            kind.file.as_deref() == Some(relative.as_str())
-                || (kind.dir.as_deref() == Some(parent) && !doc.is_index)
+            kind.file.as_deref() == Some(relative.as_str()) || (kind.holds(parent) && !doc.is_index)
         });
         if let Some(k) = doc.kind
             && layout.kinds[k].group.as_deref() == Some(bare(doc.value("artifact")))
@@ -3699,7 +3720,8 @@ pub(crate) fn decided_by_edit(
     before: Option<&str>,
     after: &str,
 ) -> Option<String> {
-    let layout = load_layout().ok()?;
+    let mut layout = load_layout().ok()?;
+    declaration::read(&profile::repository_root(), &layout).apply(&mut layout);
     let relative = path
         .strip_prefix(root)
         .ok()?
@@ -3709,9 +3731,7 @@ pub(crate) fn decided_by_edit(
     // The reader takes Markdown files only, and an index is no record.
     let kind = layout.kinds.iter().find(|kind| {
         kind.file.as_deref() == Some(relative.as_str())
-            || (kind.dir.as_deref() == Some(parent)
-                && name.ends_with(".md")
-                && name != layout.index_name)
+            || (kind.holds(parent) && name.ends_with(".md") && name != layout.index_name)
     })?;
     let status_of = |text: &str| {
         parse_front_matter(&text.replace("\r\n", "\n"))

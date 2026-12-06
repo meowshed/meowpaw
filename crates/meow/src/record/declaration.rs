@@ -251,6 +251,35 @@ pub(crate) fn resolve(table: Option<&toml::Table>, layout: &Layout) -> Declarati
     }
 }
 
+impl Declaration {
+    /// Moves each kind sourced from files to the directory and the areas the
+    /// profile declares, and its index with it where the index sits in that
+    /// directory.
+    pub(crate) fn apply(&self, layout: &mut Layout) {
+        for declared in &self.kinds {
+            let Some(kind) = layout.kinds.iter_mut().find(|k| k.name == declared.name) else {
+                continue;
+            };
+            let dir = declared.dir.value.trim_end_matches('/').to_string();
+            if let Some(old) = kind.dir.as_deref()
+                && let Some(rest) = kind
+                    .index
+                    .as_deref()
+                    .and_then(|index| index.strip_prefix(&format!("{old}/")))
+            {
+                kind.index = Some(format!("{dir}/{rest}"));
+            }
+            kind.dir = Some(dir);
+            kind.areas = declared
+                .areas
+                .value
+                .iter()
+                .map(|area| area.trim_end_matches('/').to_string())
+                .collect();
+        }
+    }
+}
+
 /// The declaration of the repository at `repository`, against `layout`.
 pub(crate) fn read(repository: &std::path::Path, layout: &Layout) -> Declaration {
     match profile::read(repository) {
