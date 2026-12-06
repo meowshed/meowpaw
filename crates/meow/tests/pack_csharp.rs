@@ -162,11 +162,39 @@ fn every_build_restores_explicitly_first() {
     }
 }
 
+/// The state directory a stage's output goes under, as the shell writes it.
+const STATE: &str = "\"${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-csharp/$(git rev-parse --show-toplevel)/";
+
+/// The double-quoted word following `flag` in `command`, quotes included.
+fn quoted_after(command: &str, flag: &str) -> String {
+    let (_, rest) = command
+        .split_once(&format!("{flag} \""))
+        .unwrap_or_else(|| panic!("{command} names no {flag}"));
+    let end = rest.find('"').unwrap();
+    format!("\"{}\"", &rest[..end])
+}
+
+/// `word` as the shell expands it in `repo`, with `home` as `$HOME` and no
+/// state directory set.
+fn expanded(repo: &Repo, word: &str, home: &str) -> String {
+    let done = std::process::Command::new("sh")
+        .arg("-c")
+        .arg(format!("printf %s {word}"))
+        .current_dir(&repo.0)
+        .env("HOME", home)
+        .env_remove("XDG_STATE_HOME")
+        .env_remove("MEOWPAW_STATE_DIR")
+        .output()
+        .unwrap();
+    String::from_utf8(done.stdout).unwrap()
+}
+
 #[test]
 fn output_goes_outside_the_working_tree() {
     // TSK-5095 criterion 3, REQ-2442: every dotnet command names one
-    // artifacts path outside the tree, the test results go under it, and
-    // the pack's own commands leave nothing behind.
+    // artifacts path outside the tree, under the harness's state directory
+    // and one per work tree, the test results go under it, and the pack's
+    // own commands leave nothing behind.
     let repo = configured("csharp-out");
     let before = repo.files();
     let run = repo.run(&["csharp", "bind"], &[]);
@@ -176,21 +204,25 @@ fn output_goes_outside_the_working_tree() {
     for stage in ["lint", "check", "test", "build"] {
         let command = run.bound(stage).unwrap();
         for part in command.split(" && ") {
-            let path = part
-                .split_once("--artifacts-path ")
-                .map(|(_, rest)| rest.split_whitespace().next().unwrap())
-                .unwrap_or_else(|| panic!("{stage}: {part} names no artifacts path"));
-            assert!(
-                path.starts_with("\"${TMPDIR:-/tmp}/meow-csharp/"),
-                "{stage}: {path}"
-            );
+            let path = quoted_after(part, "--artifacts-path");
+            assert_eq!(path, format!("{STATE}root\""), "{stage}: {part}");
         }
     }
     let test = run.bound("test").unwrap();
-    assert!(
-        test.contains("--logger trx --results-directory \"${TMPDIR:-/tmp}/meow-csharp/"),
-        "{test}"
+    assert_eq!(
+        quoted_after(&test, "--results-directory"),
+        format!("{STATE}root/test\"")
     );
+    let other = configured("csharp-out");
+    let path = quoted_after(&run.bound("build").unwrap(), "--artifacts-path");
+    let here = expanded(&repo, &path, "/home/x");
+    let there = expanded(&other, &path, "/home/x");
+    assert!(
+        here.starts_with("/home/x/.local/state/meowpaw/packs/meow-csharp/"),
+        "{here}"
+    );
+    assert!(!here.starts_with(&repo.0.display().to_string()), "{here}");
+    assert_ne!(here, there, "two work trees share one output directory");
 }
 
 #[test]
@@ -207,7 +239,7 @@ fn the_test_platform_global_json_selects_decides_the_report_flag() {
     let test = run.bound("test").unwrap();
     assert!(test.contains("dotnet test --solution Shop.slnx "), "{test}");
     assert!(
-        test.contains("--results-directory \"${TMPDIR:-/tmp}/meow-csharp/"),
+        test.contains(&format!("--results-directory {STATE}root/test\"")),
         "{test}"
     );
     assert!(test.ends_with(" -- --report-trx"), "{test}");

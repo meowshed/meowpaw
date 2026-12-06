@@ -10,7 +10,7 @@ mod packs_common;
 use packs_common::{fixture, paw, profile, started};
 
 const PROJECT: &str = "[project]\nname = \"x\"\nversion = \"0.1.0\"\n";
-const CACHE: &str = "--cache-dir \"${TMPDIR:-/tmp}/ruff-cache\"";
+const CACHE: &str = "--cache-dir \"${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-python/$(git rev-parse --show-toplevel)/root/ruff\"";
 
 /// The files of a project that configures every tool the pack binds.
 fn configured() -> Vec<(&'static str, &'static str)> {

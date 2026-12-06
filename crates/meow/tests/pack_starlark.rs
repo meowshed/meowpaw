@@ -98,7 +98,7 @@ fn bind_prints_every_stage_bound_from_the_fixture() {
     let test = run.bound("test").unwrap();
     assert!(test.contains("bazel test --symlink_prefix=/ "), "{test}");
     assert!(
-        test.contains("--build_event_json_file=\"${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw/packs/meow-starlark/root/bep.json\""),
+        test.contains("--build_event_json_file=\"${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-starlark/$(git rev-parse --show-toplevel)/root/bep.json\""),
         "{test}"
     );
     assert!(test.ends_with(" //..."), "{test}");

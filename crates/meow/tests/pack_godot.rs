@@ -94,14 +94,14 @@ fn bind_prints_every_stage_bound_from_the_fixture() {
     let test = run.bound("test").unwrap();
     assert!(test.contains("-s addons/gut/gut_cmdln.gd -gexit"), "{test}");
     assert!(
-        test.contains("-gjunit_xml_file=\"${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw/packs/meow-godot/root/junit.xml\""),
+        test.contains("-gjunit_xml_file=\"${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-godot/$(git rev-parse --show-toplevel)/root/junit.xml\""),
         "{test}"
     );
     assert!(test.contains("mkdir -p"), "{test}");
     let build = run.bound("build").unwrap();
     assert!(
-        build.contains("--export-release Linux \"${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw/packs/meow-godot/root/shop.x86_64\"")
-            || build.contains("--export-release \"Linux\" \"${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw/packs/meow-godot/root/shop.x86_64\""),
+        build.contains("--export-release Linux \"${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-godot/$(git rev-parse --show-toplevel)/root/shop.x86_64\"")
+            || build.contains("--export-release \"Linux\" \"${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-godot/$(git rev-parse --show-toplevel)/root/shop.x86_64\""),
         "{build}"
     );
     assert!(
