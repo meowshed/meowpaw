@@ -197,9 +197,13 @@ class Check(unittest.TestCase):
         """REQ-2998: a pack declares the range of the kernel it works with."""
         self.fails(unit(extra={"plugins/meow-demo/requires.toml": 'claude_code = "2.0.0"\nlayer = "pack"\nunits = []\n'}), "has no kernel")
 
-    def test_a_unit_requiring_another_without_the_enabling_sentence_fails(self):
-        """REQ-3006: the README says the platform enables the required unit."""
-        self.fails(unit(extra={"plugins/meow-demo/requires.toml": 'claude_code = "2.0.0"\nlayer = "practice"\nunits = ["meow-scm"]\n'}), "doesn't say the platform enables it")
+    def test_a_unit_requiring_the_core_without_the_enabling_sentence_fails(self):
+        """REQ-3006: the README says the platform enables the core unit."""
+        self.fails(unit(extra={"plugins/meow-demo/requires.toml": 'claude_code = "2.0.0"\nlayer = "practice"\nunits = ["meow-core"]\n'}), "doesn't say the platform enables it")
+
+    def test_a_unit_requiring_another_unit_without_the_install_sentence_fails(self):
+        """REQ-3006: the README says to install a required unit other than the core beside it."""
+        self.fails(unit(extra={"plugins/meow-demo/requires.toml": 'claude_code = "2.0.0"\nlayer = "practice"\nunits = ["meow-scm"]\n'}), "doesn't say to install it")
 
     def test_a_description_over_the_platform_cap_fails(self):
         """ADR-2970, REQ-1060: the platform caps a description and its when_to_use together,

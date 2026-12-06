@@ -1327,13 +1327,13 @@ mod tests {
 
     #[test]
     fn a_unit_requiring_another_says_the_platform_enables_it() {
-        // TSK-4390 criterion 5, REQ-3006: a README that doesn't state the
-        // enabling fails, and one that does passes.
+        // REQ-3006: a README that doesn't state the core's enabling fails,
+        // and one that does passes.
         assert_eq!(
             manifest_check(
                 "requiressilent",
                 None,
-                Some("claude_code = \"2.0.0\"\nlayer = \"practice\"\nunits = [\"meow-scm\"]\n"),
+                Some("claude_code = \"2.0.0\"\nlayer = \"practice\"\nunits = [\"meow-core\"]\n"),
                 Some("# meow-demo\n"),
             ),
             FOUND
@@ -1342,9 +1342,36 @@ mod tests {
             manifest_check(
                 "requiresstated",
                 None,
+                Some("claude_code = \"2.0.0\"\nlayer = \"practice\"\nunits = [\"meow-core\"]\n"),
+                Some(
+                    "# meow-demo\n\nInstalling this unit enables `meow-core`, and the platform keeps `meow-core` enabled while this unit is on.\n"
+                ),
+            ),
+            CLEAN
+        );
+    }
+
+    #[test]
+    fn a_unit_requiring_another_beside_the_core_says_to_install_it() {
+        // REQ-3006: the platform enables only the core, so a page that calls
+        // another required unit enabled fails, and one that says to install
+        // it beside this one passes.
+        assert_eq!(
+            manifest_check(
+                "requiresclaimed",
+                None,
+                Some("claude_code = \"2.0.0\"\nlayer = \"practice\"\nunits = [\"meow-scm\"]\n"),
+                Some("# meow-demo\n\nInstalling this unit enables `meow-scm`.\n"),
+            ),
+            FOUND
+        );
+        assert_eq!(
+            manifest_check(
+                "requiresinstall",
+                None,
                 Some("claude_code = \"2.0.0\"\nlayer = \"practice\"\nunits = [\"meow-scm\"]\n"),
                 Some(
-                    "# meow-demo\n\nInstalling this unit enables `meow-scm`, and the platform keeps `meow-scm` enabled while this unit is on.\n"
+                    "# meow-demo\n\nInstall `meow-scm` beside this unit, because it runs its check.\n"
                 ),
             ),
             CLEAN
