@@ -182,7 +182,7 @@ nothing newly approved, it says what it is waiting on.
 
 ## The record holds epics or tasks
 
-`the record holds epics or tasks, a form ADR-3090 retired; run paw upgrade` means
+`the record holds epics or tasks, a form SPC-1070 states is retired; run paw upgrade` means
 your record still has `epics/` or `tasks/` at its root, and every `paw` command
 but `upgrade` stops until you move it. Run `/meow-flow:upgrade`, which previews
 the move with `paw upgrade`, makes it with `paw upgrade --write` and leaves the

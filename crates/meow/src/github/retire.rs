@@ -143,10 +143,7 @@ pub fn run(layer: &mut Layer, base: &str, repository: Option<&str>, check: bool)
             println!("{id}: {verb} issue #{issue} as not_planned");
             continue;
         }
-        let body = format!(
-            "{id} was deleted from the record (ADR-4950).\n\n{}",
-            remote.body
-        );
+        let body = format!("{id} was deleted from the record.\n\n{}", remote.body);
         let fields = [
             ("body", body.as_str()),
             ("state", "closed"),

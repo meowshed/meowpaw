@@ -235,7 +235,7 @@ defect that names it in `issue:`, the working tree no
 longer holds a file for that identifier, and the issue is open. An open issue
 reads as work still to do, and its record no longer exists to say otherwise.
 Each close is one write that prepends
-`<id> was deleted from the record (ADR-4950).` to the body and sets the state,
+`<id> was deleted from the record.` to the body and sets the state,
 so the next run skips what is already closed. An issue already closed gets no
 write and no line. A run without `--base` is a usage error and exits 2.
 
