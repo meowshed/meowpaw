@@ -10,35 +10,41 @@ revised: 2026-12-01
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1090
 
-A task whose dependency has not merged MUST open its pull request against the
+A decision or defect whose dependency has not merged MUST open its pull request against the
 dependency's branch rather than against the trunk.
+
+Amended by ADR-4990: says a decision or a defect, the unit of work SPC-1090 states, for the retired task and epic.
 
 ## REQ-1812
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1090
 
-A task with no unmerged dependency MUST open its pull request against the trunk,
+A decision or defect with no unmerged dependency MUST open its pull request against the trunk,
 so that parallel work stays parallel and a stack is never deeper than the
 dependencies require.
+
+Amended by ADR-4990: says a decision or a defect, the unit of work SPC-1090 states, for the retired task and epic.
 
 ## REQ-1814
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1090
 
-The order of a stack MUST be the dependency order the epic declared, because a
+The order of a stack MUST be the dependency order the records declare, because a
 second ordering is a second structure that will disagree with the first.
+
+Amended by ADR-4990: says a decision or a defect, the unit of work SPC-1090 states, for the retired task and epic.
 
 ## REQ-1816
 
@@ -115,39 +121,45 @@ a lease against the revision it last saw.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1090
 
 Where a layer of a stack is closed or ejected from a merge queue, the harness
-MUST report every task above it as blocked, naming the layer that blocked them.
+MUST report every decision or defect above it as blocked, naming the layer that blocked them.
+
+Amended by ADR-4990: says a decision or a defect, the unit of work SPC-1090 states, for the retired task and epic.
 
 ## REQ-1832
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1090
 
-The identity of a task's pull request MUST survive the rewriting, splitting or
+The identity of a decision's or defect's pull request MUST survive the rewriting, splitting or
 reordering of the change behind it, so that its reviews and discussion are not
 lost.
+
+Amended by ADR-4990: says a decision or a defect, the unit of work SPC-1090 states, for the retired task and epic.
 
 ## REQ-1834
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1090
 - replaces: [REQ-1835]
 
 The harness MUST key the mapping to a pull request by the version control
-system's stable change identifier where there is one, and by the task's own
+system's stable change identifier where there is one, and by the record's own
 identifier where there is not, and never by a commit.
 
 A rebase on either side replaces every commit it touches.
+
+Amended by ADR-4990: says a decision or a defect, the unit of work SPC-1090 states, for the retired task and epic.
 
 ## REQ-1836
 
@@ -176,13 +188,15 @@ tooling would.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1090
 
-The harness MUST NOT stack an epic whose tasks are independent of one another,
-and MUST say when it declined to, because stacking independent work adds
+The harness MUST NOT stack decisions or defects that are independent of one
+another, and it says when it declined to, because stacking independent work adds
 ceremony rather than review capacity.
+
+Amended by ADR-4990: says a decision or a defect, the unit of work SPC-1090 states, for the retired task and epic, and keeps one MUST.
 
 ## REQ-1842
 
@@ -199,11 +213,13 @@ and MUST NOT be widened to the whole stack.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1090
 
-A stacked task MUST merge into the branch it targets rather than into the trunk
+A stacked decision's or defect's pull request MUST merge into the branch it targets rather than into the trunk
 directly, and reaches the trunk when every layer below it has merged.
 
-The squashed commit is per task either way.
+The squashed commit is per record either way.
+
+Amended by ADR-4990: says a decision or a defect, the unit of work SPC-1090 states, for the retired task and epic.
