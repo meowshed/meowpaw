@@ -155,7 +155,8 @@ impl View {
                 &mut slave,
                 std::ptr::null_mut(),
                 std::ptr::null_mut(),
-                &mut size,
+                // A pointer, because macOS takes it mutable and Linux constant.
+                std::ptr::addr_of_mut!(size),
             )
         };
         assert_eq!(opened, 0, "openpty failed");
