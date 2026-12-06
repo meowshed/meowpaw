@@ -529,14 +529,14 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-2422](packs.md#req-2422): A pack MUST NOT enable a lint group, a strictness setting or an analysis level the repository didn't ask for.
 - [REQ-2424](packs.md#req-2424): A pack MUST read a tool's configuration as structured data, never as text.
 - [REQ-2426](packs.md#req-2426): Where a project declares an environment or a package manager, the pack MUST invoke tools through it, never through whatever the shell resolves.
-- [REQ-2428](packs.md#req-2428): Where a repository pins a toolchain version, the pack MUST run the verbs under that version and report any difference between it and what is installed.
+- [REQ-2428](packs.md#req-2428): Where a repository pins a toolchain version, the pack MUST report any difference between the pinned version and the one installed.
 - [REQ-2430](packs.md#req-2430): The harness MUST NOT apply a fix that the tool producing it classifies as unsafe.
 - [REQ-2432](packs.md#req-2432): When a pack reports a stage as clean, it MUST report which rule groups or analyses were enabled and, where the tool suppresses findings below a level by default, the level it ran at.
 - [REQ-2434](packs.md#req-2434): Where a stage's meaning depends on settings, not on the command, the pack MUST read those settings and report a setting that is absent as a finding.
 - [REQ-2436](packs.md#req-2436): A supply-chain check MUST state whether it covers transitive dependencies and whether it reports presence or reachability.
 - [REQ-2438](packs.md#req-2438): A check that failed because a source couldn't be reached or was misconfigured MUST be reported as such, never as a finding about the work.
 - [REQ-2440](packs.md#req-2440): A suggestion that code could use a newer feature MUST be reported during a check, never applied.
-- [REQ-2442](packs.md#req-2442): A verb MUST NOT leave files in the working tree, so where its tool writes output by default, the pack directs that output outside the tree.
+- [REQ-2442](packs.md#req-2442): A stage MUST NOT leave files in the working tree, so where its tool writes output by default, the pack directs that output to a directory outside the tree, one for each working tree.
 - [REQ-2446](packs.md#req-2446): Where a language is evaluated by a host or has several implementations, the pack MUST report every stage unresolved until it has detected which one applies.
 - [REQ-2448](packs.md#req-2448): Where a build step has a prerequisite that another form of the same step performs implicitly, the pack MUST perform that prerequisite explicitly.
 - [REQ-2450](packs.md#req-2450): A pack MUST state which of an ecosystem's generated files are project state to be committed and which are cache to be ignored.

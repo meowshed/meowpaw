@@ -149,13 +149,14 @@ code.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1190
 
-Where a repository pins a toolchain version, the pack MUST run the verbs
-under that version and report any difference between it and what is
-installed.
+Where a repository pins a toolchain version, the pack MUST report any
+difference between the pinned version and the one installed.
+
+Amended by ADR-4990: the tool that honours the pin, such as rustup, the Go toolchain switch, corepack or uv, runs the stages under it, and the pack compares and reports without switching a version.
 
 ## REQ-2430
 
@@ -251,15 +252,18 @@ something a check must not.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1190
 
-A verb MUST NOT leave files in the working tree, so where its tool writes
-output by default, the pack directs that output outside the tree.
+A stage MUST NOT leave files in the working tree, so where its tool writes
+output by default, the pack directs that output to a directory outside the
+tree, one for each working tree.
 
 A check that modifies what it checks can't be trusted about what it
 found.
+
+Amended by ADR-4990: says stage for verb, and that the output directory belongs to one working tree, as the packs now name it.
 
 ## REQ-2446
 

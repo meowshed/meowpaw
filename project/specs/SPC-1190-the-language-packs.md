@@ -217,7 +217,8 @@ A pack runs what the repository configured, and nothing it chose:
   marks unsafe is never applied (REQ-2430), and a suggestion to use a newer
   language feature stays a finding the check reports (REQ-2440).
 - A stage leaves no file in the working tree: where the tool writes output
-  there by default, the pack points it outside the tree (REQ-2442).
+  there by default, the pack points it at a directory outside the tree, one
+  for each working tree (REQ-2442).
 - No pack writes or amends a tool's configuration in the repository it works
   in, and each skill forbids the model to write one (REQ-0082).
 
