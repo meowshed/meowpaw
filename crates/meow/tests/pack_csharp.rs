@@ -457,3 +457,31 @@ fn an_unmet_pin_names_its_directory_before_the_reason() {
         bind.out()
     );
 }
+
+#[test]
+fn project_files_are_read_as_xml_and_never_as_text() {
+    // REQ-2424: a setting or a package named only in a comment sets nothing,
+    // and dotnet-tools.json configures CSharpier only by its tools key.
+    let project = "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <!-- <TreatWarningsAsErrors>true</TreatWarningsAsErrors>\n       Microsoft.NET.Test.Sdk comes later -->\n  <PropertyGroup>\n    <Nullable>enable</Nullable>\n  </PropertyGroup>\n</Project>\n";
+    let tools = "{ \"version\": 1, \"isRoot\": true, \"tools\": { \"dotnet-ef\": { \"version\": \"9.0.0\", \"commands\": [\"dotnet-ef\"] } }, \"note\": \"csharpier later\" }\n";
+    let repo = Repo::new(
+        "csharp-xml",
+        &[
+            PROFILE,
+            ("App.csproj", project),
+            (".config/dotnet-tools.json", tools),
+        ],
+    );
+    let run = repo.run(&["csharp", "bind"], &[]);
+    for stage in ["format", "lint", "test"] {
+        assert!(
+            run.stage(stage)[0].starts_with(&format!("# {stage}: unbound, ")),
+            "{stage}: {}",
+            run.out()
+        );
+    }
+    let tests = "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <ItemGroup>\n    <PackageReference Include=\"xunit.v3\" Version=\"3.1.0\" />\n  </ItemGroup>\n</Project>\n";
+    let with_tests = Repo::new("csharp-xml-tests", &[PROFILE, ("App.csproj", tests)]);
+    let run = with_tests.run(&["csharp", "bind"], &[]);
+    assert!(run.bound("test").is_some(), "{}", run.out());
+}

@@ -57,3 +57,27 @@ fn toolchain_compares_the_pinned_python_with_the_installed_one() {
         run.out()
     );
 }
+
+#[test]
+fn a_setup_file_configures_mypy_only_by_a_section_of_its_own() {
+    // REQ-2424: setup.cfg is read as INI, so `[mypy]` in a comment is no
+    // section, and a `[mypy]` section is.
+    let run = |name: &str, setup: &str| {
+        let repo = Repo::new(
+            name,
+            &[
+                PROFILE,
+                ("pyproject.toml", "[project]\nname = \"shop\"\n"),
+                ("setup.cfg", setup),
+            ],
+        );
+        repo.run(&["python", "bind"], &[]).stage("check")
+    };
+    let comment = run(
+        "py-ini-comment",
+        "[metadata]\nname = shop\n# mypy reads a [mypy] section; this file has none\n",
+    );
+    assert!(comment[0].starts_with("# check: unbound, "), "{comment:?}");
+    let section = run("py-ini-section", "[metadata]\nname = shop\n\n  [mypy]\nstrict = true\n");
+    assert!(section[0].starts_with("check = "), "{section:?}");
+}

@@ -328,6 +328,17 @@ class MarkdownlintSettings(Check):
                     if directory:
                         self.assertTrue(lines[0].startswith("docs"), lines[0])
 
+    def test_a_cli2_file_of_code_is_unresolved_and_never_read_as_text(self):
+        """REQ-2424, SPC-1195: a `.markdownlint-cli2.cjs` is code `check` doesn't run, so it is unresolved, not grepped."""
+        for text in ("module.exports = { config: { MD013: false } };\n", "module.exports = {};\n"):
+            with self.subTest(text=text):
+                done = self.check({**TWO, ".markdownlint.jsonc": JSONC, ".markdownlint-cli2.cjs": text})
+                self.assertEqual(done.returncode, 3, done.stdout + done.stderr)
+                self.assertNotIn("both configure rules", done.stdout)
+                self.assertIn("unresolved: .: .markdownlint-cli2.cjs is code that check doesn't run, "
+                              "so whether it configures rules beside .markdownlint.jsonc isn't known",
+                              done.stdout.splitlines())
+
     def test_criterion_4_a_cli2_file_setting_no_rule_is_no_finding(self):
         """TSK-3110 criterion 4, REQ-2434: a `.markdownlint-cli2.yaml` with no `config` overrides nothing."""
         done = self.check({**TWO, ".markdownlint.jsonc": JSONC, ".markdownlint-cli2.yaml": "ignores:\n  - vendor\n"})
