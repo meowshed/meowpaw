@@ -10,14 +10,19 @@ revised: 2026-12-01
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1100
 
-Artifacts MUST live in the repository under version control.
+Where the repository declares no location for the record, its artifacts MUST
+live in the repository under version control.
 
 The record has to travel with the code it describes, be readable at any
-revision, and be reviewed as a change like any other.
+revision, and be reviewed as a change like any other. A repository can declare
+a location outside it (REQ-0521), and the harness then reports a record under
+no version control as local to this machine (REQ-0527).
+
+Amended by ADR-4990: holds where the repository declares no location, because SPC-1070 lets a declared root lead outside the repository and SPC-1100 reports a record under no version control as local.
 
 ## REQ-0514
 
