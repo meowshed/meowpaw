@@ -32,11 +32,16 @@ The default diagram notation MUST render where the corpus is read, with no build
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1195
 
-A diagram notation that needs a build step MUST be used only outside the record, with its cost stated wherever it is used.
+A diagram notation that needs a build step MUST NOT be used in the record.
+
+Outside the record, a document that uses one states its cost, which the
+Markdown pack's README tells the author and no command checks.
+
+Amended by ADR-4990: keeps the refusal in the record as its one obligation and moves the cost statement, which no command checks, into its reason.
 
 ## REQ-2296
 

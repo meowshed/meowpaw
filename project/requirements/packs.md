@@ -107,15 +107,16 @@ lint.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1190
 
-Where a pack changes a tool's configuration, it MUST edit the configuration
-as structured data, never as text, and verify that the result parses.
+A pack MUST read a tool's configuration as structured data, never as text.
 
 A structured file admits several spellings of the same thing, and a textual
-edit picks the wrong one in exactly the cases that matter.
+read picks the wrong one in exactly the cases that matter.
+
+Amended by ADR-4990: governs how a pack reads a tool's configuration, because REQ-0082 now forbids the edit it governed.
 
 ## REQ-2426
 
