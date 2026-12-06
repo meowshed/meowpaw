@@ -36,6 +36,13 @@ first and never make one.
    stop.
 </steps>
 
+<steps name="compare the toolchain">
+1. Run `meow-typescript toolchain` and show its output.
+2. If it exits 3, report each line starting `unresolved:` or `tool absent:` as
+   it stands, say the stages run under something other than the version pinned, and stop.
+3. Otherwise report each line starting `toolchain:`, and stop.
+</steps>
+
 <steps name="review TypeScript">
 1. Run `meow-typescript status` for the package
    manager and the configured tools.

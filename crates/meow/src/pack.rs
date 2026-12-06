@@ -505,6 +505,61 @@ impl Pin {
             )),
         }
     }
+
+    /// The pin compared with the version `program args`, run in `dir`,
+    /// prints on its first line, which `parse` reads and which is cut to the
+    /// pin's own number of components (REQ-2428). It returns the line to
+    /// print, the `toolchain:` line or the `unresolved:`, `tool absent:` or
+    /// `tool broken:` line, and whether the pin is met.
+    pub(crate) fn compare(
+        &self,
+        program: &str,
+        args: &[&str],
+        dir: &Path,
+        parse: fn(&str) -> Option<String>,
+    ) -> (String, bool) {
+        let done = std::process::Command::new(program)
+            .args(args)
+            .current_dir(dir)
+            .stdin(std::process::Stdio::null())
+            .output();
+        let done = match done {
+            Ok(done) => done,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                return (format!("tool absent: {program}"), false);
+            }
+            Err(error) => return (format!("tool broken: {program} didn't start: {error}"), false),
+        };
+        if !done.status.success() {
+            let said = String::from_utf8_lossy(&done.stderr);
+            let said = said.lines().next().unwrap_or("").trim().to_string();
+            let reason = self.against(None).unwrap_err();
+            return (format!("unresolved: {reason}: {said}"), false);
+        }
+        let stdout = String::from_utf8_lossy(&done.stdout);
+        let first = stdout.lines().next().unwrap_or("").trim();
+        let Some(version) = parse(first) else {
+            return (format!("tool broken: {program} printed {first}"), false);
+        };
+        let installed = version
+            .split('.')
+            .take(self.pinned.split('.').count())
+            .collect::<Vec<_>>()
+            .join(".");
+        match self.against(Some(&installed)) {
+            Ok(line) => (line, true),
+            Err(reason) => (format!("unresolved: {reason}"), false),
+        }
+    }
+}
+
+/// Whether `version` is numbers joined by dots, such as `22` or `3.12.4`, so
+/// a pin can be compared at its own precision.
+pub(crate) fn numbered(version: &str) -> bool {
+    !version.is_empty()
+        && version
+            .split('.')
+            .all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()))
 }
 
 /// A host or implementation that can evaluate the language, with the tracked

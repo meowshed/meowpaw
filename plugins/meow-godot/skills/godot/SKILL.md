@@ -24,6 +24,13 @@ unbound stage is the normal state, not a fault.
 2. Give the table to the person to put in `.meowpaw/profile.toml`, and stop.
 </steps>
 
+<steps name="compare the toolchain">
+1. Run `${CLAUDE_SKILL_DIR}/../../bin/meow-godot toolchain` and show its output.
+2. If it exits 3, report each line starting `unresolved:` or `tool absent:` as
+   it stands, say the stages run under something other than the engine the project names, and stop.
+3. Otherwise report each line starting `toolchain:`, and stop.
+</steps>
+
 <steps name="review Godot and GDScript">
 1. Run `${CLAUDE_SKILL_DIR}/../../bin/meow-godot status` for what the repository configured.
 2. Read `${CLAUDE_SKILL_DIR}/reviewing.md` before you review Godot and GDScript code, and hold the change to each

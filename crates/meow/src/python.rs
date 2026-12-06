@@ -11,14 +11,15 @@
 //! (SPC-1190, REQ-0133).
 
 use crate::detect::{self, Marker};
-use crate::pack::{self, Binding, Candidate, Environment, State};
+use crate::pack::{self, Binding, Candidate, Environment, Pin, State};
 use crate::profile::{self, Profile};
 use crate::tree::{self, Tree, commands, file_name, program};
 use std::collections::BTreeSet;
 
 const UNRESOLVED: u8 = 3;
 const FOUND: u8 = 1;
-const USAGE: &str = "usage: meow-python status | bind [<directory>] | check [<directory>]";
+const USAGE: &str =
+    "usage: meow-python status | bind [<directory>] | check [<directory>] | toolchain [<directory>]";
 const NOT_DETECTED: &str = "not a Python repository";
 
 /// Each environment tool, the lockfile it writes and the table it owns in
@@ -36,7 +37,7 @@ const WATCHED: [&str; 6] = ["ruff", "mypy", "pyright", "pyrefly", "ty", "pytest"
 
 /// What each subcommand determines, what a person reads in its place, and its
 /// kinds of line (SPC-1080).
-pub(crate) const HELP: [crate::help::Entry; 3] = [
+pub(crate) const HELP: [crate::help::Entry; 4] = [
     crate::help::Entry {
         name: "status",
         determines: "which projects this repository holds, the environment tool each declares and the tools each configured",
@@ -58,6 +59,13 @@ pub(crate) const HELP: [crate::help::Entry; 3] = [
         lines: "meow-python profile: unknown unresolved: format lint check test build ruff mypy pytest <path> no",
         json: "",
     },
+    crate::help::Entry {
+        name: "toolchain",
+        determines: "whether the Python version .python-version pins is the one installed",
+        by_hand: "read .python-version and compare it with the output of `python3 --version` run in the project's directory",
+        lines: "meow-python profile: unknown unresolved: toolchain: tool",
+        json: "",
+    },
 ];
 
 pub fn main(args: &[String]) -> u8 {
@@ -75,6 +83,8 @@ pub fn main(args: &[String]) -> u8 {
         ["bind", directory] => bind(Some(directory)),
         ["check"] => check(None),
         ["check", directory] => check(Some(directory)),
+        ["toolchain"] => toolchain(None),
+        ["toolchain", directory] => toolchain(Some(directory)),
         _ => {
             eprintln!("{USAGE}");
             2
@@ -633,6 +643,48 @@ fn check(argument: Option<&str>) -> u8 {
     }
     found.iter().for_each(|line| println!("{line}"));
     FOUND
+}
+
+/// Compares the Python version `.python-version` pins with the interpreter
+/// installed (REQ-2428). It runs `python3 --version` in the project's
+/// directory, where a version manager reads the pin, and exits 3 where the
+/// pin isn't met.
+fn toolchain(argument: Option<&str>) -> u8 {
+    println!("meow-python toolchain");
+    let tree = Tree::read();
+    let directory = match target(&tree, argument) {
+        Ok(directory) => directory,
+        Err(reason) => {
+            println!("unresolved: {reason}");
+            return UNRESOLVED;
+        }
+    };
+    for line in profile::report(&tree.profile(&directory)) {
+        println!("{line}");
+    }
+    let Some(path) = tree.here(&directory, ".python-version") else {
+        println!("toolchain: nothing pinned");
+        return 0;
+    };
+    let text = tree.text(&path).unwrap_or_default();
+    let version = text.lines().next().unwrap_or("").trim().to_string();
+    if !pack::numbered(&version) {
+        println!("toolchain: {path} pins python {version}, no version");
+        return 0;
+    }
+    let pin = Pin {
+        tool: "python".into(),
+        pinned: version,
+        declared_by: path,
+    };
+    let (line, met) = pin.compare(
+        "python3",
+        &["--version"],
+        &tree.root.join(&directory),
+        |said| said.strip_prefix("Python ").map(str::to_string),
+    );
+    println!("{line}");
+    if met { 0 } else { UNRESOLVED }
 }
 
 /// The findings in the stages and the files behind them (REQ-2426, REQ-2434,

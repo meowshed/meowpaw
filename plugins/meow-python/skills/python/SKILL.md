@@ -35,6 +35,13 @@ is, so you read the repository's choices and never make one.
    stop.
 </steps>
 
+<steps name="compare the toolchain">
+1. Run `${CLAUDE_SKILL_DIR}/../../bin/meow-python toolchain` and show its output.
+2. If it exits 3, report each line starting `unresolved:` or `tool absent:` as
+   it stands, say the stages run under something other than the version pinned, and stop.
+3. Otherwise report each line starting `toolchain:`, and stop.
+</steps>
+
 <steps name="review Python">
 1. Run `${CLAUDE_SKILL_DIR}/../../bin/meow-python status` for the environment
    and the configured tools.

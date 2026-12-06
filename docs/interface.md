@@ -312,6 +312,8 @@ person reads in its place:
   By hand: read the package manager's lockfile, then match each configuration file with the tool that reads it
 - `check` — whether the stages run their tools through the package manager and set what the tools need
   By hand: read each stage's command against the lockfiles, the ESLint, oxlint and tsconfig settings
+- `toolchain` — whether the Node version .nvmrc or .node-version pins and the package manager packageManager pins are the ones installed
+  By hand: read the pin files and packageManager, then compare them with the output of `node --version` and `<manager> --version`
 
 ### meow-python
 
@@ -321,6 +323,8 @@ person reads in its place:
   By hand: read the environment tool's lockfile, then match each configuration file with the tool that reads it
 - `check` — whether the stages run their tools through the environment, apply no fix and keep each tool's cache out of the tree
   By hand: read each stage's command against the lockfiles, the tools' flags and the files each tool reads
+- `toolchain` — whether the Python version .python-version pins is the one installed
+  By hand: read .python-version and compare it with the output of `python3 --version` run in the project's directory
 
 ### meow-scm
 
@@ -355,6 +359,8 @@ person reads in its place:
   By hand: match gdformatrc, gdlintrc, .gutconfig.json and export_presets.cfg with the tool that reads each, once the engine version is known
 - `check` — whether the engine's cache and identifier files are ignored and committed as they should be, and whether a stage exports without importing
   By hand: read .gitignore against .godot/, *.import and *.uid, and each stage command for --export-release without --import
+- `toolchain` — whether the engine version each project file names is the one installed
+  By hand: read config/features in each project.godot and compare it with the output of `godot --version`
 
 ### meow-starlark
 

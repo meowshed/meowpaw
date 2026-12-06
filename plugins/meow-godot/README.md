@@ -13,8 +13,9 @@ engine version its project file names, prints a `[stages]` table bound from
 the gdtoolkit, GUT and export preset files you committed, and checks that the
 engine's cache is ignored and its identifier files are committed. Its skill
 tells Claude Code what a reviewer of GDScript and scenes checks that no
-command reports. It writes no file and starts no Godot tool: `status`, `bind`
-and `check` read the files git tracks and run git alone. It installs on its
+command reports. It writes no file: `status`, `bind` and `check` read the
+files git tracks and run git alone, and `toolchain` runs `godot --version` to
+compare the engine with the one the project names. It installs on its
 own, with no other part of the `meowpaw` harness.
 
 ## Install it
@@ -105,6 +106,20 @@ With no finding it prints `no findings` and the groups it checked, and exits 0.
 | `unresolved: the profile doesn't parse: ...`         | The profile isn't valid TOML           |
 
 Each exits 3.
+
+## Compare the engine
+
+`meow-godot toolchain` reads the engine version each `project.godot` names and
+runs `godot --version` in the project's directory. It is the one command that
+starts the engine. A version names as many numbers as the file does, so `4`
+is met by any Godot 4.
+
+| Line                                                         | Means                                     | Exit |
+| ------------------------------------------------------------ | ----------------------------------------- | ---- |
+| `toolchain: godot 4.3, pinned in project.godot and installed` | The installed engine matches              | 0    |
+| `unresolved: godot 4.3 pinned, 4.2 installed`                | The installed engine differs              | 3    |
+| `unresolved: Godot engine version not detected: ...`         | The project file names no version         | 3    |
+| `tool absent: godot`                                         | No `godot` on `PATH`                      | 3    |
 
 ## Generated files
 

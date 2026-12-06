@@ -118,6 +118,20 @@ groups it checked: the environment, the fixes, the caches and the
 configuration files. `check` runs no Ruff, so it names none of Ruff's rule
 groups. It exits 3 where the profile is missing or doesn't parse.
 
+## Compare the toolchain
+
+`meow-python toolchain [<directory>]` reads the version `.python-version` pins
+and runs `python3 --version` in the project's directory, where pyenv or uv
+reads the pin. It is the one command that starts a tool. A pin names as many
+numbers as it needs, so `3.12` is met by any 3.12 release.
+
+| Line                                                             | Means                                 | Exit |
+| ---------------------------------------------------------------- | ------------------------------------- | ---- |
+| `toolchain: nothing pinned`                                      | No `.python-version`                  | 0    |
+| `toolchain: python 3.12, pinned in .python-version and installed` | The installed version matches the pin | 0    |
+| `unresolved: python 3.12 pinned, 3.11 installed`                 | The installed version differs         | 3    |
+| `tool absent: python3`                                           | No `python3` on `PATH`                | 3    |
+
 ## Generated files
 
 Commit the lockfile your environment tool writes (`uv.lock`, `poetry.lock` or

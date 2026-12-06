@@ -25,7 +25,8 @@ states:
 ## Scope
 
 This covers `meow-typescript`, the language pack for TypeScript and
-JavaScript: `status`, `bind [<directory>]` and `check [<directory>]`. SPC-1190
+JavaScript: `status`, `bind [<directory>]`, `check [<directory>]` and
+`toolchain [<directory>]`. SPC-1190
 states what every language pack keeps, and this document states only what is
 TypeScript's and JavaScript's. The pack leaves the publishing checks, the
 monorepo orchestrators' tasks, coverage and the browser test runners unbound,
@@ -35,7 +36,7 @@ because none of them is one of the five stages.
 
 | Surface                                                                          | What it is                                                            |
 | -------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `plugins/meow-typescript/bin/meow-typescript`                                    | The program: `status`, `bind [<directory>]` and `check [<directory>]` |
+| `plugins/meow-typescript/bin/meow-typescript`                                    | The program: `status`, `bind`, `check` and `toolchain`, each but `status` taking a `<directory>` |
 | Each tracked `package.json`                                                      | The marker, and its `packageManager` field, scripts and dependencies  |
 | `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock`, `bun.lockb`      | The lockfiles, each naming its package manager                        |
 | Prettier, Biome, oxlint, ESLint, Vitest and Jest configurations, `tsconfig.json` | The tool configurations `bind` binds from and `check` reads           |
@@ -102,7 +103,23 @@ unresolved, <reason>`.
 
 `status` names each pinned version and compares none with an installed one,
 because it runs no tool; corepack, where it is enabled, runs the version the
-`packageManager` field pins (REQ-2428). A `package.json` that doesn't parse
+`packageManager` field pins (REQ-2428).
+
+### What `toolchain` reports
+
+`toolchain [<directory>]` compares each version the package pins with the one
+installed, and is the one command of the pack that starts a tool (REQ-2428).
+It reads Node's version from the first of `.nvmrc` and `.node-version` in the
+package's directory, without a leading `v`, and runs `node --version`, and it
+reads the manager's from the `packageManager` field and runs `<manager>
+--version`, each in the package's directory. It compares the installed version
+cut to as many numbers as the pin names, so `22` is met by `22.3.0`, and
+prints for each pin `toolchain: <tool> <pin>, pinned in <file> and installed`
+or `unresolved: <tool> <pin> pinned, <installed> installed`, or `tool absent:
+<tool>` where the tool isn't on `PATH`. A pin that names no version, such as
+`lts/*`, prints `toolchain: <file> pins node <text>, no version`, and with no
+pin it prints `toolchain: nothing pinned` and runs nothing. It exits 3 where a
+pin isn't met, and 0 otherwise. A `package.json` that doesn't parse
 makes its directory `unresolved: <file> doesn't parse as JSON: <message>`, and
 `status` goes on to the next directory and exits 3. `status` needs no profile,
 and reports one that doesn't parse without stopping.
@@ -238,7 +255,7 @@ No unit lists `meow-typescript` in its `requires.toml`.
 
 ### Where its data lives
 
-It holds none of its own: it reads the files git tracks and the profile, and SPC-1190 states that `status`, `bind` and `check` write no file.
+It holds none of its own: it reads the files git tracks and the profile, and SPC-1190 states that `status`, `bind` and `check` write no file. `toolchain` writes none either.
 
 ### What crosses a trust boundary
 

@@ -9,6 +9,7 @@ states:
     REQ-2346,
     REQ-2416,
     REQ-2420,
+    REQ-2428,
     REQ-2442,
     REQ-2446,
     REQ-2448,
@@ -21,18 +22,16 @@ states:
 ## Scope
 
 This covers `meow-godot`, the language pack for Godot projects and their
-GDScript: `status`, `bind` and `check`. SPC-1190 states what every language
-pack keeps, and this document states only what is Godot's. The pack binds GUT
-alone for tests, and leaves GdUnit4, `gdradon`, a GDExtension's native build
-and a comparison of the project's engine version with the installed engine
-unbound, because it starts no Godot tool and only running the engine shows the
-installed version.
+GDScript: `status`, `bind`, `check` and `toolchain`. SPC-1190 states what
+every language pack keeps, and this document states only what is Godot's. The
+pack binds GUT alone for tests, and leaves GdUnit4, `gdradon` and a
+GDExtension's native build unbound.
 
 ## Boundary
 
 | Surface                                      | What it is                                                 |
 | -------------------------------------------- | ---------------------------------------------------------- |
-| `plugins/meow-godot/bin/meow-godot`          | The program: `status`, `bind` and `check`                  |
+| `plugins/meow-godot/bin/meow-godot`          | The program: `status`, `bind`, `check` and `toolchain`     |
 | Each tracked `project.godot`                 | The marker, and where the engine version is read           |
 | `gdformatrc`, `gdlintrc` and `.gdlintrc`     | gdtoolkit's configuration, read in the project's directory |
 | `.gutconfig.json`, `addons/gut/gut_cmdln.gd` | GUT's configuration and the script that runs it            |
@@ -78,6 +77,19 @@ version not detected: <file> names none in config/features`, which makes
 4. The generated-file lines, as "Generated files" below states.
 
 `status` and `bind` run without a profile.
+
+### What `toolchain` reports
+
+`toolchain` compares the engine version each project file names with the
+installed engine's, and is the one command of the pack that starts the engine
+(REQ-2428). It runs `godot --version` in each project's directory, reads the
+numbers before the first word, `4.3` in `4.3.stable.official.77dcf97d8`, and
+compares them cut to as many numbers as the project names, so `4` is met by
+any 4.x. It prints `toolchain: godot <version>, pinned in <file> and
+installed` or `unresolved: godot <version> pinned, <installed> installed`, or
+`tool absent: godot` where no `godot` is on `PATH`, and a project naming no
+version prints its `unresolved: Godot engine version not detected` line. It
+exits 3 where a version isn't met or named.
 
 ### What `bind` prints
 
@@ -189,7 +201,7 @@ No unit lists `meow-godot` in its `requires.toml`.
 
 ### Where its data lives
 
-It holds none of its own: it reads the files git tracks and the profile, and SPC-1190 states that `status`, `bind` and `check` write no file.
+It holds none of its own: it reads the files git tracks and the profile, and SPC-1190 states that `status`, `bind` and `check` write no file. `toolchain` writes none either.
 
 ### What crosses a trust boundary
 

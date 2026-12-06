@@ -14,6 +14,7 @@ states:
     REQ-2420,
     REQ-2422,
     REQ-2426,
+    REQ-2428,
     REQ-2430,
     REQ-2432,
     REQ-2434,
@@ -27,7 +28,7 @@ states:
 ## Scope
 
 This covers `meow-python`, the language pack for Python: `status`, `bind
-[<directory>]` and `check [<directory>]`. SPC-1190 states what every language
+[<directory>]`, `check [<directory>]` and `toolchain [<directory>]`. SPC-1190 states what every language
 pack keeps, and this document states only what is Python's. The pack leaves
 the matrix runners, coverage and the supply-chain check unbound, because none
 of them is one of the five stages, and binds no `build` and no type checker
@@ -37,7 +38,7 @@ the repository never configured.
 
 | Surface                                                              | What it is                                                            |
 | -------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `plugins/meow-python/bin/meow-python`                                | The program: `status`, `bind [<directory>]` and `check [<directory>]` |
+| `plugins/meow-python/bin/meow-python`                                | The program: `status`, `bind`, `check` and `toolchain`, each but `status` taking a `<directory>` |
 | Each tracked `pyproject.toml`                                        | The marker, its `[tool.*]` tables and its build backend               |
 | `uv.lock`, `poetry.lock`, `pdm.lock`                                 | The lockfiles, each declaring its environment tool                    |
 | Ruff, mypy, pyright, pyrefly, ty and pytest configurations           | The tool configurations `bind` binds from and `check` reads           |
@@ -104,6 +105,21 @@ A `pyproject.toml` that doesn't parse makes its directory `unresolved: <file>
 doesn't parse as TOML: <message>`, and `status` goes on to the next directory
 and exits 3. `status` needs no profile, and reports one that doesn't parse
 without stopping.
+
+### What `toolchain` reports
+
+`toolchain [<directory>]` compares the version the project's `.python-version`
+names on its first line with the interpreter installed, and is the one command
+of the pack that starts one (REQ-2428). It runs `python3 --version` in the
+project's directory, where a version manager such as pyenv or uv reads the
+pin, and compares the installed version cut to as many numbers as the pin
+names, so `3.12` is met by `3.12.4`. It prints `toolchain: python <pin>,
+pinned in <file> and installed` or `unresolved: python <pin> pinned,
+<installed> installed`, or `tool absent: python3` where no interpreter is on
+`PATH`, and exits 3 where the pin isn't met. A pin that names no version, such
+as `pypy3.10`, prints `toolchain: <file> pins python <text>, no version`, and
+with no `.python-version` it prints `toolchain: nothing pinned` and runs
+nothing.
 
 ### What `bind` prints
 
@@ -250,7 +266,7 @@ No unit lists `meow-python` in its `requires.toml`.
 
 ### Where its data lives
 
-It holds none of its own: it reads the files git tracks and the profile, and SPC-1190 states that `status`, `bind` and `check` write no file.
+It holds none of its own: it reads the files git tracks and the profile, and SPC-1190 states that `status`, `bind` and `check` write no file. `toolchain` writes none either.
 
 ### What crosses a trust boundary
 

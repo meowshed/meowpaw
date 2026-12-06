@@ -5,21 +5,21 @@
 //! it was saved by, the `[stages]` table its configuration binds, and the
 //! generated files it commits or ignores wrongly (SPC-1380).
 //!
-//! It reads the files git tracks, runs git alone and starts no Godot tool
-//! (SPC-1190).
+//! `status`, `bind` and `check` read the files git tracks, run git alone and
+//! start no Godot tool (SPC-1190); `toolchain` runs `godot --version`.
 
 use crate::detect::{self, Marker};
-use crate::pack::{self, Binding, Candidate, STAGES};
+use crate::pack::{self, Binding, Candidate, Pin, STAGES};
 use crate::perdir::{self, FOUND, Tree, UNRESOLVED, in_dir, join, sh};
 use std::collections::BTreeSet;
 
 const LANGUAGE: &str = "Godot and GDScript";
 const UNIT: &str = "meow-godot";
-const USAGE: &str = "usage: meow-godot status | bind | check";
+const USAGE: &str = "usage: meow-godot status | bind | check | toolchain";
 
 /// What each subcommand determines, what a person reads in its place, and its
 /// kinds of line (SPC-1080).
-pub(crate) const HELP: [crate::help::Entry; 3] = [
+pub(crate) const HELP: [crate::help::Entry; 4] = [
     crate::help::Entry {
         name: "status",
         determines: "where this repository holds a Godot project, which engine version it names, and the tools it configures",
@@ -41,6 +41,13 @@ pub(crate) const HELP: [crate::help::Entry; 3] = [
         lines: "meow-godot profile: profile error: unknown key: <path> format lint check test build no unresolved:",
         json: "",
     },
+    crate::help::Entry {
+        name: "toolchain",
+        determines: "whether the engine version each project file names is the one installed",
+        by_hand: "read config/features in each project.godot and compare it with the output of `godot --version`",
+        lines: "meow-godot profile: profile error: unknown key: unresolved: toolchain: tool",
+        json: "",
+    },
 ];
 
 pub fn main(args: &[String]) -> u8 {
@@ -56,6 +63,7 @@ pub fn main(args: &[String]) -> u8 {
         ["status"] => status(),
         ["bind"] => bind(),
         ["check"] => check(),
+        ["toolchain"] => toolchain(),
         _ => {
             eprintln!("{USAGE}");
             2
@@ -451,4 +459,50 @@ fn check() -> u8 {
         Err(reason) => println!("unresolved: {reason}"),
     }
     0
+}
+
+/// Compares the engine version each project file names with the installed
+/// engine's (REQ-2428). It runs `godot --version` in each project's directory
+/// and exits 3 where a version isn't met or isn't named.
+fn toolchain() -> u8 {
+    println!("{UNIT} toolchain");
+    let tree = match read(|line| println!("{line}")) {
+        Ok(tree) => tree,
+        Err(reason) => {
+            println!("unresolved: {reason}");
+            return UNRESOLVED;
+        }
+    };
+    let mut code = 0;
+    for project in projects(&tree) {
+        if project.version.is_none() {
+            println!("unresolved: {}", project.not_detected());
+            code = UNRESOLVED;
+            continue;
+        }
+        let pin = Pin {
+            tool: "godot".into(),
+            pinned: project.named(),
+            declared_by: project.file.clone(),
+        };
+        // `godot --version` prints `4.3.stable.official.77dcf97d8`: the
+        // numbers before the first word are the version.
+        let (line, met) = pin.compare(
+            "godot",
+            &["--version"],
+            &tree.root.join(&project.dir),
+            |said| {
+                let numbers: Vec<&str> = said
+                    .split('.')
+                    .take_while(|part| pack::numbered(part))
+                    .collect();
+                (!numbers.is_empty()).then(|| numbers.join("."))
+            },
+        );
+        println!("{line}");
+        if !met {
+            code = UNRESOLVED;
+        }
+    }
+    code
 }

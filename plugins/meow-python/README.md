@@ -15,7 +15,7 @@ environment, and checks that your stages apply no fix and keep each tool's
 cache out of the working tree. Its skill tells Claude Code what a reviewer of
 Python checks that no command reports. It writes no file. `status`, `bind` and
 `check` read the files git tracks and run git alone, so they start neither
-Python nor a tool they name. It installs on its own, with no other part of the
+Python nor a tool they name; `toolchain` runs `python3` to compare its pin. It installs on its own, with no other part of the
 `meowpaw` harness.
 
 ## Install it
@@ -59,7 +59,7 @@ beside a `pyproject.toml` is named as an older layout, and one without a
    `environment: unresolved, <reason>`.
 4. `pinned: python <version> in .python-version` where the file is tracked.
    `status` compares it with no installed interpreter, because it starts no
-   tool.
+   tool; `toolchain` does.
 5. `configured: <file>: <tool>` for each configuration it recognises: Ruff,
    mypy, pyright, pyrefly, ty, pytest, `noxfile.py` and `tox.ini`.
 
@@ -159,6 +159,20 @@ With no finding it prints `no findings`, followed on the same line by the
 groups it checked: the environment, the fixes, the caches and the
 configuration files. `check` runs no Ruff, so it names none of Ruff's rule
 groups. It exits 3 where the profile is missing or doesn't parse.
+
+## Compare the toolchain
+
+`meow-python toolchain [<directory>]` reads the version `.python-version` pins
+and runs `python3 --version` in the project's directory, where pyenv or uv
+reads the pin. It is the one command that starts a tool. A pin names as many
+numbers as it needs, so `3.12` is met by any 3.12 release.
+
+| Line                                                             | Means                                 | Exit |
+| ---------------------------------------------------------------- | ------------------------------------- | ---- |
+| `toolchain: nothing pinned`                                      | No `.python-version`                  | 0    |
+| `toolchain: python 3.12, pinned in .python-version and installed` | The installed version matches the pin | 0    |
+| `unresolved: python 3.12 pinned, 3.11 installed`                 | The installed version differs         | 3    |
+| `tool absent: python3`                                           | No `python3` on `PATH`                | 3    |
 
 ## Generated files
 

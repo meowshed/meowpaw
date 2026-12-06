@@ -11,7 +11,7 @@
 //! (SPC-1190, REQ-0133).
 
 use crate::detect::{self, Marker};
-use crate::pack::{self, Binding, Candidate, Environment, State};
+use crate::pack::{self, Binding, Candidate, Environment, Pin, State};
 use crate::profile::{self, Profile};
 use crate::tree::{self, Tree, commands, file_name, program};
 use serde_json::Value;
@@ -19,7 +19,8 @@ use std::collections::BTreeSet;
 
 const UNRESOLVED: u8 = 3;
 const FOUND: u8 = 1;
-const USAGE: &str = "usage: meow-typescript status | bind [<directory>] | check [<directory>]";
+const USAGE: &str =
+    "usage: meow-typescript status | bind [<directory>] | check [<directory>] | toolchain [<directory>]";
 const NOT_DETECTED: &str = "not a TypeScript and JavaScript repository";
 
 /// The lockfile each package manager writes, and the manager it names.
@@ -46,7 +47,7 @@ const OXLINT_FILES: [&str; 4] = [
 
 /// What each subcommand determines, what a person reads in its place, and its
 /// kinds of line (SPC-1080).
-pub(crate) const HELP: [crate::help::Entry; 3] = [
+pub(crate) const HELP: [crate::help::Entry; 4] = [
     crate::help::Entry {
         name: "status",
         determines: "which packages this repository holds, the package manager each declares and the tools each configured",
@@ -68,6 +69,13 @@ pub(crate) const HELP: [crate::help::Entry; 3] = [
         lines: "meow-typescript profile: unknown unresolved: format lint check test build eslint oxlint tsc <path> no",
         json: "",
     },
+    crate::help::Entry {
+        name: "toolchain",
+        determines: "whether the Node version .nvmrc or .node-version pins and the package manager packageManager pins are the ones installed",
+        by_hand: "read the pin files and packageManager, then compare them with the output of `node --version` and `<manager> --version`",
+        lines: "meow-typescript profile: unknown unresolved: toolchain: tool",
+        json: "",
+    },
 ];
 
 pub fn main(args: &[String]) -> u8 {
@@ -85,6 +93,8 @@ pub fn main(args: &[String]) -> u8 {
         ["bind", directory] => bind(Some(directory)),
         ["check"] => check(None),
         ["check", directory] => check(Some(directory)),
+        ["toolchain"] => toolchain(None),
+        ["toolchain", directory] => toolchain(Some(directory)),
         _ => {
             eprintln!("{USAGE}");
             2
@@ -307,6 +317,73 @@ fn status() -> u8 {
         }
     }
     if broken { UNRESOLVED } else { 0 }
+}
+
+/// Compares each version the package pins, Node's in `.nvmrc` or
+/// `.node-version` and the manager's in `packageManager`, with the one
+/// installed (REQ-2428). It runs `node --version` and `<manager> --version`,
+/// and exits 3 where a pin isn't met.
+fn toolchain(argument: Option<&str>) -> u8 {
+    println!("meow-typescript toolchain");
+    let tree = Tree::read();
+    let directory = match target(&tree, argument) {
+        Ok(directory) => directory,
+        Err(reason) => {
+            println!("unresolved: {reason}");
+            return UNRESOLVED;
+        }
+    };
+    for line in profile::report(&tree.profile(&directory)) {
+        println!("{line}");
+    }
+    let mut pins: Vec<(Pin, fn(&str) -> Option<String>)> = Vec::new();
+    let mut unnumbered = false;
+    if let Some(path) = [".nvmrc", ".node-version"]
+        .iter()
+        .find_map(|name| tree.here(&directory, name))
+    {
+        let text = tree.text(&path).unwrap_or_default();
+        let named = text.lines().next().unwrap_or("").trim().to_string();
+        let version = named.trim_start_matches('v');
+        if pack::numbered(version) {
+            let pin = Pin {
+                tool: "node".into(),
+                pinned: version.to_string(),
+                declared_by: path,
+            };
+            pins.push((pin, |said| Some(said.trim_start_matches('v').to_string())));
+        } else {
+            println!("toolchain: {path} pins node {named}, no version");
+            unnumbered = true;
+        }
+    }
+    if let Ok(Manager {
+        pinned: Some((name, version)),
+        declared_by,
+        ..
+    }) = manager(&tree, &directory)
+        && pack::numbered(&version)
+    {
+        let pin = Pin {
+            tool: name,
+            pinned: version,
+            declared_by,
+        };
+        pins.push((pin, |said| Some(said.to_string())));
+    }
+    if pins.is_empty() && !unnumbered {
+        println!("toolchain: nothing pinned");
+    }
+    let here = tree.root.join(&directory);
+    let mut code = 0;
+    for (pin, parse) in &pins {
+        let (line, met) = pin.compare(&pin.tool, &["--version"], &here, *parse);
+        println!("{line}");
+        if !met {
+            code = UNRESOLVED;
+        }
+    }
+    code
 }
 
 /// Each configuration the package's directory or one above it holds, with the
