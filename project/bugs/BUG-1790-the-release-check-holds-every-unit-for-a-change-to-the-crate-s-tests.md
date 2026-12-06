@@ -35,8 +35,8 @@ The step exits 1 and refuses 20 units, each with:
 meow-go: tracked files changed since the tag meow-go-v0.2.2 while its version still equals it, and a released version is never modified; the change ships as a new version (REQ-2996)
 ```
 
-The only commit under `plugins/meow-go` or `crates/meow` since that tag is
-#1166, which changed `crates/meow/tests/record_help.rs` and
+The only commit under `plugins/meow-go` or `crates/meow` since that tag
+is #1166, which changed `crates/meow/tests/record_help.rs` and
 `crates/meow/tests/record_speed.rs`.
 
 ## What it should do, and why
