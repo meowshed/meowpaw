@@ -28,7 +28,7 @@ document's front matter means you rewrite it freely, and anything else is a
 record, mutable while a draft and frozen on approval. `in-progress`, `closed` and
 `open` are derived from the tree and never written into a file, and `paw done`
 stores `done` on a decision or a defect. `project/reset.md` maps every artifact
-ADR-4950 deleted to its outcome, and git history holds each one.
+ADR-4990 deleted to its outcome; git history keeps each and the older mappings.
 
 `docs/` documents the harness as a whole, and `plugins/<name>/README.md` is each
 unit's own page. `.meowpaw/` belongs to the repository being worked in:
