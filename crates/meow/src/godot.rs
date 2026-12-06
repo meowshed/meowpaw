@@ -73,17 +73,22 @@ pub(crate) fn markers(tracked: &BTreeSet<String>) -> Vec<Marker> {
 struct Project {
     dir: String,
     file: String,
-    version: Option<(u32, u32)>,
+    /// The major version, and the minor where the file names one.
+    version: Option<(u32, Option<u32>)>,
 }
 
 impl Project {
+    /// Whether the engine is `major.minor` or later, an unnamed minor
+    /// counting as 0, so a feature that a later minor brought stays off.
     fn at_least(&self, major: u32, minor: u32) -> bool {
-        self.version.is_some_and(|v| v >= (major, minor))
+        self.version
+            .is_some_and(|(m, n)| (m, n.unwrap_or(0)) >= (major, minor))
     }
 
     fn named(&self) -> String {
         match self.version {
-            Some((major, minor)) => format!("{major}.{minor}"),
+            Some((major, Some(minor))) => format!("{major}.{minor}"),
+            Some((major, None)) => major.to_string(),
             None => "an unknown version".into(),
         }
     }
@@ -97,17 +102,20 @@ impl Project {
     }
 }
 
-/// The engine's major and minor version, from the first entry of
-/// `config/features`; `config_version` names the file's format and is never
-/// read as the engine's (RES-0360).
-fn engine(text: &str) -> Option<(u32, u32)> {
+/// The engine's major version, and its minor where the entry names one, from
+/// the first entry of `config/features`; `config_version` names the file's
+/// format and is never read as the engine's (RES-0360).
+fn engine(text: &str) -> Option<(u32, Option<u32>)> {
     let line = text
         .lines()
         .find_map(|l| l.trim().strip_prefix("config/features="))?;
     let first = line.split('"').nth(1)?;
     let mut parts = first.split('.');
     let major = parts.next()?.parse().ok()?;
-    let minor = parts.next()?.parse().ok()?;
+    let minor = match parts.next() {
+        Some(minor) => Some(minor.parse().ok()?),
+        None => None,
+    };
     Some((major, minor))
 }
 

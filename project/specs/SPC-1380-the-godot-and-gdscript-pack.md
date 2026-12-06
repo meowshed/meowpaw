@@ -54,8 +54,11 @@ A directory activates the pack where git tracks a `project.godot` in it
 The pack reads the engine version from the first entry of `config/features` in
 `project.godot`, such as `4.3` in
 `config/features=PackedStringArray("4.3", "Forward Plus")`, before it binds
-any stage (REQ-2446). `config_version` names the project file's format and is
-never read as the engine's version. A project file that names no version
+any stage (REQ-2446). An entry naming the major version alone, such as `4`,
+names that major version, and the pack then treats the minor as 0, so a
+behaviour a later minor brought, such as the `*.uid` files of 4.4, is never
+assumed. `config_version` names the project file's format and is never read as
+the engine's version. A project file that names no version
 leaves every stage of its directory unresolved with the reason `Godot engine
 version not detected: <file> names none in config/features`, because a Godot
 3 command line run against a Godot 4 project, or the reverse, fails for a
