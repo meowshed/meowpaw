@@ -558,6 +558,28 @@ fn declared_kind_keys(table: &toml::Table, prefix: &str, out: &mut Vec<String>) 
     }
 }
 
+/// The version of the unit whose binary this is, from the manifest beside the
+/// binary, which the interface page's `describes` stamp and the method's views
+/// carry. Empty where the checkout has none.
+pub fn unit_version() -> String {
+    let exe = match std::env::current_exe() {
+        Ok(exe) => exe,
+        Err(_) => return String::new(),
+    };
+    let unit = exe.parent().and_then(Path::parent).and_then(Path::parent);
+    let manifest = unit
+        .map(|u| u.join(".claude-plugin").join("plugin.json"))
+        .unwrap_or_default();
+    std::fs::read_to_string(manifest)
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .and_then(|v| {
+            v.get("version")
+                .and_then(|v| v.as_str().map(str::to_string))
+        })
+        .unwrap_or_default()
+}
+
 /// The personal profile as read: absent, unparseable, or the table and each
 /// key in it that a personal profile may not hold. Only the stage tables are
 /// known there, because the file confines itself to one machine's stages

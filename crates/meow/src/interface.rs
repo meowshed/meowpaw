@@ -9,33 +9,10 @@ use crate::help::Entry;
 use crate::profile::{KEYS, Key};
 use crate::record::{Layout, load_layout};
 use regex::Regex;
-use std::path::Path;
 
 const CLEAN: u8 = 0;
 const FOUND: u8 = 1;
 const UNCHECKED: u8 = 3;
-
-/// The core unit's version, from the manifest beside the binary, which the
-/// page's `describes` stamp carries. Empty where the checkout has none, and
-/// the documentation check then reads the stamp against the tree's manifest.
-fn core_version() -> String {
-    let exe = match std::env::current_exe() {
-        Ok(exe) => exe,
-        Err(_) => return String::new(),
-    };
-    let unit = exe.parent().and_then(Path::parent).and_then(Path::parent);
-    let manifest = unit
-        .map(|u| u.join(".claude-plugin").join("plugin.json"))
-        .unwrap_or_default();
-    std::fs::read_to_string(manifest)
-        .ok()
-        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
-        .and_then(|v| {
-            v.get("version")
-                .and_then(|v| v.as_str().map(str::to_string))
-        })
-        .unwrap_or_default()
-}
 
 /// What one subcommand's page entry carries: its name, what it determines,
 /// and what a person reads in its place.
@@ -119,7 +96,7 @@ pub fn main(args: &[String]) -> u8 {
             return UNCHECKED;
         }
     };
-    match page(&layout, tables(), KEYS, &core_version()) {
+    match page(&layout, tables(), KEYS, &crate::profile::unit_version()) {
         Ok(text) => {
             print!("{text}");
             CLEAN
