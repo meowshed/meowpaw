@@ -32,13 +32,13 @@ command reports them.
 
 ## Boundary
 
-| Surface                                                        | What it is                                            |
-| -------------------------------------------------------------- | ----------------------------------------------------- |
-| `plugins/meow-csharp/bin/meow-csharp`                          | The program: `status`, `bind` and `check`             |
-| Each tracked `*.sln`, `*.slnx`, `*.slnf` and `*.csproj`        | The markers, and the target each stage builds         |
-| `global.json`                                                  | The pinned SDK, its `rollForward` and the test runner |
+| Surface                                                            | What it is                                            |
+| ------------------------------------------------------------------ | ----------------------------------------------------- |
+| `plugins/meow-csharp/bin/meow-csharp`                              | The program: `status`, `bind` and `check`             |
+| Each tracked `*.sln`, `*.slnx`, `*.slnf` and `*.csproj`            | The markers, and the target each stage builds         |
+| `global.json`                                                      | The pinned SDK, its `rollForward` and the test runner |
 | `Directory.Build.props`, `Directory.Build.targets`, each `.csproj` | The settings `bind` and `check` read                  |
-| `.csharpierrc*`, `csharpier.yaml`, `.config/dotnet-tools.json` | What shows the repository configured CSharpier        |
+| `.csharpierrc*`, `csharpier.yaml`, `.config/dotnet-tools.json`     | What shows the repository configured CSharpier        |
 
 Besides git, the program lists the SDK directories under the `dotnet` root to
 compare them with the pin, and starts no .NET tool. The README and the skill
@@ -106,16 +106,16 @@ work tree, because a profile names no path that holds on one machine alone.
 `.`, `_`, `-` and `/` turned into `-`. Below, `<restore>` stands
 for `dotnet restore <target> --artifacts-path <out> &&`.
 
-| Stage    | Printed as                                                                       | When                                                                                           |
-| -------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `format` | `dotnet csharpier check .`                                                       | CSharpier's configuration is in the directory, under it or above it                            |
-| `format` | `# format: unbound, ...`                                                         | Otherwise, naming that `dotnet format` restores into `obj/` beside each project                |
-| `lint`   | `<restore> dotnet build <target> --no-restore --artifacts-path <out>`            | `TreatWarningsAsErrors` evaluates to `true` for every project, as `check` reads it             |
-| `lint`   | `# lint: unbound, ...`                                                           | Otherwise, because the compiler then fails on no analyser finding (REQ-2422)                   |
-| `check`  | `<restore> dotnet build <target> --no-restore --artifacts-path <out>`            | Always                                                                                         |
+| Stage    | Printed as                                                                       | When                                                                                                                                                                                                                     |
+| -------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `format` | `dotnet csharpier check .`                                                       | CSharpier's configuration is in the directory, under it or above it                                                                                                                                                      |
+| `format` | `# format: unbound, ...`                                                         | Otherwise, naming that `dotnet format` restores into `obj/` beside each project                                                                                                                                          |
+| `lint`   | `<restore> dotnet build <target> --no-restore --artifacts-path <out>`            | `TreatWarningsAsErrors` evaluates to `true` for every project, as `check` reads it                                                                                                                                       |
+| `lint`   | `# lint: unbound, ...`                                                           | Otherwise, because the compiler then fails on no analyser finding (REQ-2422)                                                                                                                                             |
+| `check`  | `<restore> dotnet build <target> --no-restore --artifacts-path <out>`            | Always                                                                                                                                                                                                                   |
 | `test`   | `<restore> dotnet test <target> --no-restore --artifacts-path <out> <trx>`       | A project's `PackageReference` includes `Microsoft.NET.Test.Sdk`, `xunit`, `NUnit` or `MSTest`, or a package named for one of them with a further `.<part>`, its `Sdk` is MSTest's, or it sets `IsTestProject` to `true` |
-| `test`   | `# test: unbound, ...`                                                           | Otherwise                                                                                      |
-| `build`  | `<restore> dotnet build <target> --no-restore -c Release --artifacts-path <out>` | Always                                                                                         |
+| `test`   | `# test: unbound, ...`                                                           | Otherwise                                                                                                                                                                                                                |
+| `build`  | `<restore> dotnet build <target> --no-restore -c Release --artifacts-path <out>` | Always                                                                                                                                                                                                                   |
 
 Under VSTest, `<trx>` is `--logger trx --results-directory <out>/test`, so the
 test result is a TRX report outside the tree (REQ-2416). Where `global.json`
@@ -150,11 +150,11 @@ overrides an earlier one. A directory holding no project is read from its two
 nearest files alone. `check` prints a finding for each setting some project
 doesn't get (REQ-2434):
 
-| Finding                                                     | When                                                     |
-| ----------------------------------------------------------- | -------------------------------------------------------- |
-| `<dir>: Nullable isn't enabled`                             | A project's `Nullable` doesn't evaluate to `enable`      |
-| `<dir>: TreatWarningsAsErrors isn't set`                    | A project's `TreatWarningsAsErrors` isn't `true`         |
-| `<dir>: AnalysisLevel isn't set, the SDK's default applies` | A project's evaluation sets no `AnalysisLevel`           |
+| Finding                                                     | When                                                |
+| ----------------------------------------------------------- | --------------------------------------------------- |
+| `<dir>: Nullable isn't enabled`                             | A project's `Nullable` doesn't evaluate to `enable` |
+| `<dir>: TreatWarningsAsErrors isn't set`                    | A project's `TreatWarningsAsErrors` isn't `true`    |
+| `<dir>: AnalysisLevel isn't set, the SDK's default applies` | A project's evaluation sets no `AnalysisLevel`      |
 
 Where every project sets an `AnalysisLevel`, `status` and the note under
 `check` name each level the projects set.

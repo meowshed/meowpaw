@@ -232,7 +232,10 @@ fn tsk_5090_criterion_2_a_module_below_the_root_is_reached_with_cd() {
     let (_, stdout) = go(&dir.0, &bin.0, &["bind"]);
     assert_eq!(
         bound(&stdout, "build").as_deref(),
-        Some(format!("cd api && mkdir -p \"{OUT}/api\" && go build -o \"{OUT}/api/\" ./...").as_str())
+        Some(
+            format!("cd api && mkdir -p \"{OUT}/api\" && go build -o \"{OUT}/api/\" ./...")
+                .as_str()
+        )
     );
     let (dir, bin) = fixture(
         "two",

@@ -135,13 +135,13 @@ and runs `node --version` and `<manager> --version` in the package's directory.
 It is the one command that starts a tool. A pin names as many numbers as it
 needs, so `22` is met by any Node 22.
 
-| Line                                                        | Means                                  | Exit |
-| ----------------------------------------------------------- | -------------------------------------- | ---- |
-| `toolchain: nothing pinned`                                 | No pin file and no `packageManager`    | 0    |
-| `toolchain: node 22, pinned in .nvmrc and installed`        | The installed version matches the pin  | 0    |
-| `toolchain: .nvmrc pins node lts/*, no version`             | The pin names no version               | 0    |
-| `unresolved: node 22 pinned, 20 installed`                  | The installed version differs          | 3    |
-| `tool absent: node`                                         | The tool isn't on `PATH`               | 3    |
+| Line                                                 | Means                                 | Exit |
+| ---------------------------------------------------- | ------------------------------------- | ---- |
+| `toolchain: nothing pinned`                          | No pin file and no `packageManager`   | 0    |
+| `toolchain: node 22, pinned in .nvmrc and installed` | The installed version matches the pin | 0    |
+| `toolchain: .nvmrc pins node lts/*, no version`      | The pin names no version              | 0    |
+| `unresolved: node 22 pinned, 20 installed`           | The installed version differs         | 3    |
+| `tool absent: node`                                  | The tool isn't on `PATH`              | 3    |
 
 ## Generated files
 

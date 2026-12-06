@@ -1256,14 +1256,16 @@ fn cli2_sets_rules(path: &std::path::Path) -> Option<bool> {
         return Some(false);
     };
     if name.ends_with(".yaml") || name.ends_with(".yml") {
-        return Some(YamlLoader::load_from_str(&text)
-            .ok()
-            .and_then(|docs| docs.into_iter().next())
-            .is_some_and(|doc| match &doc["config"] {
-                Yaml::Hash(rules) => !rules.is_empty(),
-                Yaml::BadValue | Yaml::Null => false,
-                _ => true,
-            }));
+        return Some(
+            YamlLoader::load_from_str(&text)
+                .ok()
+                .and_then(|docs| docs.into_iter().next())
+                .is_some_and(|doc| match &doc["config"] {
+                    Yaml::Hash(rules) => !rules.is_empty(),
+                    Yaml::BadValue | Yaml::Null => false,
+                    _ => true,
+                }),
+        );
     }
     Some(
         serde_json::from_str::<serde_json::Value>(&pack::plain_json(&text))

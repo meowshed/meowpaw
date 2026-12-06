@@ -37,14 +37,14 @@ the repository never configured.
 
 ## Boundary
 
-| Surface                                                              | What it is                                                            |
-| -------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Surface                                                              | What it is                                                                                       |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `plugins/meow-python/bin/meow-python`                                | The program: `status`, `bind`, `check` and `toolchain`, each but `status` taking a `<directory>` |
-| Each tracked `pyproject.toml`                                        | The marker, its `[tool.*]` tables and its build backend               |
-| `uv.lock`, `poetry.lock`, `pdm.lock`                                 | The lockfiles, each declaring its environment tool                    |
-| Ruff, mypy, pyright, pyrefly, ty and pytest configurations           | The tool configurations `bind` binds from and `check` reads           |
-| `.python-version`                                                    | The interpreter version a project pins                                |
-| `setup.py`, `setup.cfg`, `requirements.txt`, `noxfile.py`, `tox.ini` | Files `status` names and binds nothing from                           |
+| Each tracked `pyproject.toml`                                        | The marker, its `[tool.*]` tables and its build backend                                          |
+| `uv.lock`, `poetry.lock`, `pdm.lock`                                 | The lockfiles, each declaring its environment tool                                               |
+| Ruff, mypy, pyright, pyrefly, ty and pytest configurations           | The tool configurations `bind` binds from and `check` reads                                      |
+| `.python-version`                                                    | The interpreter version a project pins                                                           |
+| `setup.py`, `setup.cfg`, `requirements.txt`, `noxfile.py`, `tox.ini` | Files `status` names and binds nothing from                                                      |
 
 The pack declares no table of its own in the profile. Its README and skill
 name the versions it is current as of: Ruff 0.17.0, mypy 2.4.0, pyright
@@ -137,17 +137,17 @@ exit 3.
 Each stage takes the first row that applies, and each tool's command runs
 through the environment tool (REQ-2336, REQ-2420, REQ-2426):
 
-| Stage    | Printed as                                                       | When                                                                     |
-| -------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Stage    | Printed as                                       | When                                                                     |
+| -------- | ------------------------------------------------ | ------------------------------------------------------------------------ |
 | `format` | `ruff format --check --cache-dir "<out>/ruff" .` | A Ruff configuration                                                     |
 | `lint`   | `ruff check --cache-dir "<out>/ruff" .`          | A Ruff configuration                                                     |
-| `check`  | `mypy --cache-dir=/dev/null`                                     | A mypy configuration                                                     |
-| `check`  | `pyright`                                                        | A pyright configuration                                                  |
-| `check`  | `pyrefly check`                                                  | A pyrefly configuration                                                  |
-| `check`  | `ty check`                                                       | A ty configuration                                                       |
-| `test`   | `python -B -m pytest -p no:cacheprovider`                        | A pytest configuration                                                   |
-| `build`  | `# build: unbound, ...`                                          | Always, naming the build backend `pyproject.toml` declares, or that none |
-| any      | `# <stage>: unbound, looked for <files>`                         | No row above applies                                                     |
+| `check`  | `mypy --cache-dir=/dev/null`                     | A mypy configuration                                                     |
+| `check`  | `pyright`                                        | A pyright configuration                                                  |
+| `check`  | `pyrefly check`                                  | A pyrefly configuration                                                  |
+| `check`  | `ty check`                                       | A ty configuration                                                       |
+| `test`   | `python -B -m pytest -p no:cacheprovider`        | A pytest configuration                                                   |
+| `build`  | `# build: unbound, ...`                          | Always, naming the build backend `pyproject.toml` declares, or that none |
+| any      | `# <stage>: unbound, looked for <files>`         | No row above applies                                                     |
 
 Where two type checkers are configured, the first in this table binds and a
 comment names the other, as SPC-1190 states (REQ-2420). A project with none

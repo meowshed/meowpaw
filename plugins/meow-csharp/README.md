@@ -128,7 +128,7 @@ none.
 | `unresolved: not a C# repository`                        | Git tracks no solution or project file                 |
 | `unresolved: dotnet <pin> pinned, <installed> installed` | No installed SDK meets the pin under its `rollForward` |
 | `unresolved: no profile at .meowpaw/profile.toml`        | `check` found no profile                               |
-| `unresolved: the profile doesn't parse: ...`             | A command found a profile that isn't valid TOML          |
+| `unresolved: the profile doesn't parse: ...`             | A command found a profile that isn't valid TOML        |
 
 Each exits 3. `bind` still prints its table where the pin isn't met, because
 `dotnet` applies the pin itself and the commands stand once the SDK is

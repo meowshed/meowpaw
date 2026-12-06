@@ -54,7 +54,9 @@ fn toolchain_compares_each_pin_with_what_is_installed() {
     assert_eq!(run.code(), 3, "{}", run.out());
     let lines = run.lines();
     assert!(
-        lines.iter().any(|l| l == "unresolved: node 22 pinned, 20 installed"),
+        lines
+            .iter()
+            .any(|l| l == "unresolved: node 22 pinned, 20 installed"),
         "{}",
         run.out()
     );

@@ -78,6 +78,9 @@ fn a_setup_file_configures_mypy_only_by_a_section_of_its_own() {
         "[metadata]\nname = shop\n# mypy reads a [mypy] section; this file has none\n",
     );
     assert!(comment[0].starts_with("# check: unbound, "), "{comment:?}");
-    let section = run("py-ini-section", "[metadata]\nname = shop\n\n  [mypy]\nstrict = true\n");
+    let section = run(
+        "py-ini-section",
+        "[metadata]\nname = shop\n\n  [mypy]\nstrict = true\n",
+    );
     assert!(section[0].starts_with("check = "), "{section:?}");
 }

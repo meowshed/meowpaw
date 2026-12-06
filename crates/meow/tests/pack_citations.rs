@@ -6,8 +6,18 @@
 use std::path::Path;
 
 const SOURCES: [&str; 12] = [
-    "pack", "perdir", "csharp", "python", "markdown", "starlark", "godot", "go", "lua",
-    "typescript", "rust", "scheme",
+    "pack",
+    "perdir",
+    "csharp",
+    "python",
+    "markdown",
+    "starlark",
+    "godot",
+    "go",
+    "lua",
+    "typescript",
+    "rust",
+    "scheme",
 ];
 const UNITS: [&str; 10] = [
     "csharp",
@@ -27,7 +37,10 @@ fn cited(text: &str) -> Vec<String> {
     let mut found = Vec::new();
     let mut rest = text;
     while let Some(at) = rest.find("RES-") {
-        let digits: String = rest[at + 4..].chars().take_while(char::is_ascii_digit).collect();
+        let digits: String = rest[at + 4..]
+            .chars()
+            .take_while(char::is_ascii_digit)
+            .collect();
         if digits.len() == 4 {
             found.push(format!("RES-{digits}"));
         }
@@ -76,5 +89,9 @@ fn every_research_record_a_pack_cites_exists() {
             }
         }
     }
-    assert!(missing.is_empty(), "cites a deleted record:\n{}", missing.join("\n"));
+    assert!(
+        missing.is_empty(),
+        "cites a deleted record:\n{}",
+        missing.join("\n")
+    );
 }

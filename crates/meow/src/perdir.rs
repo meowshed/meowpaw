@@ -218,7 +218,8 @@ mod tests {
     fn a_note_every_directory_carries_is_printed_once() {
         // SPC-1390: two directories whose test stage carries one note print
         // that note once under the joined command.
-        let test = || Binding::bound("test", "fixtest", "fixtest").note("evidence: the exit status");
+        let test =
+            || Binding::bound("test", "fixtest", "fixtest").note("evidence: the exit status");
         let lines = merge(
             "test",
             &[("a".to_string(), test()), ("b".to_string(), test())],

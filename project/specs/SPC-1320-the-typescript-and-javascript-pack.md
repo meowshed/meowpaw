@@ -34,14 +34,14 @@ because none of them is one of the five stages.
 
 ## Boundary
 
-| Surface                                                                          | What it is                                                            |
-| -------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Surface                                                                          | What it is                                                                                       |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `plugins/meow-typescript/bin/meow-typescript`                                    | The program: `status`, `bind`, `check` and `toolchain`, each but `status` taking a `<directory>` |
-| Each tracked `package.json`                                                      | The marker, and its `packageManager` field, scripts and dependencies  |
-| `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock`, `bun.lockb`      | The lockfiles, each naming its package manager                        |
-| Prettier, Biome, oxlint, ESLint, Vitest and Jest configurations, `tsconfig.json` | The tool configurations `bind` binds from and `check` reads           |
-| `.nvmrc`, `.node-version`                                                        | The Node version a package pins                                       |
-| `turbo.json`, `nx.json` at the root                                              | The monorepo orchestrator, named and never bound                      |
+| Each tracked `package.json`                                                      | The marker, and its `packageManager` field, scripts and dependencies                             |
+| `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock`, `bun.lockb`      | The lockfiles, each naming its package manager                                                   |
+| Prettier, Biome, oxlint, ESLint, Vitest and Jest configurations, `tsconfig.json` | The tool configurations `bind` binds from and `check` reads                                      |
+| `.nvmrc`, `.node-version`                                                        | The Node version a package pins                                                                  |
+| `turbo.json`, `nx.json` at the root                                              | The monorepo orchestrator, named and never bound                                                 |
 
 The pack declares no table of its own in the profile. Its README and skill
 name the versions it is current as of: TypeScript 7.0.2, ESLint 10.12.0,

@@ -19,8 +19,7 @@ use std::collections::BTreeSet;
 
 const UNRESOLVED: u8 = 3;
 const FOUND: u8 = 1;
-const USAGE: &str =
-    "usage: meow-typescript status | bind [<directory>] | check [<directory>] | toolchain [<directory>]";
+const USAGE: &str = "usage: meow-typescript status | bind [<directory>] | check [<directory>] | toolchain [<directory>]";
 const NOT_DETECTED: &str = "not a TypeScript and JavaScript repository";
 
 /// The lockfile each package manager writes, and the manager it names.

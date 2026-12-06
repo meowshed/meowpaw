@@ -18,8 +18,7 @@ use std::collections::BTreeSet;
 
 const UNRESOLVED: u8 = 3;
 const FOUND: u8 = 1;
-const USAGE: &str =
-    "usage: meow-python status | bind [<directory>] | check [<directory>] | toolchain [<directory>]";
+const USAGE: &str = "usage: meow-python status | bind [<directory>] | check [<directory>] | toolchain [<directory>]";
 const NOT_DETECTED: &str = "not a Python repository";
 
 /// Each environment tool, the lockfile it writes and the table it owns in

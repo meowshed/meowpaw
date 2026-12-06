@@ -339,7 +339,10 @@ fn check() -> u8 {
                 // Bazel links bazel-bin, bazel-out, bazel-testlogs and
                 // bazel-<the workspace directory's name>.
                 let own = match dir {
-                    "." => tree.root.file_name().map(|n| n.to_string_lossy().into_owned()),
+                    "." => tree
+                        .root
+                        .file_name()
+                        .map(|n| n.to_string_lossy().into_owned()),
                     _ => dir.rsplit('/').next().map(str::to_string),
                 };
                 let links: Vec<String> = ["bin", "out", "testlogs"]

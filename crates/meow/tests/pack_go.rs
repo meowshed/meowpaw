@@ -43,7 +43,11 @@ fn build_writes_no_executable_into_the_tree() {
     // outside the tree, one per work tree, and makes it first.
     let repo = Repo::new(
         "go-build",
-        &[PROFILE, ("go.mod", MODULE), ("main.go", "package main\n\nfunc main() {}\n")],
+        &[
+            PROFILE,
+            ("go.mod", MODULE),
+            ("main.go", "package main\n\nfunc main() {}\n"),
+        ],
     );
     let run = repo.run(&["go", "bind"], &[]);
     let build = run.bound("build").unwrap();

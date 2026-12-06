@@ -528,7 +528,12 @@ impl Pin {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
                 return (format!("tool absent: {program}"), false);
             }
-            Err(error) => return (format!("tool broken: {program} didn't start: {error}"), false),
+            Err(error) => {
+                return (
+                    format!("tool broken: {program} didn't start: {error}"),
+                    false,
+                );
+            }
         };
         if !done.status.success() {
             let said = String::from_utf8_lossy(&done.stderr);

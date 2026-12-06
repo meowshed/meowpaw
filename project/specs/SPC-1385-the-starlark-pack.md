@@ -110,13 +110,13 @@ command, each note once however many directories carry it.
 
 ### What `check` finds
 
-| Finding                                                                         | When                                                                                               |
-| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `<stage> runs buildifier with --format; its exit status is 0 whatever it finds` | A stage's command runs `buildifier` with `--format` or `-format`                                   |
-| `<stage> runs buildifier without --mode=check, which rewrites the files`        | A stage's command runs `buildifier` and names no `--mode=check`                                    |
-| `<stage> runs bazel without --symlink_prefix=/`                                 | A stage's command runs `bazel build` or `bazel test` without it                                    |
+| Finding                                                                         | When                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `<stage> runs buildifier with --format; its exit status is 0 whatever it finds` | A stage's command runs `buildifier` with `--format` or `-format`                                                                                                                                                         |
+| `<stage> runs buildifier without --mode=check, which rewrites the files`        | A stage's command runs `buildifier` and names no `--mode=check`                                                                                                                                                          |
+| `<stage> runs bazel without --symlink_prefix=/`                                 | A stage's command runs `bazel build` or `bazel test` without it                                                                                                                                                          |
 | `<dir>: bazel-* symlinks aren't ignored: <links>`                               | A Bazel workspace, a stage running `bazel` without the prefix, and a link among `bazel-bin`, `bazel-out`, `bazel-testlogs` and `bazel-<the workspace directory's name>` that no ignore rule covers, each such link named |
-| `<dir>: buck-out/ isn't ignored`                                                | A Buck project, and no ignore rule git reads covers `buck-out`                                     |
+| `<dir>: buck-out/ isn't ignored`                                                | A Buck project, and no ignore rule git reads covers `buck-out`                                                                                                                                                           |
 
 With no finding, `check` prints `no findings; rule groups enabled:
 buildifier's mode and exit status, Bazel's symlinks, Buck's output directory`

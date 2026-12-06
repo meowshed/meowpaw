@@ -334,7 +334,9 @@ fn xml(text: &str) -> Vec<Element> {
             let Some(quote) = value.chars().next().filter(|c| *c == '"' || *c == '\'') else {
                 break;
             };
-            let Some(stop) = value[1..].find(quote) else { break };
+            let Some(stop) = value[1..].find(quote) else {
+                break;
+            };
             attributes.push((key, unescape(&value[1..stop + 1])));
             attrs = &value[stop + 2..];
         }
@@ -384,9 +386,8 @@ fn is_test_project(text: &str) -> bool {
 /// project, the two files nearest `directory`.
 fn evaluation(tree: &Tree, directory: &str, project: Option<&str>) -> Vec<String> {
     let from = project.map_or_else(|| directory.to_string(), detect::directory_of);
-    let nearest = |name: &str| {
-        detect::nearest(&tree.tracked, &from, name).and_then(|path| tree.text(&path))
-    };
+    let nearest =
+        |name: &str| detect::nearest(&tree.tracked, &from, name).and_then(|path| tree.text(&path));
     nearest("Directory.Build.props")
         .into_iter()
         .chain(project.and_then(|path| tree.text(path)))
