@@ -103,7 +103,7 @@ checkout never imported (REQ-2448). `test` asks GUT for JUnit XML with
 `build` exports the first preset with an `export_path` to `<out>/<file>`, where
 `<file>` is the last component of that path, and a note names each other
 preset. `<out>` is
-`${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw/packs/meow-godot/<dir>`, with
+`${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-godot/$(git rev-parse --show-toplevel)/<dir>`, one for each work tree, with
 the root written `root`, made with `mkdir -p` before the run, because the
 engine needs the directory to exist and the tree has to stay as it was
 (REQ-2442).

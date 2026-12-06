@@ -119,8 +119,8 @@ through the environment tool (REQ-2336, REQ-2420, REQ-2426):
 
 | Stage    | Printed as                                                       | When                                                                     |
 | -------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `format` | `ruff format --check --cache-dir "${TMPDIR:-/tmp}/ruff-cache" .` | A Ruff configuration                                                     |
-| `lint`   | `ruff check --cache-dir "${TMPDIR:-/tmp}/ruff-cache" .`          | A Ruff configuration                                                     |
+| `format` | `ruff format --check --cache-dir "<out>/ruff" .` | A Ruff configuration                                                     |
+| `lint`   | `ruff check --cache-dir "<out>/ruff" .`          | A Ruff configuration                                                     |
 | `check`  | `mypy --cache-dir=/dev/null`                                     | A mypy configuration                                                     |
 | `check`  | `pyright`                                                        | A pyright configuration                                                  |
 | `check`  | `pyrefly check`                                                  | A pyrefly configuration                                                  |
@@ -142,7 +142,10 @@ run only where the configuration selects them (REQ-2422). Ruff's `--fix` and
 Each binding keeps its tool's cache out of the tree, whether or not the
 repository's ignore files cover it, because the binding must not depend on a
 file the checkout may lack (REQ-2442). Ruff's `--cache-dir` points outside the
-tree, mypy's `--cache-dir=/dev/null` writes no cache, and pytest's `-p
+tree, to `<out>/ruff`, where `<out>` is
+`${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-python/$(git rev-parse --show-toplevel)/<dir>` with the root
+written `root`: the shell expands it when the stage runs, one for each work
+tree, because a profile names no path that holds on one machine alone; mypy's `--cache-dir=/dev/null` writes no cache, and pytest's `-p
 no:cacheprovider` with the interpreter's `-B` stops the cache plugin and the
 bytecode.
 

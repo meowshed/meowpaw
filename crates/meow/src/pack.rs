@@ -877,6 +877,31 @@ pub(crate) fn outside(pack: &str, root: &Path) -> Result<PathBuf, String> {
     Ok(state.join("packs").join(pack).join(tree))
 }
 
+/// `outside` as the shell text a bound stage expands when it runs, for its
+/// command's `directory`, with the root written `root`. A profile is shared
+/// between machines, so the text names the work tree by
+/// `git rev-parse --show-toplevel` in place of a path that holds on one
+/// machine alone. It is written to sit inside double quotes.
+pub(crate) fn outside_text(pack: &str, directory: &str) -> String {
+    let place: String = if directory == "." {
+        "root".into()
+    } else {
+        directory
+            .chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || "._/-".contains(c) {
+                    c
+                } else {
+                    '-'
+                }
+            })
+            .collect()
+    };
+    format!(
+        "${{MEOWPAW_STATE_DIR:-${{XDG_STATE_HOME:-$HOME/.local/state}}/meowpaw}}/packs/{pack}/$(git rev-parse --show-toplevel)/{place}"
+    )
+}
+
 /// Runs the invocation from `root` and keeps the working tree as it was:
 /// output the tool writes there by default goes to a directory outside it,
 /// and each file the run left anyway is named in `left` (REQ-2442). It

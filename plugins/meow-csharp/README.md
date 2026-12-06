@@ -72,10 +72,10 @@ configured, it prints:
 ```toml
 [stages]
 format = "dotnet csharpier check ."
-lint = 'dotnet restore Shop.slnx --artifacts-path "${TMPDIR:-/tmp}/meow-csharp/shop/root" && dotnet build Shop.slnx --no-restore --artifacts-path "${TMPDIR:-/tmp}/meow-csharp/shop/root"'
-check = 'dotnet restore Shop.slnx --artifacts-path "${TMPDIR:-/tmp}/meow-csharp/shop/root" && dotnet build Shop.slnx --no-restore --artifacts-path "${TMPDIR:-/tmp}/meow-csharp/shop/root"'
-test = 'dotnet restore Shop.slnx --artifacts-path "${TMPDIR:-/tmp}/meow-csharp/shop/root" && dotnet test Shop.slnx --no-restore --artifacts-path "${TMPDIR:-/tmp}/meow-csharp/shop/root" --logger trx --results-directory "${TMPDIR:-/tmp}/meow-csharp/shop/root/test"'
-build = 'dotnet restore Shop.slnx --artifacts-path "${TMPDIR:-/tmp}/meow-csharp/shop/root" && dotnet build Shop.slnx --no-restore -c Release --artifacts-path "${TMPDIR:-/tmp}/meow-csharp/shop/root"'
+lint = 'dotnet restore Shop.slnx --artifacts-path "${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-csharp/$(git rev-parse --show-toplevel)/root" && dotnet build Shop.slnx --no-restore --artifacts-path "${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-csharp/$(git rev-parse --show-toplevel)/root"'
+check = 'dotnet restore Shop.slnx --artifacts-path "${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-csharp/$(git rev-parse --show-toplevel)/root" && dotnet build Shop.slnx --no-restore --artifacts-path "${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-csharp/$(git rev-parse --show-toplevel)/root"'
+test = 'dotnet restore Shop.slnx --artifacts-path "${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-csharp/$(git rev-parse --show-toplevel)/root" && dotnet test Shop.slnx --no-restore --artifacts-path "${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-csharp/$(git rev-parse --show-toplevel)/root" --logger trx --results-directory "${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-csharp/$(git rev-parse --show-toplevel)/root/test"'
+build = 'dotnet restore Shop.slnx --artifacts-path "${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-csharp/$(git rev-parse --show-toplevel)/root" && dotnet build Shop.slnx --no-restore -c Release --artifacts-path "${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-csharp/$(git rev-parse --show-toplevel)/root"'
 # lint and check run at AnalysisLevel latest-recommended
 ```
 
@@ -140,8 +140,8 @@ Commit your solution and project files, `global.json`,
 project state every binding reads. Ignore `bin/` and `obj/`, which
 `dotnet build` and `dotnet restore` write beside each project when no
 artifacts path is passed. The stages `bind` prints send that output and the
-TRX test results under `${TMPDIR:-/tmp}/meow-csharp/`, outside your working
-tree, so a run through them leaves neither directory behind.
+TRX test results under `packs/meow-csharp/` in the harness's state
+directory, one directory for each work tree and outside it, so a run through them leaves neither directory behind.
 
 ## Review C# code
 

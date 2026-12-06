@@ -153,8 +153,7 @@ pub(crate) fn in_dir(dir: &str, command: &str) -> String {
 /// The directory outside the working tree where the commands `bind` prints
 /// for `pack` keep their output, as the shell text that names it.
 pub(crate) fn out_dir(pack: &str, dir: &str) -> String {
-    let name = if dir == "." { "root" } else { dir };
-    format!("${{XDG_STATE_HOME:-$HOME/.local/state}}/meowpaw/packs/{pack}/{name}")
+    crate::pack::outside_text(pack, dir)
 }
 
 /// The words of a command, split at white space and the shell's `;`, `&`, `|`,

@@ -44,8 +44,8 @@ loads the package in place and runs no lifecycle script.
 `--export-release` imports nothing and a headless test run that loads scenes
 needs the import a clean checkout never made. `test` writes GUT's JUnit XML to
 `junit.xml`, and `build` exports the first preset that names an
-`export_path`, both under `$XDG_STATE_HOME/meowpaw/packs/meow-godot/`, outside
-your working tree, and a comment names each other preset. On an engine older
+`export_path`, both under `packs/meow-godot/` in the harness's
+state directory, one for each work tree and outside it, and a comment names each other preset. On an engine older
 than 4.1 `build` stays unbound and the pack doesn't read `export_presets.cfg`,
 because those versions may store credentials in it. gdtoolkit and GUT bind only
 where you committed their files. A stage you already declared is left out of

@@ -99,7 +99,7 @@ symlinks are the only output Bazel writes into the workspace (REQ-2442).
 `test` asks for the build event protocol as JSON in `<out>/bep.json`, the
 ecosystem's machine-readable report, and a note under it says so and that a
 workspace with no test target makes `bazel test` exit 4 (REQ-2416). `<out>` is
-`${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw/packs/meow-starlark/<dir>`,
+`${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-starlark/$(git rev-parse --show-toplevel)/<dir>`, one for each work tree,
 with the root written `root`, made with `mkdir -p` before the run.
 
 Where markers sit in several directories, each stage joins the bound commands

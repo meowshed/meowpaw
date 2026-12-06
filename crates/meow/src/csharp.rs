@@ -150,34 +150,6 @@ impl Tree {
             .and_then(toml::Value::as_table)
             .is_some_and(|stages| stages.contains_key(stage))
     }
-
-    /// A directory outside the working tree for a stage's output, written as
-    /// the shell expands it, one per repository and directory (REQ-2442).
-    fn outside(&self, directory: &str) -> String {
-        let repository = self
-            .root
-            .file_name()
-            .map(|n| slug(&n.to_string_lossy()))
-            .unwrap_or_else(|| "repository".to_string());
-        let place = if directory == "." {
-            "root".to_string()
-        } else {
-            slug(directory)
-        };
-        format!("\"${{TMPDIR:-/tmp}}/{UNIT}/{repository}/{place}\"")
-    }
-}
-
-fn slug(text: &str) -> String {
-    text.chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || c == '.' || c == '_' {
-                c
-            } else {
-                '-'
-            }
-        })
-        .collect()
 }
 
 /// One directory a marker activates, as the pack read it.
@@ -328,7 +300,8 @@ fn site(tree: &Tree, directory: &str) -> Site {
         findings: Vec::new(),
     };
     let names = detect::names_in(&tree.tracked, directory);
-    let out = tree.outside(directory);
+    // One directory per work tree and directory, outside the tree (REQ-2442).
+    let out = format!("\"{}\"", pack::outside_text(UNIT, directory));
     let artifacts = format!("--artifacts-path {out}");
 
     let global = detect::nearest(&tree.tracked, directory, "global.json");

@@ -33,8 +33,6 @@ const MISE_CONFIGURATION: [&str; 2] = ["mise.toml", ".mise.toml"];
 const TASKFILES: [&str; 2] = ["Taskfile.yml", "Taskfile.yaml"];
 /// The tools whose bare name a stage must not run, by the environment's rule.
 const WATCHED: [&str; 6] = ["ruff", "mypy", "pyright", "pyrefly", "ty", "pytest"];
-/// Where Ruff's cache goes: outside the tree (REQ-2442).
-const RUFF_CACHE: &str = "--cache-dir \"${TMPDIR:-/tmp}/ruff-cache\"";
 
 /// What each subcommand determines, what a person reads in its place, and its
 /// kinds of line (SPC-1080).
@@ -412,12 +410,17 @@ fn bindings(
     env: Option<&(&'static str, String)>,
 ) -> Vec<Binding> {
     let found = configs(tree, directory, table);
+    // Ruff's cache goes outside the tree, one per work tree (REQ-2442).
+    let cache = format!(
+        "--cache-dir \"{}/ruff\"",
+        pack::outside_text("meow-python", directory)
+    );
     let first = |files: &Vec<String>| files.first().cloned().into_iter().collect::<Vec<_>>();
     let format = pack::choose(
         "format",
         &[Candidate::new(
             "ruff",
-            &format!("ruff format --check {RUFF_CACHE} ."),
+            &format!("ruff format --check {cache} ."),
             first(&found.ruff),
         )],
         ".ruff.toml, ruff.toml and a [tool.ruff] table in pyproject.toml",
@@ -426,7 +429,7 @@ fn bindings(
         "lint",
         &[Candidate::new(
             "ruff",
-            &format!("ruff check {RUFF_CACHE} ."),
+            &format!("ruff check {cache} ."),
             first(&found.ruff),
         )],
         ".ruff.toml, ruff.toml and a [tool.ruff] table in pyproject.toml",

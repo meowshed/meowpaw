@@ -95,10 +95,12 @@ they print its state and go on as if it declared no stage.
 Every bound command restores explicitly and passes `--no-restore` after it,
 because each later command otherwise restores again (REQ-2448). Every bound
 command passes one `--artifacts-path`,
-`"${TMPDIR:-/tmp}/meow-csharp/<repository>/<directory>"`, so `bin` and `obj`
-never land beside a project (REQ-2442). `<repository>` is the name of the
-work tree's directory and `<directory>` is `root` or the directory's path,
-each with `/` and other punctuation turned into `-`. Below, `<restore>` stands
+`"${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-csharp/$(git rev-parse --show-toplevel)/<directory>"`,
+so `bin` and `obj` never land beside a project (REQ-2442). The shell expands
+it when the stage runs, under the harness's state directory and one for each
+work tree, because a profile names no path that holds on one machine alone.
+`<directory>` is `root` or the directory's path, with punctuation other than
+`.`, `_`, `-` and `/` turned into `-`. Below, `<restore>` stands
 for `dotnet restore <target> --artifacts-path <out> &&`.
 
 | Stage    | Printed as                                                                       | When                                                                                           |
@@ -196,7 +198,7 @@ No unit lists `meow-csharp` in its `requires.toml`.
 
 ### Where its data lives
 
-It holds none of its own: it reads the files git tracks, the profile and the SDK directories, and writes no file. The stages it binds write under `${TMPDIR:-/tmp}/meow-csharp/`.
+It holds none of its own: it reads the files git tracks, the profile and the SDK directories, and writes no file. The stages it binds write under `packs/meow-csharp/` in the harness's state directory, one directory for each work tree.
 
 ### What crosses a trust boundary
 

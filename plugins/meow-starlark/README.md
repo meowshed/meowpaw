@@ -75,7 +75,8 @@ The evidence of those stages is captured output: exit 4 means a file needs
 reformatting or a lint warning was found. Every Bazel command passes
 `--symlink_prefix=/`, because the convenience symlinks are the only output
 Bazel writes into your workspace, and `test` writes the build event protocol
-as JSON to `bep.json` under `$XDG_STATE_HOME/meowpaw/packs/meow-starlark/`. A
+as JSON to `bep.json` under `packs/meow-starlark/` in the harness's state
+directory, one for each work tree. A
 workspace with no test target makes `bazel test` exit 4. A Buck project binds
 no `test` or `build`, because Buck2 writes `buck-out` at the project's root and
 documents no flag that moves it. The pack binds neither `buildozer` nor a
