@@ -395,3 +395,72 @@ fn a_source_or_a_mirror_naming_no_connection_is_refused() {
         "record.decision.mirror.github",
     );
 }
+
+/// The fixture with its decisions moved out of `adrs/` into `folders`, under
+/// the declared `dir`, with the index at the top of `dir`.
+fn moved(name: &str, profile: &str, dir_name: &str, folders: [&str; 2]) -> Dir {
+    let dir = fixture(name, profile);
+    let root = dir.0.join("project");
+    std::fs::remove_dir_all(root.join("adrs")).unwrap();
+    write(
+        &root,
+        &format!("{dir_name}/README.md"),
+        &index(&["ADR-0010", "ADR-0020"]),
+    );
+    write(
+        &root,
+        &format!("{}/ADR-0010-a-choice.md", folders[0]),
+        &decision("ADR-0010", "[REQ-0001]"),
+    );
+    write(
+        &root,
+        &format!("{}/ADR-0020-another-choice.md", folders[1]),
+        &decision("ADR-0020", "[REQ-0002]"),
+    );
+    dir
+}
+
+/// ADR-4970 outcome 5, REQ-5724, REQ-5726: decisions in two area folders
+/// under a declared directory pass the check, share one index and take
+/// identifiers unique across the areas.
+#[test]
+fn decisions_in_area_folders_are_found_indexed_and_numbered_together() {
+    let dir = moved(
+        "areas",
+        "[record.decision]\ndir = \"docs/adr\"\nareas = [\"payments\", \"auth\"]\n",
+        "docs/adr",
+        ["docs/adr/payments", "docs/adr/auth"],
+    );
+    let check = paw(&dir.0, &["check"]);
+    assert_eq!(check.status.code(), Some(0), "{}", said(&check));
+    let index = paw(&dir.0, &["index", "decision"]);
+    let text = stdout(&index);
+    assert_eq!(index.status.code(), Some(0), "{}", said(&index));
+    assert!(
+        text.contains("payments/ADR-0010-a-choice.md")
+            && text.contains("auth/ADR-0020-another-choice.md"),
+        "{text}"
+    );
+    let new = paw(&dir.0, &["new", "decision"]);
+    assert_eq!(stdout(&new).trim(), "ADR-0030", "{}", said(&new));
+}
+
+/// REQ-5726: a kind's files sit in the directory the profile declares, and
+/// files in the layout's directory are no longer the kind's.
+#[test]
+fn a_declared_directory_holds_the_kinds_files() {
+    let dir = moved(
+        "directory",
+        "[record.decision]\ndir = \"decisions\"\n",
+        "decisions",
+        ["decisions", "decisions"],
+    );
+    let check = paw(&dir.0, &["check"]);
+    assert_eq!(check.status.code(), Some(0), "{}", said(&check));
+    let show = paw(&dir.0, &["show", "ADR-0020"]);
+    assert!(
+        stdout(&show).contains("project/decisions/ADR-0020-another-choice.md"),
+        "{}",
+        said(&show)
+    );
+}
