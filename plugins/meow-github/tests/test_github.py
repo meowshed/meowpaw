@@ -1737,6 +1737,39 @@ class Launcher(unittest.TestCase):
             self.assertIn(machine, done.stderr)
             self.assertIn("claude plugin install meow-core@meowpaw", done.stderr)
 
+    def test_a_missing_binary_denies_through_either_guard_and_says_how_to_install(self):
+        """REQ-1426: the hook's `irreversible-guard` denies as `governance-guard` does, naming the install
+        command, and never stops at the launcher's usage line."""
+        with tempfile.TemporaryDirectory() as tmp:
+            launcher = Path(tmp) / "bin" / "meow-github"
+            launcher.parent.mkdir()
+            launcher.write_text((UNIT / "bin" / "meow-github").read_text(encoding="utf-8"), encoding="utf-8")
+            launcher.chmod(0o755)
+            event = json.dumps({"tool_input": {"command": "gh pr merge 1"}})
+            done = subprocess.run(["sh", str(launcher), "irreversible-guard"], input=event, cwd=tmp,
+                                  env={"PATH": os.environ["PATH"], "HOME": tmp, "CLAUDE_PLUGIN_DATA": f"{tmp}/data/unit"},
+                                  capture_output=True, text=True)
+            self.assertEqual((done.returncode, done.stdout), (2, ""), done.stderr)
+            self.assertIn("meow-github: denied irreversible-guard", done.stderr)
+            self.assertIn("claude plugin install meow-core@meowpaw", done.stderr)
+            self.assertNotIn("usage:", done.stderr)
+
+    def test_the_pi_launcher_with_no_binary_lets_either_guard_pass(self):
+        """SPC-1300: on Pi the extension reads a guard's answer from its output, so with no binary both guards
+        say nothing and exit 0, as the extension's hook would let the call through to the person's rules."""
+        with tempfile.TemporaryDirectory() as tmp:
+            launcher = Path(tmp) / "bin" / "meow-github"
+            launcher.parent.mkdir()
+            launcher.write_text((UNIT.parent.parent / "packages" / "meow-github" / "bin" / "meow-github")
+                                .read_text(encoding="utf-8"), encoding="utf-8")
+            launcher.chmod(0o755)
+            for guard in ("governance-guard", "irreversible-guard"):
+                with self.subTest(guard=guard):
+                    done = subprocess.run(["sh", str(launcher), guard], input="{}", cwd=tmp,
+                                          env={"PATH": os.environ["PATH"], "HOME": tmp},
+                                          capture_output=True, text=True)
+                    self.assertEqual((done.returncode, done.stdout, done.stderr), (0, "", ""))
+
 
 if __name__ == "__main__":
     unittest.main()
