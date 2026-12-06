@@ -1,5 +1,9 @@
 # meow-flow
 
+## 0.55.1
+
+- A research record is indexed by `research/README.md`, so the first research written after a reset has an index to join (BUG-1780).
+
 ## 0.55.0
 
 - Requirements live one file per topic, `requirements/<topic>.md`, one section each, and `paw` reads, resolves, freezes and indexes each section on its own.

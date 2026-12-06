@@ -1,5 +1,9 @@
 # meow-loop
 
+## 0.18.3
+
+- Its copy of the record's layout indexes research by `research/README.md`, as meow-flow's does.
+
 ## 0.18.2
 
 - Its copy of the record's layout reads grouped requirements and the reset's mapping, as meow-flow's does.
