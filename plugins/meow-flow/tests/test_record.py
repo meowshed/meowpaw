@@ -1723,10 +1723,10 @@ REPOSITORY = UNIT.parent.parent
 # Where each step's artifact lands, as a path pattern under the record root the profile resolves (REQ-3203,
 # BUG-1264). Review is read apart: a page isn't under the record root, and review writes nothing.
 LANDS = {
-    "research": ["research/res-nnnn-<topic>.md"],
-    "requirements": ["requirements/<topic>.md"],
-    "design": ["adrs/adr-nnnn-<slug>.md"],
-    "spec": ["specs/spc-nnnn-<topic>.md"],
+    "research": ["res-nnnn-<topic>.md in the research directory paw record prints"],
+    "requirements": ["<topic>.md", "in the requirement directory paw record prints"],
+    "design": ["adr-nnnn-<slug>.md in the decision directory paw record prints"],
+    "spec": ["spc-nnnn-<topic>.md in the specification directory paw record prints"],
     "implement": ["the test files", "user-facing page", "the record itself"],
 }
 RECORD_ROOT = ("[record] root", ".meowpaw/profile.toml", "project/")
