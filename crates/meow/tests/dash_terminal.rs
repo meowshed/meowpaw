@@ -332,10 +332,9 @@ fn an_empty_record_is_said_to_be_empty() {
     );
     let view = View::start(&dir.0, "attention", &[], 30, 220);
     let shown = view.shows("holds no artifact");
+    let words = shown.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(
-        shown
-            .lines()
-            .any(|l| l.contains("holds no artifact") && l.contains(binary())),
+        words.contains(&format!("holds no artifact, as {}", binary())),
         "{shown}"
     );
 }
