@@ -17,8 +17,10 @@ states:
     REQ-2654,
     REQ-2656,
     REQ-2658,
+    REQ-3754,
     REQ-2660,
     REQ-2962,
+    REQ-3158,
     REQ-3004,
     REQ-3072,
     REQ-3700,
@@ -132,7 +134,7 @@ after it, the open counts after it, whether `progress.md` changed and whether
 the iteration changed nothing, so every iteration ends in a recorded state
 (REQ-2654, REQ-0892). When a run starts, the unit keeps the newest 20 run
 directories of the work tree and removes older ones, and `meow-loop purge`
-removes them all (REQ-2962).
+removes them all (REQ-2962, REQ-3158).
 
 ### Each iteration
 
@@ -200,7 +202,7 @@ can't make a run finish.
 
 Every run ends in exactly one of five endings, written into `run.toml` and
 printed in the hook's `systemMessage` as `meow-loop run <id> ended: <ending>`
-(REQ-2658):
+(REQ-2658, REQ-3754):
 
 | Ending      | When                                                   |
 | ----------- | ------------------------------------------------------ |

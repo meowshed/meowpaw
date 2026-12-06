@@ -69,12 +69,23 @@ Amended by ADR-4990: merges REQ-0613, which required an update to remove what is
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1230
 
-The vision MUST be one project-level document, of which no other artifact
-keeps a copy.
+The vision MUST be one project-level document.
+
+Amended by ADR-4990: splits out no other artifact keeping a copy of the vision into REQ-0672.
+
+## REQ-0672
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: static
+- elaborates: SPC-1230
+
+An artifact other than the vision MUST NOT keep a copy of the vision.
 
 ## REQ-0616
 
@@ -123,12 +134,25 @@ differs from a record in exactly that.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1230
 
 Where a decision contradicts the vision, the harness MUST report that one of
-the two is stale, and not proceed with both.
+the two is stale.
+
+Amended by ADR-4990: splits out not proceeding with both into REQ-0674.
+
+## REQ-0674
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1230
+
+Where a decision contradicts the vision, the harness MUST NOT proceed with
+both.
 
 ## REQ-0626
 
@@ -165,13 +189,26 @@ reasoning survives where the statement doesn't.
 - replaces: [REQ-5520]
 
 Every artifact MUST carry an identifier of its own, distinct from the
-identifiers of the statements inside it, allocated once and never reused, even
-after the artifact is deleted.
+identifiers of the statements inside it.
 
 A reused number would give every old citation a new meaning, and git history
 is where a deleted artifact still lives.
 
-Amended by ADR-4990: merges REQ-5520, which restated never reusing an identifier for a deleted artifact.
+Amended by ADR-4990: merges REQ-5520, which restated never reusing an identifier for a deleted artifact, and splits out allocating an identifier once and never reusing it into REQ-0676.
+
+## REQ-0676
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: static
+- elaborates: SPC-1100
+
+An artifact's identifier MUST be allocated once and never reused, even after
+the artifact is deleted.
+
+A reused number would give every old citation a new meaning, and git history
+is where a deleted artifact still lives.
 
 ## REQ-0640
 
@@ -234,12 +271,23 @@ list kept by hand drifts.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1100
 
-The harness MUST resolve an identifier to its artifact and report every
-artifact that cites it.
+The harness MUST resolve an identifier to its artifact.
+
+Amended by ADR-4990: splits out reporting every artifact that cites an identifier into REQ-0678.
+
+## REQ-0678
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1100
+
+The harness MUST report every artifact that cites a given identifier.
 
 ## REQ-0654
 

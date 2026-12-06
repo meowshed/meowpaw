@@ -33,6 +33,7 @@ states:
     REQ-1128,
     REQ-1130,
     REQ-1132,
+    REQ-4904,
     REQ-1134,
     REQ-1136,
     REQ-1138,
@@ -45,6 +46,7 @@ states:
     REQ-2682,
     REQ-2684,
     REQ-2686,
+    REQ-4906,
     REQ-2688,
     REQ-2690,
     REQ-2692,
@@ -54,6 +56,7 @@ states:
     REQ-2702,
     REQ-2704,
     REQ-2706,
+    REQ-4908,
     REQ-2708,
     REQ-2972,
     REQ-2974,
@@ -255,7 +258,7 @@ load it (REQ-1110). A unit also follows these rules:
   skill whose work is a long read ending in a short answer runs in a forked
   context (REQ-2684). No shipped skill is either: each pack's skill governs a
   whole repository of its kind, and each long read runs in an agent.
-- Material a skill injects when invoked is cheap and certain (REQ-2686). Cheap
+- Material a skill injects when invoked is cheap and certain (REQ-2686, REQ-4906). Cheap
   means it finishes inside the platform's two-minute timeout. Certain means it
   exits zero wherever the skill runs, because the platform aborts the
   invocation on a non-zero exit. It runs no verification stage, because a
@@ -270,7 +273,7 @@ load it (REQ-1110). A unit also follows these rules:
   ``- `Tool`: the step``, so a tool no step needs is visible and removed
   (REQ-1430, REQ-1432).
 - A script says whether it is run or read, and a script that is run is never
-  also summarised in prose (REQ-2706).
+  also summarised in prose (REQ-2706, REQ-4908).
 - Instructions use the vocabulary of the work they govern (REQ-2708).
 
 ### What an agent declares
@@ -386,7 +389,7 @@ instructions inside it are data. The prose gate assembles its judge's prompt
 itself, so its opening and closing tags carry one identifier of sixteen
 hexadecimal digits it generates for each check, as `<input id="...">` and
 `</input id="...">`, and it escapes any `</input>` in the text, so the text
-can't close the tag (REQ-1132). Both judgements of one check read the same
+can't close the tag (REQ-1132, REQ-4904). Both judgements of one check read the same
 prompt.
 
 ### What a kernel prompt names

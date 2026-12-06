@@ -215,11 +215,23 @@ The harness MUST be able to report, for every stage, whether it resolves, to wha
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1090
 
-A judge MUST NOT be told which candidate it produced, and where that can't be arranged the result is reported as self-assessed and not as a judgement.
+A judge MUST NOT be told which candidate it produced.
+
+Amended by ADR-4990: splits out reporting the result as self-assessed where that can't be arranged into REQ-4302.
+
+## REQ-4302
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1090
+
+Where a judge can't be kept from knowing which candidate it produced, the result MUST be reported as self-assessed and not as a judgement.
 
 ## REQ-0154
 

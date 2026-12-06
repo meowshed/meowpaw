@@ -9,7 +9,10 @@ states:
     REQ-1294,
     REQ-1295,
     REQ-1302,
+    REQ-3198,
     REQ-1304,
+    REQ-3220,
+    REQ-3218,
     REQ-1308,
     REQ-1310,
     REQ-1314,
@@ -62,7 +65,7 @@ docs = "none"
 
 `types` names each type a subject may carry and what it means for a release,
 one of `major`, `minor`, `patch` or `none` (REQ-1318). `subject_limit` is the
-subject's length in characters, 72 where it isn't declared (REQ-1302).
+subject's length in characters, 72 where it isn't declared (REQ-1302, REQ-3198).
 `trailers` names each trailer every message carries (REQ-1308). `may_name`
 lists each person, as `Name <address>`, who agreed to be named in a trailer, so
 a trailer naming them passes (REQ-2208). The four keys belong to the
@@ -124,7 +127,7 @@ squash message or a pull request title is written, in the form SPC-1030
 states. It holds the two rules a program can't decide, as judgements: the
 subject is in the imperative and names the change, never the process that
 produced it (REQ-2816), and a body is written only where the reason isn't
-evident from the change, says why, and is never a transcript (REQ-1304). It
+evident from the change, says why, and is never a transcript (REQ-1304, REQ-3220, REQ-3218). It
 runs `check-message` on the message before the message is used, carries
 the attribution ban as a rule on its first screen, and names the three exempt
 trailers beside the rule that a trailer naming a person needs that person's

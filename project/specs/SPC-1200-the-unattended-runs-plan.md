@@ -10,6 +10,7 @@ states:
     REQ-2376,
     REQ-2380,
     REQ-2382,
+    REQ-3734,
     REQ-2384,
     REQ-2386,
     REQ-2388,
@@ -18,8 +19,10 @@ states:
     REQ-2402,
     REQ-3714,
     REQ-3716,
+    REQ-3736,
     REQ-3718,
     REQ-3720,
+    REQ-3738,
     REQ-3722,
     REQ-2396,
     REQ-2398,
@@ -95,7 +98,7 @@ itself and asks the person nothing (REQ-3714):
    `[method] principles` names (REQ-2380).
 2. It dispatches a separate agent to critique the record or the change, and
    revises it for each finding it accepts, so finding a fault and fixing it are
-   two passes (REQ-2382).
+   two passes (REQ-2382, REQ-3734).
 3. It approves the record or the change, and writes the approval as a harness
    approval naming the run's id in the pull request's body, or in a comment
    once the pull request is open (REQ-2384).
@@ -107,7 +110,7 @@ Where `paw status` has no line beginning `next:` and requirements are named by
 no decision, the run chooses the next block itself: one topic with neighbouring
 identifiers, skipping postponed requirements and those an approved decision
 already addresses. Where the block contradicts a record in force, the run
-writes the decision that amends that record (REQ-3720).
+writes the decision that amends that record (REQ-3720, REQ-3738).
 
 ### Landing and releasing
 
@@ -115,7 +118,7 @@ The run lands a record's work on its one branch, in its one pull request. It
 pushes the branch, opens the pull request once, carries on through the plan on
 that branch, and merges the pull request only once `paw status` shows the
 record closed, the pull request's checks pass and the repository's gate passed
-on the branch (REQ-3716, REQ-3718). Where a merged change needs a release and
+on the branch (REQ-3716, REQ-3736, REQ-3718). Where a merged change needs a release and
 `release` names a command, the run runs that command once, after the merge,
 from the repository's root, and never guesses a release command (REQ-3722).
 

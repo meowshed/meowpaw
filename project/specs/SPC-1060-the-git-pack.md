@@ -30,14 +30,18 @@ states:
     REQ-2822,
     REQ-3176,
     REQ-2608,
+    REQ-3078,
     REQ-2610,
     REQ-2612,
     REQ-2614,
     REQ-2616,
+    REQ-3082,
     REQ-2618,
     REQ-2620,
+    REQ-3088,
     REQ-2210,
     REQ-1824,
+    REQ-1846,
     REQ-1826,
     REQ-1828,
     REQ-2364,
@@ -46,6 +50,7 @@ states:
     REQ-3056,
     REQ-1300,
     REQ-2520,
+    REQ-3222,
     REQ-2532,
     REQ-2542,
     REQ-2544,
@@ -199,7 +204,7 @@ A conflict stops the restack at that branch: it aborts the rebase, so neither
 side is discarded, prints `conflict: <branch>` with the files in conflict, and
 exits 1 (REQ-1826). Wherever it stops, it prints `updated:` for each branch it
 rewrote and `not updated:` for each it didn't reach, and it never runs again on
-its own to cover the gap (REQ-1824). A branch with uncommitted changes in its
+its own to cover the gap (REQ-1824, REQ-1846). A branch with uncommitted changes in its
 working tree, or checked out in another one, stops it before it rewrites
 anything (REQ-2534), and so does a `[git]` table that declares no trunk.
 
@@ -207,7 +212,7 @@ anything (REQ-2534), and so does a `[git]` table that declares no trunk.
 
 Where a tool such as a worktree manager documents no machine-readable output,
 the harness uses it only to run an operation, and reads the state that results
-from git (REQ-2608). The harness calls no command that writes a message,
+from git (REQ-2608, REQ-3078). The harness calls no command that writes a message,
 commits, rebases and removes a working tree in one go, such as worktrunk's
 merge, and the `commit` skill lists each such command it never runs
 (REQ-2610). Every commit message the harness uses is written by the `commit`
@@ -215,7 +220,7 @@ skill and passes `meow-scm check-message`, and a message a tool generated is
 never used (REQ-2612). Where `require_signatures` is true, the harness uses no
 workflow that rebases on its own, and a rebase after signing is a change the
 harness signs again (REQ-2614). A summary a model wrote is never cited as
-evidence, and appears only where a person reads a list (REQ-2616).
+evidence, and appears only where a person reads a list (REQ-2616, REQ-3082).
 
 The worktree manager the harness works with is worktrunk, which runs several
 branches at once in working trees of one repository, each its own checkout,
@@ -225,7 +230,7 @@ The harness removes a working tree only in the foreground, when the person or
 the step that made it asks, and never from a background job (REQ-2618). Where
 working trees share files, they share only ignored build output and never
 tracked source, and the harness reports a filesystem that can't share it
-(REQ-2620). The `commit` skill carries these rules beside its rules for one
+(REQ-2620, REQ-3088). The `commit` skill carries these rules beside its rules for one
 branch in one working tree.
 
 Where agents work in parallel in sparse working trees, the sparse paths list
@@ -245,7 +250,8 @@ These are required and not built. Each waits on the condition it names, and
 the record reads it as open until this section stops listing it.
 
 - The harness MUST detect the version control system a repository uses and work through its commands, never assuming the default one. (REQ-1300) It waits until: A repository using the harness adopts a version control tool other than git, or the owner asks for one.
-- Where a tool documents one of its output formats as stable, the harness MUST treat only that one as a contract and MUST read any other as best effort. (REQ-2520) It waits until: A repository using the harness adopts a version control tool other than git, or the owner asks for one.
+- Where a tool documents one of its output formats as stable, the harness MUST treat only that one as a contract. (REQ-2520) It waits until: A repository using the harness adopts a version control tool other than git, or the owner asks for one.
+- Where a tool documents one of its output formats as stable, the harness MUST read any other format it emits as best effort. (REQ-3222) It waits until: A repository using the harness adopts a version control tool other than git, or the owner asks for one.
 - The harness MUST record the signer, the key and the fingerprint alongside a signature verdict, so the verification can be re-checked later. (REQ-2532) It waits until: The harness keeps its own signature verdicts beside its evidence.
 - Where a source-control tool has no read-only invocation, the harness MUST inspect through the read-only commands of the tool beneath it. (REQ-2542) It waits until: A repository using the harness adopts a version control tool other than git, or the owner asks for one.
 - Where an operation is recorded in a log that makes it reversible, the harness MUST state that rather than rely on it silently. (REQ-2544) It waits until: The harness runs an operation git records in its reflog, such as a rebase or a reset.

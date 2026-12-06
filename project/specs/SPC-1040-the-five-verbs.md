@@ -28,17 +28,21 @@ states:
     REQ-0758,
     REQ-2958,
     REQ-2960,
+    REQ-3156,
     REQ-2962,
+    REQ-3158,
     REQ-2964,
     REQ-2966,
     REQ-2967,
     REQ-2968,
     REQ-2969,
     REQ-2970,
+    REQ-3224,
     REQ-3072,
     REQ-2942,
     REQ-2946,
     REQ-2948,
+    REQ-3804,
     REQ-0078,
     REQ-3042,
     REQ-3043,
@@ -172,7 +176,7 @@ work adds a seventh (REQ-0154, REQ-0142, REQ-2946):
 A key under `[stages]` that isn't one of the five, and a key the table of keys
 doesn't list, are named as unknown, so the person learns why a setting had no
 effect (REQ-2942). An unparseable profile resolves no stage, and nothing falls
-back (REQ-2948). `status --json` gives the same report as one JSON object, for
+back (REQ-2948, REQ-3804). `status --json` gives the same report as one JSON object, for
 a program to read.
 
 ### What `run` reports
@@ -243,7 +247,7 @@ the tree id it was collected at, and any change to the tree makes it stale
 current tree; 1 when one failed, is stale or changed during its run; otherwise
 4 when one was interrupted or is still running; and otherwise 3 when one has
 no record, was unresolved or is bound to no tree (REQ-0148). `evidence --all`
-adds every work tree whose records name the same repository (REQ-2970).
+adds every work tree whose records name the same repository (REQ-2970, REQ-3224).
 
 A record from a subset run carries its targets, and `evidence` never counts it
 as current for the whole stage: it reads the latest record run without
@@ -267,10 +271,10 @@ and the newest record, the lock's path and the revision counter (REQ-0756).
 Every write takes a lock in `$XDG_RUNTIME_DIR`, or in the user's temporary
 directory where that is unset, and a lock older than a minute is replaced
 (REQ-0758, REQ-2958, REQ-2967). `MEOWPAW_STATE_DIR` moves the state directory,
-and `MEOWPAW_STATE=off` writes nothing outside the repository (REQ-2960). The
+and `MEOWPAW_STATE=off` writes nothing outside the repository (REQ-2960, REQ-3156). The
 first `run` that finds a record older than 30 days drops those records and
 their output files, skipping the prune while the lock is held, and
-`state --purge` drops all of them (REQ-2962). A rewrite goes through a
+`state --purge` drops all of them (REQ-2962, REQ-3158). A rewrite goes through a
 temporary file renamed into place, and a reader skips a line cut short
 (REQ-2966).
 

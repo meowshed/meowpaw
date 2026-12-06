@@ -84,25 +84,60 @@ Amended by ADR-4990: merges REQ-2356, which stated the same obligation.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1050
 
-A commit subject MUST state what changed in the imperative, within the character
-limit the repository declares.
+A commit subject MUST state what changed in the imperative.
+
+Amended by ADR-4990: splits out the character limit into REQ-3198.
+
+## REQ-3198
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: static
+- elaborates: SPC-1050
+
+A commit subject MUST stay within the character limit the repository declares.
 
 ## REQ-1304
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: judgement
 - verifier: agent
 - elaborates: SPC-1050
 
-A commit body MUST say why the change was made, appear only where that reason
-isn't evident from the change itself, and never be a transcript of how the work
-was done.
+A commit body MUST say why the change was made.
+
+Amended by ADR-4990: splits out appearing only where the reason isn't evident
+into REQ-3218, and never being a transcript of the work into REQ-3220.
+
+## REQ-3218
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: judgement
+- verifier: agent
+- elaborates: SPC-1050
+
+A commit MUST carry a body only where the reason for the change isn't evident
+from the change itself.
+
+## REQ-3220
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: judgement
+- verifier: agent
+- elaborates: SPC-1050
+
+A commit body MUST NOT be a transcript of how the work was done.
 
 ## REQ-1306
 
@@ -285,12 +320,30 @@ Left out, the break has to be remembered when the release is cut.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1060
 
 Where a tool documents one of its output formats as stable, the harness MUST
-treat only that one as a contract and MUST read any other as best effort.
+treat only that one as a contract.
+
+A format with no compatibility promise changes between versions and with the
+user's configuration, and a parser built on one fails on somebody else's machine
+for reasons the repository cannot show.
+
+Amended by ADR-4990: splits out reading any other format as best effort into
+REQ-3222.
+
+## REQ-3222
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1060
+
+Where a tool documents one of its output formats as stable, the harness MUST
+read any other format it emits as best effort.
 
 A format with no compatibility promise changes between versions and with the
 user's configuration, and a parser built on one fails on somebody else's machine

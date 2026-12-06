@@ -292,11 +292,23 @@ Such a task stops running the moment a file of that name exists, which is usuall
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1140
 
-The harness MUST report the runner's version, and report a failure on a feature the installed version predates as an environment failure, never as a defect in the repository.
+The harness MUST report the runner's version.
+
+Amended by ADR-4990: splits out reporting a failure on a feature the installed version predates into REQ-2512.
+
+## REQ-2512
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1140
+
+The harness MUST report a failure on a feature the installed runner's version predates as an environment failure, never as a defect in the repository.
 
 ## REQ-2498
 

@@ -33,13 +33,28 @@ The specification then stays the single source.
 
 - class: non-functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1080
 
-Synchronisation MUST be deterministic and idempotent.
+Synchronisation MUST be deterministic.
 
-A synchronisation that is neither is one nobody dares replay, which is the
+A synchronisation that isn't deterministic is one nobody dares replay, which is
+the moment it is most needed.
+
+Amended by ADR-4990: splits out idempotence into REQ-4708.
+
+## REQ-4708
+
+- class: non-functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1080
+
+Synchronisation MUST be idempotent.
+
+A synchronisation that isn't idempotent is one nobody dares replay, which is the
 moment it is most needed.
 
 ## REQ-1356
@@ -198,36 +213,75 @@ reconcile.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1080
 
 The harness MUST use a keyword that closes a tracked item only where merging the
-change finishes the work, and MUST reference rather than close from one part of
+change finishes the work.
+
+Amended by ADR-4990: splits out referencing from one part of a series into
+REQ-4710.
+
+## REQ-4710
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1080
+
+The harness MUST reference a tracked item, and never close it, from one part of
 a series.
 
 ## REQ-2586
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1080
 
-The harness MUST report which link it made and MUST NOT report the status that
-will result, because the mapping from an event to a status is team configuration
-the harness cannot see.
+The harness MUST report which link it made.
+
+Amended by ADR-4990: splits out not reporting the resulting status into
+REQ-4712.
+
+## REQ-4712
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1080
+
+The harness MUST NOT report the status a link will result in, because the
+mapping from an event to a status is team configuration the harness cannot see.
 
 ## REQ-2588
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1080
 
 Where a tracker derives its link from a branch name, the harness MUST cite the
-tracker's own identifier and MUST put it in the branch name.
+tracker's own identifier.
+
+Amended by ADR-4990: splits out putting the identifier in the branch name, with
+its reason, into REQ-4714.
+
+## REQ-4714
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1080
+
+Where a tracker derives its link from a branch name, the harness MUST put the
+tracker's own identifier in the branch name.
 
 The branch name survives an edit to the change's title, which is the part a
 person retypes.

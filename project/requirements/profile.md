@@ -36,11 +36,23 @@ An older harness then keeps working against a newer profile, and the user learns
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1080
 
-The shared profile and the personal profile MUST be separate files, the shared one committed and the personal one excluded from version control by the harness when it creates it.
+The shared profile and the personal profile MUST be separate files, the shared one committed.
+
+Amended by ADR-4990: splits out excluding the personal profile from version control into REQ-3802.
+
+## REQ-3802
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1080
+
+The harness MUST exclude the personal profile from version control when it creates the personal profile.
 
 ## REQ-2946
 
@@ -62,11 +74,23 @@ The tool should be found through the project's toolchain declaration.
 - verification: behavioural
 - elaborates: SPC-1040
 
-The harness MUST tell an absent profile, an unparseable profile and a profile with unknown keys apart, and leave every stage unresolved, without falling back to detection, when the profile can't be parsed.
+The harness MUST tell an absent profile, an unparseable profile and a profile with unknown keys apart.
 
 Falling back without a word ignores what the repository tried to say.
 
-Amended by ADR-4990: calls a verb a stage, the term REQ-4200 requires.
+Amended by ADR-4990: calls a verb a stage, the term REQ-4200 requires, and splits out leaving every stage unresolved when the profile can't be parsed into REQ-3804.
+
+## REQ-3804
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1040
+
+When the profile can't be parsed, the harness MUST leave every stage unresolved, without falling back to detection.
+
+Falling back without a word ignores what the repository tried to say.
 
 ## REQ-2950
 

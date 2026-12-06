@@ -976,13 +976,36 @@ without the requirement changing.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1070
 
 The harness MUST check mechanically that a requirement carries one
-obligation, stands alone without referring to a neighbour, and writes a
-prohibition as a negated obligation and not as a negated requirement.
+obligation.
+
+Amended by ADR-4990: splits out checking that a requirement stands alone into REQ-3240, and checking how it writes a prohibition into REQ-3242.
+
+## REQ-3240
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: static
+- elaborates: SPC-1070
+
+The harness MUST check mechanically that a requirement stands alone without
+referring to a neighbour.
+
+## REQ-3242
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: static
+- elaborates: SPC-1070
+
+The harness MUST check mechanically that a requirement writes a prohibition as
+a negated obligation and not as a negated requirement.
 
 ## REQ-2882
 

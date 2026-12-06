@@ -13,6 +13,9 @@ states:
     REQ-4114,
     REQ-0212,
     REQ-3526,
+    REQ-3548,
+    REQ-3546,
+    REQ-3544,
     REQ-4126,
     REQ-4130,
     REQ-4132,
@@ -231,7 +234,7 @@ The researcher maps to `meow-research`, which `meow-flow` registers, and
 drafts a research record's body from the question and the material the step
 passes, with the record template read at load from `templates/research.md`;
 the session writes the artifact, runs the checks and stops at the gate
-(REQ-3526). A nested call reads no file and holds no skill, so what it reviews
+(REQ-3526, REQ-3548, REQ-3546, REQ-3544). A nested call reads no file and holds no skill, so what it reviews
 or drafts against travels in its messages.
 
 Both run on the cheap tier: haiku on Claude Code, and on Pi the model the

@@ -15,12 +15,15 @@ states:
     REQ-0997,
     REQ-0998,
     REQ-0999,
+    REQ-3756,
     REQ-1000,
     REQ-1671,
     REQ-1674,
     REQ-3182,
     REQ-3183,
+    REQ-3758,
     REQ-3184,
+    REQ-3760,
     REQ-3740,
     REQ-3742,
     REQ-3744,
@@ -133,7 +136,7 @@ in one repository leave an author no way to tell which applies.
 ### The reviewer
 
 The `prose` agent in `meow-prose` reads a text line by line when somebody asks
-and at the review step (REQ-3184). A pattern reads words, and the defects that
+and at the review step (REQ-3184, REQ-3760). A pattern reads words, and the defects that
 reach a branch are mostly shape: a paragraph opening with a bold verdict, an
 opener announcing how many items follow, a claim written as a proverb with its
 reason missing. A model reading line by line is the reader that finds them.
@@ -146,7 +149,7 @@ around. On a source file it reads the whole file to find a few lines of
 comment, so it runs on the files a change touched.
 
 A quotation is read and never judged, so the wording and spelling its author
-used survive (REQ-0999).
+used survive (REQ-0999, REQ-3756).
 
 ### The gate
 
@@ -185,7 +188,7 @@ P1 and P2 skip fenced code, code spans and URLs, and P1 also skips a token
 holding a path, a file name or an underscore. On a finding the program exits 2
 and prints one line per finding to standard error as `P1 | "span" | fix`,
 where the span is the text it matched, verbatim from the command as written
-(REQ-3183), and the fix names what to write instead. Claude Code hands the
+(REQ-3183, REQ-3758), and the fix names what to write instead. Claude Code hands the
 lines to the model as the reason, and the model corrects the text and
 publishes again. A text with no finding goes on to the judged rules.
 
@@ -213,7 +216,7 @@ identifier the program generates for each check (REQ-1132). The schema allows on
 The program keeps a judged finding only where its span is a slice of the
 command as written and occurs in the text at least once outside fenced code,
 code spans and URLs, and, for J1 and J2, outside a token holding a path, a file
-name or an underscore (REQ-3183). It blocks only on a finding whose rule and
+name or an underscore (REQ-3183, REQ-3758). It blocks only on a finding whose rule and
 span both judgements report (REQ-3744), and prints it as `J1 | "span" | fix`
 with the first judgement's fix.
 

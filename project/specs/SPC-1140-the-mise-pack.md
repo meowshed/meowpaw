@@ -25,6 +25,7 @@ states:
     REQ-2490,
     REQ-2492,
     REQ-2496,
+    REQ-2512,
     REQ-2500,
     REQ-2504,
     REQ-2506,
@@ -96,7 +97,7 @@ with `scope: <directory>`, or `scope: <part> <directory>` where the profile's
 `marker: <file>` line for each file that matched. It then reports, in this
 order:
 
-1. mise's version, from `mise --version` (REQ-2496).
+1. mise's version, from `mise --version` (REQ-2496, REQ-2512).
 2. Each configuration directory's trust state, from `mise trust --show`.
 3. A line saying the listing ran mise over the configuration, naming each
    committed configuration file whose templates call `exec`, because listing a
@@ -194,7 +195,7 @@ the record reads it as open until this section stops listing it.
 ## Failure paths
 
 Four states would otherwise read as "no tasks", and each command reports
-each as itself, unresolved, with exit status 3 (REQ-2467, REQ-2496):
+each as itself, unresolved, with exit status 3 (REQ-2467, REQ-2496, REQ-2512):
 
 | State                             | Reported as                                                                                                                                                      |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |

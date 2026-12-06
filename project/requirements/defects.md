@@ -10,11 +10,23 @@ revised: 2026-12-06
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1090
 
-Defect work MUST have a path distinct from work on new behaviour, beginning with reproduction.
+Defect work MUST have a path distinct from work on new behaviour.
+
+Amended by ADR-4990: splits out beginning defect work with reproduction into REQ-3232.
+
+## REQ-3232
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1090
+
+The path for defect work MUST begin with reproduction.
 
 ## REQ-0350
 

@@ -106,13 +106,36 @@ its own documentation states.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1120
 
-The harness MUST NOT declare a licence on a project's behalf: it copies the
-style the repository already uses, and reports without writing where the
-repository declares nothing.
+The harness MUST NOT declare a licence on a project's behalf.
+
+Amended by ADR-4990: splits out copying the style the repository already uses
+into REQ-3236, and reporting where the repository declares nothing into
+REQ-3238.
+
+## REQ-3236
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1120
+
+The harness MUST write licensing in the style the repository already uses.
+
+## REQ-3238
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1120
+
+Where the repository declares no licence, the harness MUST report that it
+declares none.
 
 ## REQ-3068
 

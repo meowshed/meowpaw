@@ -7,10 +7,12 @@ states:
   [
     REQ-0611,
     REQ-0614,
+    REQ-0672,
     REQ-0616,
     REQ-0618,
     REQ-0620,
     REQ-0624,
+    REQ-0674,
     REQ-2850,
     REQ-2852,
     REQ-2854,
@@ -46,7 +48,7 @@ to SPC-1070, and the constitution to its own specification.
 ### One vision, with its sections
 
 A project has one vision, at the record's root, and a decision that changes it
-edits that file and keeps no copy (REQ-0614). `paw check`'s `identifiers`
+edits that file and keeps no copy (REQ-0614, REQ-0672). `paw check`'s `identifiers`
 check reports a second file carrying `id: vision`, wherever it sits. The
 template carries a section for each thing a vision states, and `paw check`'s
 `shape` check reports a vision missing one of the four it requires:
@@ -81,7 +83,7 @@ Each claim in the vision is made falsifiable by a requirement or removed
 (REQ-2852). No program can tell a claim from a requirement, so the design step
 asks it of every decision that changes the vision. Where a decision
 contradicts the vision, the design step reports that one of the two is stale,
-asks which and writes no decision while both stand (REQ-0624).
+asks which and writes no decision while both stand (REQ-0624, REQ-0674).
 
 ## Failure paths
 

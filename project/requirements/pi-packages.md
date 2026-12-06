@@ -207,16 +207,39 @@ The meow-full tag names the crate, not a unit, and runs neither release.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1080
 
 A unit's version MUST name the same content on every agent platform that
-ships the unit, with its tag cut from the marketplace release's tree at most
-once per release and no version on the npm registry ever moved.
+ships the unit.
 
 One number per unit across platforms makes a version a fact about the unit,
 not about a registry.
+
+Amended by ADR-4990: splits out cutting the unit's tag into REQ-4626, and never
+moving a version on the npm registry into REQ-4628.
+
+## REQ-4626
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1080
+
+A unit's tag MUST be cut from the marketplace release's tree, at most once per
+release.
+
+## REQ-4628
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1080
+
+A unit's release MUST NOT move a version already on the npm registry.
 
 ## REQ-4610
 

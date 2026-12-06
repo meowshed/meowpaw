@@ -139,11 +139,23 @@ Rolling back destroys the evidence of what happened, which is what somebody stop
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1201
 
-A run MUST record whether it finished, reached a bound, was stuck or was cancelled as distinct endings, recording for a cancellation who cancelled it and when.
+A run MUST record whether it finished, reached a bound, was stuck or was cancelled as distinct endings.
+
+Amended by ADR-4990: splits out recording who cancelled a run and when into REQ-3754.
+
+## REQ-3754
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1201
+
+Where a run is cancelled, it MUST record who cancelled it and when.
 
 ## REQ-2660
 

@@ -57,11 +57,23 @@ A judgement against a written standard is one a person can check afterwards, and
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1200
 
-An unattended run MUST find and fix its own faults in a pass separate from accepting the result, and never take the absence of findings as acceptance.
+An unattended run MUST find and fix its own faults in a pass separate from accepting the result.
+
+Amended by ADR-4990: splits out that no findings is not acceptance into REQ-3734.
+
+## REQ-3734
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1200
+
+An unattended run MUST NOT take the absence of findings as acceptance of its result.
 
 ## REQ-2384
 
@@ -203,11 +215,23 @@ A run that stops for a person isn't unattended, so the person reads the run's re
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1200
 
-An unattended run MUST push its branch, open its pull request, merge it once its checks pass and run the declared release command, each on its own decision, and list each of these actions in its report as a harness decision.
+An unattended run MUST push its branch, open its pull request, merge it once its checks pass and run the declared release command, each on its own decision.
+
+Amended by ADR-4990: splits out listing each of these actions in the report into REQ-3736.
+
+## REQ-3736
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1200
+
+An unattended run MUST list in its report, as a harness decision, each push, pull request, merge and release command it ran on its own decision.
 
 Listing each action lets the person audit afterwards what nobody approved at the time.
 
@@ -227,13 +251,25 @@ A prohibition is a rule and not a question to a person, so taking the person out
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1200
 
-Where `paw status` has no line beginning `next:` and no decision names the open requirements, an unattended run MUST choose the next block of them itself, one topic with neighbouring identifiers that skips postponed requirements and those an approved decision addresses, and mark the choice in its report as a harness decision.
+Where `paw status` has no line beginning `next:` and no decision names the open requirements, an unattended run MUST choose the next block of them itself, one topic with neighbouring identifiers that skips postponed requirements and those an approved decision addresses.
 
 Where the block contradicts a record in force, the run writes the decision that amends that record and builds on it, because a run that leaves the contradiction for a person waits for someone who isn't there.
+
+Amended by ADR-4990: splits out marking the choice in the report into REQ-3738.
+
+## REQ-3738
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1200
+
+Where an unattended run chooses the next block of open requirements itself, it MUST mark the choice in its report as a harness decision.
 
 ## REQ-3722
 

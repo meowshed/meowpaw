@@ -14,6 +14,8 @@ states:
     REQ-3062,
     REQ-3064,
     REQ-3066,
+    REQ-3238,
+    REQ-3236,
     REQ-3068,
     REQ-3070,
   ]
@@ -87,10 +89,10 @@ comment form the file's format permits, a document included (REQ-1008,
 REQ-1020). For a file that can't carry a comment, it writes the header to a
 `<file>.license` beside it. It writes the lines `[licence]` declares, and
 where the profile declares none, it copies the header the repository's own
-files carry (REQ-3066). It skips a file an annotation already covers. It never rewrites,
+files carry (REQ-3066, REQ-3238, REQ-3236). It skips a file an annotation already covers. It never rewrites,
 reflows or moves a header a file already carries (REQ-3068). Where the
 repository declares nothing, it writes nothing, says so, and never chooses a
-licence (REQ-3066). After creating files, it runs `meow-licence check` and
+licence (REQ-3066, REQ-3238, REQ-3236). After creating files, it runs `meow-licence check` and
 reports what the check printed.
 
 ### The check

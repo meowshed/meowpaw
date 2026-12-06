@@ -28,6 +28,7 @@ states:
     REQ-1176,
     REQ-1178,
     REQ-1180,
+    REQ-2930,
     REQ-1182,
     REQ-1184,
     REQ-1186,
@@ -36,6 +37,7 @@ states:
     REQ-1351,
     REQ-1354,
     REQ-1355,
+    REQ-4708,
     REQ-1356,
     REQ-3668,
     REQ-1366,
@@ -91,6 +93,7 @@ states:
     REQ-2562,
     REQ-2564,
     REQ-2566,
+    REQ-3226,
     REQ-2568,
     REQ-2570,
     REQ-2572,
@@ -98,10 +101,14 @@ states:
     REQ-2576,
     REQ-2578,
     REQ-2580,
+    REQ-3228,
     REQ-2582,
     REQ-2584,
+    REQ-4710,
     REQ-2586,
+    REQ-4712,
     REQ-2588,
+    REQ-4714,
     REQ-2784,
     REQ-2786,
     REQ-2788,
@@ -116,7 +123,9 @@ states:
     REQ-2940,
     REQ-2942,
     REQ-2944,
+    REQ-3802,
     REQ-2948,
+    REQ-3804,
     REQ-2950,
     REQ-2990,
     REQ-2992,
@@ -137,6 +146,8 @@ states:
     REQ-4142,
     REQ-4146,
     REQ-4148,
+    REQ-4628,
+    REQ-4626,
     REQ-4300,
     REQ-4500,
     REQ-4502,
@@ -267,7 +278,7 @@ coverage, staleness, a resolution or a match, and never computes one by
 reading files itself (REQ-1172). A step that cites a subcommand's output as
 evidence cites the command, its exit status, its output and the tree revision
 it ran at (REQ-1178). Where the output contradicts what the step sees in the
-tree, the step reports both and doesn't defer to the tool (REQ-1180). Where a
+tree, the step reports both and doesn't defer to the tool (REQ-1180, REQ-2930). Where a
 hook can run a subcommand before the model reads, the unit runs it from the
 hook, as `meow-flow`'s `SessionStart` hook runs `paw status --waiting`
 (REQ-1190).
@@ -292,7 +303,7 @@ is none, and never from a directory above the root (REQ-2940). The profile is
 TOML and permits comments before, beside and after its values (REQ-3800).
 
 Every command that reads the profile prints its state on a line of its own,
-`profile: <state>`, as one of three (REQ-2948):
+`profile: <state>`, as one of three (REQ-2948, REQ-3804):
 
 | State         | Means                             | What follows                                                                                                                                        |
 | ------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -349,7 +360,7 @@ machine. Any other table in it is an unknown key. `meow-checks local <stage>
 <command>` writes a stage to it, creating the file where there is none, and in
 the same step adds `/.meowpaw/profile.local.toml` to `.git/info/exclude` unless
 a line there already excludes it, so no file the repository keeps changes
-(REQ-2944).
+(REQ-2944, REQ-3802).
 
 The stages' specification states what a stage resolves to from either
 file, and what it reports where it can't resolve.
@@ -536,7 +547,7 @@ already has a release keeps its archive. Run without `publish`, it packs only,
 and leaves the archives, their sizes and their SHA-256 as a workflow artifact.
 A unit's version names the same content on every agent platform: its tag is
 cut from the marketplace release's tree at most once per release, and no
-version on the npm registry is ever moved (REQ-4148).
+version on the npm registry is ever moved (REQ-4148, REQ-4628, REQ-4626).
 
 Before it packs, the release refuses:
 
@@ -625,12 +636,12 @@ The layer reads `x-ratelimit-limit`, `x-ratelimit-remaining`,
 `x-ratelimit-used`, `x-ratelimit-resource`, `x-ratelimit-reset`, `retry-after`
 and `Date` on every response, matching the names without regard to case. It
 records a response carrying none of them as carrying none, and the run goes on
-(REQ-2566). The layer sends a run's first call without `--cache`, and each
+(REQ-2566, REQ-3226). The layer sends a run's first call without `--cache`, and each
 uncached response, every write among them, records the offset between its
 `Date` and the local clock when it arrived. A cached response is a replay when
 its `Date` is 60 seconds or more before the moment the layer started the call,
 moved onto GitHub's clock by that offset. The layer doesn't read a replay's
-limit headers as current and doesn't count it as a request (REQ-2566).
+limit headers as current and doesn't count it as a request (REQ-2566, REQ-3226).
 
 One table per service turns a header into a wait, and no other code converts
 a header into a duration (REQ-2578). A value that doesn't parse in its unit
@@ -651,7 +662,7 @@ run. A fresh response with `remaining` at 0 holds the next request to the same
 resource the same way. By default the run then sends nothing more, the
 read-back listing included, prints
 `throttled: <method> <endpoint>, retry after <UTC time> (<header>)` and exits
-3 (REQ-2566). With `--wait` the layer sleeps until that time, never less, and
+3 (REQ-2566, REQ-3226). With `--wait` the layer sleeps until that time, never less, and
 sends the throttled request again. Where the waits the run has slept, with
 this one added, would pass an hour, it starts no sleep and stops as throttled.
 
@@ -812,7 +823,7 @@ reported (REQ-4700, REQ-4702, REQ-4704). An issue closed on the tracker while
 its record isn't done is reported and not reconciled, because the record
 decides when its work is done. `--check` computes the state on demand and
 writes nothing, and nothing runs the synchronisation in the background
-(REQ-1355, REQ-1392, REQ-1400). The method runs it at the start and the end of
+(REQ-1355, REQ-4708, REQ-1392, REQ-1400). The method runs it at the start and the end of
 a record's work (REQ-4002). The docs give the `gh` commands that project a
 record by hand, the headers to read and the one-second spacing between writes
 (REQ-1402).
@@ -925,11 +936,15 @@ the record reads it as open until this section stops listing it.
 - The harness MUST project the record onto whichever tracker the repository declares as a mapping, never as an integration, so that no one tracker is privileged by the design. (REQ-1390) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
 - A marked write MUST NOT enqueue another synchronisation, or the synchronisation loops. (REQ-1398) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
 - Where a client offers both a converted and a literal form for a field value, the harness MUST choose between them deliberately rather than by default, because the conversion changes what the service receives. (REQ-2562) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
-- The harness MUST report a code host status as passing, failing or pending, and MUST NOT collapse pending into either of the others. (REQ-2570) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
-- Where a service bills by query cost rather than by request count, the harness MUST ask few wide questions rather than many narrow ones, and MUST NOT poll items individually. (REQ-2580) It waits until: I would drop the parsing of `--include` if `gh` reported a response's limit headers in a structured form of its own.
-- The harness MUST use a keyword that closes a tracked item only where merging the change finishes the work, and MUST reference rather than close from one part of a series. (REQ-2584) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
-- The harness MUST report which link it made and MUST NOT report the status that will result, because the mapping from an event to a status is team configuration the harness cannot see. (REQ-2586) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
-- Where a tracker derives its link from a branch name, the harness MUST cite the tracker's own identifier and MUST put it in the branch name. (REQ-2588) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
+- The harness MUST report a forge status as passing, failing or pending, and MUST NOT collapse pending into either of the others. (REQ-2570) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
+- Where a service bills by query cost rather than by request count, the harness MUST ask few wide questions rather than many narrow ones. (REQ-2580) It waits until: I would drop the parsing of `--include` if `gh` reported a response's limit headers in a structured form of its own.
+- Where a service bills by query cost rather than by request count, the harness MUST NOT poll items individually. (REQ-3228) It waits until: I would drop the parsing of `--include` if `gh` reported a response's limit headers in a structured form of its own.
+- The harness MUST use a keyword that closes a tracked item only where merging the change finishes the work. (REQ-2584) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
+- The harness MUST reference a tracked item, and never close it, from one part of a series. (REQ-4710) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
+- The harness MUST report which link it made. (REQ-2586) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
+- The harness MUST NOT report the status a link will result in, because the mapping from an event to a status is team configuration the harness cannot see. (REQ-4712) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
+- Where a tracker derives its link from a branch name, the harness MUST cite the tracker's own identifier. (REQ-2588) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
+- Where a tracker derives its link from a branch name, the harness MUST put the tracker's own identifier in the branch name. (REQ-4714) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
 - A proposal's description MUST state what changed in the terms of the requirement it serves, why, and the evidence, rather than leaving the reviewer to derive the intent from the difference. (REQ-2824) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
 
 ## Failure paths

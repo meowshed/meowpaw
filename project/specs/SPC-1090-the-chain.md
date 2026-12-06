@@ -10,6 +10,7 @@ states:
     REQ-0147,
     REQ-0149,
     REQ-0151,
+    REQ-4302,
     REQ-0157,
     REQ-0192,
     REQ-0194,
@@ -42,6 +43,7 @@ states:
     REQ-0242,
     REQ-0243,
     REQ-0244,
+    REQ-3530,
     REQ-0245,
     REQ-0248,
     REQ-0249,
@@ -56,6 +58,7 @@ states:
     REQ-0267,
     REQ-0268,
     REQ-0269,
+    REQ-3532,
     REQ-0270,
     REQ-0271,
     REQ-0272,
@@ -69,6 +72,7 @@ states:
     REQ-0298,
     REQ-0300,
     REQ-0305,
+    REQ-3534,
     REQ-0306,
     REQ-0310,
     REQ-0311,
@@ -94,12 +98,14 @@ states:
     REQ-0337,
     REQ-0338,
     REQ-0339,
+    REQ-3536,
     REQ-0340,
     REQ-0341,
     REQ-0342,
     REQ-0344,
     REQ-0346,
     REQ-0348,
+    REQ-3232,
     REQ-0350,
     REQ-0352,
     REQ-3674,
@@ -175,6 +181,7 @@ states:
     REQ-1562,
     REQ-1563,
     REQ-1564,
+    REQ-3234,
     REQ-1660,
     REQ-1666,
     REQ-1670,
@@ -209,6 +216,7 @@ states:
     REQ-2138,
     REQ-2139,
     REQ-2140,
+    REQ-3538,
     REQ-2142,
     REQ-2202,
     REQ-2250,
@@ -231,6 +239,7 @@ states:
     REQ-2650,
     REQ-2652,
     REQ-2694,
+    REQ-3540,
     REQ-2760,
     REQ-2762,
     REQ-2764,
@@ -272,6 +281,7 @@ states:
     REQ-3104,
     REQ-3108,
     REQ-3110,
+    REQ-3244,
     REQ-3112,
     REQ-3114,
     REQ-3116,
@@ -282,6 +292,7 @@ states:
     REQ-3126,
     REQ-3128,
     REQ-3172,
+    REQ-3542,
     REQ-3174,
     REQ-3180,
     REQ-3202,
@@ -300,6 +311,9 @@ states:
     REQ-3676,
     REQ-5300,
     REQ-3526,
+    REQ-3548,
+    REQ-3546,
+    REQ-3544,
     REQ-5502,
     REQ-5508,
     REQ-5542,
@@ -384,7 +398,7 @@ where the profile declares none. A step's output is found by path and not
 only by kind (REQ-3203).
 
 The research step dispatches the researcher, reads nothing itself, and writes
-the artifact from the draft the researcher returns (REQ-3526). No step
+the artifact from the draft the researcher returns (REQ-3526, REQ-3548, REQ-3546, REQ-3544). No step
 requires a command from a practice-layer unit to be installed (REQ-2130). Work
 that isn't code, a specification, a document, a decision or a configuration,
 goes through the same steps and the same gates as code (REQ-0080). The harness
@@ -418,15 +432,15 @@ Each step's file carries the obligations of its step as labelled rules, and
 the `adr` and `bug` templates carry the obligations of their kinds. The rules
 name no requirement, because the files ship to other repositories.
 
-| Step or template | Carries                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| research         | REQ-0209, REQ-0211, REQ-0221, REQ-0222, REQ-0225, REQ-0226, REQ-0227, REQ-0229, REQ-0564, REQ-2137, REQ-2139, REQ-2640, REQ-2642, REQ-2644, REQ-2648, REQ-2650, REQ-2869                                                                                                                                                                                                                                                                                                                                                                                   |
-| requirements     | REQ-0213, REQ-0214, REQ-0215, REQ-0231, REQ-0245, REQ-0253, REQ-0271, REQ-0273, REQ-2131, REQ-2132, REQ-2133, REQ-2134, REQ-2874, REQ-2876                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| design           | REQ-0230, REQ-0232, REQ-0233, REQ-0235, REQ-0236, REQ-0249, REQ-0251, REQ-0255, REQ-0268, REQ-0270, REQ-0566, REQ-1230, REQ-1231, REQ-1232, REQ-1234, REQ-1235, REQ-1236, REQ-1237, REQ-1238, REQ-1239, REQ-1240, REQ-1242, REQ-1244, REQ-1246, REQ-1248, REQ-1250, REQ-1252, REQ-1254, REQ-1256, REQ-1258, REQ-2138, REQ-2140, REQ-2638, REQ-2652, REQ-2694, REQ-2760, REQ-2762, REQ-2764, REQ-2766, REQ-2768, REQ-2770, REQ-2772, REQ-2776, REQ-2778, REQ-2780, REQ-2782, REQ-2796, REQ-2888, REQ-2890, REQ-3100, REQ-3172, REQ-3668, REQ-3670, REQ-3672 |
-| spec             | REQ-0242, REQ-0243, REQ-0244, REQ-0248, REQ-0250, REQ-0331, REQ-0333, REQ-0335, REQ-0337, REQ-0339, REQ-0341, REQ-0612, REQ-2256, REQ-2258, REQ-2858, REQ-2859, REQ-2860, REQ-2861, REQ-2862                                                                                                                                                                                                                                                                                                                                                               |
-| implement        | REQ-0257, REQ-0259, REQ-0267, REQ-0269, REQ-0272, REQ-0274, REQ-0276, REQ-0287, REQ-0289, REQ-0298, REQ-0300, REQ-0450, REQ-0458, REQ-0460, REQ-0462, REQ-0464, REQ-0466, REQ-1950, REQ-1952, REQ-1954, REQ-1956, REQ-1958, REQ-1960, REQ-1962, REQ-2072, REQ-2266, REQ-2774, REQ-3104, REQ-3216, REQ-3644                                                                                                                                                                                                                                                 |
-| review           | REQ-0306, REQ-0310, REQ-0311, REQ-0312, REQ-0313, REQ-0314, REQ-0315, REQ-0316, REQ-0318, REQ-0320, REQ-0322, REQ-0324, REQ-0326, REQ-0544, REQ-2070, REQ-2268, REQ-2834, REQ-3108                                                                                                                                                                                                                                                                                                                                                                         |
-| templates        | REQ-0534, REQ-0535, REQ-2910, REQ-2916, REQ-2917, REQ-2918, REQ-2919, REQ-2920, REQ-2922, REQ-3672, REQ-3674                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Step or template | Carries                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| research         | REQ-0209, REQ-0211, REQ-0221, REQ-0222, REQ-0225, REQ-0226, REQ-0227, REQ-0229, REQ-0564, REQ-2137, REQ-2139, REQ-2640, REQ-2642, REQ-2644, REQ-2648, REQ-2650, REQ-2869                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| requirements     | REQ-0213, REQ-0214, REQ-0215, REQ-0231, REQ-0245, REQ-0253, REQ-0271, REQ-0273, REQ-2131, REQ-2132, REQ-2133, REQ-2134, REQ-2874, REQ-2876                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| design           | REQ-0230, REQ-0232, REQ-0233, REQ-0235, REQ-0236, REQ-0249, REQ-0251, REQ-0255, REQ-0268, REQ-0270, REQ-0566, REQ-1230, REQ-1231, REQ-1232, REQ-1234, REQ-1235, REQ-1236, REQ-1237, REQ-1238, REQ-1239, REQ-1240, REQ-1242, REQ-1244, REQ-1246, REQ-1248, REQ-1250, REQ-1252, REQ-1254, REQ-1256, REQ-1258, REQ-2138, REQ-2140, REQ-3538, REQ-2638, REQ-2652, REQ-2694, REQ-3540, REQ-2760, REQ-2762, REQ-2764, REQ-2766, REQ-2768, REQ-2770, REQ-2772, REQ-2776, REQ-2778, REQ-2780, REQ-2782, REQ-2796, REQ-2888, REQ-2890, REQ-3100, REQ-3172, REQ-3542, REQ-3668, REQ-3670, REQ-3672 |
+| spec             | REQ-0242, REQ-0243, REQ-0244, REQ-3530, REQ-0248, REQ-0250, REQ-0331, REQ-0333, REQ-0335, REQ-0337, REQ-0339, REQ-3536, REQ-0341, REQ-0612, REQ-2256, REQ-2258, REQ-2858, REQ-2859, REQ-2860, REQ-2861, REQ-2862                                                                                                                                                                                                                                                                                                                                                                         |
+| implement        | REQ-0257, REQ-0259, REQ-0267, REQ-0269, REQ-3532, REQ-0272, REQ-0274, REQ-0276, REQ-0287, REQ-0289, REQ-0298, REQ-0300, REQ-0450, REQ-0458, REQ-0460, REQ-0462, REQ-0464, REQ-0466, REQ-1950, REQ-1952, REQ-1954, REQ-1956, REQ-1958, REQ-1960, REQ-1962, REQ-2072, REQ-2266, REQ-2774, REQ-3104, REQ-3216, REQ-3644                                                                                                                                                                                                                                                                     |
+| review           | REQ-0306, REQ-0310, REQ-0311, REQ-0312, REQ-0313, REQ-0314, REQ-0315, REQ-0316, REQ-0318, REQ-0320, REQ-0322, REQ-0324, REQ-0326, REQ-0544, REQ-2070, REQ-2268, REQ-2834, REQ-3108                                                                                                                                                                                                                                                                                                                                                                                                       |
+| templates        | REQ-0534, REQ-0535, REQ-2910, REQ-2916, REQ-2917, REQ-2918, REQ-2919, REQ-2920, REQ-2922, REQ-3672, REQ-3674                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 The implement step reads `[docs] style` from `.meowpaw/profile.toml`: a path to
 the repository's own style guide, or the name of an installed unit that ships
@@ -468,7 +482,7 @@ A defect record authorises work as a decision does (REQ-0352), and sits on the
 same level: one record, one issue, one branch and one pull request (REQ-3668).
 A defect restores a requirement already in force, so it is evidence and not new
 work needing a decision (REQ-0350). Its path begins with a reproduction, which
-the defect carries before it is triaged (REQ-0348, REQ-0364), and the implement
+the defect carries before it is triaged (REQ-0348, REQ-3232, REQ-0364), and the implement
 step begins a defect's work by running that reproduction and seeing it fail.
 
 The triage answers first whether a requirement in force covers the behaviour,
@@ -535,7 +549,7 @@ The review step reads the difference of a record's pull request against the
 base it was opened on (REQ-0311). Where the session produced the change, the
 step dispatches the review to an agent with read-only tools. It names what the
 record's plan asks and not who wrote the change, and reads the return as a
-verdict, named as an agent's (REQ-0149, REQ-0151, REQ-0157, REQ-0818,
+verdict, named as an agent's (REQ-0149, REQ-0151, REQ-4302, REQ-0157, REQ-0818,
 REQ-0819). Where the session didn't produce the change, the step runs the
 review itself. Where no agent can be dispatched, the step reports the verdict
 as self-assessed (REQ-2202).
@@ -752,7 +766,7 @@ REQ-1563). It writes no other file. It reports which stages resolve before
 anything else (REQ-1554). It reports an inconsistent convention as its
 variants and chooses none, and it records the layout and templates it finds in
 the profile (REQ-1561, REQ-1562). On a second run it shows what would change
-and writes nothing without agreement (REQ-1564). `paw check coverage` reports
+and writes nothing without agreement (REQ-1564, REQ-3234). `paw check coverage` reports
 an empty record's coverage as zero, never complete (REQ-3098). No unit writes
 into the repository to run itself (REQ-3180).
 
@@ -772,7 +786,7 @@ Onboarding reads the code host's history through `meow-github history` where
 that pack is installed. It recovers as drafts each obligation and each
 decision with its rejected alternative that a document, an issue or a pull
 request states, and cites its address. It recovers nothing from code alone
-(REQ-3110, REQ-3112). Without the pack it reports the history as unread and
+(REQ-3110, REQ-3244, REQ-3112). Without the pack it reports the history as unread and
 names `meow-github` (REQ-3128).
 
 Its report, `onboarding.md` at the record's root, opens with the stages. It
@@ -829,7 +843,8 @@ These are required and not built. Each waits on the condition it names, and
 the record reads it as open until this section stops listing it.
 
 - The six source harnesses MUST be able to migrate onto the harness without losing behaviour they rely on, demonstrated and not asserted. (REQ-1666) It waits until: I would rebuild the machinery before the redesign if a review missed a regression in what a prompt produces — a shipped rule change whose behaviour a reader faulted and review had passed — because that is the failure the case set existed to catch.
-- A unit of work MUST mark any condition it adds to the repository's definition of done as an addition, and never removes a condition from it. (REQ-0305) It waits until: a decision addresses it, because no step file or check holds it.
+- A unit of work MUST mark any condition it adds to the repository's definition of done as an addition. (REQ-0305) It waits until: a decision addresses it, because no step file or check holds it.
+- A unit of work MUST NOT remove a condition from the repository's definition of done. (REQ-3534) It waits until: a decision addresses it, because no step file or check holds it.
 - A plan MUST mark a step that follows another only for convenience as not blocking. (REQ-1358) It waits until: a decision addresses it, because neither the design step nor the templates ask for the mark.
 - The harness MUST check every architectural property a program can settle, because a property left to periodic review erodes between reviews. (REQ-2260) It waits until: a decision addresses it, because no step or check reads architectural properties.
 - The harness MUST assess every architectural property a program can't settle, as a declared judgement. (REQ-2262) It waits until: a decision addresses it, because no step or check reads architectural properties.

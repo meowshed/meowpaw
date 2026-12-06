@@ -72,12 +72,28 @@ Quota, not time, is the binding constraint on a long run.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1080
 
-The harness MUST read the limit and reset signals on every response and wait
-exactly as long as a stated wait before retrying.
+The harness MUST read the limit and reset signals on every response.
+
+Retrying before the stated time worsens the limit, and a loop with no person in
+it can spend an hour's quota in minutes.
+
+Amended by ADR-4990: splits out waiting exactly as long as a stated wait into
+REQ-3226.
+
+## REQ-3226
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1080
+
+Where a response states a wait, the harness MUST wait exactly that long before
+retrying.
 
 Retrying before the stated time worsens the limit, and a loop with no person in
 it can spend an hour's quota in minutes.
@@ -169,13 +185,25 @@ shared helper that assumes one is wrong by a factor of a thousand.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1080
 
 Where a service bills by query cost rather than by request count, the harness
-MUST ask few wide questions rather than many narrow ones, and MUST NOT poll
-items individually.
+MUST ask few wide questions rather than many narrow ones.
+
+Amended by ADR-4990: splits out not polling items individually into REQ-3228.
+
+## REQ-3228
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1080
+
+Where a service bills by query cost rather than by request count, the harness
+MUST NOT poll items individually.
 
 ## REQ-2582
 

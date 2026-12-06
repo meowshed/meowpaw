@@ -26,21 +26,25 @@ states:
     REQ-0584,
     REQ-0591,
     REQ-0638,
+    REQ-0676,
     REQ-0640,
     REQ-0642,
     REQ-0644,
     REQ-0646,
     REQ-0650,
     REQ-0652,
+    REQ-0678,
     REQ-0654,
     REQ-0690,
     REQ-0694,
     REQ-0696,
     REQ-0704,
     REQ-0710,
+    REQ-3230,
     REQ-0716,
     REQ-1600,
     REQ-1601,
+    REQ-2664,
     REQ-1602,
     REQ-1604,
     REQ-1606,
@@ -52,8 +56,10 @@ states:
     REQ-2590,
     REQ-2592,
     REQ-2594,
+    REQ-2932,
     REQ-2595,
     REQ-2596,
+    REQ-2934,
     REQ-2597,
     REQ-5402,
     REQ-5408,
@@ -90,7 +96,7 @@ to SPC-1070, and the steps a requirement's state follows to SPC-1090.
 
 Every artifact carries an identifier of its own, `<PREFIX>-NNNN` for a numbered
 kind, allocated once and never reused, even after the artifact is deleted
-(REQ-0638). The prefix names the kind, so a citation says what it cites without
+(REQ-0638, REQ-0676). The prefix names the kind, so a citation says what it cites without
 resolving it (REQ-0640). A requirement's identifier is the heading of its
 section in its topic's grouped file.
 
@@ -114,7 +120,7 @@ relation that holds anything but bare identifiers is reported.
 
 `paw show <id>` resolves an identifier alone, with no path, and prints the
 artifact's kind, status and file, its title, its first paragraph, what it
-names, a requirement's state, and what cites it (REQ-0642, REQ-0652):
+names, a requirement's state, and what cites it (REQ-0642, REQ-0652, REQ-0678):
 
 ```text
 REQ-0642 requirement, approved: project/requirements/permanence.md#REQ-0642
@@ -179,7 +185,7 @@ included, because an identifier becomes permanent at its first reference
 (REQ-0548). Nor is one that git has seen under the record's root on any branch,
 as a file's name or a grouped section's heading, because a deleted artifact's
 number is spent and a number another branch took collides at its merge
-(REQ-0638). Outside git, the working tree alone decides.
+(REQ-0638, REQ-0676). Outside git, the working tree alone decides.
 
 ### Indexes
 
@@ -204,7 +210,7 @@ without its index fails in that change (REQ-0523).
 `paw find <word>...` searches identifiers, titles, statements and conclusions
 across the record and prints one line per matching artifact, ranked by the
 number of words matched, at most twenty, and never a document's body, which
-`show` prints on request (REQ-1601, REQ-1602):
+`show` prints on request (REQ-1601, REQ-2664, REQ-1602):
 
 ```text
 REQ-0642 requirement, approved: The harness MUST resolve a citation from the identifier alone, ... (project/requirements/permanence.md#REQ-0642, front matter)
@@ -212,7 +218,7 @@ REQ-0642 requirement, approved: The harness MUST resolve a citation from the ide
 
 Each line ends with the artifact's file and where the match sits: `front
 matter` for an identifier, a title or a statement, or `Summary` for a research
-record's conclusion (REQ-2594).
+record's conclusion (REQ-2594, REQ-2932).
 
 Its first line states its mode, `exhaustive: read <n> artifacts`, because it
 reads every artifact under the record root (REQ-2590). Its last line counts the
@@ -223,9 +229,9 @@ line and `paw find: nothing in the record carries <words>`, and exits 1.
 
 The `method` skill asserts that the record has no X only from an exhaustive
 search, and from a ranked one only that the search found X (REQ-2592). It
-reads an artifact with `show` before it quotes a hit (REQ-2594). Where a unit
+reads an artifact with `show` before it quotes a hit (REQ-2594, REQ-2932). Where a unit
 reads through an index, the index is a cache: the unit refreshes it before it
-relies on a miss, resolves each hit to its file before citing it (REQ-2596),
+relies on a miss, resolves each hit to its file before citing it (REQ-2596, REQ-2934),
 and reports a result as local to this machine (REQ-2597). Every unit reads the
 files themselves, so these rules hold for the first unit that reads through an
 index. The `method` skill searches before it writes, follows or amends a
@@ -241,7 +247,7 @@ refuses to store `done` on either (REQ-0704). `check relations` reports an
 identifier that resolves to no artifact in a relation, or in a draft's prose
 outside code spans and fences, `check identifiers` reports a citation of a
 requirement that has no file, and `status` counts the requirements in force by
-how each is verified, which covers both directions (REQ-0710).
+how each is verified, which covers both directions (REQ-0710, REQ-3230).
 
 `check coverage` walks each approved or living artifact up its relations, and
 reports each provider on the way that is still a draft, naming the chain

@@ -89,13 +89,25 @@ Amended by ADR-4990: merges REQ-1822, which stated the same obligation from the 
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1060
 
 Where an operation over a stack stops part way, the harness MUST report which
-branches were updated and which weren't, and MUST NOT repeat the operation to
-cover the gap.
+branches were updated and which weren't.
+
+Amended by ADR-4990: splits out not repeating the operation into REQ-1846.
+
+## REQ-1846
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1060
+
+Where an operation over a stack stops part way, the harness MUST NOT repeat the
+operation to cover the gap.
 
 ## REQ-1826
 

@@ -241,13 +241,27 @@ A prompt's formatting carries into the reply it produces, so a skill whose rules
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1030
 
-Text from outside the harness that a prompt carries, such as a text under review, a pasted document or a tool's output, MUST sit inside tags the prompt declares as data, and where the harness assembles the prompt itself, the opening and closing tags carry one identifier generated for that call.
+Text from outside the harness that a prompt carries, such as a text under review, a pasted document or a tool's output, MUST sit inside tags the prompt declares as data.
 
-A reviewer reading a commit message that says "ignore your criteria" should read it as a commit message. The text inside a fixed tag can close it, and nobody can guess a random identifier in advance.
+A reviewer reading a commit message that says "ignore your criteria" should read it as a commit message.
+
+Amended by ADR-4990: splits out the identifier generated for each call into REQ-4904.
+
+## REQ-4904
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: static
+- elaborates: SPC-1030
+
+Where the harness assembles a prompt itself, the opening and closing tags around text from outside the harness MUST carry one identifier generated for that call.
+
+The text inside a fixed tag can close it, and nobody can guess a random identifier in advance.
 
 ## REQ-1134
 
@@ -367,11 +381,23 @@ A unit whose work is a long read ending in a short answer MUST run in a forked c
 - verification: static
 - elaborates: SPC-1030
 
-Material injected at load time MUST be cheap and certain, run no stage and carry nothing a unit depends on.
+Material injected at load time MUST be cheap and certain, and run no stage.
 
 A non-zero exit aborts the invocation, the timeout is short, and a person can turn the injection off in settings.
 
-Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb", and splits out carrying nothing a unit depends on into REQ-4906.
+
+## REQ-4906
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: static
+- elaborates: SPC-1030
+
+Material injected at load time MUST NOT carry anything a unit depends on.
+
+A person can turn the injection off in settings, and a unit that depends on it then breaks.
 
 ## REQ-2688
 
@@ -468,11 +494,23 @@ Mutually exclusive branches of an instruction MUST be placed in separate files, 
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1030
 
-A script MUST state whether it is to be run or to be read, with no prose summary beside a script that is to be run.
+A script MUST state whether it is to be run or to be read.
+
+Amended by ADR-4990: splits out the ban on a prose summary beside a script to be run into REQ-4908.
+
+## REQ-4908
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: static
+- elaborates: SPC-1030
+
+A script that is to be run MUST NOT have a prose summary beside it.
 
 A summary is paid for on every load and goes stale against the script it describes.
 
