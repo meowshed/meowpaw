@@ -110,13 +110,15 @@ Amended by ADR-4990: forbids a pack to write a tool's configuration, which it as
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1190
 
 A pack MUST carry the knowledge a reviewer needs for its language beyond the
 commands, because what makes code wrong in one language can't be derived
-from the verbs.
+from the stages.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-0085
 
@@ -214,15 +216,17 @@ asymmetry breaks in one of the two cases.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1040
 
-A gate MUST resolve its verbs for the part it was invoked for and cover that
+A gate MUST resolve its stages for the part it was invoked for and cover that
 part alone.
 
 The same command from the root and from one package does different
 things.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-3043
 

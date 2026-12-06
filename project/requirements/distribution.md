@@ -154,15 +154,17 @@ writes to people's repositories.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1080
 
-The harness MUST declare its public interface: the verbs and their outcomes,
+The harness MUST declare its public interface: the stages and their outcomes,
 the artifact kinds and their front matter, the record's paths and identifier
 formats, the profile's keys, the command surface and the evidence format.
 
 Without the list, whether a change is breaking depends on who is asked.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-2994
 

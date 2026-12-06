@@ -78,11 +78,13 @@ The harness MUST ship the capability for authoring its own kind of material: ski
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1070
 
-The harness MUST verify its own repository by running its own steps and its own verbs, because a harness checked by a mechanism it doesn't ship hasn't been shown to work.
+The harness MUST verify its own repository by running its own steps and its own stages, because a harness checked by a mechanism it doesn't ship hasn't been shown to work.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-1674
 

@@ -597,13 +597,15 @@ A contradiction between the implementation and an approved requirement MUST be r
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1090
 
-The record MUST be checked by the verification verbs on every change.
+The record MUST be checked by the verification stages on every change.
 
 The record's consistency is a property of the whole corpus, not of any one piece of work.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-0285
 
@@ -663,13 +665,15 @@ Review MUST end in one verdict from a fixed set.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1090
 
 Review MUST NOT report what a check already settles, and spends its findings on what only a reader can see.
 
-Checking the record and the verbs run on every change, so attention spent there is attention not spent where nothing else looks.
+Checking the record and the stages run on every change, so attention spent there is attention not spent where nothing else looks.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-0311
 

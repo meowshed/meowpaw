@@ -363,13 +363,15 @@ A unit whose work is a long read ending in a short answer MUST run in a forked c
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1030
 
-Material injected at load time MUST be cheap and certain, run no verb and carry nothing a unit depends on.
+Material injected at load time MUST be cheap and certain, run no stage and carry nothing a unit depends on.
 
 A non-zero exit aborts the invocation, the timeout is short, and a person can turn the injection off in settings.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-2688
 

@@ -75,13 +75,15 @@ Its principles carry the defects that justify them, and nothing recoverable from
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1090
 
-Onboarding MUST report which verbs resolve before anything else.
+Onboarding MUST report which stages resolve before anything else.
 
 How a project is built and checked is computed from its files, not read from its documents.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-1556
 
@@ -139,13 +141,15 @@ The step that writes a profile MUST record the repository's existing layout and 
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1090
 
-The step that writes a profile MUST write only the files the harness owns, never creating a unit of work, running a verb, installing anything that changes what other tools do or editing a file the repository already keeps.
+The step that writes a profile MUST write only the files the harness owns, never creating a unit of work, running a stage, installing anything that changes what other tools do or editing a file the repository already keeps.
 
 A person runs it to adopt the harness, not to start work, and a change to the repository's own files at that point is one nobody asked for and nobody reviewed.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-1564
 

@@ -10,83 +10,95 @@ revised: 2026-12-01
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1190
 
-Where a pack resolves a verb to a tool that covers less than the ecosystem's
+Where a pack resolves a stage to a tool that covers less than the ecosystem's
 default, the pack MUST run the remainder as well or report what is no longer
 checked.
 
 A substitution that is faster and narrower reports success while a whole
 category stops being checked, and nothing in the result says so.
 
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
+
 ## REQ-2412
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1190
 
 Where a language runs the examples in its documentation as tests, the test
-verb MUST run them, never resolving to a runner that silently omits them.
+stage MUST run them, never resolving to a runner that silently omits them.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-2414
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1190
 
 Where a language ships a detector for the defect class its programs most
-often have, the test verb MUST enable it by default, with any repository that
+often have, the test stage MUST enable it by default, with any repository that
 turns it off having that recorded.
 
 A run without it is evidence about everything except the thing most likely
 to be wrong.
 
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
+
 ## REQ-2416
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1190
 
-A pack MUST collect a verb's result in the machine-readable report format the
+A pack MUST collect a stage's result in the machine-readable report format the
 ecosystem provides for it, and where none exists, say that the result is
 captured output.
 
 The result has to be readable after the terminal has scrolled away, and a
 reader must be able to tell a parsed result from a transcript.
 
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
+
 ## REQ-2418
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1190
 
-Where a verb's tool writes files that are deleted unless the run asks for
+Where a stage's tool writes files that are deleted unless the run asks for
 them, the pack MUST ask for them and name where they were kept.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-2420
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1190
 
-Where several tools serve one verb in an ecosystem, the pack MUST resolve the
-verb from what the repository configured, never choosing between them on its
+Where several tools serve one stage in an ecosystem, the pack MUST resolve the
+stage from what the repository configured, never choosing between them on its
 own.
 
 Running the tool the project didn't choose reformats or re-lints the whole
 repository, which is the largest false difference a pack can produce.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-2422
 
@@ -163,12 +175,12 @@ change to behaviour.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1190
 - replaces: [REQ-2444]
 
-When a pack reports a verb as clean, it MUST report which rule groups or
+When a pack reports a stage as clean, it MUST report which rule groups or
 analyses were enabled and, where the tool suppresses findings below a level
 by default, the level it ran at.
 
@@ -176,18 +188,22 @@ A clean result under a default configuration is a statement about the
 configuration, not about the code, and reading it as the second is how a
 security rule that was never on gets counted as passing.
 
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
+
 ## REQ-2434
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1190
 
-Where a verb's meaning depends on settings, not on the command, the pack MUST
+Where a stage's meaning depends on settings, not on the command, the pack MUST
 read those settings and report a setting that is absent as a finding.
 
 No diagnostic can report that no diagnostic was produced.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-2436
 
@@ -249,16 +265,18 @@ found.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1190
 
 Where a language is evaluated by a host or has several implementations, the
-pack MUST report every verb unresolved until it has detected which one
+pack MUST report every stage unresolved until it has detected which one
 applies.
 
 A command from the wrong implementation often succeeds and does something
 else, so a zero exit from an unidentified one isn't evidence.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-2448
 

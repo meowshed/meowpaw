@@ -104,11 +104,13 @@ Installing the harness MUST NOT oblige a repository to keep the record.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1080
 
-A repository that keeps no record MUST still receive routing, the verification verbs, the gates, the evidence rules and the source-control conventions.
+A repository that keeps no record MUST still receive routing, the verification stages, the gates, the evidence rules and the source-control conventions.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-0032
 
@@ -139,11 +141,13 @@ Where the harness can't do something because a unit, a tool or an artifact is ab
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1080
 
-A report of an unavailable capability or an unresolved verb MUST name what would make it available.
+A report of an unavailable capability or an unresolved stage MUST name what would make it available.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-0040
 

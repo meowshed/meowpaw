@@ -46,13 +46,15 @@ Every runner of this kind merges configuration from parent directories, from the
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1140
 
 The harness MUST name every task that comes from outside the repository.
 
-A verb bound to such a task doesn't reproduce for anybody else.
+A stage bound to such a task doesn't reproduce for anybody else.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-2466
 
@@ -128,13 +130,15 @@ Where enumeration executed the repository's code, the harness MUST state that it
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1140
 
-A verb MUST bind only to a task whose name matches exactly, and report unresolved otherwise.
+A stage MUST bind only to a task whose name matches exactly, and report unresolved otherwise.
 
 Where enumeration is an approximation, a near-miss name is the likeliest wrong answer, and it quietly runs something else.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-2476
 
@@ -162,23 +166,27 @@ The task's author asked for a person.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1140
 
-The harness MUST NOT bind a verb to a task its author marked private.
+The harness MUST NOT bind a stage to a task its author marked private.
 
 A private task is an implementation detail, and it changes without notice.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-2480
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1150
 
-Where a task is configured to ignore an error or to suppress its failure message, the harness MUST report that a verb bound to the task can't report the failure it was told to hide.
+Where a task is configured to ignore an error or to suppress its failure message, the harness MUST report that a stage bound to the task can't report the failure it was told to hide.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-2482
 
@@ -194,37 +202,43 @@ Where a runner declares the toolchain versions a repository pins, the harness MU
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1140
 
 Scripts declared in a package manager's manifest MUST be read only by the language pack that owns the manifest, and never also as a runner's tasks.
 
-One file with two readers gives two answers for the same verb and no rule for which wins.
+One file with two readers gives two answers for the same stage and no rule for which wins.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-2486
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1150
 
 The harness MUST report an include that brings tasks from outside the repository before those tasks are used.
 
-The include makes the project depend on a third party at the moment the verb runs.
+The include makes the project depend on a third party at the moment the stage runs.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-2487
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1150
 
 The harness MUST NOT author an include that brings tasks from outside the repository.
 
-The include makes the project depend on a third party at the moment the verb runs.
+The include makes the project depend on a third party at the moment the stage runs.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-2488
 
@@ -240,13 +254,15 @@ The harness MUST surface a warning that a remote source's checksum changed as a 
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1140
 
 The harness MUST name the files and settings a runner loads the environment from, without reading their contents.
 
-What a verb ran with is part of what it proves.
+What a stage ran with is part of what it proves.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-2492
 
@@ -296,13 +312,15 @@ The harness MUST NOT attribute interleaved output or a summarising exit status t
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1140
 
 Where a configuration outside the repository replaces a task the repository declares, the harness MUST report the replacement.
 
-At least one runner replaces a task silently, so the verb runs somebody else's task under the project's name.
+At least one runner replaces a task silently, so the stage runs somebody else's task under the project's name.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-2502
 
