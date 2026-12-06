@@ -1,7 +1,8 @@
 ---
 id: BUG-1790
 artifact: bug
-status: approved
+status: done
+pr: 1170
 severity: major
 violates: REQ-2996
 enters: implement
