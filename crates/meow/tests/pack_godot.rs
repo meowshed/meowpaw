@@ -312,3 +312,20 @@ fn the_pack_leaves_the_tree_as_it_found_it() {
     }
     assert_eq!(repo.files(), before);
 }
+
+#[test]
+fn a_major_version_alone_is_a_version() {
+    // REQ-2346, REQ-2446: config/features naming "4" names Godot 4, so the
+    // stages bind for Godot 4 and nothing is unresolved.
+    let repo = game("godot-major", "4");
+    let status = repo.run(&["godot", "status"], &[]);
+    assert_eq!(status.code(), 0, "{}", status.out());
+    assert!(
+        status.out().contains("engine: Godot 4, from project.godot"),
+        "{}",
+        status.out()
+    );
+    let bind = repo.run(&["godot", "bind"], &[]);
+    assert_eq!(bind.code(), 0, "{}", bind.out());
+    assert!(bind.bound("test").is_some(), "{}", bind.out());
+}
