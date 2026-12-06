@@ -111,16 +111,6 @@ The harness MUST choose delegation only for context isolation or for independent
 
 Amended by ADR-4990: merges REQ-0828, which named one reason this rule already excludes.
 
-## REQ-0828
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: behavioural
-- elaborates: SPC-1030
-
-The harness MUST NOT choose delegation because a task is large.
-
 ## REQ-2972
 
 - class: functional

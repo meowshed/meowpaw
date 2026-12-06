@@ -128,26 +128,6 @@ The harness MUST resolve the five verification verbs for Scheme, detected from a
 
 The harness MUST resolve the five verification verbs for Markdown, detected from a corpus of Markdown.
 
-## REQ-2354
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: behavioural
-- elaborates: SPC-1140
-
-The harness MUST be able to work with a task runner the repository declares, invoking work through the tasks it declares and not the commands beneath them.
-
-## REQ-2356
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: behavioural
-- elaborates: SPC-1060
-
-The harness MUST be able to work with the version control system in use, using its own commands and not assuming the default one.
-
 ## REQ-2358
 
 - class: functional
@@ -157,16 +137,6 @@ The harness MUST be able to work with the version control system in use, using i
 - elaborates: SPC-1080
 
 The harness MUST be able to work with the code host the repository uses, creating, linking and reading back the work items the record projects onto.
-
-## REQ-2360
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: behavioural
-- elaborates: SPC-1080
-
-The harness MUST be able to work with the tracker the repository declares, projecting the record onto it as a mapping and not as an integration.
 
 ## REQ-2362
 

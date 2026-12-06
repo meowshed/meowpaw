@@ -125,18 +125,6 @@ A level that works only as a step toward the next isn't a level.
 
 Amended by ADR-4990: merges REQ-0034, which restated what a complete level means.
 
-## REQ-0034
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: behavioural
-- elaborates: SPC-1080
-
-Each adoption level MUST be usable without the one above it.
-
-A level that works only as a step toward the next isn't a level.
-
 ## REQ-0036
 
 - class: functional

@@ -659,16 +659,6 @@ An unmarked addition can't be told apart from the shared definition, and the nex
 
 Review MUST end in one verdict from a fixed set.
 
-## REQ-0308
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: static
-- elaborates: SPC-1090
-
-A review verdict other than finished MUST name the step the work returns to.
-
 ## REQ-0310
 
 - class: functional

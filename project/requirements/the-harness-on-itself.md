@@ -32,16 +32,6 @@ A requirement none of the four can settle can't be said to be met or unmet, whic
 
 Amended by ADR-4990: merges REQ-1664, which stated the same obligation as the declaration the front matter check reads.
 
-## REQ-1664
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: static
-- elaborates: SPC-1070
-
-Every requirement MUST declare whether a static check, a behavioural fixture, a recorded judgement or a recorded evaluation verifies it.
-
 ## REQ-1666
 
 - class: functional

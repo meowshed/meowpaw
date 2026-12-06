@@ -77,17 +77,6 @@ against a previous base as evidence for the current one.
 
 Amended by ADR-4990: merges REQ-1822, which stated the same obligation from the side of the old pass.
 
-## REQ-1822
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: static
-- elaborates: SPC-1090
-
-A check that passed against a previous base MUST NOT be reported as evidence for
-the current one.
-
 ## REQ-1824
 
 - class: functional

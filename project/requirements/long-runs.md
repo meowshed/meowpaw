@@ -181,18 +181,6 @@ Each iteration MUST receive the same frozen prompt and the path of the run's pro
 
 Inside one session no iteration starts from the same context, so the same stated input is what a program can still give every iteration.
 
-## REQ-3704
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: behavioural
-- elaborates: SPC-1201
-
-A run MUST repeat iterations of `/meow-flow:run` until `paw status` reports no requirement and no defect open, where a postponed requirement doesn't count as open.
-
-A postponed requirement waits on a stated condition, so counting it would keep a run going on work nobody may start.
-
 ## REQ-3712
 
 - class: functional
@@ -204,18 +192,6 @@ A postponed requirement waits on a stated condition, so counting it would keep a
 A prompt a person sends while a run is active, other than the start command, MUST end the run as cancelled.
 
 A Stop hook doesn't fire on an interrupt, so after `Esc` the run stays active and the hook would restart it at the end of the person's next turn. Ending the run on the next prompt keeps a person in control without a second command.
-
-## REQ-3724
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: behavioural
-- elaborates: SPC-1201
-
-A run MUST end when it reaches the iteration ceiling or the time limit.
-
-Both are counted outside the model and mean the same in every session.
 
 ## REQ-3726
 

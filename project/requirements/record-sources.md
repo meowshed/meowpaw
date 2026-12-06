@@ -284,19 +284,6 @@ while the team works in the tracker.
 
 Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410, and it merges REQ-5746, which required the same mirror for every kind to GitHub.
 
-## REQ-5740
-
-- class: functional
-- status: approved
-- revised: 2026-12-05
-- verification: static
-- elaborates: SPC-1410
-
-Any change to a skill that reads the record MUST land on the Claude Code and
-the Pi side in one pull request.
-
-Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
-
 ## REQ-5742
 
 - class: functional
@@ -319,17 +306,6 @@ that kind, whatever its shape.
 
 A repository MUST be able to declare Confluence as the source of every record
 kind, research and decisions included.
-
-## REQ-5746
-
-- class: functional
-- status: approved
-- revised: 2026-12-05
-- verification: behavioural
-- imposed: the owner's instruction of 2026-12-05: "we also need mode when we sync everything to github but keep record in repo"
-
-A repository MUST be able to keep its whole record in its own files and mirror
-every kind to GitHub.
 
 ## REQ-5748
 

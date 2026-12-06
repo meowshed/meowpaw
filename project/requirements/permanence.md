@@ -217,16 +217,6 @@ and not as prose or links.
 
 The relation vocabulary MUST be fixed and small.
 
-## REQ-0648
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: static
-- elaborates: SPC-1100
-
-An author MUST write only the upward relation of an artifact.
-
 ## REQ-0650
 
 - class: functional

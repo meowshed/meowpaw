@@ -552,17 +552,6 @@ One act named by two words is two acts to every check and every reader.
 
 Each kind of artifact MUST declare the statuses it may carry.
 
-## REQ-0590
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: behavioural
-- elaborates: SPC-1070
-
-Checking the record MUST report a status outside its kind's vocabulary as a
-defect in the artifact.
-
 ## REQ-0591
 
 - class: functional
@@ -595,20 +584,6 @@ The value never changes, and that is the information it carries.
 
 A record at `status: done` MUST stay frozen under the rules that applied when
 it was approved.
-
-## REQ-0613
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: behavioural
-- elaborates: SPC-1090
-
-An update to a living document MUST remove what is no longer true as well as
-add what is.
-
-A living document that only grows becomes a superset of every state the
-system has had, which is a change log with the wrong title.
 
 ## REQ-2668
 
@@ -713,20 +688,6 @@ Each of those can be loaded on demand or is visible in the tree, and the
 constitution is paid for in every session.
 
 Amended by ADR-4990: merges REQ-2745, which listed what this rule already excludes.
-
-## REQ-2745
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: static
-- elaborates: SPC-1220
-
-The constitution MUST NOT carry procedure, language-specific material, an
-explanation of the method or anything the repository already shows.
-
-Each of those can be loaded on demand or is visible in the tree, and the
-constitution is paid for in every session.
 
 ## REQ-2746
 

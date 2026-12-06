@@ -433,21 +433,6 @@ a process the repository believes it has and doesn't.
 
 Amended by ADR-4990: merges REQ-2548, of which this was the narrower case for hooks.
 
-## REQ-2548
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: behavioural
-- elaborates: SPC-1060
-
-Where the source-control tool in use cannot perform something the repository
-depends on, the harness MUST report the capability as absent.
-
-Attribute files that have no effect, annotated tags that cannot be made and
-therefore cannot be signed, and configuration that is inert are each a process
-the repository believes it has and does not.
-
 ## REQ-2550
 
 - class: functional

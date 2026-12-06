@@ -16,7 +16,7 @@ Each names its ground: the specification it elaborates, or who imposed it.
 
 <!-- meow-flow index -->
 
-1129 requirements in all: 1129 approved.
+1107 requirements in all: 1107 approved.
 
 ## adoption
 
@@ -31,7 +31,6 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-0028](adoption.md#req-0028): Installing the harness MUST NOT oblige a repository to keep the record.
 - [REQ-0030](adoption.md#req-0030): A repository that keeps no record MUST still receive routing, the verification verbs, the gates, the evidence rules and the source-control conventions.
 - [REQ-0032](adoption.md#req-0032): Adoption MUST be complete at each of three levels, each usable without the one above it: the kernel alone, the method with the record kept by hand and the method with the tool that reads the record.
-- [REQ-0034](adoption.md#req-0034): Each adoption level MUST be usable without the one above it.
 - [REQ-0036](adoption.md#req-0036): Where the harness can't do something because a unit, a tool or an artifact is absent, it MUST report the capability as unavailable.
 - [REQ-0038](adoption.md#req-0038): A report of an unavailable capability or an unresolved verb MUST name what would make it available.
 - [REQ-0040](adoption.md#req-0040): The harness MUST NOT substitute a weaker capability for an unavailable one.
@@ -98,11 +97,9 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-0584](artifacts.md#req-0584): An observed status MUST be derived from the tree, and never stored in an artifact's metadata.
 - [REQ-0587](artifacts.md#req-0587): Every kind that has decided statuses MUST take them from one vocabulary shared by every such kind, with no word of its own for an act another kind already names.
 - [REQ-0588](artifacts.md#req-0588): Each kind of artifact MUST declare the statuses it may carry.
-- [REQ-0590](artifacts.md#req-0590): Checking the record MUST report a status outside its kind's vocabulary as a defect in the artifact.
 - [REQ-0591](artifacts.md#req-0591): The observed statuses MUST come from one shared vocabulary.
 - [REQ-0592](artifacts.md#req-0592): A living document MUST carry the status `live` and no other.
 - [REQ-0594](artifacts.md#req-0594): A record at `status: done` MUST stay frozen under the rules that applied when it was approved.
-- [REQ-0613](artifacts.md#req-0613): An update to a living document MUST remove what is no longer true as well as add what is.
 - [REQ-2668](artifacts.md#req-2668): A decision record MUST keep withdrawn, rejected and superseded as three distinct states.
 - [REQ-2732](artifacts.md#req-2732): The constitution MUST NOT be the only carrier of a rule that must hold every time, though it may name the check that carries the rule.
 - [REQ-2734](artifacts.md#req-2734): The constitution MUST target under about 200 lines.
@@ -111,7 +108,6 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-2740](artifacts.md#req-2740): Initialisation MUST NOT copy the method into a repository's constitution, which stays a document separate from the harness's, with a different author.
 - [REQ-2742](artifacts.md#req-2742): A rule the harness ships MUST NOT depend on being read last, because its constitution is one of several loaded and isn't the last.
 - [REQ-2744](artifacts.md#req-2744): The constitution MUST carry only what is always relevant, can't be checked and can't be derived, and so no procedure, language-specific material, explanation of the method or anything the repository already shows.
-- [REQ-2745](artifacts.md#req-2745): The constitution MUST NOT carry procedure, language-specific material, an explanation of the method or anything the repository already shows.
 - [REQ-2746](artifacts.md#req-2746): A rule MUST be removed from the constitution when the failure it prevents stops recurring.
 - [REQ-2850](artifacts.md#req-2850): The vision MUST state its quality goals in priority order, with ties broken.
 - [REQ-2852](artifacts.md#req-2852): Every claim in the vision MUST be made falsifiable by a requirement, or be removed.
@@ -151,10 +147,6 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-2922](artifacts.md#req-2922): A defect record MUST state why it carries the severity it does.
 - [REQ-2923](artifacts.md#req-2923): A defect record MUST NOT record a priority.
 - [REQ-2924](artifacts.md#req-2924): A defect record MUST carry its triage decision, including a decision that it wasn't a defect, so the same observation isn't reported again.
-
-## authoring
-
-- [REQ-5000](authoring.md#req-5000): The authoring unit MUST hold every prompt it produces to the writing standard.
 
 ## context-cost
 
@@ -237,7 +229,6 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-0823](delegation.md#req-0823): Findings left unresolved when repair reaches its bound MUST be recorded and handed to a person, and never dropped.
 - [REQ-0824](delegation.md#req-0824): Where a delegated agent and its reviewer disagree, the disagreement MUST be resolved in a fresh context, and never inside the argument.
 - [REQ-0826](delegation.md#req-0826): The harness MUST choose delegation only for context isolation or for independent tracks, and never because a task is large.
-- [REQ-0828](delegation.md#req-0828): The harness MUST NOT choose delegation because a task is large.
 - [REQ-2972](delegation.md#req-2972): Knowledge such as a design lens or a language's idioms MUST be injected into the working context, and never dispatched as a separate agent.
 - [REQ-2974](delegation.md#req-2974): Every dispatched agent MUST declare a ceiling on its turns, enforced by the runner and never asked of the model.
 - [REQ-2976](delegation.md#req-2976): The harness MUST NOT treat a delegated agent as an isolation boundary.
@@ -447,9 +438,7 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-2660](long-runs.md#req-2660): The command that stops a run MUST NOT be available to the harness.
 - [REQ-3700](long-runs.md#req-3700): A run MUST start, repeat and end inside the Claude Code session where a person starts it, with no command run outside that session.
 - [REQ-3702](long-runs.md#req-3702): Each iteration MUST receive the same frozen prompt and the path of the run's progress file from the program that holds the loop.
-- [REQ-3704](long-runs.md#req-3704): A run MUST repeat iterations of `/meow-flow:run` until `paw status` reports no requirement and no defect open, where a postponed requirement doesn't count as open.
 - [REQ-3712](long-runs.md#req-3712): A prompt a person sends while a run is active, other than the start command, MUST end the run as cancelled.
-- [REQ-3724](long-runs.md#req-3724): A run MUST end when it reaches the iteration ceiling or the time limit.
 - [REQ-3726](long-runs.md#req-3726): A start command that omits the iteration ceiling or the time limit MUST run with that bound's default.
 - [REQ-3728](long-runs.md#req-3728): A run MUST state the bounds it runs under, defaults included, before its first iteration.
 - [REQ-3730](long-runs.md#req-3730): A start command that names `--tokens` MUST start the run with a notice that the bound no longer exists, and the notice is withdrawn in the release after the one that adds it.
@@ -540,7 +529,6 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-0642](permanence.md#req-0642): The harness MUST resolve a citation from the identifier alone, with no path, because a path changes when a repository is reorganised and a citation has to survive that.
 - [REQ-0644](permanence.md#req-0644): An artifact MUST declare its relations in its metadata as bare identifiers, and not as prose or links.
 - [REQ-0646](permanence.md#req-0646): The relation vocabulary MUST be fixed and small.
-- [REQ-0648](permanence.md#req-0648): An author MUST write only the upward relation of an artifact.
 - [REQ-0650](permanence.md#req-0650): The harness MUST derive the downward relation.
 - [REQ-0652](permanence.md#req-0652): The harness MUST resolve an identifier to its artifact and report every artifact that cites it.
 - [REQ-0654](permanence.md#req-0654): Checking the record MUST report every identifier in a relation that resolves to no existing artifact.
@@ -727,10 +715,8 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-5734](record-sources.md#req-5734): A kind the method writes MUST NOT be declared on a source that can't create an artifact, update it, keep its metadata and name each of its versions.
 - [REQ-5736](record-sources.md#req-5736): When requirements come from a tracker, the harness MUST group them by topic from a field the repository declares.
 - [REQ-5738](record-sources.md#req-5738): A repository MUST be able to keep any kind, or every kind, in its own files and mirror it to a tracker, GitHub included, with the mirror declared separately from the source.
-- [REQ-5740](record-sources.md#req-5740): Any change to a skill that reads the record MUST land on the Claude Code and the Pi side in one pull request.
 - [REQ-5742](record-sources.md#req-5742): When a repository declares a tracker as a kind's source, the harness MUST accept any artifact of that tracker the declaration selects as an artifact of that kind, whatever its shape.
 - [REQ-5744](record-sources.md#req-5744): A repository MUST be able to declare Confluence as the source of every record kind, research and decisions included.
-- [REQ-5746](record-sources.md#req-5746): A repository MUST be able to keep its whole record in its own files and mirror every kind to GitHub.
 - [REQ-5748](record-sources.md#req-5748): Where a repository mirrors a decision or a defect to a tracker, the harness MUST give each decision or defect exactly one issue.
 - [REQ-5750](record-sources.md#req-5750): A repository MUST be able to keep requirements in tracker issues of a type other than the type its decisions and defects use.
 - [REQ-5752](record-sources.md#req-5752): A repository MUST be able to map each record kind onto an issue type, a page type or a template that its Jira or Confluence site already has configured.
@@ -882,10 +868,7 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-2348](scope.md#req-2348): The harness MUST resolve the five verification verbs for Starlark, detected from a Bazel or Buck workspace.
 - [REQ-2350](scope.md#req-2350): The harness MUST resolve the five verification verbs for Scheme, detected from a Scheme project.
 - [REQ-2352](scope.md#req-2352): The harness MUST resolve the five verification verbs for Markdown, detected from a corpus of Markdown.
-- [REQ-2354](scope.md#req-2354): The harness MUST be able to work with a task runner the repository declares, invoking work through the tasks it declares and not the commands beneath them.
-- [REQ-2356](scope.md#req-2356): The harness MUST be able to work with the version control system in use, using its own commands and not assuming the default one.
 - [REQ-2358](scope.md#req-2358): The harness MUST be able to work with the code host the repository uses, creating, linking and reading back the work items the record projects onto.
-- [REQ-2360](scope.md#req-2360): The harness MUST be able to work with the tracker the repository declares, projecting the record onto it as a mapping and not as an integration.
 - [REQ-2362](scope.md#req-2362): The harness MUST be able to work with a repository packer, packing the repository for a model without reading its secret material.
 - [REQ-2364](scope.md#req-2364): The harness MUST be able to work with a worktree manager, working on several branches at once without switching one checkout.
 - [REQ-2366](scope.md#req-2366): The harness MUST be able to work with a document query tool, querying the corpus without loading it.
@@ -934,7 +917,6 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-2542](source-control.md#req-2542): Where a source-control tool has no read-only invocation, the harness MUST inspect through the read-only commands of the tool beneath it.
 - [REQ-2544](source-control.md#req-2544): Where an operation is recorded in a log that makes it reversible, the harness MUST state that rather than rely on it silently.
 - [REQ-2546](source-control.md#req-2546): Where the source-control tool in use can't do something the repository depends on, the harness MUST report that capability as absent, the checks a repository's hooks carry included, and never assume the two tools are equivalent.
-- [REQ-2548](source-control.md#req-2548): Where the source-control tool in use cannot perform something the repository depends on, the harness MUST report the capability as absent.
 - [REQ-2550](source-control.md#req-2550): Where the tool is configured to drop signatures during ordinary work, the harness MUST report that for a repository that requires signatures.
 - [REQ-2552](source-control.md#req-2552): Where a tool provides an identifier that survives a rewrite of the change it names, the harness MUST cite that identifier rather than the one that does not.
 - [REQ-2554](source-control.md#req-2554): Where the harness asks a tool for machine-readable output through a template, the template MUST be one the harness stores and owns rather than a string assembled per call.
@@ -953,7 +935,6 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-1816](stacked-changes.md#req-1816): The harness MUST report which layer of a stack is next to merge and why each layer above it cannot merge yet.
 - [REQ-1818](stacked-changes.md#req-1818): After any change to a pull request's base, the harness MUST read the base back from the tracker rather than assume the change took effect.
 - [REQ-1820](stacked-changes.md#req-1820): After any change to a pull request's base, the harness MUST report each required check as not run until it has run against the new base, and never cite a pass against a previous base as evidence for the current one.
-- [REQ-1822](stacked-changes.md#req-1822): A check that passed against a previous base MUST NOT be reported as evidence for the current one.
 - [REQ-1824](stacked-changes.md#req-1824): Where an operation over a stack stops part way, the harness MUST report which branches were updated and which weren't, and MUST NOT repeat the operation to cover the gap.
 - [REQ-1826](stacked-changes.md#req-1826): A conflict raised while restacking MUST stop the operation and be reported, without discarding either side to resolve it.
 - [REQ-1828](stacked-changes.md#req-1828): The harness MUST NOT force-push a branch that carries a pull request except with a lease against the revision it last saw.
@@ -1048,7 +1029,6 @@ Each names its ground: the specification it elaborates, or who imposed it.
 
 - [REQ-1660](the-harness-on-itself.md#req-1660): The harness MUST be developed by its own method in its own repository from the first artifact, its own work kept in the artifact layout it gives its users, produced by the same steps and held to the same obligations.
 - [REQ-1662](the-harness-on-itself.md#req-1662): Every requirement MUST declare which of four checks verifies it: a static check, a behavioural fixture, a recorded judgement or a recorded evaluation.
-- [REQ-1664](the-harness-on-itself.md#req-1664): Every requirement MUST declare whether a static check, a behavioural fixture, a recorded judgement or a recorded evaluation verifies it.
 - [REQ-1666](the-harness-on-itself.md#req-1666): The six source harnesses MUST be able to migrate onto the harness without losing behaviour they rely on, demonstrated and not asserted.
 - [REQ-1670](the-harness-on-itself.md#req-1670): Where the harness's own development needs a capability not yet built, the shortfall MUST be recorded as an open item, never worked around silently.
 - [REQ-1671](the-harness-on-itself.md#req-1671): A determination the harness makes about its own repository MUST move into the harness as a helper once a unit exists to carry it.
@@ -1120,7 +1100,6 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-0300](the-method.md#req-0300): Where documentation is deliberately not updated, the reason MUST be recorded.
 - [REQ-0305](the-method.md#req-0305): A unit of work MUST mark any condition it adds to the repository's definition of done as an addition, and never removes a condition from it.
 - [REQ-0306](the-method.md#req-0306): Review MUST end in one verdict from a fixed set.
-- [REQ-0308](the-method.md#req-0308): A review verdict other than finished MUST name the step the work returns to.
 - [REQ-0310](the-method.md#req-0310): Review MUST NOT report what a check already settles, and spends its findings on what only a reader can see.
 - [REQ-0311](the-method.md#req-0311): Review MUST read the difference against a recorded base, not against whatever the branch currently sits on.
 - [REQ-0312](the-method.md#req-0312): A review finding MUST name the input or condition that makes the code wrong, and anything that can't name one is asked as a question instead.
@@ -1174,11 +1153,8 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-5514](the-reset.md#req-5514): Where no decision addresses a requirement, the record MUST report it built when a specification states its behaviour as built, and open otherwise.
 - [REQ-5516](the-reset.md#req-5516): A specification MUST mark each behaviour it states that isn't built yet, so a reader can tell it from built behaviour.
 - [REQ-5518](the-reset.md#req-5518): The record's checks MUST report a citation of an identifier of any kind that resolves to no artifact, in a living document and in the repository's other Markdown.
-- [REQ-5520](the-reset.md#req-5520): A deleted artifact's identifier MUST never be allocated again.
 - [REQ-5522](the-reset.md#req-5522): Every defect not done MUST keep its identifier and its file through the reset.
 - [REQ-5524](the-reset.md#req-5524): The constitution MUST state when an approved record may be deleted, and what records the deletion.
-- [REQ-5526](the-reset.md#req-5526): A requirement MUST name what it rests on: a research record, a specification or a person's instruction.
-- [REQ-5528](the-reset.md#req-5528): The reset and the change to how requirements are stored MUST land in one pull request.
 - [REQ-5530](the-reset.md#req-5530): The record MUST resolve a deleted artifact's identifier to a statement saying it was deleted, and where git history holds it.
 - [REQ-5532](the-reset.md#req-5532): When a deleted decision or defect has an open issue, the issue MUST be closed as not planned.
 - [REQ-5534](the-reset.md#req-5534): `paw reset` MUST print, writing nothing, the mapping it would write, with one outcome for every artifact the record holds.
@@ -1200,7 +1176,6 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-3644](the-short-chain.md#req-3644): The implementation MUST NOT modify, delete, skip or weaken a test written ahead of it, except in a commit of its own whose message says why the test was wrong.
 - [REQ-3654](the-short-chain.md#req-3654): The marketplace MUST NOT ship a unit whose only purpose the chain no longer has, beyond the one release a rename keeps a stub.
 - [REQ-3658](the-short-chain.md#req-3658): A record written on the one-pull-request path MUST meet every rule a draft of its kind meets before its status is set to approved.
-- [REQ-3666](the-short-chain.md#req-3666): The method MUST proceed through six named steps in this order: research, requirements, design, spec, implement, review.
 - [REQ-3668](the-short-chain.md#req-3668): The work of one decision or one defect MUST map to one tracker issue, one branch and one pull request, from its research or its record to the merge of its completed work.
 - [REQ-3670](the-short-chain.md#req-3670): A decision or defect that would not be one reviewable pull request MUST be split into smaller records before its work starts.
 - [REQ-3672](the-short-chain.md#req-3672): A decision MUST carry a `## Plan` of ordered steps that an implementer can follow with no access to the conversation that produced it.
