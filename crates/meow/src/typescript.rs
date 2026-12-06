@@ -335,7 +335,7 @@ fn toolchain(argument: Option<&str>) -> u8 {
     for line in profile::report(&tree.profile(&directory)) {
         println!("{line}");
     }
-    let mut pins: Vec<(Pin, fn(&str) -> Option<String>)> = Vec::new();
+    let mut pins: Vec<(Pin, pack::Reader)> = Vec::new();
     let mut unnumbered = false;
     if let Some(path) = [".nvmrc", ".node-version"]
         .iter()

@@ -516,7 +516,7 @@ impl Pin {
         program: &str,
         args: &[&str],
         dir: &Path,
-        parse: fn(&str) -> Option<String>,
+        parse: Reader,
     ) -> (String, bool) {
         let done = std::process::Command::new(program)
             .args(args)
@@ -557,6 +557,9 @@ impl Pin {
         }
     }
 }
+
+/// Reads a version from the first line a tool prints about itself.
+pub(crate) type Reader = fn(&str) -> Option<String>;
 
 /// Whether `version` is numbers joined by dots, such as `22` or `3.12.4`, so
 /// a pin can be compared at its own precision.
