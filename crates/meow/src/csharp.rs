@@ -560,7 +560,7 @@ fn bind() -> u8 {
     let mut code = 0;
     for (site, _) in &sites {
         if let Some(reason) = &site.blocked {
-            println!("# unresolved: {reason} in {}", site.directory);
+            println!("# unresolved: in {}, {reason}", site.directory);
             code = UNRESOLVED;
         }
     }
@@ -605,7 +605,7 @@ fn check() -> u8 {
     let mut unresolved = false;
     for (site, _) in &sites {
         if let Some(reason) = &site.blocked {
-            println!("unresolved: {reason} in {}", site.directory);
+            println!("unresolved: in {}, {reason}", site.directory);
             unresolved = true;
         }
         for finding in &site.findings {

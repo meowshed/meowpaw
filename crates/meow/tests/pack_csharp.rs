@@ -268,8 +268,8 @@ fn a_pinned_sdk_is_read_and_compared_with_the_installed_ones() {
         let run = repo.run(&["csharp", command], &[("DOTNET_ROOT", &unmet)]);
         assert_eq!(run.code(), 3, "{command}: {}", run.out());
         assert!(
-            run.out()
-                .contains("unresolved: dotnet 8.0.100 pinned, 9.0.100 installed"),
+            run.lines().iter().any(|l| l.contains("unresolved: ")
+                && l.ends_with("dotnet 8.0.100 pinned, 9.0.100 installed")),
             "{command}: {}",
             run.out()
         );

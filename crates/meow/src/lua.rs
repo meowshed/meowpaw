@@ -461,7 +461,7 @@ fn check() -> u8 {
     let mut unresolved = false;
     for (site, _) in &sites {
         if let Some(reason) = &site.host {
-            println!("unresolved: {reason} in {}", site.directory);
+            println!("unresolved: in {}, {reason}", site.directory);
             unresolved = true;
         }
         for finding in &site.findings {

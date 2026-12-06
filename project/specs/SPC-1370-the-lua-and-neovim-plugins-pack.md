@@ -113,7 +113,7 @@ and `bind` exits 3.
 | `<dir>: no .luarc.json, ...` | A Neovim plugin commits no `.luarc.json`, so the language server checks a Lua with no editor runtime declared |
 | `<dir>: no doc/, ...`        | A Neovim plugin tracks nothing under `doc/`, so `:help` has nothing for its users                             |
 
-A directory with no known host prints `unresolved: <reason> in <dir>`, and
+A directory with no known host prints `unresolved: in <dir>, <reason>`, and
 exits 3 where nothing else is a finding.
 
 ### Generated files

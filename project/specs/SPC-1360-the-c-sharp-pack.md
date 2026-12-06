@@ -153,7 +153,7 @@ doesn't get (REQ-2434):
 Where every project sets an `AnalysisLevel`, `status` and the note under
 `check` name each level the projects set.
 
-An unmet pin prints `unresolved: <reason> in <dir>`, and exits 3 where nothing
+An unmet pin prints `unresolved: in <dir>, <reason>`, and exits 3 where nothing
 else is a finding. With no finding, `check` names the three settings it read
 (REQ-2432).
 
