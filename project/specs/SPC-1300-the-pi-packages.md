@@ -146,10 +146,12 @@ the checkout ignores the platform directories the script fills.
 ### Bundled files
 
 Every prompt, fragment, template and supporting file an extension or skill
-loads sits inside the package that loads it (REQ-4130). One path walks above
-a package root: `meow-git`'s extension sets `MEOW_SCM` to
-`../../meow-scm/bin/meow-scm` where that launcher is installed beside it,
-because the git binary runs the commit convention's check through it. Where a
+loads sits inside the package that loads it, and no path leaves a package
+root (REQ-4130). `meow-git`'s extension finds the `meow-scm` launcher through
+the installed `@meowshed/meow-scm` package, resolving its `package.json` the
+way Node resolves a package, and sets `MEOW_SCM` to that package's
+`bin/meow-scm`, because the git binary runs the commit convention's check
+through it. Where that package isn't installed, it sets nothing. Where a
 file is missing, the extension reports it and keeps the behaviour it can hold. `meow-flow` carries the record templates
 at `templates/` and the layout at `lib/layout.toml`, the paths it uses in the
 Claude Code plugin, so `paw template <kind>` reads them the same way on both
@@ -180,14 +182,15 @@ sits in the system prompt, and the full instructions load on invocation.
 Each Claude Code hook a unit ships maps to an event handler registered with
 `pi.on()` (REQ-4104):
 
-| Claude Code hook                 | Pi event              | Handler returns                                         |
-| -------------------------------- | --------------------- | ------------------------------------------------------- |
-| `SessionStart`                   | `session_start`       | nothing; a notification where there is something to say |
-| `UserPromptSubmit`               | `input`               | `{ action: "continue" }`                                |
-| `Stop`                           | `agent_before_settle` | one continued request, or nothing                       |
-| `PreToolUse` on the model's Bash | `tool_call`           | `{ block: true, reason }` or nothing                    |
-| `PreToolUse` on Edit or Write    | `tool_call`           | `{ block: true, reason }` or nothing                    |
-| `PreToolUse` on Bash, typed `!`  | `user_bash`           | a result with exit 126 and the reason, or nothing       |
+| Claude Code hook                    | Pi event              | Handler returns                                         |
+| ----------------------------------- | --------------------- | ------------------------------------------------------- |
+| `SessionStart`                      | `session_start`       | nothing; a notification where there is something to say |
+| `UserPromptSubmit`                  | `input`               | `{ action: "continue" }`                                |
+| `Stop`                              | `agent_before_settle` | one continued request, or nothing                       |
+| `PreToolUse` on the model's Bash    | `tool_call`           | `{ block: true, reason }` or nothing                    |
+| `PreToolUse` on Edit or Write       | `tool_call`           | `{ block: true, reason }` or nothing                    |
+| `PreToolUse` on Bash, typed `!`     | `user_bash`           | a result with exit 126 and the reason, or nothing       |
+| `PostToolUse`, `PostToolUseFailure` | `tool_result`         | nothing, and the result unchanged                       |
 
 The handler runs the same launcher and subcommand the Claude Code hook runs,
 with the hook's JSON on standard input, through `child_process.execFile`
@@ -199,7 +202,11 @@ through `ctx.ui.confirm`, and on `deny` it blocks. No handler re-implements a
 guard's judgement, so an extension can't weaken what the tested binary holds.
 `meow-prose-gate`'s handlers run `meow-prose-gate check`, `meow-git`'s run
 `commit-guard`, `push-guard` and `irreversible-guard`, and `meow-github`'s run
-`governance-guard` and `irreversible-guard`.
+`governance-guard` on every bash call, as the Claude Code hook does, and
+`irreversible-guard`. `meow-checks`' `tool_result` handler runs
+`meow-checks revision` after each bash, edit or write call, whether it passed
+or failed, because Pi runs `tool_result` for both and a failed call can still
+have changed the tree.
 
 ### The reply shape
 
@@ -299,9 +306,7 @@ between it and the step.
 These are required and not built. Each waits on the condition it names, and
 the record reads it as open until this section stops listing it.
 
-- Each Claude Code hook a unit ships MUST map to a Pi event handler registered with `pi.on()` that has the same effect, blocking, feedback or pass-through: `SessionStart` to `session_start`, `PreToolUse` on Bash to `user_bash`, `PreToolUse` on another tool to `tool_call`, and `PostToolUse` to `tool_result`. (REQ-4104) It waits until: the `meow-checks` package registers a `tool_result` handler that runs `meow-checks revision`, as its plugin's `PostToolUse` hook does.
-- Where a Pi extension must run its handler for an event before another extension's, its package MUST declare that order in its documentation and in the package's `package.json` ordering. (REQ-4126) It waits until: `meow-prose-gate` and `meow-git` declare in their pages and their `package.json` that the prose gate's handler runs before the commit guard.
-- A Pi package MUST carry inside its own directory every prompt, fragment, template and supporting file its extension or skills load at runtime, and resolve no path outside the package root. (REQ-4130) It waits until: `meow-git`'s extension finds the `meow-scm` launcher without resolving `../../meow-scm/bin/meow-scm` outside its own package.
+- Where a Pi extension must run its handler for an event before another extension's, its package MUST declare that order in its documentation and in the package's `package.json` ordering. (REQ-4126) It waits until: Pi offers a way for a package to declare its handlers' order against another package's. A package's `pi.extensions` list orders only that package's own extensions, handlers run in the order Pi loads the extensions, and no `package.json` key names another package; the prose gate's handler and the commit guard both block, so either order blocks the same call.
 
 ## Failure paths
 

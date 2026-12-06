@@ -24,7 +24,8 @@
   },
   "pi": {
     "extensions": [
-      "extensions/bin.ts"
+      "extensions/bin.ts",
+      "extensions/revision.ts"
     ],
     "skills": [
       "skills"

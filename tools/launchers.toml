@@ -97,52 +97,6 @@ evidence | state | tree | local | doctor)
   ;;
 esac
 '''
-[launcher.meow-checks.pi]
-tail = '''
-verbs="format lint check test build"
-@REASON@
-case "$1" in
-status)
-  if [ "$2" = "--json" ]; then
-    printf '{"profile": null, "profile_state": "unknown", "error": "%s", "verbs": {' "$reason"
-    sep=""
-    for verb in $verbs; do
-      printf '%s"%s": {"state": "unresolved", "kind": "no interpreter", "detail": "%s"}' "$sep" "$verb" "$reason"
-      sep=", "
-    done
-    printf '}, "ignored": []}\n'
-  else
-    for verb in $verbs; do
-      printf '%-10s unresolved  no interpreter: %s\n' "$verb" "$reason"
-    done
-  fi
-  exit 0
-  ;;
-run)
-  shift
-  if [ $# -eq 0 ]; then
-    echo "meow-checks run: name the verbs to run, from: $verbs" >&2
-    exit 2
-  fi
-  summary=""
-  for verb in "$@"; do
-    printf '== %s: unresolved (no interpreter: %s), not run\n' "$verb" "$reason"
-    summary="$summary${summary:+, }$verb unresolved"
-  done
-  printf '\nsummary: %s\n' "$summary"
-  exit 3
-  ;;
-evidence | state | tree | local | doctor)
-  echo "meow-checks $1: unresolved: $reason"
-  exit 3
-  ;;
-*)
-  echo "usage: meow-checks status [--json] | meow-checks run <verb>..." >&2
-  exit 2
-  ;;
-esac
-'''
-
 [launcher.meow-csharp]
 subcommand = 'csharp'
 comment = [

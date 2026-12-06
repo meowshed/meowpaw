@@ -238,12 +238,14 @@ class HookParity(unittest.TestCase):
         self.assertNotIn('"..", "..", "meow-scm"', text, "the extension climbs out of its package")
         self.assertIn('"@meowshed/meow-scm/package.json"', text, "the extension doesn't resolve the installed package")
 
-    def test_the_governance_guard_reads_every_gh_api_call(self):
-        """SPC-1300: the Claude Code hook hands every Bash call to the guard, so Pi skips no `gh api` call."""
+    def test_the_governance_guard_reads_every_bash_call(self):
+        """SPC-1300: the Claude Code hook hands every Bash call to the guard, so Pi skips none, `gh api` included."""
         text = self.extensions("meow-github")
-        skip = re.search(r"/\\bgh\\s\+\(\?:([a-z|]+)\)\\b/", text)
-        self.assertIsNotNone(skip, "the extension's skip list moved; read it again")
-        self.assertNotIn("api", skip.group(1).split("|"), "the extension skips gh api")
+        governance = text[text.index("async function governance"):text.index("async function irreversible")]
+        self.assertIn('["governance-guard"]', governance)
+        self.assertNotIn("return undefined;\n    }\n\n    const { stdout }", governance,
+                         "the extension skips some calls before the guard reads them")
+        self.assertNotRegex(governance, r"gh\\s\+\(\?:", "the extension skips some gh subcommands")
 
 
 class ModelsModule(unittest.TestCase):
