@@ -35,3 +35,21 @@ fn bind_names_every_spelling_of_a_task_runner_configuration() {
         );
     }
 }
+
+#[test]
+fn build_writes_no_executable_into_the_tree() {
+    // REQ-2442: `go build ./...` matching one main package writes its
+    // executable where it runs, so the bound build passes `-o` a directory
+    // outside the tree, one per work tree, and makes it first.
+    let repo = Repo::new(
+        "go-build",
+        &[PROFILE, ("go.mod", MODULE), ("main.go", "package main\n\nfunc main() {}\n")],
+    );
+    let run = repo.run(&["go", "bind"], &[]);
+    let build = run.bound("build").unwrap();
+    let out = "\"${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-go/$(git rev-parse --show-toplevel)/root";
+    assert_eq!(
+        build,
+        format!("mkdir -p {out}\" && go build -o {out}/\" ./...")
+    );
+}
