@@ -88,7 +88,8 @@ race = false
 
 `go build ./...` writes an executable into the working directory when `./...`
 matches a single main package. A stage your profile already declares is left
-out, and a `mise.toml` or a `Taskfile.yml` is named with the runner's pack.
+out, and a `mise.toml`, `.mise.toml`, `Taskfile.yml` or
+`Taskfile.yaml` is named with the runner's pack.
 
 ## Check your settings
 

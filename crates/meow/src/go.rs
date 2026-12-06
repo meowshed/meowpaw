@@ -527,7 +527,9 @@ fn bind() -> u8 {
     }
     for (file, runner, pack) in [
         ("mise.toml", "mise", "meow-mise"),
+        (".mise.toml", "mise", "meow-mise"),
         ("Taskfile.yml", "Task", "meow-gotask"),
+        ("Taskfile.yaml", "Task", "meow-gotask"),
     ] {
         if repo.tracked.contains(file) {
             println!(

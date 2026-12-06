@@ -110,8 +110,8 @@ when `./...` matches a single main package, and the README says so.
 
 Where a `toolchain` line names a version, such as `go1.26.0`, a comment says
 the go command runs that toolchain and that `meow-go toolchain` compares it
-with the installed one (REQ-2428). A tracked `mise.toml` or `Taskfile.yml` at
-the root is named in a comment with the runner's pack.
+with the installed one (REQ-2428). A tracked `mise.toml`, `.mise.toml`,
+`Taskfile.yml` or `Taskfile.yaml` at the root is named in a comment with the runner's pack.
 
 ### What `check` finds
 
