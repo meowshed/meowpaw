@@ -261,8 +261,10 @@ its source or its mirror.
    check a disabled or foreign-sourced kind prevents as unavailable, never as
    passed, closing REQ-5706 and REQ-5708. It touches the gate and the checks
    in `crates/meow/src/record.rs`.
-5. The method skill, the route skill and every prompt that names a record
-   directory ask `paw record` instead, on Claude Code and on Pi in the same
-   change, and SPC-1070 and SPC-1080 state the declaration, closing REQ-5730
-   and REQ-5740. It touches `plugins/meow-flow/skills/`,
+5. The method skill and every prompt that names a record directory ask
+   `paw record` instead, on Claude Code and on Pi in the same change, and
+   SPC-1070 and SPC-1080 state the declaration, closing REQ-5730 and
+   REQ-5740. The route skill names no kind's directory, and its rule against
+   any command before its report keeps it to the profile's `[record]` root,
+   so it is unchanged. It touches `plugins/meow-flow/skills/`,
    `packages/meow-flow/skills/` and the two specifications.

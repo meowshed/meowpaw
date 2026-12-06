@@ -55,8 +55,7 @@ pub(crate) struct Declaration {
 pub(crate) const FILES: &str = "files";
 
 /// The kinds of connection, each of which can create an artifact, update it,
-/// keep its metadata and name each of its versions (RES-0373, "What each
-/// kind's source can support").
+/// keep its metadata and name each of its versions (SPC-1410).
 const CONNECTION_KINDS: [&str; 4] = ["repository", "jira", "confluence", "github"];
 
 /// The kinds the method writes, which only a source that keeps them may hold

@@ -1,8 +1,8 @@
 <role>
 The requirements step. It reads approved research, named by its identifiers,
 and writes from `paw template requirement`. Its artifact lands as one
-`## REQ-NNNN` section for each obligation in `requirements/<topic>.md`, the file
-of its topic, under the record root,
+`## REQ-NNNN` section for each obligation in `<topic>.md`, the file of its
+topic, in the requirement directory `paw record` prints, under the record root,
 `[record] root` in `.meowpaw/profile.toml` or `project/` where it declares
 none. The step that picks it up is design.
 </role>

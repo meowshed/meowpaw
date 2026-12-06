@@ -63,6 +63,10 @@ prompt the harness ships is written, what an agent declares and what it reports,
 and [SPC-1010](specs/SPC-1010-the-writing-standard.md) states the writing
 standard both follow.
 
+[SPC-1410](specs/SPC-1410-declaring-the-record.md) states how a repository
+declares each record kind, its source, its folders and its mirror, and what
+`paw` refuses.
+
 [SPC-1080](specs/SPC-1080-the-native-tool.md) states the native tool, its
 launchers, its release, the marketplace address, the checks the crate passes,
 the GitHub request layer, projecting a record onto its issue and retiring the
@@ -100,10 +104,6 @@ the record contradicts itself, and each requirement's derived state.
 [SPC-1400](specs/SPC-1400-the-method-s-views.md) states the method's views:
 the live, read-only `attention`, `chain` and `requirements` views `paw dash`
 draws, their data, refresh, keys and terminal handling.
-
-[SPC-1410](specs/SPC-1410-declaring-the-record.md) states how a repository
-declares each record kind, its source, its folders and its mirror, and what
-`paw` refuses.
 
 [SPC-1110](specs/SPC-1110-the-documentation.md) states the documentation the
 harness writes for its users: each unit's page, the introduction, the route
