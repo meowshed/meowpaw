@@ -668,11 +668,13 @@ fn diagrams(inputs: &[&str]) -> u8 {
     for finding in &findings {
         println!("{finding}");
     }
+    if let Some(line) = &broken {
+        println!("{line}");
+    }
     if !findings.is_empty() {
         return FOUND;
     }
-    if let Some(line) = broken {
-        println!("{line}");
+    if broken.is_some() {
         return UNRESOLVED;
     }
     let clean = pack::Clean {

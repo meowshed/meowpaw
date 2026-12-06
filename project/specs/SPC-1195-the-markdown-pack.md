@@ -222,8 +222,10 @@ tracked Markdown, or in the inputs given, with `mmdc`, and prints
 `<file>:<line>: image <target> embedded; a diagram is a fenced block in the
 document` for each image link to a `.png` or `.svg` file in a document under
 the record's root, and nothing for the same link outside it (REQ-2290). A
-corpus with no `mermaid` block never runs `mmdc`. With no finding, it prints
-`no findings` naming the mermaid blocks and the image links. Where the corpus
+corpus with no `mermaid` block never runs `mmdc`. Where `mmdc` is absent or
+broken, it prints `tool absent: mmdc` or `tool broken: <reason>` after any
+finding, and exits 1 with a finding and 3 without one. With no finding, it
+prints `no findings` naming the mermaid blocks and the image links. Where the corpus
 holds a `mermaid` block, `bind` binds `check` to `meow-markdown diagrams`, so
 a block that fails to parse fails the `check` stage (REQ-2304).
 
