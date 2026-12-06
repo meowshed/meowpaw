@@ -36,7 +36,7 @@ command reports them.
 | `plugins/meow-csharp/bin/meow-csharp`                          | The program: `status`, `bind` and `check`             |
 | Each tracked `*.sln`, `*.slnx`, `*.slnf` and `*.csproj`        | The markers, and the target each stage builds         |
 | `global.json`                                                  | The pinned SDK, its `rollForward` and the test runner |
-| `Directory.Build.props`, each `.csproj`                        | The settings `bind` and `check` read                  |
+| `Directory.Build.props`, `Directory.Build.targets`, each `.csproj` | The settings `bind` and `check` read                  |
 | `.csharpierrc*`, `csharpier.yaml`, `.config/dotnet-tools.json` | What shows the repository configured CSharpier        |
 
 Besides git, the program lists the SDK directories under the `dotnet` root to
@@ -109,7 +109,7 @@ for `dotnet restore <target> --artifacts-path <out> &&`.
 | -------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `format` | `dotnet csharpier check .`                                                       | CSharpier's configuration is in the directory, under it or above it                            |
 | `format` | `# format: unbound, ...`                                                         | Otherwise, naming that `dotnet format` restores into `obj/` beside each project                |
-| `lint`   | `<restore> dotnet build <target> --no-restore --artifacts-path <out>`            | `TreatWarningsAsErrors` is `true` in a `Directory.Build.props` or a project                    |
+| `lint`   | `<restore> dotnet build <target> --no-restore --artifacts-path <out>`            | `TreatWarningsAsErrors` evaluates to `true` for every project, as `check` reads it             |
 | `lint`   | `# lint: unbound, ...`                                                           | Otherwise, because the compiler then fails on no analyser finding (REQ-2422)                   |
 | `check`  | `<restore> dotnet build <target> --no-restore --artifacts-path <out>`            | Always                                                                                         |
 | `test`   | `<restore> dotnet test <target> --no-restore --artifacts-path <out> <trx>`       | A project references `Microsoft.NET.Test.Sdk`, xunit, NUnit or MSTest, or sets `IsTestProject` |
@@ -135,15 +135,23 @@ one.
 
 ### What `check` finds
 
-`check` reads each `Directory.Build.props` from the directory up to the root
-and every project under the directory, and prints a finding for each setting
-none of them sets (REQ-2434):
+`check` reads each project under the directory as MSBuild evaluates it: the
+nearest `Directory.Build.props` above the project alone, because MSBuild stops
+at the first it finds, then the project, then the nearest
+`Directory.Build.targets`, which MSBuild imports after the project body. A
+setting takes its last definition in that order, because a later definition
+overrides an earlier one. A directory holding no project is read from its two
+nearest files alone. `check` prints a finding for each setting some project
+doesn't get (REQ-2434):
 
-| Finding                                                     | When                                       |
-| ----------------------------------------------------------- | ------------------------------------------ |
-| `<dir>: Nullable isn't enabled`                             | No file sets `<Nullable>enable</Nullable>` |
-| `<dir>: TreatWarningsAsErrors isn't set`                    | No file sets it to `true`                  |
-| `<dir>: AnalysisLevel isn't set, the SDK's default applies` | No file sets `<AnalysisLevel>`             |
+| Finding                                                     | When                                                     |
+| ----------------------------------------------------------- | -------------------------------------------------------- |
+| `<dir>: Nullable isn't enabled`                             | A project's `Nullable` doesn't evaluate to `enable`      |
+| `<dir>: TreatWarningsAsErrors isn't set`                    | A project's `TreatWarningsAsErrors` isn't `true`         |
+| `<dir>: AnalysisLevel isn't set, the SDK's default applies` | A project's evaluation sets no `AnalysisLevel`           |
+
+Where every project sets an `AnalysisLevel`, `status` and the note under
+`check` name each level the projects set.
 
 An unmet pin prints `unresolved: <reason> in <dir>`, and exits 3 where nothing
 else is a finding. With no finding, `check` names the three settings it read

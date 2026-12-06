@@ -236,34 +236,63 @@ fn installed() -> Vec<String> {
     versions
 }
 
-/// The value of an MSBuild element `<name>value</name>`, trimmed.
-fn element(text: &str, name: &str) -> Option<String> {
+/// Each value of the MSBuild element `<name>value</name>`, trimmed, in the
+/// order the file defines them.
+fn elements(text: &str, name: &str) -> Vec<String> {
     let open = format!("<{name}>");
-    let start = text.find(&open)? + open.len();
-    let end = text[start..].find("</")? + start;
-    Some(text[start..end].trim().to_string())
+    let mut found = Vec::new();
+    let mut rest = text;
+    while let Some(at) = rest.find(&open) {
+        let start = at + open.len();
+        let Some(end) = rest[start..].find("</") else {
+            break;
+        };
+        found.push(rest[start..start + end].trim().to_string());
+        rest = &rest[start + end..];
+    }
+    found
 }
 
-/// The MSBuild files whose properties apply in `directory`: each
-/// `Directory.Build.props` from it up to the root, then every project under it.
-fn msbuild_texts(tree: &Tree, directory: &str) -> Vec<String> {
-    let mut texts: Vec<String> = detect::ancestors(directory)
-        .iter()
-        .map(|d| detect::join(d, "Directory.Build.props"))
-        .filter(|path| tree.tracked.contains(path))
-        .filter_map(|path| tree.text(&path))
-        .collect();
-    texts.extend(
-        detect::under(&tree.tracked, directory)
-            .into_iter()
-            .filter(|path| path.ends_with(".csproj"))
-            .filter_map(|path| tree.text(path)),
-    );
-    texts
+/// The MSBuild files that set one project's properties, in the order MSBuild
+/// evaluates them: the nearest `Directory.Build.props` alone, since MSBuild
+/// stops at the first it finds upward, then the project, then the nearest
+/// `Directory.Build.targets`, imported after the project body. With no
+/// project, the two files nearest `directory`.
+fn evaluation(tree: &Tree, directory: &str, project: Option<&str>) -> Vec<String> {
+    let from = project.map_or_else(|| directory.to_string(), detect::directory_of);
+    let nearest = |name: &str| {
+        detect::nearest(&tree.tracked, &from, name).and_then(|path| tree.text(&path))
+    };
+    nearest("Directory.Build.props")
+        .into_iter()
+        .chain(project.and_then(|path| tree.text(path)))
+        .chain(nearest("Directory.Build.targets"))
+        .collect()
 }
 
+/// The value MSBuild gives `name` across `texts` in evaluation order: the
+/// last definition, because a later one overrides an earlier one.
 fn property(texts: &[String], name: &str) -> Option<String> {
-    texts.iter().find_map(|text| element(text, name))
+    texts
+        .iter()
+        .flat_map(|text| elements(text, name))
+        .next_back()
+}
+
+/// Each project's evaluation under `directory`, or the directory's own where
+/// it holds no project.
+fn evaluations(tree: &Tree, directory: &str) -> Vec<Vec<String>> {
+    let projects: Vec<&str> = detect::under(&tree.tracked, directory)
+        .into_iter()
+        .filter(|path| path.ends_with(".csproj"))
+        .collect();
+    if projects.is_empty() {
+        return vec![evaluation(tree, directory, None)];
+    }
+    projects
+        .into_iter()
+        .map(|project| evaluation(tree, directory, Some(project)))
+        .collect()
 }
 
 /// The CSharpier configuration the directory, a directory under it or one
@@ -349,10 +378,21 @@ fn site(tree: &Tree, directory: &str) -> Site {
     }
     site.report.push(format!("test runner: {runner}"));
 
-    let texts = msbuild_texts(tree, directory);
-    let level = property(&texts, "AnalysisLevel");
-    let strict = property(&texts, "TreatWarningsAsErrors").is_some_and(|v| v == "true");
-    let nullable = property(&texts, "Nullable").is_some_and(|v| v == "enable");
+    // A setting holds for the directory where every project's evaluation
+    // gives it.
+    let projects = evaluations(tree, directory);
+    let every = |name: &str, value: &str| {
+        projects
+            .iter()
+            .all(|texts| property(texts, name).is_some_and(|v| v == value))
+    };
+    let strict = every("TreatWarningsAsErrors", "true");
+    let nullable = every("Nullable", "enable");
+    let levels: Option<BTreeSet<String>> = projects
+        .iter()
+        .map(|texts| property(texts, "AnalysisLevel"))
+        .collect();
+    let level = levels.map(|levels| levels.into_iter().collect::<Vec<_>>().join(" and "));
     let formatter = csharpier(tree, directory);
     site.report.push(match &formatter {
         Some(file) => format!("formatter: CSharpier, configured in {file}"),

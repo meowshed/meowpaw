@@ -52,7 +52,7 @@ directory, so `bin` and `obj` never land beside your projects.
 | Stage    | Bound to                                                   | When                                                                                           |
 | -------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `format` | `dotnet csharpier check .`                                 | A `.csharpierrc*` or `csharpier.yaml`, or `csharpier` in `.config/dotnet-tools.json`           |
-| `lint`   | restore, then `dotnet build --no-restore`                  | `TreatWarningsAsErrors` is `true` in `Directory.Build.props` or a project                      |
+| `lint`   | restore, then `dotnet build --no-restore`                  | `TreatWarningsAsErrors` evaluates to `true` for every project                                  |
 | `check`  | restore, then `dotnet build --no-restore`                  | Always                                                                                         |
 | `test`   | restore, then `dotnet test --no-restore` with a TRX report | A project references `Microsoft.NET.Test.Sdk`, xunit, NUnit or MSTest, or sets `IsTestProject` |
 | `build`  | restore, then `dotnet build --no-restore -c Release`       | Always                                                                                         |
@@ -72,9 +72,10 @@ profile already declares.
 
 ## Check your settings
 
-`meow-csharp check` reads `Directory.Build.props` in each directory and the
-ones above it, and every project under it, and prints a finding for each
-setting none of them sets:
+`meow-csharp check` reads each project as MSBuild evaluates it, the nearest
+`Directory.Build.props`, then the project, then the nearest
+`Directory.Build.targets`, with a later definition overriding an earlier one,
+and prints a finding for each setting a project doesn't get:
 
 | Line                                                        | When                                       |
 | ----------------------------------------------------------- | ------------------------------------------ |
