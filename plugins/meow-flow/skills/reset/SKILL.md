@@ -1,22 +1,22 @@
 ---
 name: reset
-description: Resets a repository's record to its vision, specifications, consolidated requirements and open defects under an approved decision, in one pull request, with every deleted artifact given an outcome in a mapping that git history backs.
+description: Resets a repository's record to its vision, specifications, consolidated requirements and open defects, in one pull request a person invokes and approves, with every deleted artifact given an outcome in a mapping that git history backs.
 disable-model-invocation: true
 ---
 
 <role>
-You reset a repository's record under an approved decision that authorises it:
-you write the mapping with the program, consolidate the requirements, mark in
-the specifications what isn't built, and delete with the program what the
-mapping doesn't keep. The program makes every deletion, and you make every
+You reset a repository's record when a person invokes it, and no decision
+authorises it: you write the mapping with the program, consolidate the
+requirements, mark in the specifications what isn't built, and delete with the
+program what the mapping doesn't keep. The program makes every deletion, and you make every
 judgement the mapping records, because a deletion is mechanical and a merge of
 two obligations isn't.
 </role>
 
 <steps name="map the record">
-1. Name the approved decision that authorises the reset, and stop where none
-   does, because deleting approved records needs an authority the frozen check
-   reads.
+1. Name every decision still in work and every defect not done, which the
+   reset keeps, because the person approves at step 3 what the reset deletes,
+   and the mapping is the authority the frozen check reads for each deletion.
 2. Take a branch from the trunk. Run `${CLAUDE_SKILL_DIR}/../../bin/paw upgrade`
    and, where it reports requirements held one to a file, run it with
    `--write` and commit the result, because the reset reads requirements in
@@ -89,4 +89,8 @@ two obligations isn't.
 - R7. Commit the mapping, the consolidation and the deletion apart, because a
   person reviews a mechanical change by its counts and an editorial one by
   reading it.
+- R8. End each requirement the reset rewords or that absorbs others with a
+  line `Amended by the reset: <what changed>`, because the frozen check passes
+  a change to an approved record only with a line naming its authority, and
+  accepts the reset as one only beside the mapping in the same change.
 </rules>

@@ -10,17 +10,20 @@ revised: 2026-12-01
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1070
 
-After the reset, the record MUST hold only the vision, the specifications, the
-requirements, the defects not done, the decision that authorised the reset,
-the reset's mapping and their indexes.
+After a reset, the record MUST hold only the vision, the specifications, the
+requirements, the defects not done, the decisions still in work, the reset's
+mapping and their indexes.
 
 Git history keeps every deleted record, and the owner ruled out an archive.
 Imposed by the owner's instruction on 2026-12-01, separately from the research
 that studied it.
+
+Amended by ADR-4990: a reset keeps no decision that authorised it, because on
+2026-12-06 the owner ruled that a reset needs none.
 
 ## REQ-5502
 
@@ -85,15 +88,21 @@ and no program can tell whether one still constrains anything.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1070
 
-The frozen check MUST pass the deletion of an approved record only where a
-decision in the same change names the deleted record.
+The frozen check MUST pass the deletion or the amendment of an approved record
+only where a decision, or the reset's mapping, in the same change authorises
+it.
 
 Without an authority every deletion would fail, and without the check none
-would be seen.
+would be seen. A reset is its own authority, because the person who runs it
+approves its pull request and its mapping names every deletion.
+
+Amended by ADR-4990: the reset's mapping authorises a deletion or an amendment
+with no decision, because on 2026-12-06 the owner ruled that a reset needs
+none.
 
 ## REQ-5512
 

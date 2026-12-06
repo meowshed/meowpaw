@@ -371,7 +371,7 @@ one its kind allows:
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | decision or defect | until it is done: its `## Plan`, `## Tasks` and `## Closed by` sections and its `issue`, `projected`, `tracked`, `pr` and `revised` fields (REQ-3676); and its status from `approved` to `done`. A done record is frozen whole (REQ-0594) |
 | every record       | the removal of a field or a section the layout retired, which is a change of format and not of what was approved (REQ-3684); a record still carrying one is compared whole                                                                |
-| every record       | its status to `withdrawn` or `superseded`, and any change that adds a line naming its authority: `Amended by` or `Corrected by` a decision or defect                                                                                      |
+| every record       | its status to `withdrawn` or `superseded`, and any change that adds a line naming its authority: `Amended by` or `Corrected by` a decision or defect, or `Amended by the reset` in a change that writes the reset's mapping (REQ-5510)    |
 | living document    | anything: the vision, a specification and an index are never frozen (REQ-0622)                                                                                                                                                            |
 
 An insight is a record like any other, so its whole file is frozen once
@@ -502,8 +502,8 @@ artifact the record held there: `- <id>: kept`, `merged into <id>`,
 `moved to <id>` or `dropped: <reason>`. The `mapping-complete` rule reports an
 artifact it gives no outcome, a target not in the record and a drop with no
 reason (REQ-5504, REQ-5506). After a reset the record holds the vision, the
-specifications, the requirements, the defects not done, the decision that
-authorised the latest reset, the mapping and their indexes (REQ-5500), and
+specifications, the requirements, the defects not done, the decisions still in
+work, the mapping and their indexes (REQ-5500), and
 every defect not done keeps its identifier and its file (REQ-5522). A new reset
 replaces `reset.md`, and git history keeps the mapping it replaced.
 
@@ -511,6 +511,12 @@ Git history is the only archive, because the owner ruled out an `archive/`
 directory: search and the indexes would go on reading everything in it. A
 deleted identifier resolves through git to where it was deleted, and `paw new`
 never allocates a number git has seen.
+
+A reset needs no decision. The mapping names every deletion, a requirement the
+reset rewords carries `Amended by the reset`, and the person who runs the reset
+approves its pull request, so the frozen check takes the mapping written in the
+same change as the authority for both (REQ-5510). A line naming the reset in a
+change that writes no mapping authorises nothing.
 
 The program makes every deletion and the agent makes every judgement, because
 writing the mapping and deleting what it drops are mechanical, while merging

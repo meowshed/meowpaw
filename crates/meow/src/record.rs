@@ -737,8 +737,12 @@ fn check_frozen(rest: &[String]) -> u8 {
         Ok(opened) => opened,
         Err(code) => return code,
     };
-    let authority =
-        Regex::new(r"(?:Amended|Corrected) by (?:ADR|BUG|EPC)-\d{4}").expect("authority pattern");
+    let authority = if resets_since(&record, &repository, &base) {
+        r"(?:Amended|Corrected) by (?:(?:ADR|BUG|EPC)-\d{4}|the reset\b)"
+    } else {
+        r"(?:Amended|Corrected) by (?:ADR|BUG|EPC)-\d{4}"
+    };
+    let authority = Regex::new(authority).expect("authority pattern");
     let mut findings = Vec::new();
     for doc in &record.docs {
         let Some(kind) = doc.kind.map(|k| &record.layout.kinds[k]) else {
@@ -856,6 +860,40 @@ fn check_frozen(rest: &[String]) -> u8 {
     if findings.is_empty() { CLEAN } else { FOUND }
 }
 
+/// Each file under `within` that differs from the base or that git doesn't
+/// track yet, as the path the record shows it by.
+fn changed_since(repository: &Path, base: &str, within: &str) -> BTreeSet<String> {
+    let mut changed = BTreeSet::new();
+    for args in [
+        vec!["diff", "--name-only", base, "--", within],
+        vec!["ls-files", "--others", "--exclude-standard", "--", within],
+    ] {
+        let listed = profile::reading_git()
+            .args(&args)
+            .current_dir(repository)
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+            .unwrap_or_default();
+        changed.extend(listed.lines().map(str::to_string));
+    }
+    changed
+}
+
+/// Whether the change since `base` writes the reset's mapping, which makes
+/// the reset the authority for what it amends and deletes (REQ-5510).
+fn resets_since(record: &Record, repository: &Path, base: &str) -> bool {
+    let Ok(within) = declared_root(repository) else {
+        return false;
+    };
+    let changed = changed_since(repository, base, &within);
+    record
+        .docs
+        .iter()
+        .any(|d| kind_of(record, d) == "mapping" && changed.contains(&d.shown))
+}
+
 /// Each record approved or done at the base whose identifier no file in the
 /// working tree carries, because deleting an approved record is the largest
 /// change to it (BUG-1760, REQ-0398). A record that moved keeps its identifier,
@@ -886,20 +924,8 @@ fn deleted_since(record: &Record, repository: &Path, base: &str) -> Vec<String> 
         .map(|d| d.shown.split('#').next().unwrap_or(&d.shown))
         .collect();
     // A deletion a decision or the reset's mapping names in the same change has
-    // its authority, so it passes (ADR-4950).
-    let mut changed: BTreeSet<String> = BTreeSet::new();
-    for args in [
-        vec!["diff", "--name-only", base, "--", within.as_str()],
-        vec![
-            "ls-files",
-            "--others",
-            "--exclude-standard",
-            "--",
-            within.as_str(),
-        ],
-    ] {
-        changed.extend(git(&args).unwrap_or_default().lines().map(str::to_string));
-    }
+    // its authority, so it passes (REQ-5510).
+    let changed = changed_since(repository, base, &within);
     let authorised: BTreeSet<String> = record
         .docs
         .iter()
