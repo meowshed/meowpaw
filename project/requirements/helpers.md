@@ -104,11 +104,13 @@ Amended by ADR-4990: calls the verification verbs stages, the term REQ-4200 requ
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1080
 
-Where the platform can supply a helper's output before the model reads a command, the harness SHOULD use that output and spend no turns computing it.
+Where a hook can run a helper before the model reads a command, the harness MUST run the helper from the hook and spend no turns computing its output.
+
+Amended by ADR-4990: states as one MUST what it recommended with SHOULD, in the form SPC-1080 states.
 
 ## REQ-2590
 

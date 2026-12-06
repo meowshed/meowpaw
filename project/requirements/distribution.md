@@ -104,12 +104,16 @@ repository and outside the installed harness files.
 
 - class: non-functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1030
 
-The harness SHOULD be portable to another agent that supports equivalent
-primitives.
+The harness MUST keep what is specific to Claude Code in the files the
+platform reads, the hook declarations, an agent definition's front matter and
+the plugin manifest, so a port to another agent that supports equivalent
+primitives rewrites those files and reuses the rest.
+
+Amended by ADR-4990: states as one MUST the portability it recommended with SHOULD, in the form SPC-1030 states and the Pi packages show.
 
 ## REQ-1492
 
