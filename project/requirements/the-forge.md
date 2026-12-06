@@ -138,12 +138,14 @@ Losing the tracker then loses history and never knowledge.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1080
+- replaces: [REQ-2360]
 
-The projection MUST be expressible for any tracker as a mapping rather than an
-integration, so that no one tracker is privileged by the design.
+The harness MUST project the record onto whichever tracker the repository declares as a mapping, never as an integration, so that no one tracker is privileged by the design.
+
+Amended by ADR-4990: merges REQ-2360, which stated the same obligation.
 
 ## REQ-1392
 

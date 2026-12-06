@@ -170,8 +170,8 @@ declares none. The step that picks it up is review.
 <rules name="delegated work">
 - I36. Delegate a plan step to another agent only to keep this context clean or
   to run independent tracks at once (REQ-0826), and never because the step is
-  large (REQ-0828), because a large step split across agents shares a context
-  nobody isolated.
+  large, because a large step split across agents shares a context nobody
+  isolated.
 - I37. Give a delegated agent the output of `paw brief <record>` as its brief,
   built from the record and never from this conversation (REQ-0810), because
   a constraint retold from a conversation loses the clause the work turns on.

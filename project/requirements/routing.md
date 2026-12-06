@@ -216,13 +216,15 @@ The harness MUST be able to report the proportion of work authorised by defects 
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1080
 
 The harness MUST NOT look for a profile above the repository root.
 
-A repository has one answer to what a verb means, unlike a style declaration, which describes files and can reasonably be inherited.
+A repository has one answer to what a stage means, unlike a style declaration, which describes files and can reasonably be inherited.
+
+Amended by ADR-4990: calls a verb a stage, the term REQ-4200 requires.
 
 ## REQ-2942
 
@@ -262,13 +264,15 @@ The tool should be found through the project's toolchain declaration.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1040
 
-The harness MUST tell an absent profile, an unparseable profile and a profile with unknown keys apart, and leave every verb unresolved, without falling back to detection, when the profile can't be parsed.
+The harness MUST tell an absent profile, an unparseable profile and a profile with unknown keys apart, and leave every stage unresolved, without falling back to detection, when the profile can't be parsed.
 
 Falling back without a word ignores what the repository tried to say.
+
+Amended by ADR-4990: calls a verb a stage, the term REQ-4200 requires.
 
 ## REQ-2950
 

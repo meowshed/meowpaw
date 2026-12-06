@@ -10,15 +10,19 @@ revised: 2026-12-01
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1100
+- replaces: [REQ-0648]
 
-The relation between a decision and a requirement MUST be authored on the
+An author MUST write only the upward relation of an artifact, so a decision
+names the requirements it addresses and a requirement never names its
 decision.
 
-Of the two, only the decision knows which requirements it set out to address,
-and the other direction is derived.
+Only the citing artifact knows what it set out to address, and the other
+direction is derived.
+
+Amended by ADR-4990: merges REQ-0648, which stated the same obligation for every artifact and not only a decision.
 
 ## REQ-0610
 
@@ -47,13 +51,19 @@ settles no argument.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1070
-- replaces: [REQ-0632]
+- replaces: [REQ-0632, REQ-0613]
 
 A living document MUST NOT carry its own history, such as a tombstone,
-superseded wording or an account of what was once intended.
+superseded wording, an account of what was once intended or a statement no
+longer true.
+
+A living document that only grows becomes a superset of every state the system
+has had, which is a change log with the wrong title.
+
+Amended by ADR-4990: merges REQ-0613, which required an update to remove what is no longer true, the same obligation stated as an edit.
 
 ## REQ-0614
 
@@ -149,12 +159,19 @@ reasoning survives where the statement doesn't.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1100
+- replaces: [REQ-5520]
 
 Every artifact MUST carry an identifier of its own, distinct from the
-identifiers of the statements inside it, allocated once and never reused.
+identifiers of the statements inside it, allocated once and never reused, even
+after the artifact is deleted.
+
+A reused number would give every old citation a new meaning, and git history
+is where a deleted artifact still lives.
+
+Amended by ADR-4990: merges REQ-5520, which restated never reusing an identifier for a deleted artifact.
 
 ## REQ-0640
 

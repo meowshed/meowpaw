@@ -81,7 +81,7 @@ session offers one, and an answer from a text search states what the search
 can't cover (REQ-0094, REQ-0096). The model prefers a semantic edit for a
 symbol, a structural edit for a mechanical rewrite and a textual edit only for
 a literal, and makes a change one structural edit can express as that one edit
-(REQ-2010, REQ-2010). Reads and edits that don't depend on each other are
+(REQ-2010). Reads and edits that don't depend on each other are
 batched (REQ-2014). After an edit the model reads the file's diagnostics before
 claiming anything about it, and its evidence comes from the verification stages,
 never from diagnostics (REQ-2016, REQ-2018). Every publicly reachable

@@ -16,7 +16,6 @@ states:
     REQ-0028,
     REQ-0030,
     REQ-0032,
-    REQ-0034,
     REQ-0036,
     REQ-0038,
     REQ-0040,
@@ -86,7 +85,6 @@ states:
     REQ-2194,
     REQ-2218,
     REQ-2358,
-    REQ-2360,
     REQ-2556,
     REQ-2558,
     REQ-2560,
@@ -599,10 +597,10 @@ which later decisions add, are features no step of the method depends on
 Knowledge of a language, a platform, a domain or an external tool lives in a
 pack, a unit a repository may leave out, and the tools the harness itself
 uses, such as `git`, `gh` and `mise`, live in packs of the same kind:
-`meow-git`, `meow-github` and `meow-mise` (REQ-0072, REQ-0072). The method
+`meow-git`, `meow-github` and `meow-mise` (REQ-0072). The method
 assumes no external tool is present, no step, gate or obligation needs a
 pack, and the method completes with none installed, each capability a missing
-pack would supply reported as unresolved (REQ-0086, REQ-0086) (ADR-2640).
+pack would supply reported as unresolved (REQ-0086) (ADR-2640).
 
 ### What the harness writes and reads
 
@@ -622,7 +620,7 @@ A repository adopts any subset of the units, and each is a working harness on
 its own except for the core unit it depends on: no file a unit ships reaches
 outside the unit's directory, and a unit names the core unit and no other under
 `dependencies`, which `tools/check_standalone.py` holds (REQ-0012, REQ-0014,
-REQ-0034, REQ-4502). Installing a
+REQ-0032, REQ-4502). Installing a
 unit adds nothing to the repository, the record is optional and the other
 units work without it, the harness names no language, its artifacts are plain
 text, and a repository overrides a convention with a file of its own that wins
@@ -786,7 +784,7 @@ method completes with none (REQ-1372, REQ-4002, REQ-1380). `meow-github`
 serves the code host GitHub, creating, linking and reading back the issue a
 record projects onto (REQ-2358), and GitHub Issues as the tracker, projected as
 a mapping from each decision or defect to its one issue and never as an
-integration that keeps state of its own (REQ-2360) (ADR-2660). A repository
+integration that keeps state of its own (REQ-1390) (ADR-2660). A repository
 declares its tracker as `[tracker] kind` in its profile (REQ-1351).
 `project`, `sync`, `upgrade` and `retire` find a decision or a defect in the
 directory and the areas `[record.<kind>]` declares, as `paw record` resolves
@@ -871,7 +869,7 @@ The commands that read the record write nothing and print the same text run
 twice with nothing changed, and a step reads the chain's state from the
 artifacts alone (REQ-1720, REQ-1728, REQ-1730, REQ-1732). `index --write`
 writes to a temporary file and renames it into place, so an interruption never
-leaves an index half-written (REQ-1722, REQ-1722). Each unit declares the
+leaves an index half-written (REQ-1722). Each unit declares the
 Claude Code version it needs in `requires.toml`, and its page names the
 platform behaviours it relies on with where each is documented (REQ-1736,
 REQ-1740, REQ-1742). A unit that fails degrades alone through its launcher's
@@ -947,7 +945,7 @@ the record reads it as open until this section stops listing it.
 
 - Where the grouping mechanism does not support the tracker's own automatic closing, the harness MUST say so rather than rely on it. (REQ-1366) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
 - Where a link cannot be made by the mechanism the harness used, the harness MUST report it rather than leave text that silently does nothing. (REQ-1370) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
-- The projection MUST be expressible for any tracker as a mapping rather than an integration, so that no one tracker is privileged by the design. (REQ-1390) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
+- The harness MUST project the record onto whichever tracker the repository declares as a mapping, never as an integration, so that no one tracker is privileged by the design. (REQ-1390) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
 - A marked write MUST NOT enqueue another synchronisation, or the synchronisation loops. (REQ-1398) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
 - Where a client offers both a converted and a literal form for a field value, the harness MUST choose between them deliberately rather than by default, because the conversion changes what the service receives. (REQ-2562) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.
 - The harness MUST report a forge status as passing, failing or pending, and MUST NOT collapse pending into either of the others. (REQ-2570) It waits until: The owner asks for a tracker grouping, or a second tracker pack is written, or the flat projection loops, passes a converted field value or collapses a pending check into a failure.

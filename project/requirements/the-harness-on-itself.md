@@ -21,13 +21,16 @@ The harness MUST be developed by its own method in its own repository from the f
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1070
+- replaces: [REQ-1664]
 
-Every requirement MUST be checkable by a static check, a behavioural fixture, a recorded judgement or a recorded evaluation.
+Every requirement MUST declare which of four checks verifies it: a static check, a behavioural fixture, a recorded judgement or a recorded evaluation.
 
 A requirement none of the four can settle can't be said to be met or unmet, which makes it a preference with a modal verb in it.
+
+Amended by ADR-4990: merges REQ-1664, which stated the same obligation as the declaration the front matter check reads.
 
 ## REQ-1664
 

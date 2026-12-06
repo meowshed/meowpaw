@@ -270,17 +270,19 @@ Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after movin
 
 - class: functional
 - status: approved
-- revised: 2026-12-05
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1410
+- replaces: [REQ-5746]
 
-A repository MUST be able to keep a kind's source in its own files and mirror
-that kind to a tracker, declared separately from the source.
+A repository MUST be able to keep any kind, or every kind, in its own files and
+mirror it to a tracker, GitHub included, with the mirror declared separately
+from the source.
 
 This is the one arrangement that keeps the repository the system of record
 while the team works in the tracker.
 
-Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410, and it merges REQ-5746, which required the same mirror for every kind to GitHub.
 
 ## REQ-5740
 

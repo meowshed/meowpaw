@@ -10,11 +10,14 @@ revised: 2026-12-01
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1010
+- replaces: [REQ-5000]
 
-The harness MUST hold one writing standard on everything it produces, including artifacts, code comments, commit messages, review findings and its replies.
+The harness MUST hold one writing standard on everything it produces, including artifacts, prompts, code comments, commit messages, review findings and its replies.
+
+Amended by ADR-4990: merges REQ-5000, which held the prompts the authoring unit produces to the same standard, and names prompts in the list.
 
 ## REQ-0991
 
@@ -353,10 +356,12 @@ A judge that loads plugins loads the gate's own hook again, and one that loads t
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: evaluation
 - elaborates: SPC-1010
 
-Before a release ships a judged rule, a run by hand MUST show the gate passing each of the four texts BUG-1230 records in three runs of three, and blocking one text per judged rule that breaks it in three runs of three, with no run in CI.
+Before a release ships a judged rule, a run by hand MUST show the gate passing each of the four texts it once blocked wrongly, which its tests carry, in three runs of three, and blocking one text per judged rule that breaks it in three runs of three, with no run in CI.
 
 The four texts are the cases the gate failed on, and a run in CI would call a model on every change, which the owner ruled out. Three runs show a frequent false block and not a rare one, so the result is a smoke check and is reported as one.
+
+Amended by ADR-4990: names the four texts by where they live, because the defect record that held them is gone from the record.

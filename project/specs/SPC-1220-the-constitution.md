@@ -2,7 +2,7 @@
 id: SPC-1220
 artifact: spec
 status: live
-revised: 2026-12-01
+revised: 2026-12-06
 states:
   [
     REQ-2732,
@@ -11,7 +11,6 @@ states:
     REQ-2738,
     REQ-2740,
     REQ-2744,
-    REQ-2745,
     REQ-2746,
     REQ-5524,
   ]
@@ -51,7 +50,7 @@ A constitution carries what is always relevant, can't be checked and can't be
 derived (REQ-2744). It carries no procedure, no material specific to a
 language, no explanation of the method and nothing the repository already
 shows, because each of those loads on demand or is visible in the tree
-(REQ-2745). Each rule names a command, a path or a value (REQ-2736). A rule
+(REQ-2744). Each rule names a command, a path or a value (REQ-2736). A rule
 that must hold every time names the check that holds it, so the constitution
 is never its only carrier (REQ-2732).
 

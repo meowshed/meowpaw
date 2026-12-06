@@ -2,11 +2,10 @@
 id: SPC-1140
 artifact: spec
 status: live
-revised: 2026-12-01
+revised: 2026-12-06
 states:
   [
     REQ-1316,
-    REQ-2354,
     REQ-2460,
     REQ-2462,
     REQ-2464,
@@ -158,7 +157,7 @@ passes ran (REQ-2468). Every binding carries it, so a task that gains
 `sources` later stays bound correctly. Each stage it doesn't bind is printed as
 a comment with the reason: `# lint: no task named lint`, or `# test: task
 test asks for a person`. Work then goes through the repository's own tasks,
-since each bound stage's command is the task (REQ-1316, REQ-2354).
+since each bound stage's command is the task (REQ-1316).
 
 ### What `check` finds
 

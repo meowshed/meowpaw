@@ -33,11 +33,11 @@ def rule(text, requirement):
 
 class Delegation(unittest.TestCase):
     def test_two_reasons_to_delegate_and_never_because_a_step_is_large(self):
-        """TSK-4950 criterion 1, REQ-0826, REQ-0828: context kept clean or independent tracks, never size."""
+        """TSK-4950 criterion 1, REQ-0826: context kept clean or independent tracks, never size."""
         reasons = rule(TEXT, "REQ-0826")
         self.assertRegex(reasons, r"keep (this|a|the) context clean")
         self.assertRegex(reasons, r"independent tracks")
-        self.assertRegex(rule(TEXT, "REQ-0828"), r"never because (the|a) step is large")
+        self.assertRegex(rule(TEXT, "REQ-0826"), r"never because (the|a) step is large")
 
     def test_a_parallel_dispatch_declares_a_worktree_and_carries_the_brief(self):
         """TSK-4950 criterion 2, REQ-2980, REQ-0810: `isolation: worktree`, and `paw brief <record>`'s output."""

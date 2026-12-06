@@ -2,7 +2,7 @@
 id: SPC-1201
 artifact: spec
 status: live
-revised: 2026-12-01
+revised: 2026-12-06
 states:
   [
     REQ-0870,
@@ -22,9 +22,7 @@ states:
     REQ-2962,
     REQ-3700,
     REQ-3702,
-    REQ-3704,
     REQ-3712,
-    REQ-3724,
     REQ-3726,
     REQ-3728,
     REQ-3730,
@@ -89,7 +87,7 @@ A person starts a run by typing:
 ```
 
 A run has two bounds, and a command that omits one runs with its default
-(REQ-3724, REQ-3726):
+(REQ-0870, REQ-3726):
 
 | Bound          | Means                          | Written as                         | Default |
 | -------------- | ------------------------------ | ---------------------------------- | ------- |
@@ -99,13 +97,13 @@ A run has two bounds, and a command that omits one runs with its default
 The start context names the bounds the run runs under, defaults included, so
 no bound is in force that the person wasn't told (REQ-3728). The completion
 condition isn't a flag, because it's fixed: no requirement and no defect open
-in the record (REQ-3704).
+in the record (REQ-0870).
 
 A command that names `--tokens` starts the run all the same, and the start
 context says that no token bound exists and that the flag is
 dropped in the release after this one (REQ-3730). The run holds no token bound,
 because the only total the hook can make from the transcript counts each cache
-read again (REQ-3724).
+read again (REQ-0870).
 
 The skill sets `disable-model-invocation: true`, so neither the model nor a
 scheduled task can invoke it (REQ-0894). The `UserPromptSubmit` hook,
@@ -146,7 +144,7 @@ With one, it appends the iteration's log line and then checks the run, in this
 order, and the first check that holds ends the run with its ending:
 
 1. The record has no requirement open and no defect open, where a postponed
-   requirement doesn't count: `finished` (REQ-3704, REQ-0884, REQ-0884).
+   requirement doesn't count: `finished` (REQ-0870, REQ-0884).
 2. The iterations done reached `--iterations`: `ceiling` (REQ-0876).
 3. The time since start reached `--hours`: `time`.
 4. This iteration and the one before it both left the tree id, the open counts

@@ -106,13 +106,15 @@ A repository such as Vlie holds 2,748 requirements one to a file, and no person 
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1070
 
-The ground rule MUST apply only to a draft requirement, so a requirement approved before the rule keeps the rules it was approved under.
+The rule that a requirement names what it rests on MUST apply only to a draft requirement, so a requirement approved before the rule keeps the rules it was approved under.
 
 An approved record can't be changed to meet a rule written after it, and applying the rule to every approved requirement reported 2,114 findings in Vlie.
+
+Amended by ADR-4990: names the rule it limits, because REQ-5526, which called it the ground rule, merged into REQ-2876.
 
 ## REQ-5416
 

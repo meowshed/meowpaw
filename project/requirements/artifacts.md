@@ -261,12 +261,14 @@ nowhere where the cycle is unattended.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1100
 
-An identifier MUST become permanent when something first cites it, and only
-before then, while its artifact is a draft and uncited, may it be reallocated.
+An identifier MUST become permanent when something first cites it, so it can
+be reallocated only while its artifact is a draft that nothing cites.
+
+Amended by ADR-4990: rewords the statement, with no change to the obligation.
 
 ## REQ-0550
 
@@ -433,14 +435,17 @@ That nothing was learned is an ordinary outcome.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1070
+- replaces: [REQ-0590]
 
-An artifact's metadata MUST be validated against its kind's schema before
-anything relies on it.
+An artifact's metadata MUST be validated against its kind's schema, a status
+outside its kind's vocabulary included, before anything relies on it.
 
 A tool that reads an unvalidated field reports a fact it didn't check.
+
+Amended by ADR-4990: merges REQ-0590, which restated the check for one field, the status.
 
 ## REQ-0574
 
@@ -695,12 +700,19 @@ constitution is one of several loaded and isn't the last.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1220
+- replaces: [REQ-2745]
 
 The constitution MUST carry only what is always relevant, can't be checked and
-can't be derived.
+can't be derived, and so no procedure, language-specific material, explanation
+of the method or anything the repository already shows.
+
+Each of those can be loaded on demand or is visible in the tree, and the
+constitution is paid for in every session.
+
+Amended by ADR-4990: merges REQ-2745, which listed what this rule already excludes.
 
 ## REQ-2745
 
@@ -967,12 +979,19 @@ document to read isn't a rationale.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1090
+- replaces: [REQ-5526]
 
-A requirement imposed from outside MUST record what imposed it, including a
-person's instruction, separately from the research that noticed it.
+A requirement MUST name what it rests on: a research record, a specification,
+or, where it is imposed from outside, what imposed it, such as a person's
+instruction, apart from the research that noticed it.
+
+A reset deletes the research the requirements elaborated, and the obligations
+it keeps rest on the specifications and the owner.
+
+Amended by ADR-4990: merges REQ-5526, which required every requirement to name its ground, of which an imposed one is a case.
 
 ## REQ-2878
 

@@ -34,7 +34,7 @@ keep. Git history holds every artifact that isn't kept.
 - REQ-0028: kept
 - REQ-0030: kept
 - REQ-0032: kept
-- REQ-0034: kept
+- REQ-0034: merged into REQ-0032
 - REQ-0036: kept
 - REQ-0038: kept
 - REQ-0040: kept
@@ -140,7 +140,7 @@ keep. Git history holds every artifact that isn't kept.
 - REQ-0300: kept
 - REQ-0305: kept
 - REQ-0306: kept
-- REQ-0308: kept
+- REQ-0308: dropped: the review step returns work to no step, because it fixes each finding that stands in the record's pull request and ends as finished, not run or the findings still open (SPC-1090, "The review"; plugins/meow-flow/skills/method/steps/review.md, step 8 and W8)
 - REQ-0310: kept
 - REQ-0311: kept
 - REQ-0312: kept
@@ -243,14 +243,14 @@ keep. Git history holds every artifact that isn't kept.
 - REQ-0584: kept
 - REQ-0587: kept
 - REQ-0588: kept
-- REQ-0590: kept
+- REQ-0590: merged into REQ-0573
 - REQ-0591: kept
 - REQ-0592: kept
 - REQ-0594: kept
 - REQ-0610: kept
 - REQ-0611: kept
 - REQ-0612: kept
-- REQ-0613: kept
+- REQ-0613: merged into REQ-0612
 - REQ-0614: kept
 - REQ-0616: kept
 - REQ-0618: kept
@@ -264,7 +264,7 @@ keep. Git history holds every artifact that isn't kept.
 - REQ-0642: kept
 - REQ-0644: kept
 - REQ-0646: kept
-- REQ-0648: kept
+- REQ-0648: merged into REQ-0237
 - REQ-0650: kept
 - REQ-0652: kept
 - REQ-0654: kept
@@ -292,7 +292,7 @@ keep. Git history holds every artifact that isn't kept.
 - REQ-0823: kept
 - REQ-0824: kept
 - REQ-0826: kept
-- REQ-0828: kept
+- REQ-0828: merged into REQ-0826
 - REQ-0870: kept
 - REQ-0874: kept
 - REQ-0876: kept
@@ -472,7 +472,7 @@ keep. Git history holds every artifact that isn't kept.
 - REQ-1608: kept
 - REQ-1660: kept
 - REQ-1662: kept
-- REQ-1664: kept
+- REQ-1664: merged into REQ-1662
 - REQ-1666: kept
 - REQ-1670: kept
 - REQ-1671: kept
@@ -508,7 +508,7 @@ keep. Git history holds every artifact that isn't kept.
 - REQ-1816: kept
 - REQ-1818: kept
 - REQ-1820: kept
-- REQ-1822: kept
+- REQ-1822: merged into REQ-1820
 - REQ-1824: kept
 - REQ-1826: kept
 - REQ-1828: kept
@@ -594,10 +594,10 @@ keep. Git history holds every artifact that isn't kept.
 - REQ-2348: kept
 - REQ-2350: kept
 - REQ-2352: kept
-- REQ-2354: kept
-- REQ-2356: kept
+- REQ-2354: merged into REQ-1316
+- REQ-2356: merged into REQ-1300
 - REQ-2358: kept
-- REQ-2360: kept
+- REQ-2360: merged into REQ-1390
 - REQ-2362: kept
 - REQ-2364: kept
 - REQ-2366: kept
@@ -683,7 +683,7 @@ keep. Git history holds every artifact that isn't kept.
 - REQ-2542: kept
 - REQ-2544: kept
 - REQ-2546: kept
-- REQ-2548: kept
+- REQ-2548: merged into REQ-2546
 - REQ-2550: kept
 - REQ-2552: kept
 - REQ-2554: kept
@@ -771,7 +771,7 @@ keep. Git history holds every artifact that isn't kept.
 - REQ-2740: kept
 - REQ-2742: kept
 - REQ-2744: kept
-- REQ-2745: kept
+- REQ-2745: merged into REQ-2744
 - REQ-2746: kept
 - REQ-2748: kept
 - REQ-2750: kept
@@ -981,7 +981,7 @@ keep. Git history holds every artifact that isn't kept.
 - REQ-3644: kept
 - REQ-3654: kept
 - REQ-3658: kept
-- REQ-3666: kept
+- REQ-3666: merged into REQ-0212
 - REQ-3668: kept
 - REQ-3670: kept
 - REQ-3672: kept
@@ -990,14 +990,14 @@ keep. Git history holds every artifact that isn't kept.
 - REQ-3678: kept
 - REQ-3700: kept
 - REQ-3702: kept
-- REQ-3704: kept
+- REQ-3704: merged into REQ-0870
 - REQ-3712: kept
 - REQ-3714: kept
 - REQ-3716: kept
 - REQ-3718: kept
 - REQ-3720: kept
 - REQ-3722: kept
-- REQ-3724: kept
+- REQ-3724: merged into REQ-0870
 - REQ-3726: kept
 - REQ-3728: kept
 - REQ-3730: kept
@@ -1046,7 +1046,7 @@ keep. Git history holds every artifact that isn't kept.
 - REQ-4704: kept
 - REQ-4900: kept
 - REQ-4902: kept
-- REQ-5000: kept
+- REQ-5000: merged into REQ-0990
 - REQ-5100: kept
 - REQ-5200: kept
 - REQ-5300: kept
@@ -1076,11 +1076,11 @@ keep. Git history holds every artifact that isn't kept.
 - REQ-5514: kept
 - REQ-5516: kept
 - REQ-5518: kept
-- REQ-5520: kept
+- REQ-5520: merged into REQ-0638
 - REQ-5522: kept
 - REQ-5524: kept
-- REQ-5526: kept
-- REQ-5528: kept
+- REQ-5526: merged into REQ-2876
+- REQ-5528: dropped: its subject was one pull request, #1160, which merged on 2026-12-01 and landed the first reset and the grouped storage together, so nothing remains for it to bind
 - REQ-5530: kept
 - REQ-5532: kept
 - REQ-5534: kept
@@ -1144,10 +1144,10 @@ keep. Git history holds every artifact that isn't kept.
 - REQ-5734: kept
 - REQ-5736: kept
 - REQ-5738: kept
-- REQ-5740: kept
+- REQ-5740: merged into REQ-4614
 - REQ-5742: kept
 - REQ-5744: kept
-- REQ-5746: kept
+- REQ-5746: merged into REQ-5738
 - REQ-5748: kept
 - REQ-5750: kept
 - REQ-5752: kept

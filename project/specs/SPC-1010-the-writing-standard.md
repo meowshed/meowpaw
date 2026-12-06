@@ -2,7 +2,7 @@
 id: SPC-1010
 artifact: spec
 status: live
-revised: 2026-12-01
+revised: 2026-12-06
 states:
   [
     REQ-0990,
@@ -174,7 +174,7 @@ command in its place, which only the unit's fixtures do.
 
 The program keeps a judged finding only where its span is a slice of the text
 it read from the command, and occurs there at least once outside the code,
-URLs and identifiers P1 skips (REQ-3183, REQ-3183). It blocks only on a finding
+URLs and identifiers P1 skips (REQ-3183). It blocks only on a finding
 whose rule and span both judgements report (REQ-3744). It prints those as
 `J1 | "span" | fix`, as it prints the exact rules' findings.
 
@@ -244,14 +244,14 @@ the standard is about.
 ### Replacing the standard
 
 A repository writes its own standard in `.meowpaw/prose/`, and the replacement
-is total (REQ-1000, REQ-1000). The two are never merged, because two standards
+is total (REQ-1000). The two are never merged, because two standards
 disagreeing in one repository leave an author no way to tell which applies.
 
 ### What the unit owes itself
 
 The unit's own material is the first text its reviewer reads. The skill, the
 reviewer's own prompt and the documentation page are held to the standard they
-carry (REQ-1674, REQ-5000), and a finding in them counts as readily
+carry (REQ-1674, REQ-0990), and a finding in them counts as readily
 as a finding anywhere else.
 
 ### How the prompts are written

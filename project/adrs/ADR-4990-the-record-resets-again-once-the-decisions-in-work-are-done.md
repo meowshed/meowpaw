@@ -104,11 +104,17 @@ of the deleted decisions once the pull request merges.
 
 Every step lands in this decision's one pull request, on `spec/second-reset`,
 rebuilt from `spec/reset-decisions-and-research` on the trunk after ADR-4970 and
-ADR-4980 were done. The steps change no program, so the checks that already
-guard the reset are its tests. BUG-1800 was done in #1175 after this decision
-was written, so the mapping drops it with the other done defects, as REQ-5500
-requires. The requirements aren't consolidated: the owner asked for that as a
-review of its own after this reset.
+ADR-4980 were done. BUG-1800 was done in #1175 after this decision was
+written, so the mapping drops it with the other done defects, as REQ-5500
+requires.
+
+On 2026-12-06 the owner widened the pull request twice, after this decision
+was approved. First, the reset consolidates the requirements after all: eight
+agents reviewed the topic files, and the mapping records each merge and drop.
+Second, a reset no longer needs a decision: REQ-5500 and REQ-5510 are amended,
+the frozen check accepts `Amended by the reset` beside the mapping, and
+`/meow-flow:reset` drops its first step's demand for a decision, with failing
+tests first. Those two widenings are steps 5 and 6.
 
 1. Mapping: replace `project/reset.md` with the one `paw reset --write` writes,
    give this decision `kept`, and keep both `paw count` outputs for the pull
@@ -124,3 +130,13 @@ review of its own after this reset.
 4. Issues: once the pull request merges, run
    `meow-github retire --base <the mapping's base>` and report each issue it
    closed (REQ-5532).
+5. Consolidation: merge the requirements that state one obligation and drop
+   those whose subject is gone, recording each in the mapping, and point every
+   specification citation at the survivor. It touches `project/requirements/`,
+   `project/specs/`, `project/reset.md` and the prompts and tests that cite a
+   merged requirement.
+6. A reset with no decision: amend REQ-5500 and REQ-5510, let the frozen check
+   accept `Amended by the reset` where the change writes the mapping, and drop
+   the decision from `/meow-flow:reset` on Claude Code and Pi. It touches
+   `crates/meow/src/record.rs`, `plugins/meow-flow/tests/test_record.py`, the
+   two copies of the skill, SPC-1070 and SPC-1090.

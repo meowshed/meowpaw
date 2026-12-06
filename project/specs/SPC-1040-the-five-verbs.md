@@ -2,7 +2,7 @@
 id: SPC-1040
 artifact: spec
 status: live
-revised: 2026-12-01
+revised: 2026-12-06
 states:
   [
     REQ-3634,
@@ -104,7 +104,7 @@ as the table to use, until the second release after the one that adds
 There are five stages and no others: `format` for formatting, `lint` for static
 analysis, `check` for type checking, which in a compiled language is the
 compiler checking the code without building it, `test` for tests and `build`
-for the build (REQ-0130, REQ-0130). A unit adds no sixth (REQ-0130), because a
+for the build (REQ-0130). A unit adds no sixth (REQ-0130), because a
 sixth stage is a command with no agreed meaning across repositories.
 
 The program reads none of the names the stages had before ADR-1410, `fmt` for `format` and `typecheck` for `check`: a profile key

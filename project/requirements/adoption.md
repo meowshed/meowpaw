@@ -114,11 +114,16 @@ A repository that keeps no record MUST still receive routing, the verification v
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1080
+- replaces: [REQ-0034]
 
-Adoption MUST be complete at each of three levels: the kernel alone, the method with the record kept by hand, and the method with the tool that reads the record.
+Adoption MUST be complete at each of three levels, each usable without the one above it: the kernel alone, the method with the record kept by hand and the method with the tool that reads the record.
+
+A level that works only as a step toward the next isn't a level.
+
+Amended by ADR-4990: merges REQ-0034, which restated what a complete level means.
 
 ## REQ-0034
 

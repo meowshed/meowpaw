@@ -189,13 +189,15 @@ Every instruction is paid for on each turn that loads it, and one the model alre
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1030
 
-A unit's loadable material MUST be divided into a core that every use of the unit needs, naming each supporting file and when to read it, and supporting files loaded only for the work that needs them.
+A unit's loadable material MUST be divided into a core that every use of the unit needs and supporting files loaded only for the work that needs them.
 
 Every use pays for the core, so a rule that only one kind of work needs costs every other kind for nothing. Before the writing skill was divided this way, a one-line commit message loaded the same 4,800 tokens as a design document.
+
+Amended by ADR-4990: drops the clause naming each supporting file, which REQ-1124 states.
 
 ## REQ-1144
 

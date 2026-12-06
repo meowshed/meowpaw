@@ -10,11 +10,16 @@ revised: 2026-12-01
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1201
+- replaces: [REQ-3704, REQ-3724]
 
-The harness MUST support an unattended run that repeats until its completion condition holds or a stated bound is reached.
+An unattended run MUST repeat iterations of `/meow-flow:run` until `paw status` reports no requirement and no defect open, where a postponed requirement doesn't count as open, or until it reaches its iteration ceiling or its time limit.
+
+A postponed requirement waits on a stated condition, so counting it would keep a run going on work nobody may start. Both bounds are counted outside the model and mean the same in every session.
+
+Amended by ADR-4990: merges REQ-3704 and REQ-3724, which stated this rule's completion condition and its bounds.
 
 ## REQ-0874
 
@@ -30,11 +35,13 @@ A run MUST NOT extend its own completion condition or its own bounds.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1201
 
-A bound a run must not exceed, such as the iteration ceiling or the time limit, MUST be enforced by the program that invokes the model, and never requested of the model.
+A run's bounds, such as the iteration ceiling and the time limit, MUST be enforced by the program that holds the loop, and never requested of the model.
+
+Amended by ADR-4990: names the program that holds the loop, because inside the session no program invokes the model.
 
 ## REQ-0882
 

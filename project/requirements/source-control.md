@@ -71,12 +71,14 @@ instruction.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1060
+- replaces: [REQ-2356]
 
-Where a repository uses a version control system other than the default, the
-harness MUST detect it and use its commands.
+The harness MUST detect the version control system a repository uses and work through its commands, never assuming the default one.
+
+Amended by ADR-4990: merges REQ-2356, which stated the same obligation.
 
 ## REQ-1302
 
@@ -170,14 +172,17 @@ this one.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1140
+- replaces: [REQ-2354]
 
 Where a repository declares its tasks through a runner, the harness MUST invoke
 work through those declared tasks and not through the underlying commands.
 
 The task list is the surface a repository grants and withholds.
+
+Amended by ADR-4990: merges REQ-2354, which stated the same obligation.
 
 ## REQ-1318
 
@@ -412,13 +417,21 @@ MUST state that rather than rely on it silently.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1060
+- replaces: [REQ-2548]
 
-Where the source-control tool in use does not run a repository's hooks, the
-harness MUST report that the checks those hooks carried are absent rather than
-assume the two tools are equivalent.
+Where the source-control tool in use can't do something the repository depends
+on, the harness MUST report that capability as absent, the checks a
+repository's hooks carry included, and never assume the two tools are
+equivalent.
+
+Hooks that don't run, attribute files that have no effect, annotated tags that
+can't be made and so can't be signed, and configuration that is inert are each
+a process the repository believes it has and doesn't.
+
+Amended by ADR-4990: merges REQ-2548, of which this was the narrower case for hooks.
 
 ## REQ-2548
 

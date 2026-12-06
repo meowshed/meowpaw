@@ -15,7 +15,7 @@ states:
     REQ-5726,
     REQ-5730,
     REQ-5734,
-    REQ-5740,
+    REQ-4614,
     REQ-5754,
   ]
 ---
@@ -241,17 +241,16 @@ the record reads it as open until this section stops listing it.
 - REQ-5736: grouping requirements from a tracker by a declared topic field;
   `select.topic` parses and nothing reads it. It waits until a decision builds
   a source other than this repository's files.
-- REQ-5738: mirroring a kind kept in files to a tracker declared by a `mirror`
-  table; the table parses and only `[tracker]` mirrors, decisions and defects
-  to GitHub. It waits until a decision builds a mirror other than `[tracker]`.
+- REQ-5738: mirroring any kind kept in files, or every kind, to a tracker
+  declared by a `mirror` table, GitHub included; the table parses and only
+  `[tracker]` mirrors, decisions and defects to GitHub. It waits until a
+  decision builds a mirror other than `[tracker]`.
 - REQ-5742: accepting any tracker artifact a declaration selects as an
   artifact of its kind, whatever its shape. It waits until a decision builds a
   source other than this repository's files.
 - REQ-5744: Confluence as the source of every kind, research and decisions
   included. It waits until a decision builds a source other than this
   repository's files.
-- REQ-5746: mirroring every kind of a record kept in files to GitHub. It waits
-  until a decision builds a mirror other than `[tracker]`.
 - REQ-5748: exactly one tracker issue for each mirrored decision or defect,
   through a `mirror` table. It waits until a decision builds a mirror other
   than `[tracker]`.

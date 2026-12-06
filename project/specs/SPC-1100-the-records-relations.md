@@ -2,7 +2,7 @@
 id: SPC-1100
 artifact: spec
 status: live
-revised: 2026-12-01
+revised: 2026-12-06
 states:
   [
     REQ-0139,
@@ -30,7 +30,6 @@ states:
     REQ-0642,
     REQ-0644,
     REQ-0646,
-    REQ-0648,
     REQ-0650,
     REQ-0652,
     REQ-0654,
@@ -60,7 +59,6 @@ states:
     REQ-5408,
     REQ-5512,
     REQ-5514,
-    REQ-5520,
     REQ-5530,
   ]
 ---
@@ -101,7 +99,7 @@ one of the fields `relations` lists: `elaborates`, `addresses`, `postpones`,
 so a citation resolves (REQ-3684). A research record, a requirement or a
 decision a defect prompted names it in `prompted-by` (REQ-0362) (ADR-1440).
 Only that upward direction is written, and a decision names the requirements it
-addresses, never the reverse (REQ-0237, REQ-0648). Every identifier in a
+addresses, never the reverse (REQ-0237). Every identifier in a
 relation resolves to an artifact that exists (REQ-0654).
 
 ### Resolving an identifier
@@ -110,7 +108,7 @@ relation resolves to an artifact that exists (REQ-0654).
 (REQ-0642, REQ-0652):
 
 ```text
-REQ-3666 requirement, approved: project/requirements/REQ-3666-six-steps-in-order.md
+REQ-0212 requirement, approved: project/requirements/REQ-0212-six-steps-in-order.md
 The method MUST proceed through six named steps ...
 
 Names
@@ -270,7 +268,7 @@ yet where one lists it under `Not built yet` (REQ-5514).
 
 A deleted artifact's identifier is never allocated again, because `paw new`
 counts every identifier git has seen under the record's root on any branch
-(REQ-5520). `paw show` resolves it to a line saying it was deleted, with the
+(REQ-0638). `paw show` resolves it to a line saying it was deleted, with the
 path and the commit git history holds it at (REQ-5530).
 
 ## Failure paths

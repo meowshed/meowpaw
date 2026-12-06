@@ -248,9 +248,10 @@ its package layout through `MEOW_LAYOUT`.
 
 - class: non-functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1080
+- replaces: [REQ-5740]
 
 A change to a unit's shared behaviour, skills, public contract or
 user-facing documentation MUST update its Claude Code plugin and its Pi
@@ -260,6 +261,8 @@ version.
 One unit tag releases both distributions, so a side that misses the change
 gives that platform's users a different unit under the same release. Adapters
 specific to one host stay on that host.
+
+Amended by ADR-4990: merges REQ-5740, which stated the same obligation.
 
 ## REQ-4616
 

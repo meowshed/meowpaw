@@ -2,7 +2,7 @@
 id: SPC-1000
 artifact: spec
 status: live
-revised: 2026-12-01
+revised: 2026-12-06
 states:
   [
     REQ-0930,

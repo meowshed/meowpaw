@@ -45,7 +45,6 @@ states:
     REQ-0580,
     REQ-0587,
     REQ-0588,
-    REQ-0590,
     REQ-0592,
     REQ-0584,
     REQ-0594,
@@ -53,7 +52,7 @@ states:
     REQ-0626,
     REQ-3676,
     REQ-0654,
-    REQ-1664,
+    REQ-1662,
     REQ-1673,
     REQ-2668,
     REQ-2864,
@@ -91,7 +90,6 @@ states:
     REQ-0668,
     REQ-0670,
     REQ-2662,
-    REQ-1662,
     REQ-3046,
     REQ-5302,
     REQ-5304,
@@ -111,7 +109,7 @@ states:
     REQ-5516,
     REQ-5518,
     REQ-5522,
-    REQ-5526,
+    REQ-2876,
     REQ-5412,
     REQ-5414,
     REQ-5416,
@@ -193,7 +191,7 @@ report how much rests on judgement (ADR-1510).
 | Kind        | Every record                                                                                                                                                                                                                                                                                                                                         | Drafts only                                                                                                                                                |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | research    | sections Summary, Method, Conclusions and Sources, opening with Summary (REQ-0216, REQ-0219, REQ-2864, REQ-2866); the kind's own index is exempt from its sections                                                                                                                                                                                   | each source line carries a date (REQ-2868); the body cites no requirement (REQ-0223)                                                                       |
-| requirement | no `priority`, `owner` or `difficulty` field (REQ-2878); `verification` holds one of `static`, `behavioural`, `evaluation` and `judgement` (REQ-1664) (ADR-1510)                                                                                                                                                                                     | one verified by judgement carries `verifier` (REQ-2882); its statement carries one keyword, leans on no neighbour and prohibits with `MUST NOT` (REQ-2880) |
+| requirement | no `priority`, `owner` or `difficulty` field (REQ-2878); `verification` holds one of `static`, `behavioural`, `evaluation` and `judgement` (REQ-1662) (ADR-1510)                                                                                                                                                                                     | one verified by judgement carries `verifier` (REQ-2882); its statement carries one keyword, leans on no neighbour and prohibits with `MUST NOT` (REQ-2880) |
 | decision    | `addresses` names a requirement (REQ-0234); sections Decision, Why, Alternatives, What it costs, What would reverse it and Consequences (REQ-0247, REQ-0556, REQ-0560, REQ-0562); the alternatives table has a column saying why each lost (REQ-0558); a draft or approved one that addresses work carries a `## Plan` (`plan-where-work`, REQ-3672) | sections How I will know it was realised and What this does not settle (REQ-2884, REQ-2886)                                                                |
 | defect      | sections Reproduction, What the system does, What it should do and why, Triage and Closed by (REQ-2912, REQ-2914, REQ-2924); no `priority` field (REQ-2923); no grouping field (REQ-3668); a done one names the check that closed it (`closed-names-check`)                                                                                          | one entering at implement carries a `## Plan` (`plan-where-implement`, REQ-3674)                                                                           |
 | insight     | sections Evidence, What looked right and The pattern (REQ-0576); a title stating the claim, with no date and at least four words (REQ-0569); evidence holding a digit or a fenced block (REQ-0574); The pattern as the last section (REQ-0571)                                                                                                       |                                                                                                                                                            |
@@ -207,7 +205,7 @@ The stored statuses come from one vocabulary, `draft`, `approved`, `done`,
 `withdrawn`, `rejected`, `superseded` and `live`, and each kind declares which
 it stores. Of the live kinds, only decisions and defects declare `done`, which
 `paw done` stores (REQ-3678). Observed statuses such as `open`, `in-progress` and `closed` are
-never stored (REQ-0587, REQ-0588, REQ-0587, REQ-0592, REQ-0584, REQ-2668).
+never stored (REQ-0587, REQ-0588, REQ-0592, REQ-0584, REQ-2668).
 
 An insight, `INS-NNNN` in `insights/`, holds one generalisable lesson apart
 from decisions, requirements and history (REQ-0568). Its title states the
@@ -241,7 +239,7 @@ Three kinds are living, the vision, the specification and the constitution,
 and the check fails a record of any other kind that declares `status: live`
 (REQ-0610). An index file in a kind's directory is generated from the tree and
 is no kind of its own, so it keeps `status: live`. A specification carries no
-history (REQ-0612, REQ-0612): the check fails one that carries `~~struck~~`
+history (REQ-0612): the check fails one that carries `~~struck~~`
 text, a heading naming a tombstone or a withdrawal, or a sentence naming an
 earlier version, which a list of phrases in the layout matches. A phrase
 outside the list passes until it joins the list. A withdrawn record opens its body with a line naming the
@@ -336,7 +334,7 @@ the form, the command prints `nothing to upgrade` and changes nothing
 
 | Check        | Reports                                                                                                                                                                                                                                    | Replaces                       |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
-| front matter | A missing field its kind requires, a revision that isn't a past date, and a status outside its kind's vocabulary (REQ-0573, REQ-0590)                                                                                                      | `check_front_matter`, extended |
+| front matter | A missing field its kind requires, a revision that isn't a past date, and a status outside its kind's vocabulary (REQ-0573)                                                                                                                | `check_front_matter`, extended |
 | identifiers  | A file whose name and identifier disagree, an identifier used twice, and a cited requirement that has no file                                                                                                                              | `check_ids`, over every kind   |
 | relations    | An identifier in a relation field that doesn't resolve, and a link inside the record whose target doesn't exist (REQ-0654)                                                                                                                 | new                            |
 | index        | A file its kind's index doesn't list, and an index entry with no file (REQ-0524)                                                                                                                                                           | new                            |
@@ -453,7 +451,7 @@ their state (REQ-5410).
 
 A requirement names its ground, `elaborates` a research record or a
 specification, or `imposed` naming the person's instruction, and the
-`names-ground` rule reports one that names neither (REQ-5526). A requirement
+`names-ground` rule reports one that names neither (REQ-2876). A requirement
 that replaces others names each in `replaces`, and `replaced-gone` reports one
 still in the record.
 

@@ -2,7 +2,7 @@
 id: SPC-1300
 artifact: spec
 status: live
-revised: 2026-12-01
+revised: 2026-12-06
 states:
   [
     REQ-4100,
@@ -11,7 +11,7 @@ states:
     REQ-4108,
     REQ-4112,
     REQ-4114,
-    REQ-3666,
+    REQ-0212,
     REQ-4126,
     REQ-4130,
     REQ-4132,
@@ -213,7 +213,7 @@ program holds.
 ### Commands
 
 The method extension registers a command for each step and driver
-(REQ-3666). The six steps share the method skill, because the unit ships
+(REQ-0212). The six steps share the method skill, because the unit ships
 no skill per step:
 
 | Command                   | Loads skill               |
@@ -274,7 +274,7 @@ in the Claude Code plugin.
 ### The reply shape
 
 The `@meowshed/meow-core` extension alone injects the reply shape into the
-system prompt guidelines on `before_agent_start` (REQ-4108, REQ-4108). No
+system prompt guidelines on `before_agent_start` (REQ-4108). No
 other package's extension injects it. A package that makes a nested model
 call — the prose reviewer and the researcher — carries its own
 bundled copy of the reply shape into that call's messages, because a nested

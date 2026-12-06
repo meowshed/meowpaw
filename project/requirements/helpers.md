@@ -92,11 +92,13 @@ A helper's output MUST be structured and stable, so that a change to it is a cha
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1080
 
-Helpers MUST be covered by the same verification verbs as any other code the harness ships.
+Helpers MUST be covered by the same verification stages as any other code the harness ships.
+
+Amended by ADR-4990: calls the verification verbs stages, the term REQ-4200 requires.
 
 ## REQ-1190
 

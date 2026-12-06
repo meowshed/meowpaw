@@ -66,13 +66,16 @@ from the tracker rather than assume the change took effect.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1090
+- replaces: [REQ-1822]
 
-After any change to a pull request's base, the harness MUST confirm that the
-required checks have run against the new base, and MUST report them as not run
-where they have not.
+After any change to a pull request's base, the harness MUST report each required
+check as not run until it has run against the new base, and never cite a pass
+against a previous base as evidence for the current one.
+
+Amended by ADR-4990: merges REQ-1822, which stated the same obligation from the side of the old pass.
 
 ## REQ-1822
 

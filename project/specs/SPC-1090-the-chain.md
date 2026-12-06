@@ -2,7 +2,7 @@
 id: SPC-1090
 artifact: spec
 status: live
-revised: 2026-12-01
+revised: 2026-12-06
 states:
   [
     REQ-0080,
@@ -70,7 +70,6 @@ states:
     REQ-0300,
     REQ-0305,
     REQ-0306,
-    REQ-0308,
     REQ-0310,
     REQ-0311,
     REQ-0312,
@@ -131,7 +130,7 @@ states:
     REQ-0564,
     REQ-0566,
     REQ-3678,
-    REQ-0613,
+    REQ-0612,
     REQ-0810,
     REQ-0812,
     REQ-0814,
@@ -187,7 +186,6 @@ states:
     REQ-1816,
     REQ-1818,
     REQ-1820,
-    REQ-1822,
     REQ-1830,
     REQ-1832,
     REQ-1834,
@@ -298,7 +296,6 @@ states:
     REQ-3620,
     REQ-3624,
     REQ-3632,
-    REQ-3666,
     REQ-3644,
     REQ-3654,
     REQ-3658,
@@ -307,7 +304,6 @@ states:
     REQ-3526,
     REQ-5502,
     REQ-5508,
-    REQ-5528,
     REQ-5542,
   ]
 ---
@@ -325,7 +321,7 @@ that bring an existing repository in, `/meow-flow:init` and
 content rules belong to the specifications of the steps that write them.
 
 The chain has six steps: research, requirements, design, spec, implement and
-review (REQ-3666). A decision or a defect is the one unit of work: one record,
+review (REQ-0212). A decision or a defect is the one unit of work: one record,
 one issue, one branch and one pull request (REQ-3668). The record carries its
 own plan (REQ-3672, REQ-3674). No agent reviews a record, and the repository
 keeps no run output. The record refuses a new epic or task, and reads the ones
@@ -449,7 +445,7 @@ The reply is the only place the route is recorded.
 ### The steps
 
 The chain runs six steps in this order, each writing one kind of artifact
-(REQ-3666): research, requirements, design, spec, implement and review. The
+(REQ-0212): research, requirements, design, spec, implement and review. The
 documentation check reports a living page that states another number of steps
 (REQ-3632). The research step dispatches the researcher, reads nothing itself,
 and writes the artifact from the draft the researcher returns (REQ-3526).
@@ -532,9 +528,9 @@ The rules name no requirement, because the files ship to other repositories.
 | research         | REQ-0209, REQ-0211, REQ-0221, REQ-0222, REQ-0225, REQ-0226, REQ-0227, REQ-0229, REQ-0564, REQ-2640, REQ-2642, REQ-2644, REQ-2648, REQ-2650, REQ-2869                                                                                                                                             |
 | requirements     | REQ-0213, REQ-0214, REQ-0215, REQ-0231, REQ-0245, REQ-0253, REQ-0271, REQ-0273, REQ-2874, REQ-2876                                                                                                                                                                                               |
 | design           | REQ-0230, REQ-0232, REQ-0233, REQ-0235, REQ-0236, REQ-0249, REQ-0251, REQ-0255, REQ-0268, REQ-0270, REQ-0285, REQ-0305, REQ-0566, REQ-2638, REQ-2652, REQ-2694, REQ-2888, REQ-2890, REQ-3100, REQ-3172, REQ-3668, REQ-3670, REQ-3672, REQ-3680                                                   |
-| spec             | REQ-0242, REQ-0243, REQ-0244, REQ-0248, REQ-0250, REQ-0331, REQ-0333, REQ-0335, REQ-0337, REQ-0339, REQ-0341, REQ-0613, REQ-2858, REQ-2859, REQ-2860, REQ-2861, REQ-2862                                                                                                                         |
+| spec             | REQ-0242, REQ-0243, REQ-0244, REQ-0248, REQ-0250, REQ-0331, REQ-0333, REQ-0335, REQ-0337, REQ-0339, REQ-0341, REQ-0612, REQ-2858, REQ-2859, REQ-2860, REQ-2861, REQ-2862                                                                                                                         |
 | implement        | REQ-0257, REQ-0259, REQ-0267, REQ-0269, REQ-0272, REQ-0274, REQ-0276, REQ-0450, REQ-0458, REQ-0460, REQ-0462, REQ-0464, REQ-0466, REQ-2774, REQ-3104, REQ-0287, REQ-0289, REQ-0298, REQ-0300, REQ-1950, REQ-1952, REQ-1954, REQ-1956, REQ-1958, REQ-1960, REQ-1962, REQ-0287, REQ-2072, REQ-3644 |
-| review           | REQ-0306, REQ-0308, REQ-0310, REQ-0311, REQ-0312, REQ-0313, REQ-0314, REQ-0315, REQ-0316, REQ-0318, REQ-0320, REQ-0322, REQ-0324, REQ-0326, REQ-0544, REQ-2834, REQ-3108, REQ-2070, REQ-2072                                                                                                     |
+| review           | REQ-0306, REQ-0310, REQ-0311, REQ-0312, REQ-0313, REQ-0314, REQ-0315, REQ-0316, REQ-0318, REQ-0320, REQ-0322, REQ-0324, REQ-0326, REQ-0544, REQ-2834, REQ-3108, REQ-2070, REQ-2072                                                                                                               |
 | templates        | REQ-0534, REQ-0535, REQ-0536, REQ-0535, REQ-2910, REQ-2916, REQ-2917, REQ-2918, REQ-2919, REQ-2920, REQ-2922, REQ-3672, REQ-3674                                                                                                                                                                 |
 
 The implement step holds the obligations of tests and documentation, because
@@ -772,7 +768,7 @@ frames (REQ-2254).
 
 The harness is developed by its own method in this repository, from the
 first artifact: its record sits in the layout `paw template` gives its users,
-written by the same steps and held by the same checks (REQ-1660, REQ-1660). A
+written by the same steps and held by the same checks (REQ-1660). A
 test in the crate fails where a file under the record's root sits outside
 that layout. Where the harness's own work needs a capability it doesn't have
 yet, the step writes a defect or a postponement, and never works round the
@@ -903,8 +899,7 @@ the record reads it as open until this section stops listing it.
 - The order of a stack MUST be the dependency order the epic declared, because a second ordering is a second structure that will disagree with the first. (REQ-1814) It waits until: An epic's work is blocked on an unmerged epic twice, or the owner asks to review dependent epics together.
 - The harness MUST report which layer of a stack is next to merge and why each layer above it cannot merge yet. (REQ-1816) It waits until: An epic's work is blocked on an unmerged epic twice, or the owner asks to review dependent epics together.
 - After any change to a pull request's base, the harness MUST read the base back from the tracker rather than assume the change took effect. (REQ-1818) It waits until: An epic's work is blocked on an unmerged epic twice, or the owner asks to review dependent epics together.
-- After any change to a pull request's base, the harness MUST confirm that the required checks have run against the new base, and MUST report them as not run where they have not. (REQ-1820) It waits until: An epic's work is blocked on an unmerged epic twice, or the owner asks to review dependent epics together.
-- A check that passed against a previous base MUST NOT be reported as evidence for the current one. (REQ-1822) It waits until: An epic's work is blocked on an unmerged epic twice, or the owner asks to review dependent epics together.
+- After any change to a pull request's base, the harness MUST report each required check as not run until it has run against the new base, and never cite a pass against a previous base as evidence for the current one. (REQ-1820) It waits until: An epic's work is blocked on an unmerged epic twice, or the owner asks to review dependent epics together.
 - Where a layer of a stack is closed or ejected from a merge queue, the harness MUST report every task above it as blocked, naming the layer that blocked them. (REQ-1830) It waits until: An epic's work is blocked on an unmerged epic twice, or the owner asks to review dependent epics together.
 - The identity of a task's pull request MUST survive the rewriting, splitting or reordering of the change behind it, so that its reviews and discussion are not lost. (REQ-1832) It waits until: An epic's work is blocked on an unmerged epic twice, or the owner asks to review dependent epics together.
 - The harness MUST key the mapping to a pull request by the version control system's stable change identifier where there is one, and by the task's own identifier where there is not, and never by a commit. (REQ-1834) It waits until: An epic's work is blocked on an unmerged epic twice, or the owner asks to review dependent epics together.

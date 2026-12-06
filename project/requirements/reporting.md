@@ -132,14 +132,16 @@ A reply MUST NOT close with an offer of further help.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1000
 - replaces: [REQ-0952]
 
-The harness MUST NOT drop a verb from a verification report, a finding from a review, a question from a gap list or a hedge that carries real uncertainty, even where a rule of reply shape would delete it.
+The harness MUST NOT drop a stage from a verification report, a finding from a review, a question from a gap list or a hedge that carries real uncertainty, even where a rule of reply shape would delete it.
 
 Completeness outranks brevity, so where the two conflict the answer wins and the shape yields.
+
+Amended by ADR-4990: says "stage", the term SPC-1000 and SPC-1040 use, for "verb".
 
 ## REQ-0954
 

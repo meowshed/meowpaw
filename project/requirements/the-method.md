@@ -116,24 +116,30 @@ Invoked again with no approval in between, the command that drives the chain MUS
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1090
 
-Research MUST check a claim about one tool taken from a comparison a competing tool published against the tool it describes before repeating it.
+Before research repeats a claim that one tool's published comparison makes about a competing tool, it MUST check the claim against the competing tool itself.
 
 A comparison page is a primary source about its own tool and an interested, possibly stale source about every other one, and one such claim was found contradicted by the rival's own repository.
+
+Amended by ADR-4990: rewords the statement so the tool the claim is checked against is named once.
 
 ## REQ-0212
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1090
-- replaces: [REQ-0228, REQ-0240]
+- replaces: [REQ-0228, REQ-0240, REQ-3666]
 
-The method MUST order its steps so that research precedes requirements, requirements precede design and design precedes the spec step.
+The method MUST proceed through six named steps in this order: research, requirements, design, spec, implement, review.
+
+The decision carries the plan, so no step sits between the specification and the work.
+
+Amended by ADR-4990: merges REQ-3666, which stated the same order with implement and review added.
 
 ## REQ-0213
 

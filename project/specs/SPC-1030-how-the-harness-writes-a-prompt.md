@@ -2,7 +2,7 @@
 id: SPC-1030
 artifact: spec
 status: live
-revised: 2026-12-01
+revised: 2026-12-06
 states:
   [
     REQ-0077,
@@ -16,7 +16,7 @@ states:
     REQ-1066,
     REQ-2748,
     REQ-2750,
-    REQ-5000,
+    REQ-0990,
     REQ-1068,
     REQ-1070,
     REQ-1076,
@@ -71,7 +71,6 @@ states:
     REQ-1430,
     REQ-1432,
     REQ-0826,
-    REQ-0828,
     REQ-2980,
     REQ-3273,
     REQ-4900,
@@ -129,7 +128,7 @@ tags, none nested inside another, with front matter in YAML (REQ-1130). Inside
 a tag the text is Markdown without headings, because a prompt's formatting
 carries into its reply and a heading is the skeleton the tags replace. The five
 tags are one vocabulary, fixed and stated here, and a prompt uses no other
-(REQ-1112, REQ-1112):
+(REQ-1112):
 
 | Tag         | Holds                                                                                   |
 | ----------- | --------------------------------------------------------------------------------------- |
@@ -222,7 +221,7 @@ No unit carries a size budget, and no check reads one (REQ-2748). The
 harness holds what loads on every turn with the rules on when material loads,
 not with a number: only what a model needs to decide whether the unit is
 relevant sits in context on every turn (REQ-1050), and the authoring capability
-enforces the writing standard on what it produces (REQ-5000).
+enforces the writing standard on what it produces (REQ-0990).
 
 `meow author check` fails on a description or a `when_to_use` over the
 platform's cap of 1,536 characters (REQ-1060). The platform, not the harness,
@@ -425,7 +424,7 @@ wording from a near miss.
 A step delegates for one of two reasons: to keep a context clean, or to run
 independent tracks at once (REQ-0826). It never delegates because a task is
 large, because a large task split across agents shares a context nobody
-isolated (REQ-0828). An agent dispatched to implement in parallel declares
+isolated (REQ-0826). An agent dispatched to implement in parallel declares
 `isolation: worktree` in its dispatch and arranges no working directory for
 itself (REQ-2980). A repository defines an agent of its own in its own
 `.claude/agents/`, and the platform keeps it beside the unit's agent of the

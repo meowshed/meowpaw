@@ -102,11 +102,14 @@ Where a delegated agent and its reviewer disagree, the disagreement MUST be reso
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1030
+- replaces: [REQ-0828]
 
-The harness MUST choose delegation only for context isolation or for independent tracks.
+The harness MUST choose delegation only for context isolation or for independent tracks, and never because a task is large.
+
+Amended by ADR-4990: merges REQ-0828, which named one reason this rule already excludes.
 
 ## REQ-0828
 
