@@ -425,3 +425,35 @@ fn only_the_nearest_props_and_the_targets_after_the_project_apply() {
         run.out()
     );
 }
+
+#[test]
+fn an_unmet_pin_names_its_directory_before_the_reason() {
+    // SPC-1360: the directory opens the line, so it doesn't read as part of
+    // the versions that end the reason.
+    let repo = Repo::new(
+        "csharp-where",
+        &[
+            PROFILE,
+            ("shop/App.csproj", PROJECT),
+            ("global.json", "{ \"sdk\": { \"version\": \"8.0.100\" } }\n"),
+        ],
+    );
+    let unmet = dotnet_root(&repo, &["9.0.100"]);
+    let check = repo.run(&["csharp", "check"], &[("DOTNET_ROOT", &unmet)]);
+    assert!(
+        check
+            .lines()
+            .iter()
+            .any(|l| l == "unresolved: in shop, dotnet 8.0.100 pinned, 9.0.100 installed"),
+        "{}",
+        check.out()
+    );
+    let bind = repo.run(&["csharp", "bind"], &[("DOTNET_ROOT", &unmet)]);
+    assert!(
+        bind.lines()
+            .iter()
+            .any(|l| l == "# unresolved: in shop, dotnet 8.0.100 pinned, 9.0.100 installed"),
+        "{}",
+        bind.out()
+    );
+}

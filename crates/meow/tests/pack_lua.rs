@@ -277,3 +277,21 @@ fn a_profile_that_doesnt_parse_stops_every_command() {
         assert!(!run.out().contains("[stages]"), "{command}: {}", run.out());
     }
 }
+
+#[test]
+fn check_names_the_directory_before_its_unresolved_reason() {
+    // SPC-1370: the directory opens the line, so it doesn't read as part of
+    // the advice that ends the reason.
+    let repo = Repo::new(
+        "lua-where",
+        &[PROFILE, ("rocks/shop-1.0-1.rockspec", ROCKSPEC)],
+    );
+    let run = repo.run(&["lua", "check"], &[]);
+    assert_eq!(run.code(), 3, "{}", run.out());
+    assert!(
+        run.lines().iter().any(|l| l
+            == "unresolved: in rocks, Lua runtime not detected: set runtime.version in .luarc.json or declare [lua] runtime"),
+        "{}",
+        run.out()
+    );
+}
