@@ -80,15 +80,17 @@ About 75% of each index measured on 2026-12-01 was padding to its widest cell.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1100
 
 The record MUST let one requirement replace several, naming each requirement
 it replaces.
 
-Nothing merges a requirement today, so the set only grows: Vlie added 784 in
-November 2026.
+Without a merge the set only grows: Vlie added 784 in November 2026, before
+the record could merge one.
+
+Amended by ADR-4990: states its reason without "today", because the record now merges requirements through `replaces`.
 
 ## REQ-5410
 

@@ -61,12 +61,14 @@ layer above it cannot merge yet.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1090
 
 After any change to a pull request's base, the harness MUST read the base back
-from the tracker rather than assume the change took effect.
+from the code host rather than assume the change took effect.
+
+Amended by ADR-4990: reads the base back from the code host, which holds the pull request, in place of the tracker, which holds issues.
 
 ## REQ-1820
 
