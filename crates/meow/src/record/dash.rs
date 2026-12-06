@@ -471,7 +471,7 @@ impl Screen {
         if area.width < MIN_COLS || area.height < MIN_ROWS {
             frame.render_widget(
                 Paragraph::new(format!(
-                    "the terminal is {}x{}, and this view needs at least {MIN_COLS}x{MIN_ROWS}",
+                    "too small: {}x{}, needs {MIN_COLS}x{MIN_ROWS}",
                     area.width, area.height
                 )),
                 area,
@@ -596,6 +596,16 @@ fn run(terminal: &mut DefaultTerminal, view: &'static str) -> u8 {
     let polling = watcher.is_none();
     reader(view, repository, trigger, polling, tell);
     let quit = Arc::new(AtomicBool::new(false));
+    // A signal only sets the flag, and the loop below restores the terminal
+    // on its next turn, because ratatui handles no signal itself.
+    #[cfg(unix)]
+    for signal in [
+        signal_hook::consts::SIGTERM,
+        signal_hook::consts::SIGINT,
+        signal_hook::consts::SIGHUP,
+    ] {
+        let _ = signal_hook::flag::register(signal, quit.clone());
+    }
     let colour = std::env::var_os("NO_COLOR").is_none_or(|v| v.is_empty());
     let mut screen = Screen {
         view,
