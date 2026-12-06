@@ -1,6 +1,7 @@
 ---
 name: change
 description: The rules for every change to code in this repository. It MUST be loaded before any code is edited, written, refactored or deleted, including a one-line change, and before any test or other check is written. It MUST NOT be skipped, however small or obvious the change looks.
+user-invocable: false
 ---
 
 <role>

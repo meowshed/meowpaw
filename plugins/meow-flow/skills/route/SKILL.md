@@ -1,6 +1,7 @@
 ---
 name: route
 description: Routes a request to change the repository before work on it starts, and reports the route and its reason before any edit. It MUST be loaded before any file is edited, written or created for a request, a typo fix included, and when a person replies route none, reduced, full or one. It MUST NOT be skipped, however small the change looks.
+user-invocable: false
 ---
 
 <role>

@@ -246,6 +246,10 @@ load it (REQ-1110). A unit also follows these rules:
   no `commands/` directory (REQ-1111).
 - A skill with side effects is invoked only by a person, except the driver,
   `meow-flow:run`, which a run's hook makes the model invoke (REQ-4900).
+- A skill that is knowledge and not an action declares
+  `user-invocable: false`, so only the model loads it (REQ-4902). Pi's skill
+  front matter has no such key, so on Pi a person can still type
+  `/skill:<name>` for one.
 - A skill for one language or directory declares its `paths` (REQ-2682), and a
   skill whose work is a long read ending in a short answer runs in a forked
   context (REQ-2684). No shipped skill is either: each pack's skill governs a
@@ -472,7 +476,6 @@ the record reads it as open until this section stops listing it.
 
 - A prompt the harness ships MUST NOT carry an instruction whose removal leaves the measured result unchanged on the models the prompt serves. (REQ-1138) It waits until each prompt's case set scores differently in the two arms when one rule group is removed, on both Sonnet 5 and Opus 5.5, or the owner asks for the removal to run.
 - Where a plugin's settings can set the session's nesting depth for delegation and the platform ranks them below the user's and the repository's settings, the harness MUST set the depth so that no subagent the main conversation dispatches can dispatch another. (REQ-3271) It waits until a plugin's `settings.json` applies an `env` table or a key for the depth.
-- A unit that is knowledge and not an action MUST NOT be invocable by a person. (REQ-4902) It waits until each skill that holds only knowledge declares `user-invocable: false`, which no shipped skill does.
 - Material that is the same for every agent SHOULD be written once, not once for each agent. (REQ-1492) It waits until `packages/` is generated from `plugins/`, because each Pi package commits its own copy of its unit's skills and prompts.
 - Where the harness assembles a prompt itself, the opening and closing tags around outside text MUST carry one identifier generated for that call. (REQ-1132) It waits until the prose gate's judge wraps the text in tags carrying such an identifier, where it now escapes `</input>` alone.
 

@@ -1,6 +1,7 @@
 ---
 name: method
 description: The method's six steps, research, requirements, design, spec, implement and review, and the gate each checks. It MUST be loaded before any research, requirement, decision, specification or defect record is written, before a decision's or a defect's plan is implemented, and before a pull request is reviewed. It MUST NOT be skipped, however small the record looks.
+user-invocable: false
 ---
 
 <role>

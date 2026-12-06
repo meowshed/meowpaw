@@ -1,6 +1,7 @@
 ---
 name: debug
 description: How a defect is debugged in this repository. It MUST be loaded before looking for the cause of any bug, failing check, crash or wrong output, including one that looks obvious. It MUST NOT be skipped, however quick the fix seems.
+user-invocable: false
 ---
 
 <role>

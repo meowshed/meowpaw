@@ -1,6 +1,7 @@
 ---
 name: write
 description: How a skill, agent definition, output style, command or hook prompt for Claude Code is written in this repository. It MUST be loaded before any of them is created, edited or reviewed, including a one-line change to a skill's description. It MUST NOT be skipped, however small the change looks.
+user-invocable: false
 ---
 
 <role>

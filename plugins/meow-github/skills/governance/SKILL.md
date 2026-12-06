@@ -1,6 +1,7 @@
 ---
 name: governance
 description: The rule that a repository's governance is asked about and never changed unasked. It MUST be loaded before a person is asked to change, protect, approve, add, disable, set, edit or delete branch protection, a ruleset, a repository setting, an Actions permission, a secret, a variable, a webhook, a collaborator or a workflow file. It MUST NOT be skipped, however short or simple the work looks.
+user-invocable: false
 ---
 
 <role>
