@@ -526,10 +526,13 @@ A run's hook can only hand the model a prompt, so the model has to invoke the dr
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1030
 
-A unit that is knowledge and not an action MUST NOT be invocable by a person.
+Where the platform offers a way to hide a unit from a person, a unit that is
+knowledge and not an action MUST NOT be invocable by a person.
 
 A person has nothing to run in it, so listing it as a command only crowds the commands they do use.
+
+Amended by ADR-4990: Pi offers no key that hides a skill from a person, so the obligation holds where the platform offers one.

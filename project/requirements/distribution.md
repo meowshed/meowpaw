@@ -247,13 +247,16 @@ the way a caller can.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1080
 
-Where the harness recommends an installation, it MUST say that a required
-unit is enabled automatically and can't be disabled while a unit that
-requires it is enabled.
+Where the harness recommends an installation, it MUST say how each unit the
+installed unit requires is enabled: the core unit by the platform, which keeps
+it enabled while the unit is on, and any other only by installing it beside
+the unit.
+
+Amended by ADR-4990: the platform enables only the core unit with another, because a unit names only the core under `dependencies` (REQ-4502), so a page tells the reader to install any other required unit.
 
 ## REQ-3160
 

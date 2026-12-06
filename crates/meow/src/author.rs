@@ -1057,11 +1057,23 @@ fn manifest_rules(root: &Path, unit: &Path) -> Vec<String> {
     }
     let readme = unit.join("README.md");
     let read = std::fs::read_to_string(&readme).unwrap_or_default();
+    // The platform enables only the core with a unit, so the page says that
+    // of the core and tells the reader to install any other required unit.
+    let naming = |required: &str, word: &str| {
+        read.lines()
+            .any(|l| l.contains(required) && l.to_lowercase().contains(word))
+    };
     for required in units.into_iter().flatten() {
-        let says = read.contains(&required) && read.contains("enabled");
-        if !says {
+        if required == "meow-core" {
+            if !(read.contains(&required) && read.contains("enabled")) {
+                out.push(format!(
+                    "{}: requires {required} and doesn't say the platform enables it and keeps it enabled while this unit is on (REQ-3006)",
+                    shown(root, &readme)
+                ));
+            }
+        } else if read.contains(&format!("enables `{required}`")) || !naming(&required, "install") {
             out.push(format!(
-                "{}: requires {required} and doesn't say the platform enables it and keeps it enabled while this unit is on (REQ-3006)",
+                "{}: requires {required} and doesn't say to install it beside this unit, which the platform doesn't enable on its own (REQ-3006)",
                 shown(root, &readme)
             ));
         }
