@@ -429,3 +429,184 @@ fn a_terminal_too_small_shows_one_line_until_it_grows() {
         s.contains("ADR-0010") && !s.contains("too small")
     });
 }
+
+/// The fixture with a draft decision waiting for approval.
+fn with_draft(name: &str) -> Dir {
+    let dir = fixture(name);
+    write(
+        &dir.0.join("project"),
+        "adrs/ADR-0020-a-draft.md",
+        &record(
+            "adr",
+            "ADR-0020",
+            "draft",
+            "addresses: [REQ-0002]\n",
+            &DECISION,
+        ),
+    );
+    dir
+}
+
+/// The lines of the list under the heading, without blank ones and without
+/// the footer.
+fn listed(shown: &str) -> Vec<String> {
+    shown
+        .lines()
+        .skip(1)
+        .filter(|l| !l.trim().is_empty() && !l.contains(binary()))
+        .map(|l| l.trim().to_string())
+        .collect()
+}
+
+/// ADR-4980 outcome 1, REQ-5606, REQ-5610: a draft is listed first, with the
+/// command that approves it, and nothing above it.
+#[test]
+fn attention_lists_a_draft_first_with_its_approval() {
+    let dir = with_draft("attention");
+    let view = View::start(&dir.0, "attention", &[], 30, 160);
+    let shown = view.shows("paw approve ADR-0020");
+    let rows = listed(&shown);
+    assert!(
+        rows.first().is_some_and(|r| r.contains("ADR-0020")
+            && r.contains("waiting")
+            && r.contains("paw approve ADR-0020")),
+        "{shown}"
+    );
+    assert!(
+        rows.iter().skip(1).all(|r| !r.contains("waiting")),
+        "{shown}"
+    );
+}
+
+/// SPC-1400 "What each view shows": the chain lists each open decision with
+/// the step it stands at, its next step and what `paw ready` says, the
+/// waiting ones first.
+#[test]
+fn the_chain_lists_each_open_record_with_its_step() {
+    let dir = with_draft("chain");
+    let view = View::start(&dir.0, "chain", &[], 30, 160);
+    let shown = view.shows("ADR-0010");
+    let rows = listed(&shown);
+    let draft = rows.iter().position(|r| r.contains("ADR-0020")).unwrap();
+    let open = rows.iter().position(|r| r.contains("ADR-0010")).unwrap();
+    assert!(draft < open, "{shown}");
+    assert!(rows[open].contains("implement"), "{shown}");
+    assert!(rows[open].contains("paw ready"), "{shown}");
+}
+
+/// REQ-5654, SPC-1400: requirements are grouped by topic, Enter on a topic
+/// lists its requirements with their states, and Enter on a requirement shows
+/// what `paw show` prints for it.
+#[test]
+fn the_requirements_view_groups_by_topic_and_opens_each() {
+    let dir = fixture("requirements");
+    let view = View::start(&dir.0, "requirements", &[], 30, 160);
+    let shown = view.shows("storage");
+    assert!(shown.contains("2 in force"), "{shown}");
+    view.keys(b"\r");
+    view.shows("REQ-0002");
+    view.keys(b"j\r");
+    view.shows("REQ-0002 requirement, approved");
+    view.keys(b"h");
+    view.shows("REQ-0001");
+}
+
+/// ADR-4980 outcome 2: on this repository the topics' counts add up to the
+/// `in force` figure `paw status` prints.
+#[test]
+fn the_topics_add_up_to_what_status_counts() {
+    let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let status = Command::new(binary())
+        .args(["record", "status"])
+        .current_dir(&repository)
+        .env("MEOW_LAYOUT", layout())
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&status.stdout);
+    let figure: usize = text
+        .lines()
+        .find_map(|l| {
+            l.trim()
+                .split_once(" in force:")
+                .map(|(n, _)| n.to_string())
+        })
+        .expect("status printed no in force figure")
+        .parse()
+        .unwrap();
+    let view = View::start(&repository, "requirements", &[], 120, 200);
+    let shown = view.wait_for("the topics", |s| s.matches(" in force").count() > 10);
+    let sum: usize = shown
+        .lines()
+        .filter_map(|l| l.split_once(" in force").map(|(head, _)| head))
+        .filter_map(|head| head.rsplit(' ').next()?.parse::<usize>().ok())
+        .sum();
+    assert_eq!(sum, figure, "{shown}");
+}
+
+/// Whether `bytes` hold a colour escape sequence: a foreground or background
+/// colour in any of the terminal's forms.
+fn coloured(bytes: &[u8]) -> bool {
+    let text = String::from_utf8_lossy(bytes);
+    let mut rest = text.as_ref();
+    while let Some(at) = rest.find("\x1b[") {
+        let tail = &rest[at + 2..];
+        let end = tail
+            .find(|c: char| c.is_ascii_alphabetic())
+            .unwrap_or(tail.len());
+        if tail[end..].starts_with('m') {
+            for code in tail[..end].split(';') {
+                if let Ok(n) = code.parse::<u32>()
+                    && matches!(n, 30..=39 | 40..=49 | 90..=97 | 100..=107)
+                    && n != 39
+                    && n != 49
+                {
+                    return true;
+                }
+            }
+        }
+        rest = &tail[end..];
+    }
+    false
+}
+
+/// ADR-4980 outcome 3, REQ-5614, REQ-5616: with `NO_COLOR` set, no view
+/// prints a colour, and every state still reads as a word.
+#[test]
+fn no_color_prints_no_colour_and_keeps_every_word() {
+    let dir = with_draft("no-color");
+    for (view, word) in [
+        ("attention", "waiting"),
+        ("chain", "waiting"),
+        ("requirements", "in force"),
+    ] {
+        let coloured_view = View::start(&dir.0, view, &[], 30, 160);
+        coloured_view.shows(word);
+        std::thread::sleep(Duration::from_millis(300));
+        assert!(
+            coloured(&coloured_view.raw.lock().unwrap()),
+            "{view} printed no colour even without NO_COLOR"
+        );
+        let plain = View::start(&dir.0, view, &[("NO_COLOR", "1")], 30, 160);
+        plain.shows(word);
+        std::thread::sleep(Duration::from_millis(300));
+        assert!(
+            !coloured(&plain.raw.lock().unwrap()),
+            "{view} printed a colour with NO_COLOR set"
+        );
+    }
+}
+
+/// REQ-5658: `?` lists the keys, and `/` filters the list by text.
+#[test]
+fn the_keys_list_themselves_and_filter() {
+    let dir = with_draft("keys");
+    let view = View::start(&dir.0, "attention", &[], 30, 160);
+    view.shows("ADR-0010");
+    view.keys(b"?");
+    view.shows("filter the list by text");
+    view.keys(b"?");
+    view.keys(b"/ADR-0020\r");
+    view.wait_for("only the draft", |s| {
+        s.contains("ADR-0020") && !listed(s).iter().any(|r| r.contains("ADR-0010"))
+    });
+}
