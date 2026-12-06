@@ -106,7 +106,7 @@ Where markers sit in several directories, each stage joins the bound commands
 with `&&`, each run in its own directory, and a directory whose stage is
 unbound or unresolved is a comment ending `(in <dir>)`, with the root written
 `.`. The notes of every directory that bound the stage follow the joined
-command.
+command, each note once however many directories carry it.
 
 ### What `check` finds
 

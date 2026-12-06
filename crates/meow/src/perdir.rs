@@ -175,7 +175,8 @@ pub(crate) fn runs(command: &str, tool: &str) -> bool {
 
 /// The line `bind` prints for `stage`: the one binding where a single
 /// directory activates, and otherwise one command joining each directory's
-/// bound command, with a comment naming each directory that bound nothing.
+/// bound command, each note printed once, with a comment naming each
+/// directory that bound nothing.
 pub(crate) fn merge(stage: &str, per_dir: &[(String, Binding)]) -> Vec<String> {
     if let [(_, only)] = per_dir {
         return only.lines();
@@ -189,7 +190,11 @@ pub(crate) fn merge(stage: &str, per_dir: &[(String, Binding)]) -> Vec<String> {
     if !bound.is_empty() {
         let command: Vec<&str> = bound.iter().filter_map(|b| b.command()).collect();
         let mut joined = Binding::bound(stage, "", &command.join(" && "));
-        joined.notes = bound.iter().flat_map(|b| b.notes.clone()).collect();
+        for note in bound.iter().flat_map(|b| &b.notes) {
+            if !joined.notes.contains(note) {
+                joined.notes.push(note.clone());
+            }
+        }
         lines = joined.lines();
     }
     for (dir, binding) in per_dir {
