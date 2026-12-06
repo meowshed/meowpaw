@@ -180,13 +180,15 @@ A decision with no plan has crossed its gate without saying how its work gets do
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
-- elaborates: SPC-1080
+- elaborates: SPC-1070
 
 A defect whose triage enters at implement MUST carry a `## Plan` of ordered steps.
 
 The fix is then reviewed as a change, with no second record to hold it.
+
+Amended by ADR-4990: elaborates SPC-1070, which states the check, in place of SPC-1080, which never cites it.
 
 ## REQ-3676
 
