@@ -219,21 +219,20 @@ the record reads it as open until this section stops listing it.
 
 ## Failure paths
 
-| Condition                                              | What happens                                                                                                                                                    |
-| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A hook crashes, times out or exits other than 0 and 2  | The call goes through the repository's permission flow; nothing is approved                                                                                     |
-| A blocking hook's binary is missing                    | Every call it matches is denied, exit 2, naming the unit and the install command                                                                                |
-| The binary is missing from an install with no binaries | The denial names the `github` source as the cause and the marketplace that carries the binaries                                                                 |
-| `meow-flow`'s binary is missing                        | The session starts, with a line saying the record wasn't checked                                                                                                |
-| `meow-checks`' binary is missing                       | The counter doesn't advance, and the hook says so; nothing is blocked                                                                                           |
-| `meow-loop`'s binary is missing                        | `guard` denies every call it matches; `prompt` and `stop` say nothing and start or end no run                                                                   |
-| `meow-github`'s binary is missing                      | `irreversible-guard` prints the launcher's usage line and exits 2, so every Bash call is denied without the install command, which is a defect against REQ-1426 |
-| The platform is older than the unit's `requires.toml`  | The launcher prints the version it needs and exits 3, which the platform reads as abstention                                                                    |
-| A hook answers `allow` or rewrites its input           | `meow-author check` fails in the gate, naming the file and the hook                                                                                             |
-| A hook names a network command                         | `meow-author check` fails, unless it is the prose gate's judge inside its bound                                                                                 |
-| The prose gate's hook has no timeout, or one over 120  | `meow-author check` fails the judge call, because the exception rests on that bound                                                                             |
-| A hook has no sentence in its README                   | `meow-author check` fails, naming the unit and the hook                                                                                                         |
-| A hook builds a network call at run time               | The check can't see it, and review holds it                                                                                                                     |
+| Condition                                              | What happens                                                                                    |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| A hook crashes, times out or exits other than 0 and 2  | The call goes through the repository's permission flow; nothing is approved                     |
+| A blocking hook's binary is missing                    | Every call it matches is denied, exit 2, naming the unit and the install command                |
+| The binary is missing from an install with no binaries | The denial names the `github` source as the cause and the marketplace that carries the binaries |
+| `meow-flow`'s binary is missing                        | The session starts, with a line saying the record wasn't checked                                |
+| `meow-checks`' binary is missing                       | The counter doesn't advance, and the hook says so; nothing is blocked                           |
+| `meow-loop`'s binary is missing                        | `guard` denies every call it matches; `prompt` and `stop` say nothing and start or end no run   |
+| The platform is older than the unit's `requires.toml`  | The launcher prints the version it needs and exits 3, which the platform reads as abstention    |
+| A hook answers `allow` or rewrites its input           | `meow-author check` fails in the gate, naming the file and the hook                             |
+| A hook names a network command                         | `meow-author check` fails, unless it is the prose gate's judge inside its bound                 |
+| The prose gate's hook has no timeout, or one over 120  | `meow-author check` fails the judge call, because the exception rests on that bound             |
+| A hook has no sentence in its README                   | `meow-author check` fails, naming the unit and the hook                                         |
+| A hook builds a network call at run time               | The check can't see it, and review holds it                                                     |
 
 ## Questions
 

@@ -4,8 +4,8 @@
 
 # Runs this unit's binary of the native tool for this machine (SPC-1080).
 # Where there is none, it reports the history as unread, because a history
-# nobody read must never read as one that holds nothing, and lets the hook's
-# guard pass every call.
+# nobody read must never read as one that holds nothing, and lets each guard
+# the extension runs pass every call.
 
 case $0 in
 */*) here=${0%/*} ;;
@@ -33,9 +33,10 @@ if [ -n "${MEOWPAW_BINARY:-}" ] && [ -x "$MEOWPAW_BINARY" ]; then
 fi
 
 reason="no paw executable was found for this machine, $(uname -s 2>/dev/null) on $(uname -m 2>/dev/null); reinstall the unit, which ships one for macOS, Linux and Windows on arm64 and x86_64"
-if [ "$1" = "governance-guard" ]; then
+if [ "$1" = "governance-guard" ] || [ "$1" = "irreversible-guard" ]; then
   # The hook runs on every Bash call, and a hook that fails blocks them all,
-  # so with no binary it lets every call through to the person's own rules.
+  # so with no binary each guard lets every call through to the person's own
+  # rules.
   cat >/dev/null
   exit 0
 fi
@@ -49,5 +50,5 @@ project | sync | upgrade | retire)
   exit 3
   ;;
 esac
-echo "usage: meow-github history [--wait] [<owner>/<name>] | project <decision|defect> [--check] [--wait] [<owner>/<name>] | sync <decision|defect> [--check] [--wait] [<owner>/<name>] | upgrade [--check] [--wait] [<owner>/<name>] | retire --base <rev> [--check] [--wait] [<owner>/<name>] | governance-guard" >&2
+echo "usage: meow-github history [--wait] [<owner>/<name>] | project <decision|defect> [--check] [--wait] [<owner>/<name>] | sync <decision|defect> [--check] [--wait] [<owner>/<name>] | upgrade [--check] [--wait] [<owner>/<name>] | retire --base <rev> [--check] [--wait] [<owner>/<name>] | governance-guard | irreversible-guard" >&2
 exit 2

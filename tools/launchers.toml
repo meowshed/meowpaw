@@ -225,15 +225,15 @@ exit 0
 subcommand = 'github'
 comment = [
   "Where there is none, it reports the history as unread, because a history",
-  "nobody read must never read as one that holds nothing, and lets the hook's",
-  "guard pass every call.",
+  "nobody read must never read as one that holds nothing, and each guard the",
+  "hook runs denies every call it matches and says how to install the binary.",
 ]
 tail = '''
 @REASON@
-if [ "$1" = "governance-guard" ]; then
+if [ "$1" = "governance-guard" ] || [ "$1" = "irreversible-guard" ]; then
   # A launcher with no binary can't tell which call its program would have let
-  # through, so the hook denies every Bash call it matches and says how to
-  # install the binary (ADR-2710).
+  # through, so each guard denies every Bash call it matches and says how to
+  # install the binary (SPC-1240).
   cat >/dev/null
   echo "meow-github: denied $1 because $reason, with this command in a terminal outside the session: $fix" >&2
   exit 2
@@ -248,15 +248,21 @@ project | sync | upgrade | retire)
   exit 3
   ;;
 esac
-echo "usage: meow-github history [--wait] [<owner>/<name>] | project <decision|defect> [--check] [--wait] [<owner>/<name>] | sync <decision|defect> [--check] [--wait] [<owner>/<name>] | upgrade [--check] [--wait] [<owner>/<name>] | retire --base <rev> [--check] [--wait] [<owner>/<name>] | governance-guard" >&2
+echo "usage: meow-github history [--wait] [<owner>/<name>] | project <decision|defect> [--check] [--wait] [<owner>/<name>] | sync <decision|defect> [--check] [--wait] [<owner>/<name>] | upgrade [--check] [--wait] [<owner>/<name>] | retire --base <rev> [--check] [--wait] [<owner>/<name>] | governance-guard | irreversible-guard" >&2
 exit 2
 '''
 [launcher.meow-github.pi]
+comment = [
+  "Where there is none, it reports the history as unread, because a history",
+  "nobody read must never read as one that holds nothing, and lets each guard",
+  "the extension runs pass every call.",
+]
 tail = '''
 @REASON@
-if [ "$1" = "governance-guard" ]; then
+if [ "$1" = "governance-guard" ] || [ "$1" = "irreversible-guard" ]; then
   # The hook runs on every Bash call, and a hook that fails blocks them all,
-  # so with no binary it lets every call through to the person's own rules.
+  # so with no binary each guard lets every call through to the person's own
+  # rules.
   cat >/dev/null
   exit 0
 fi
@@ -270,7 +276,7 @@ project | sync | upgrade | retire)
   exit 3
   ;;
 esac
-echo "usage: meow-github history [--wait] [<owner>/<name>] | project <decision|defect> [--check] [--wait] [<owner>/<name>] | sync <decision|defect> [--check] [--wait] [<owner>/<name>] | upgrade [--check] [--wait] [<owner>/<name>] | retire --base <rev> [--check] [--wait] [<owner>/<name>] | governance-guard" >&2
+echo "usage: meow-github history [--wait] [<owner>/<name>] | project <decision|defect> [--check] [--wait] [<owner>/<name>] | sync <decision|defect> [--check] [--wait] [<owner>/<name>] | upgrade [--check] [--wait] [<owner>/<name>] | retire --base <rev> [--check] [--wait] [<owner>/<name>] | governance-guard | irreversible-guard" >&2
 exit 2
 '''
 
