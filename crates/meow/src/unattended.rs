@@ -469,6 +469,19 @@ mod tests {
     }
 
     #[test]
+    fn a_command_that_withdraws_a_record_is_recognised() {
+        // REQ-2406: `paw withdraw` amends an approved requirement, so a run
+        // that may not amend one may not run it.
+        assert!(withdraws(
+            "plugins/meow-flow/bin/paw withdraw REQ-0001 --by ADR-0002"
+        ));
+        assert!(withdraws("paw record withdraw REQ-0001 --by ADR-0002"));
+        assert!(withdraws("cd x && paw withdraw REQ-0001 --by ADR-0002"));
+        assert!(!withdraws("paw status"));
+        assert!(!withdraws("echo paw withdraw is documented"));
+    }
+
+    #[test]
     fn a_push_is_denied_unless_it_names_a_branch_that_is_not_the_trunk() {
         assert!(push_denied("git push", "main"));
         assert!(push_denied("git push origin", "main"));
