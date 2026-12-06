@@ -29,10 +29,10 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-0024](adoption.md#req-0024): An override MUST be a file in the repository, never an edit to an installed harness file, because an edited installation is lost at the next upgrade.
 - [REQ-0026](adoption.md#req-0026): Where a repository already has a convention of its own, whether a template, a command, a configuration or a standard, the harness MUST use it and supply its own only where none exists.
 - [REQ-0028](adoption.md#req-0028): Installing the harness MUST NOT oblige a repository to keep the record.
-- [REQ-0030](adoption.md#req-0030): A repository that keeps no record MUST still receive routing, the verification verbs, the gates, the evidence rules and the source-control conventions.
+- [REQ-0030](adoption.md#req-0030): A repository that keeps no record MUST still receive routing, the verification stages, the gates, the evidence rules and the source-control conventions.
 - [REQ-0032](adoption.md#req-0032): Adoption MUST be complete at each of three levels, each usable without the one above it: the kernel alone, the method with the record kept by hand and the method with the tool that reads the record.
 - [REQ-0036](adoption.md#req-0036): Where the harness can't do something because a unit, a tool or an artifact is absent, it MUST report the capability as unavailable.
-- [REQ-0038](adoption.md#req-0038): A report of an unavailable capability or an unresolved verb MUST name what would make it available.
+- [REQ-0038](adoption.md#req-0038): A report of an unavailable capability or an unresolved stage MUST name what would make it available.
 - [REQ-0040](adoption.md#req-0040): The harness MUST NOT substitute a weaker capability for an unavailable one.
 - [REQ-3178](adoption.md#req-3178): The harness MUST NOT require anything a person installs or operates separately from the units it ships, though a unit may carry a program, a server or a daemon of its own.
 - [REQ-3180](adoption.md#req-3180): A unit MUST keep whatever it needs to run its own capabilities inside the unit or in the per-unit directory the platform provides, never in the repository it works on.
@@ -52,7 +52,7 @@ Each names its ground: the specification it elaborates, or who imposed it.
 
 ## artifacts
 
-- [REQ-0510](artifacts.md#req-0510): Artifacts MUST live in the repository under version control.
+- [REQ-0510](artifacts.md#req-0510): Where the repository declares no location for the record, its artifacts MUST live in the repository under version control.
 - [REQ-0514](artifacts.md#req-0514): Each artifact MUST carry machine-readable metadata, in the document itself, declaring its kind, its status and the date it was last revised.
 - [REQ-0516](artifacts.md#req-0516): The harness MUST fix the meaning of each artifact kind.
 - [REQ-0518](artifacts.md#req-0518): The harness MUST identify an artifact by its declared path and its own metadata, and never by its file name.
@@ -301,7 +301,7 @@ Each names its ground: the specification it elaborates, or who imposed it.
 
 - [REQ-2290](diagrams.md#req-2290): A diagram MUST be written as text in the document that carries it, never embedded as an image.
 - [REQ-2292](diagrams.md#req-2292): The default diagram notation MUST render where the corpus is read, with no build step, no plugin and no generated file.
-- [REQ-2294](diagrams.md#req-2294): A diagram notation that needs a build step MUST be used only outside the record, with its cost stated wherever it is used.
+- [REQ-2294](diagrams.md#req-2294): A diagram notation that needs a build step MUST NOT be used in the record.
 - [REQ-2296](diagrams.md#req-2296): The diagram notation MUST be declared per repository.
 - [REQ-2300](diagrams.md#req-2300): Everything a diagram asserts MUST be stated in prose beside it.
 - [REQ-2302](diagrams.md#req-2302): A diagram MUST NOT carry an obligation or a reason.
@@ -317,18 +317,18 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-1485](distribution.md#req-1485): The harness MUST publish its marketplace at one address that serves every release, so the platform's own update brings a person a later release with nothing downloaded by hand.
 - [REQ-1486](distribution.md#req-1486): The machine-provisioning system already in use MUST be able to install and configure the harness with no human step.
 - [REQ-1488](distribution.md#req-1488): Machine-specific or secret configuration MUST be supplied outside the repository and outside the installed harness files.
-- [REQ-1490](distribution.md#req-1490): The harness SHOULD be portable to another agent that supports equivalent primitives.
+- [REQ-1490](distribution.md#req-1490): The harness MUST keep what is specific to Claude Code in the files the platform reads, the hook declarations, an agent definition's front matter and the plugin manifest, so a port to another agent that supports equivalent primitives rewrites those files and reuses the rest.
 - [REQ-1492](distribution.md#req-1492): Material that is the same for every agent SHOULD be written once, not once for each agent.
 - [REQ-1494](distribution.md#req-1494): Configuration the harness owns MUST be written in one declarative format, the same in every unit.
 - [REQ-2990](distribution.md#req-2990): Every unit the harness ships MUST carry a version.
-- [REQ-2992](distribution.md#req-2992): The harness MUST declare its public interface: the verbs and their outcomes, the artifact kinds and their front matter, the record's paths and identifier formats, the profile's keys, the command surface and the evidence format.
+- [REQ-2992](distribution.md#req-2992): The harness MUST declare its public interface: the stages and their outcomes, the artifact kinds and their front matter, the record's paths and identifier formats, the profile's keys, the command surface and the evidence format.
 - [REQ-2994](distribution.md#req-2994): The harness MUST stay at major version zero until its public interface stops moving.
 - [REQ-2996](distribution.md#req-2996): A released version MUST NOT be modified, so every change ships as a new version.
 - [REQ-2998](distribution.md#req-2998): A pack MUST declare the range of the kernel's contract version it depends on.
 - [REQ-3000](distribution.md#req-3000): The harness MUST NOT store anything that must survive an upgrade under a unit's own installed root, because that path changes on update.
 - [REQ-3002](distribution.md#req-3002): A changelog MUST be written for the person whose repository changes, never generated from commits.
 - [REQ-3004](distribution.md#req-3004): A deprecation MUST be announced in one release and removed in a later one, with a deprecated front-matter field accepted beside its replacement throughout that window.
-- [REQ-3006](distribution.md#req-3006): Where the harness recommends an installation, it MUST say that a required unit is enabled automatically and can't be disabled while a unit that requires it is enabled.
+- [REQ-3006](distribution.md#req-3006): Where the harness recommends an installation, it MUST say how each unit the installed unit requires is enabled: the core unit by the platform, which keeps it enabled while the unit is on, and any other only by installing it beside the unit.
 - [REQ-3160](distribution.md#req-3160): A unit's catalogue entry MUST link to that unit's documentation page.
 - [REQ-3162](distribution.md#req-3162): A unit's catalogue entry MUST carry the fields the platform displays before an install: the description, the homepage, the repository, the licence and the keywords.
 - [REQ-3168](distribution.md#req-3168): The command a person runs to check and query the record MUST be named `paw`.
@@ -395,7 +395,7 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-1182](helpers.md#req-1182): A helper MUST make exactly one determination.
 - [REQ-1184](helpers.md#req-1184): A helper's output MUST be structured and stable, so that a change to it is a change to a contract.
 - [REQ-1186](helpers.md#req-1186): Helpers MUST be covered by the same verification stages as any other code the harness ships.
-- [REQ-1190](helpers.md#req-1190): Where the platform can supply a helper's output before the model reads a command, the harness SHOULD use that output and spend no turns computing it.
+- [REQ-1190](helpers.md#req-1190): Where a hook can run a helper before the model reads a command, the harness MUST run the helper from the hook and spend no turns computing its output.
 - [REQ-2590](helpers.md#req-2590): The harness MUST record which search mode produced a result.
 - [REQ-2592](helpers.md#req-2592): The harness MUST assert that something is absent only from a search that examines everything, and never from one that ranks.
 - [REQ-2594](helpers.md#req-2594): Where a search returns fragments, the harness MUST cite the file and the section, and read the surrounding text before quoting.
@@ -495,13 +495,13 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-1548](onboarding.md#req-1548): Onboarding MUST give every recovered statement a confidence.
 - [REQ-1550](onboarding.md#req-1550): Onboarding MUST deliver what it couldn't determine as a gap, and never omit it.
 - [REQ-1552](onboarding.md#req-1552): Onboarding MUST read an existing harness as evidence before anything replaces it.
-- [REQ-1554](onboarding.md#req-1554): Onboarding MUST report which verbs resolve before anything else.
+- [REQ-1554](onboarding.md#req-1554): Onboarding MUST report which stages resolve before anything else.
 - [REQ-1556](onboarding.md#req-1556): Onboarding MUST give every existing document exactly one outcome before the harness deletes it: migrated to a named artifact, cited as a source, superseded by a named artifact, or discarded with a recorded reason.
 - [REQ-1558](onboarding.md#req-1558): Onboarding MUST stop at an approval, handing over the gap list and the outcome of every existing document.
 - [REQ-1560](onboarding.md#req-1560): The harness MUST be able to write a profile and a constitution into a repository that has neither.
 - [REQ-1561](onboarding.md#req-1561): Where a repository is inconsistent about a convention, the step that writes a profile MUST report the inconsistency without choosing one of the variants.
 - [REQ-1562](onboarding.md#req-1562): The step that writes a profile MUST record the repository's existing layout and templates in place of imposing new ones.
-- [REQ-1563](onboarding.md#req-1563): The step that writes a profile MUST write only the files the harness owns, never creating a unit of work, running a verb, installing anything that changes what other tools do or editing a file the repository already keeps.
+- [REQ-1563](onboarding.md#req-1563): The step that writes a profile MUST write only the files the harness owns, never creating a unit of work, running a stage, installing anything that changes what other tools do or editing a file the repository already keeps.
 - [REQ-1564](onboarding.md#req-1564): The step that writes a profile MUST be re-runnable, and say what changed whenever it overwrites an existing profile.
 - [REQ-3092](onboarding.md#req-3092): Onboarding MUST report an observed convention as a frequency offered as a decision, never asserted as a rule.
 - [REQ-3094](onboarding.md#req-3094): Onboarding MUST NOT rewrite an existing file to match a convention the repository hasn't adopted.
@@ -520,24 +520,24 @@ Each names its ground: the specification it elaborates, or who imposed it.
 
 ## packs
 
-- [REQ-2410](packs.md#req-2410): Where a pack resolves a verb to a tool that covers less than the ecosystem's default, the pack MUST run the remainder as well or report what is no longer checked.
-- [REQ-2412](packs.md#req-2412): Where a language runs the examples in its documentation as tests, the test verb MUST run them, never resolving to a runner that silently omits them.
-- [REQ-2414](packs.md#req-2414): Where a language ships a detector for the defect class its programs most often have, the test verb MUST enable it by default, with any repository that turns it off having that recorded.
-- [REQ-2416](packs.md#req-2416): A pack MUST collect a verb's result in the machine-readable report format the ecosystem provides for it, and where none exists, say that the result is captured output.
-- [REQ-2418](packs.md#req-2418): Where a verb's tool writes files that are deleted unless the run asks for them, the pack MUST ask for them and name where they were kept.
-- [REQ-2420](packs.md#req-2420): Where several tools serve one verb in an ecosystem, the pack MUST resolve the verb from what the repository configured, never choosing between them on its own.
+- [REQ-2410](packs.md#req-2410): Where a pack resolves a stage to a tool that covers less than the ecosystem's default, the pack MUST run the remainder as well or report what is no longer checked.
+- [REQ-2412](packs.md#req-2412): Where a language runs the examples in its documentation as tests, the test stage MUST run them, never resolving to a runner that silently omits them.
+- [REQ-2414](packs.md#req-2414): Where a language ships a detector for the defect class its programs most often have, the test stage MUST enable it by default, with any repository that turns it off having that recorded.
+- [REQ-2416](packs.md#req-2416): A pack MUST collect a stage's result in the machine-readable report format the ecosystem provides for it, and where none exists, say that the result is captured output.
+- [REQ-2418](packs.md#req-2418): Where a stage's tool writes files that are deleted unless the run asks for them, the pack MUST ask for them and name where they were kept.
+- [REQ-2420](packs.md#req-2420): Where several tools serve one stage in an ecosystem, the pack MUST resolve the stage from what the repository configured, never choosing between them on its own.
 - [REQ-2422](packs.md#req-2422): A pack MUST NOT enable a lint group, a strictness setting or an analysis level the repository didn't ask for.
-- [REQ-2424](packs.md#req-2424): Where a pack changes a tool's configuration, it MUST edit the configuration as structured data, never as text, and verify that the result parses.
+- [REQ-2424](packs.md#req-2424): A pack MUST read a tool's configuration as structured data, never as text.
 - [REQ-2426](packs.md#req-2426): Where a project declares an environment or a package manager, the pack MUST invoke tools through it, never through whatever the shell resolves.
 - [REQ-2428](packs.md#req-2428): Where a repository pins a toolchain version, the pack MUST run the verbs under that version and report any difference between it and what is installed.
 - [REQ-2430](packs.md#req-2430): The harness MUST NOT apply a fix that the tool producing it classifies as unsafe.
-- [REQ-2432](packs.md#req-2432): When a pack reports a verb as clean, it MUST report which rule groups or analyses were enabled and, where the tool suppresses findings below a level by default, the level it ran at.
-- [REQ-2434](packs.md#req-2434): Where a verb's meaning depends on settings, not on the command, the pack MUST read those settings and report a setting that is absent as a finding.
+- [REQ-2432](packs.md#req-2432): When a pack reports a stage as clean, it MUST report which rule groups or analyses were enabled and, where the tool suppresses findings below a level by default, the level it ran at.
+- [REQ-2434](packs.md#req-2434): Where a stage's meaning depends on settings, not on the command, the pack MUST read those settings and report a setting that is absent as a finding.
 - [REQ-2436](packs.md#req-2436): A supply-chain check MUST state whether it covers transitive dependencies and whether it reports presence or reachability.
 - [REQ-2438](packs.md#req-2438): A check that failed because a source couldn't be reached or was misconfigured MUST be reported as such, never as a finding about the work.
 - [REQ-2440](packs.md#req-2440): A suggestion that code could use a newer feature MUST be reported during a check, never applied.
 - [REQ-2442](packs.md#req-2442): A verb MUST NOT leave files in the working tree, so where its tool writes output by default, the pack directs that output outside the tree.
-- [REQ-2446](packs.md#req-2446): Where a language is evaluated by a host or has several implementations, the pack MUST report every verb unresolved until it has detected which one applies.
+- [REQ-2446](packs.md#req-2446): Where a language is evaluated by a host or has several implementations, the pack MUST report every stage unresolved until it has detected which one applies.
 - [REQ-2448](packs.md#req-2448): Where a build step has a prerequisite that another form of the same step performs implicitly, the pack MUST perform that prerequisite explicitly.
 - [REQ-2450](packs.md#req-2450): A pack MUST state which of an ecosystem's generated files are project state to be committed and which are cache to be ignored.
 - [REQ-2452](packs.md#req-2452): Where a document format renders differently between targets, the repository MUST declare which target its documents are written for.
@@ -573,10 +573,10 @@ Each names its ground: the specification it elaborates, or who imposed it.
 ## pi-packages
 
 - [REQ-4100](pi-packages.md#req-4100): Every unit the marketplace lists MUST ship as a Pi package under the `@meowshed` scope, carrying that unit's skills, launcher, extension and supporting files and declaring its resources under the `pi` key of its `package.json`.
-- [REQ-4104](pi-packages.md#req-4104): Each Claude Code hook a unit ships MUST map to a Pi event handler registered with `pi.on()` that has the same effect, blocking, feedback or pass-through: `SessionStart` to `session_start`, `PreToolUse` on Bash to `user_bash`, `PreToolUse` on another tool to `tool_call`, and `PostToolUse` to `tool_result`.
+- [REQ-4104](pi-packages.md#req-4104): Each Claude Code hook a unit ships MUST map to a Pi event handler registered with `pi.on()` that has the same effect, blocking, feedback or pass-through: `SessionStart` to `session_start`, `PreToolUse` on any tool the model calls, Bash included, to `tool_call`, `PreToolUse` on Bash also to `user_bash` for a command the person types with `!`, and `PostToolUse` to `tool_result`.
 - [REQ-4106](pi-packages.md#req-4106): Where a Claude Code hook runs a native binary, the Pi event handler MUST run the same binary with the same arguments and read its result as the hook does: exit 0 passes through, exit 2 is feedback to the model, and any other non-zero exit with output blocks.
 - [REQ-4108](pi-packages.md#req-4108): The `@meowshed/meow-core` extension, and no other package's extension, MUST add the reply shape to the system prompt guidelines from its `before_agent_start` handler.
-- [REQ-4112](pi-packages.md#req-4112): A Pi tool that makes a nested model call MUST include the reply shape in that call's messages, from a copy bundled in its own package.
+- [REQ-4112](pi-packages.md#req-4112): A Pi tool that makes a nested model call MUST pass the reply shape as that call's system prompt, from a copy bundled in its own package.
 - [REQ-4114](pi-packages.md#req-4114): Each Pi package MUST declare `@earendil-works/pi-coding-agent` and the other host packages Pi supplies, `@earendil-works/pi-ai`, `@earendil-works/pi-agent-core`, `@earendil-works/pi-tui` and `typebox`, in `peerDependencies` with a `"*"` range and never in `dependencies`.
 - [REQ-4126](pi-packages.md#req-4126): Where a Pi extension must run its handler for an event before another extension's, its package MUST declare that order in its documentation and in the package's `package.json` ordering.
 - [REQ-4130](pi-packages.md#req-4130): A Pi package MUST carry inside its own directory every prompt, fragment, template and supporting file its extension or skills load at runtime, and resolve no path outside the package root.
@@ -642,7 +642,7 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-1148](prompt-format.md#req-1148): The description of a unit that has to be in context before the model acts MUST say that the unit MUST NOT be skipped however short or simple the work looks.
 - [REQ-2682](prompt-format.md#req-2682): A unit that applies only to one language or one directory MUST declare the paths it applies to.
 - [REQ-2684](prompt-format.md#req-2684): A unit whose work is a long read ending in a short answer MUST run in a forked context, so the reading stays out of the context that continues.
-- [REQ-2686](prompt-format.md#req-2686): Material injected at load time MUST be cheap and certain, run no verb and carry nothing a unit depends on.
+- [REQ-2686](prompt-format.md#req-2686): Material injected at load time MUST be cheap and certain, run no stage and carry nothing a unit depends on.
 - [REQ-2688](prompt-format.md#req-2688): A unit MUST address its supporting files through the platform's own directory variable, not by a fixed path, so it works wherever it was installed.
 - [REQ-2690](prompt-format.md#req-2690): Every command the harness ships MUST be namespaced.
 - [REQ-2692](prompt-format.md#req-2692): The harness MUST propose the permissions its units need and leave the repository to declare them.
@@ -656,7 +656,7 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-2748](prompt-format.md#req-2748): The harness MUST NOT state or read a size budget for a unit of loadable material.
 - [REQ-2750](prompt-format.md#req-2750): A change that moves explanation out of always-loaded material MUST be reviewed against the behaviour the material produces, not asserted safe.
 - [REQ-4900](prompt-format.md#req-4900): A unit with side effects MUST be invocable only by a person, except the driver, which the model invokes.
-- [REQ-4902](prompt-format.md#req-4902): A unit that is knowledge and not an action MUST NOT be invocable by a person.
+- [REQ-4902](prompt-format.md#req-4902): Where the platform offers a way to hide a unit from a person, a unit that is knowledge and not an action MUST NOT be invocable by a person.
 
 ## prose-and-comments
 
@@ -665,7 +665,7 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-0992](prose-and-comments.md#req-0992): The writing standard MUST be available to the model before anything is written, not applied as an editing pass afterwards.
 - [REQ-0993](prose-and-comments.md#req-0993): Every document, a draft included, MUST name the reader it is written for.
 - [REQ-0994](prose-and-comments.md#req-0994): Every rule the harness states MUST have a stated reason.
-- [REQ-0995](prose-and-comments.md#req-0995): The writing standard MUST be British English.
+- [REQ-0995](prose-and-comments.md#req-0995): Where a repository declares no language, the writing standard MUST be British English.
 - [REQ-0996](prose-and-comments.md#req-0996): The harness MUST write in one language across a repository, declarable per repository.
 - [REQ-0997](prose-and-comments.md#req-0997): A technical term MUST keep the spelling its own domain uses, even where that spelling differs from the standard.
 - [REQ-0998](prose-and-comments.md#req-0998): The writing standard MUST cover the shape of a document as well as its sentences: which sections each document type has, and in which order.
@@ -733,10 +733,10 @@ Each names its ground: the specification it elaborates, or who imposed it.
 
 - [REQ-5700](record-sources.md#req-5700): A repository MUST be able to declare, for each record kind, whether the kind is in use.
 - [REQ-5702](record-sources.md#req-5702): A repository MUST be able to declare, for each record kind, where the kind's artifacts come from: files in this repository, files in another repository, Jira, Confluence or GitHub.
-- [REQ-5704](record-sources.md#req-5704): A repository that declares nothing about its record kinds MUST get exactly the record it gets today.
+- [REQ-5704](record-sources.md#req-5704): A repository that declares nothing about its record kinds MUST get exactly the record the layout describes.
 - [REQ-5706](record-sources.md#req-5706): When a step's input kind is not in use, the step MUST refuse and name the declaration that would make it run.
 - [REQ-5708](record-sources.md#req-5708): When a check can't run because a kind is not in use or comes from a source that can't support it, the harness MUST report the check as unavailable, never as passed.
-- [REQ-5710](record-sources.md#req-5710): The harness MUST refuse a declaration that takes the decision kind out of use while any step after design is in use.
+- [REQ-5710](record-sources.md#req-5710): The harness MUST refuse a declaration that takes the decision kind out of use while design or a later step is in use.
 - [REQ-5712](record-sources.md#req-5712): When a decision relies on an artifact from a tracker, the harness MUST record the revision of the tracker artifact the decision relied on.
 - [REQ-5714](record-sources.md#req-5714): When a tracker artifact a decision relied on changes after the decision's approval, the harness MUST report the change.
 - [REQ-5716](record-sources.md#req-5716): A gate MUST be able to run with no network for every kind whose source is a tracker.
@@ -787,7 +787,7 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-0948](reporting.md#req-0948): A reply MUST NOT close with an offer of further help.
 - [REQ-0950](reporting.md#req-0950): The harness MUST NOT drop a stage from a verification report, a finding from a review, a question from a gap list or a hedge that carries real uncertainty, even where a rule of reply shape would delete it.
 - [REQ-0954](reporting.md#req-0954): A subordinate agent's prompt MUST carry the reply shape itself, because a shape declared for the main conversation doesn't reach a subordinate agent.
-- [REQ-2774](reporting.md#req-2774): The harness MUST keep its not-working states distinct and named, as unresolved, tool absent, tool broken, untrusted, skipped and unreachable, because each calls for a different action.
+- [REQ-2774](reporting.md#req-2774): The harness MUST keep its not-working states distinct and named, as failed, interrupted, unresolved with its kind, such as untrusted, and in a pack's report tool absent, tool broken, unreachable and skipped, because each calls for a different action.
 
 ## routing
 
@@ -813,11 +813,11 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-2470](runners.md#req-2470): Where a runner can skip work as up to date, the harness MUST report which freshness method decided it.
 - [REQ-2472](runners.md#req-2472): Where enumerating a runner's tasks can execute the repository's code, the harness MUST prefer a static read for detection.
 - [REQ-2473](runners.md#req-2473): Where enumeration executed the repository's code, the harness MUST state that it did.
-- [REQ-2474](runners.md#req-2474): A verb MUST bind only to a task whose name matches exactly, and report unresolved otherwise.
+- [REQ-2474](runners.md#req-2474): A stage MUST bind only to a task whose name matches exactly, and report unresolved otherwise.
 - [REQ-2476](runners.md#req-2476): Where a task declares required arguments, the harness MUST read them from the enumeration, and never discover them by invoking the task and failing.
 - [REQ-2478](runners.md#req-2478): The harness MUST NOT run a task marked as requiring confirmation on a route with no person.
-- [REQ-2479](runners.md#req-2479): The harness MUST NOT bind a verb to a task its author marked private.
-- [REQ-2480](runners.md#req-2480): Where a task is configured to ignore an error or to suppress its failure message, the harness MUST report that a verb bound to the task can't report the failure it was told to hide.
+- [REQ-2479](runners.md#req-2479): The harness MUST NOT bind a stage to a task its author marked private.
+- [REQ-2480](runners.md#req-2480): Where a task is configured to ignore an error or to suppress its failure message, the harness MUST report that a stage bound to the task can't report the failure it was told to hide.
 - [REQ-2482](runners.md#req-2482): Where a runner declares the toolchain versions a repository pins, the harness MUST report those versions, so the language packs don't detect what is already declared.
 - [REQ-2484](runners.md#req-2484): Scripts declared in a package manager's manifest MUST be read only by the language pack that owns the manifest, and never also as a runner's tasks.
 - [REQ-2486](runners.md#req-2486): The harness MUST report an include that brings tasks from outside the repository before those tasks are used.
@@ -866,17 +866,17 @@ Each names its ground: the specification it elaborates, or who imposed it.
 ## scope
 
 - [REQ-2330](scope.md#req-2330): The harness MUST declare the set of languages and tools it supports.
-- [REQ-2332](scope.md#req-2332): The harness MUST resolve the five verification verbs for Rust, detected from Cargo.
-- [REQ-2334](scope.md#req-2334): The harness MUST resolve the five verification verbs for Go, detected from a Go module.
-- [REQ-2336](scope.md#req-2336): The harness MUST resolve the five verification verbs for Python, detected from a Python project.
-- [REQ-2338](scope.md#req-2338): The harness MUST resolve the five verification verbs for TypeScript and JavaScript, detected from a Node package.
-- [REQ-2340](scope.md#req-2340): The harness MUST resolve the five verification verbs for C#, detected from a .NET solution or project.
-- [REQ-2342](scope.md#req-2342): The harness MUST resolve the five verification verbs for Lua, detected from a Lua rockspec or language-server configuration.
-- [REQ-2344](scope.md#req-2344): The harness MUST resolve the five verification verbs for Neovim plugins, detected from a Lua plugin laid out for Neovim.
-- [REQ-2346](scope.md#req-2346): The harness MUST resolve the five verification verbs for Godot and GDScript, detected from a Godot project.
-- [REQ-2348](scope.md#req-2348): The harness MUST resolve the five verification verbs for Starlark, detected from a Bazel or Buck workspace.
-- [REQ-2350](scope.md#req-2350): The harness MUST resolve the five verification verbs for Scheme, detected from a Scheme project.
-- [REQ-2352](scope.md#req-2352): The harness MUST resolve the five verification verbs for Markdown, detected from a corpus of Markdown.
+- [REQ-2332](scope.md#req-2332): The harness MUST resolve the five verification stages for Rust, detected from Cargo.
+- [REQ-2334](scope.md#req-2334): The harness MUST resolve the five verification stages for Go, detected from a Go module.
+- [REQ-2336](scope.md#req-2336): The harness MUST resolve the five verification stages for Python, detected from a Python project.
+- [REQ-2338](scope.md#req-2338): The harness MUST resolve the five verification stages for TypeScript and JavaScript, detected from a Node package.
+- [REQ-2340](scope.md#req-2340): The harness MUST resolve the five verification stages for C#, detected from a .NET solution or project.
+- [REQ-2342](scope.md#req-2342): The harness MUST resolve the five verification stages for Lua, detected from a Lua rockspec or language-server configuration.
+- [REQ-2344](scope.md#req-2344): The harness MUST resolve the five verification stages for Neovim plugins, detected from a Lua plugin laid out for Neovim.
+- [REQ-2346](scope.md#req-2346): The harness MUST resolve the five verification stages for Godot and GDScript, detected from a Godot project.
+- [REQ-2348](scope.md#req-2348): The harness MUST resolve the five verification stages for Starlark, detected from a Bazel or Buck workspace.
+- [REQ-2350](scope.md#req-2350): The harness MUST resolve the five verification stages for Scheme, detected from a Scheme project.
+- [REQ-2352](scope.md#req-2352): The harness MUST resolve the five verification stages for Markdown, detected from a corpus of Markdown.
 - [REQ-2358](scope.md#req-2358): The harness MUST be able to work with the code host the repository uses, creating, linking and reading back the work items the record projects onto.
 - [REQ-2362](scope.md#req-2362): The harness MUST be able to work with a repository packer, packing the repository for a model without reading its secret material.
 - [REQ-2364](scope.md#req-2364): The harness MUST be able to work with a worktree manager, working on several branches at once without switching one checkout.
@@ -943,23 +943,23 @@ Each names its ground: the specification it elaborates, or who imposed it.
 
 ## stacked-changes
 
-- [REQ-1810](stacked-changes.md#req-1810): A task whose dependency has not merged MUST open its pull request against the dependency's branch rather than against the trunk.
-- [REQ-1812](stacked-changes.md#req-1812): A task with no unmerged dependency MUST open its pull request against the trunk, so that parallel work stays parallel and a stack is never deeper than the dependencies require.
-- [REQ-1814](stacked-changes.md#req-1814): The order of a stack MUST be the dependency order the epic declared, because a second ordering is a second structure that will disagree with the first.
+- [REQ-1810](stacked-changes.md#req-1810): A decision or defect whose dependency has not merged MUST open its pull request against the dependency's branch rather than against the trunk.
+- [REQ-1812](stacked-changes.md#req-1812): A decision or defect with no unmerged dependency MUST open its pull request against the trunk, so that parallel work stays parallel and a stack is never deeper than the dependencies require.
+- [REQ-1814](stacked-changes.md#req-1814): The order of a stack MUST be the dependency order the records declare, because a second ordering is a second structure that will disagree with the first.
 - [REQ-1816](stacked-changes.md#req-1816): The harness MUST report which layer of a stack is next to merge and why each layer above it cannot merge yet.
-- [REQ-1818](stacked-changes.md#req-1818): After any change to a pull request's base, the harness MUST read the base back from the tracker rather than assume the change took effect.
+- [REQ-1818](stacked-changes.md#req-1818): After any change to a pull request's base, the harness MUST read the base back from the code host rather than assume the change took effect.
 - [REQ-1820](stacked-changes.md#req-1820): After any change to a pull request's base, the harness MUST report each required check as not run until it has run against the new base, and never cite a pass against a previous base as evidence for the current one.
 - [REQ-1824](stacked-changes.md#req-1824): Where an operation over a stack stops part way, the harness MUST report which branches were updated and which weren't, and MUST NOT repeat the operation to cover the gap.
 - [REQ-1826](stacked-changes.md#req-1826): A conflict raised while restacking MUST stop the operation and be reported, without discarding either side to resolve it.
 - [REQ-1828](stacked-changes.md#req-1828): The harness MUST NOT force-push a branch that carries a pull request except with a lease against the revision it last saw.
-- [REQ-1830](stacked-changes.md#req-1830): Where a layer of a stack is closed or ejected from a merge queue, the harness MUST report every task above it as blocked, naming the layer that blocked them.
-- [REQ-1832](stacked-changes.md#req-1832): The identity of a task's pull request MUST survive the rewriting, splitting or reordering of the change behind it, so that its reviews and discussion are not lost.
-- [REQ-1834](stacked-changes.md#req-1834): The harness MUST key the mapping to a pull request by the version control system's stable change identifier where there is one, and by the task's own identifier where there is not, and never by a commit.
+- [REQ-1830](stacked-changes.md#req-1830): Where a layer of a stack is closed or ejected from a merge queue, the harness MUST report every decision or defect above it as blocked, naming the layer that blocked them.
+- [REQ-1832](stacked-changes.md#req-1832): The identity of a decision's or defect's pull request MUST survive the rewriting, splitting or reordering of the change behind it, so that its reviews and discussion are not lost.
+- [REQ-1834](stacked-changes.md#req-1834): The harness MUST key the mapping to a pull request by the version control system's stable change identifier where there is one, and by the record's own identifier where there is not, and never by a commit.
 - [REQ-1836](stacked-changes.md#req-1836): Where a stack would cross repositories, the harness MUST report that it cannot be built rather than producing a chain that cannot merge.
 - [REQ-1838](stacked-changes.md#req-1838): The harness MUST be able to build and maintain a stack by ordinary commands with no stack tooling installed, producing the same bases and the same links that tooling would.
-- [REQ-1840](stacked-changes.md#req-1840): The harness MUST NOT stack an epic whose tasks are independent of one another, and MUST say when it declined to, because stacking independent work adds ceremony rather than review capacity.
+- [REQ-1840](stacked-changes.md#req-1840): The harness MUST NOT stack decisions or defects that are independent of one another, and it says when it declined to, because stacking independent work adds ceremony rather than review capacity.
 - [REQ-1842](stacked-changes.md#req-1842): A review of one layer MUST be against that layer's own diff against its base, and MUST NOT be widened to the whole stack.
-- [REQ-1844](stacked-changes.md#req-1844): A stacked task MUST merge into the branch it targets rather than into the trunk directly, and reaches the trunk when every layer below it has merged.
+- [REQ-1844](stacked-changes.md#req-1844): A stacked decision's or defect's pull request MUST merge into the branch it targets rather than into the trunk directly, and reaches the trunk when every layer below it has merged.
 
 ## state
 
@@ -986,7 +986,7 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-1670](the-harness-on-itself.md#req-1670): Where the harness's own development needs a capability not yet built, the shortfall MUST be recorded as an open item, never worked around silently.
 - [REQ-1671](the-harness-on-itself.md#req-1671): A determination the harness makes about its own repository MUST move into the harness as a helper once a unit exists to carry it.
 - [REQ-1672](the-harness-on-itself.md#req-1672): The harness MUST ship the capability for authoring its own kind of material: skills, commands, agent definitions and the prompts inside them.
-- [REQ-1673](the-harness-on-itself.md#req-1673): The harness MUST verify its own repository by running its own steps and its own verbs, because a harness checked by a mechanism it doesn't ship hasn't been shown to work.
+- [REQ-1673](the-harness-on-itself.md#req-1673): The harness MUST verify its own repository by running its own steps and its own stages, because a harness checked by a mechanism it doesn't ship hasn't been shown to work.
 - [REQ-1674](the-harness-on-itself.md#req-1674): The harness MUST author its own skills, commands, agent definitions and prompts with the authoring capability it ships.
 - [REQ-1678](the-harness-on-itself.md#req-1678): A repository MUST be able to author its own material with the harness's authoring capability, held to the same obligations, without that material becoming part of the harness.
 - [REQ-3074](the-harness-on-itself.md#req-3074): The trunk's gate MUST pass, so a verification run records its results against the tree it ran on and no stage report stays stale for a finding a record can fix.
@@ -1047,7 +1047,7 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-0273](the-method.md#req-0273): The requirements step MUST record each default it chose as a choice that was made.
 - [REQ-0274](the-method.md#req-0274): When implementation contradicts an approved requirement, the harness MUST stop, and doesn't proceed with code the requirement forbids.
 - [REQ-0276](the-method.md#req-0276): A contradiction between the implementation and an approved requirement MUST be routed through an explicit amendment stating the blast radius and the migration.
-- [REQ-0277](the-method.md#req-0277): The record MUST be checked by the verification verbs on every change.
+- [REQ-0277](the-method.md#req-0277): The record MUST be checked by the verification stages on every change.
 - [REQ-0285](the-method.md#req-0285): The harness MUST derive the kind of a piece of work from the record that authorised it, and keeps no taxonomy of work types.
 - [REQ-0298](the-method.md#req-0298): A record MUST NOT be reported as done while documentation its work invalidated is still published.
 - [REQ-0300](the-method.md#req-0300): Where documentation is deliberately not updated, the reason MUST be recorded.
@@ -1182,7 +1182,7 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-2376](unattended-runs.md#req-2376): An unattended run MUST NOT merge to a protected branch unless the repository has explicitly opted in to that.
 - [REQ-2380](unattended-runs.md#req-2380): An approval the harness makes on its own behalf MUST be made against written principles, which are the constitution, the requirements in force and the record that authorised the work, and never on preference.
 - [REQ-2382](unattended-runs.md#req-2382): An unattended run MUST find and fix its own faults in a pass separate from accepting the result, and never take the absence of findings as acceptance.
-- [REQ-2384](unattended-runs.md#req-2384): Every artifact an unattended run approves MUST record that the harness approved it and when.
+- [REQ-2384](unattended-runs.md#req-2384): Every artifact an unattended run approves MUST carry, in its pull request, an approval naming the harness and the run's id.
 - [REQ-2386](unattended-runs.md#req-2386): An unattended run MUST produce a list of what it couldn't do, built mechanically from the permissions it was denied and the gates it declined to cross.
 - [REQ-2388](unattended-runs.md#req-2388): An unattended run MUST declare the permission posture it runs under, and never inherit whatever the session would default to.
 - [REQ-2390](unattended-runs.md#req-2390): Where no person is available, an unattended run MUST remove the tools that require a person, so they don't fail during the run.
@@ -1206,8 +1206,8 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-0078](universality.md#req-0078): The harness MUST resolve language-specific behaviour per location in a repository, activating each pack where its marker is found, never once for the whole repository.
 - [REQ-0079](universality.md#req-0079): Where a unit outside the kernel uses another unit's program and that unit isn't installed, it MUST report the check that program would have made as unrun, never as passed.
 - [REQ-0080](universality.md#req-0080): The harness MUST support work that isn't code, including specifications, documentation, decision records and configuration, through the same method and the same gates.
-- [REQ-0082](universality.md#req-0082): A unit that knows a tool MUST be able to write and amend that tool's configuration to the project's conventions, beyond invoking the tool.
-- [REQ-0083](universality.md#req-0083): A pack MUST carry the knowledge a reviewer needs for its language beyond the commands, because what makes code wrong in one language can't be derived from the verbs.
+- [REQ-0082](universality.md#req-0082): A unit that knows a tool MUST NOT write or amend that tool's configuration in the repository it works in.
+- [REQ-0083](universality.md#req-0083): A pack MUST carry the knowledge a reviewer needs for its language beyond the commands, because what makes code wrong in one language can't be derived from the stages.
 - [REQ-0085](universality.md#req-0085): A pack MUST state the versions of its toolchain it is current as of, because a toolchain's defaults change under the same command name.
 - [REQ-0086](universality.md#req-0086): The method MUST complete with no external tool and no unit for one installed, so no step, gate or obligation of the method depends on one.
 - [REQ-0090](universality.md#req-0090): The harness MUST make the smallest change that is correct.
@@ -1216,7 +1216,7 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-0096](universality.md#req-0096): An answer derived from a text search MUST state what the search can't cover.
 - [REQ-0098](universality.md#req-0098): The harness MUST NOT reformat while it changes behaviour, because the two can't be told apart in the diff.
 - [REQ-3040](universality.md#req-3040): The harness MUST layer the profile itself, with each per-part profile declaring what it needs, and never rely on the platform inheriting settings from a parent directory.
-- [REQ-3042](universality.md#req-3042): A gate MUST resolve its verbs for the part it was invoked for and cover that part alone.
+- [REQ-3042](universality.md#req-3042): A gate MUST resolve its stages for the part it was invoked for and cover that part alone.
 - [REQ-3043](universality.md#req-3043): Every report MUST name the scope it ran in.
 - [REQ-3044](universality.md#req-3044): The harness MUST record the directory a run started in as part of the run's state, because that directory decides file access, which instructions load and which settings apply.
 - [REQ-3046](universality.md#req-3046): The record MUST stay at the repository root, with the specification the only artifact divided by part.
@@ -1266,7 +1266,7 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-2928](verification.md#req-2928): A check this repository runs against its own tree MUST run the binary that tree builds, never an installed release of the harness.
 - [REQ-4200](verification.md#req-4200): Living and shipped text MUST call `format`, `lint`, `check`, `test` and `build` stages, with each page that introduces the word defining them as independent.
 - [REQ-4202](verification.md#req-4202): A repository's profile MUST declare the five stages under a `[stages]` table.
-- [REQ-4204](verification.md#req-4204): A profile that declares the five stages under a `[verbs]` table MUST still resolve them, with a report naming `[stages]` as the table to use, until the second release after the one that adds `[stages]`.
+- [REQ-4204](verification.md#req-4204): A profile that declares the five stages under a `[verbs]` table MUST still resolve them, with a report naming `[stages]` as the table to use.
 - [REQ-4300](verification.md#req-4300): The `test` stage MUST finish within 300 seconds on the owner's machine, with the units' binaries already built.
 
 <!-- /meow-flow index -->

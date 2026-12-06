@@ -77,7 +77,8 @@ replies (REQ-0990). The skill carrying it loads before anything is written
 (REQ-0992), because a standard applied afterwards is a rewrite and gets skipped
 when time is short.
 
-The standard is British English (REQ-0995), one language per repository and
+The standard is British English where a repository declares no language
+(REQ-0995), one language per repository and
 declarable there as `[prose] language` in `.meowpaw/profile.toml` (REQ-0996),
 and a technical term keeps the spelling its own domain uses (REQ-0997). Every
 rule it states carries its reason (REQ-0994). A document names the reader it is

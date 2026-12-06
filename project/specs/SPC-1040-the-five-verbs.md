@@ -124,8 +124,7 @@ way, because a guessed command produces a green report with nothing behind it
 (REQ-0158).
 
 A profile that declares the stages under `[verbs]` still resolves, and the
-report names `[stages]` as the table to use, until the second release after
-the one that added `[stages]` (REQ-4204).
+report names `[stages]` as the table to use (REQ-4204).
 
 The profile is read from the repository's root only: the top of the version
 control working tree the program runs in, or the current directory where there
