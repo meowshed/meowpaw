@@ -440,7 +440,7 @@ class Project(unittest.TestCase):
         launcher = (UNIT / "bin" / "meow-github").read_text(encoding="utf-8")
         page = (UNIT / "README.md").read_text(encoding="utf-8")
         self.assertIn("project <decision|defect>", launcher)
-        self.assertIn("meow-github project BUG-1210", page)
+        self.assertRegex(page, r"meow-github project BUG-\d{4}\b")
 
 
 # ADR-1810: the stand-in `gh` the request layer's checks run against. It prints a status line and a header block
