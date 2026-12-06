@@ -1208,12 +1208,28 @@ mod tests {
             both[1].lines(),
             [
                 "lint = \"(fixlint)\"",
-                "# lint: unbound in app, looked for .fixlint"
+                "# lint: unbound, in app, looked for .fixlint"
             ]
         );
         assert_eq!(
             both[2].lines(),
             ["# check: unbound, the pack binds nothing for it"]
+        );
+    }
+
+    #[test]
+    fn every_directory_leaving_a_stage_unbound_is_named_in_one_form() {
+        // REQ-3048: the first directory naming why a stage is unbound reads
+        // as every later one does.
+        let lone = || vec![Binding::unbound("lint", "looked for .fixlint")];
+        let table = across(&[("a".to_string(), lone()), ("b".to_string(), lone())]);
+        let lint = table.iter().find(|b| b.stage == "lint").unwrap();
+        assert_eq!(
+            lint.lines(),
+            [
+                "# lint: unbound, in a, looked for .fixlint",
+                "# lint: unbound, in b, looked for .fixlint"
+            ]
         );
     }
 
