@@ -340,3 +340,23 @@ fn two_solutions_in_one_directory_bind_no_stage() {
         assert!(run.stage(stage)[0].contains("Other.sln"), "{}", run.out());
     }
 }
+
+#[test]
+fn a_profile_that_doesnt_parse_stops_every_command() {
+    // SPC-1190: status, bind and check stop at a profile that doesn't parse,
+    // as the other packs do, and bind prints no table.
+    let repo = configured("csharp-broken");
+    repo.write(".meowpaw/profile.toml", "[stages\n");
+    repo.git(&["add", "-A"]);
+    for command in ["status", "bind", "check"] {
+        let run = repo.run(&["csharp", command], &[]);
+        assert_eq!(run.code(), 3, "{command}: {}", run.out());
+        assert!(
+            run.out()
+                .contains("unresolved: the profile doesn't parse: "),
+            "{command}: {}",
+            run.out()
+        );
+        assert!(!run.out().contains("[stages]"), "{command}: {}", run.out());
+    }
+}

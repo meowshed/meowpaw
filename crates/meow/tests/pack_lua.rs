@@ -257,3 +257,23 @@ fn the_pack_leaves_the_tree_as_it_found_it() {
     }
     assert_eq!(repo.files(), before);
 }
+
+#[test]
+fn a_profile_that_doesnt_parse_stops_every_command() {
+    // SPC-1190: status, bind and check stop at a profile that doesn't parse,
+    // as the other packs do, and bind prints no table.
+    let repo = library("lua-broken");
+    repo.write(".meowpaw/profile.toml", "[stages\n");
+    repo.git(&["add", "-A"]);
+    for command in ["status", "bind", "check"] {
+        let run = repo.run(&["lua", command], &[]);
+        assert_eq!(run.code(), 3, "{command}: {}", run.out());
+        assert!(
+            run.out()
+                .contains("unresolved: the profile doesn't parse: "),
+            "{command}: {}",
+            run.out()
+        );
+        assert!(!run.out().contains("[stages]"), "{command}: {}", run.out());
+    }
+}
