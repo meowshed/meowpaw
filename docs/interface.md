@@ -223,6 +223,8 @@ person reads in its place:
   By hand: list every artifact with its status and give each an outcome in `reset.md` with the commit you read as `base`, then delete each artifact whose line isn't `kept`
 - `record` — which record kinds the repository keeps, where each comes from, where its files sit and where it is mirrored, each value declared or a default
   By hand: read `[sources]` and each `[record.<kind>]` table in `.meowpaw/profile.toml`, and take each key it leaves out from the kind's directory in `lib/layout.toml`, in use and sourced from files
+- `dash` — one live, read-only view of the method in this terminal: `attention`, `chain` or `requirements`
+  By hand: run `paw status`, `paw ready implement <id>` for each open decision and defect, and `paw check`, read what each prints, and run them again whenever the record or git's refs change
 - `onboarding` — what an approved onboarding report placed, and removes it
   By hand: check the report is approved and each migrated or superseded destination exists, then delete each file whose outcome is migrated, superseded or discarded
 

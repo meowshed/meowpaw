@@ -219,6 +219,13 @@ unresolved, naming the core unit, where it finds none (REQ-4504, REQ-4506). The 
 the report shapes and the exit codes the units share are one module every
 feature uses.
 
+The `record` subcommand carries `paw dash`, the method's views, behind a `dash`
+feature of its own, which brings ratatui, crossterm and notify and needs the
+`record` feature, as SPC-1400 states. The core unit's build carries it on every
+platform, and a build without it answers `paw dash` with exit 3, naming the
+core unit's build. Its restoring of the terminal on SIGTERM, SIGINT and SIGHUP
+is built on Unix, the only platform that sends them.
+
 ### The profile
 
 The profile is TOML and permits comments before, beside and after its values
