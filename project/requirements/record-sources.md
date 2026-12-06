@@ -83,16 +83,18 @@ Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after movin
 
 - class: functional
 - status: approved
-- revised: 2026-12-05
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1410
 
 The harness MUST refuse a declaration that takes the decision kind out of use
-while any step after design is in use.
+while design or a later step is in use.
 
-The plan the implement step follows lives in the decision.
+The plan the implement step follows lives in the decision, and no profile key
+takes design or a later step out of use, so `paw` refuses every such
+declaration.
 
-Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410; it also names design among the steps that keep the decision kind in use, as `paw` and SPC-1410 do.
 
 ## REQ-5712
 
