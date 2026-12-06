@@ -102,10 +102,13 @@ of the deleted decisions once the pull request merges.
 
 ## Plan
 
-Every step lands in this decision's one pull request, on
-`spec/reset-decisions-and-research`, after ADR-4970 and ADR-4980 are done on the
-trunk. The branch is rebuilt on the trunk first. The steps change no program,
-so the checks that already guard the reset are its tests.
+Every step lands in this decision's one pull request, on `spec/second-reset`,
+rebuilt from `spec/reset-decisions-and-research` on the trunk after ADR-4970 and
+ADR-4980 were done. The steps change no program, so the checks that already
+guard the reset are its tests. BUG-1800 was done in #1175 after this decision
+was written, so the mapping drops it with the other done defects, as REQ-5500
+requires. The requirements aren't consolidated: the owner asked for that as a
+review of its own after this reset.
 
 1. Mapping: replace `project/reset.md` with the one `paw reset --write` writes,
    give this decision `kept`, and keep both `paw count` outputs for the pull

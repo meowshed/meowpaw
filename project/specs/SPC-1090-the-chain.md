@@ -887,8 +887,11 @@ requirements, the rebuilt specifications and the mapping, and the person who
 approves its pull request judges them (REQ-5502). Before a record is deleted,
 every reason and reversal condition in it that still constrains the system is
 stated in the specification it constrains, as each `Not built yet` section's
-conditions are (REQ-5508). The reset of ADR-4950 and the change to how
-requirements are stored landed in one pull request, #1160 (REQ-5528).
+conditions are (REQ-5508). The first reset and the change to how requirements
+are stored landed in one pull request, #1160 (REQ-5528), because each half
+would have failed the checks the other changed. A reset deletes approved
+records only under a decision of its own, which names them through its
+mapping, because the frozen check passes no deletion without one (REQ-5510).
 
 ### Not built yet
 

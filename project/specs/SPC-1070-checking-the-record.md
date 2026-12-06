@@ -457,6 +457,16 @@ specification, or `imposed` naming the person's instruction, and the
 that replaces others names each in `replaces`, and `replaced-gone` reports one
 still in the record.
 
+Requirements are grouped by topic because the set only grows and nothing
+merged it: on 2026-12-01 about 75% of the per-file requirement index was
+padding, and Vlie had added 784 requirements in November 2026. One file per
+topic puts related obligations side by side, which gives a merge a place to
+happen. They stay Markdown sections, not TOML rows, because a person reviews a
+sentence and not a row diff, and a requirement is read more often than it is
+parsed. They stay outside the specifications, because a specification is
+living, the frozen check skips it, and an approved obligation inside one would
+lose its freeze.
+
 ### Upgrading to the grouped form
 
 `paw upgrade` moves each requirement held one to a file into its topic's file,
@@ -491,10 +501,34 @@ The reset's mapping, `reset.md`, carries a `base` and one line for every
 artifact the record held there: `- <id>: kept`, `merged into <id>`,
 `moved to <id>` or `dropped: <reason>`. The `mapping-complete` rule reports an
 artifact it gives no outcome, a target not in the record and a drop with no
-reason (REQ-5504, REQ-5506). Since the reset the record holds the vision, the
-specifications, the requirements, the defects not done, ADR-4950, the mapping
-and their indexes (REQ-5500), and BUG-1360 kept its identifier and file
-(REQ-5522).
+reason (REQ-5504, REQ-5506). After a reset the record holds the vision, the
+specifications, the requirements, the defects not done, the decision that
+authorised the latest reset, the mapping and their indexes (REQ-5500), and
+every defect not done keeps its identifier and its file (REQ-5522). A new reset
+replaces `reset.md`, and git history keeps the mapping it replaced.
+
+Git history is the only archive, because the owner ruled out an `archive/`
+directory: search and the indexes would go on reading everything in it. A
+deleted identifier resolves through git to where it was deleted, and `paw new`
+never allocates a number git has seen.
+
+The program makes every deletion and the agent makes every judgement, because
+writing the mapping and deleting what it drops are mechanical, while merging
+two obligations is editorial and no program can check that a merge kept both.
+The `names-ground` rule binds a draft requirement only, so a repository's
+approved requirements pass the checks they passed before the rule existed.
+
+The mapping check proves that every artifact has an outcome, not that the
+outcome is right, so the person approving a reset reads every `dropped` and
+`merged` row. Two conditions would change how a reset is run:
+
+- A defect whose cause is an obligation the mapping marks dropped or merged,
+  and that no requirement states, found within three months of a reset: a
+  consolidation then lost obligations, and requirements go back to one
+  obligation each until a program can check a merge.
+- A mapping that the person approving it can't read in one sitting: the reset
+  then splits by topic into several pull requests, each passing the checks,
+  with the deletion last.
 
 ## Failure paths
 

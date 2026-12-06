@@ -15,7 +15,7 @@ is mirrored.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 A repository MUST be able to declare, for each record kind, whether the kind is
 in use.
@@ -26,7 +26,7 @@ in use.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 A repository MUST be able to declare, for each record kind, where the kind's
 artifacts come from: files in this repository, files in another repository,
@@ -38,7 +38,7 @@ Jira, Confluence or GitHub.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 A repository that declares nothing about its record kinds MUST get exactly the
 record it gets today.
@@ -52,7 +52,7 @@ breaking change nobody asked for.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 When a step's input kind is not in use, the step MUST refuse and name the
 declaration that would make it run.
@@ -63,7 +63,7 @@ declaration that would make it run.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 When a check can't run because a kind is not in use or comes from a source that
 can't support it, the harness MUST report the check as unavailable, never as
@@ -75,7 +75,7 @@ passed.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 The harness MUST refuse a declaration that takes the decision kind out of use
 while any step after design is in use.
@@ -88,7 +88,7 @@ The plan the implement step follows lives in the decision.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 When a decision relies on an artifact from a tracker, the harness MUST record
 the revision of the tracker artifact the decision relied on.
@@ -99,7 +99,7 @@ the revision of the tracker artifact the decision relied on.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 When a tracker artifact a decision relied on changes after the decision's
 approval, the harness MUST report the change.
@@ -110,7 +110,7 @@ approval, the harness MUST report the change.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 A gate MUST be able to run with no network for every kind whose source is a
 tracker.
@@ -121,7 +121,7 @@ tracker.
 - status: approved
 - revised: 2026-12-05
 - verification: static
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 An identifier from a source other than this repository's files MUST carry its
 source in its spelling.
@@ -134,7 +134,7 @@ A bare `#456` names a different issue in every repository.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 `paw show` MUST resolve an identifier from any declared source.
 
@@ -144,7 +144,7 @@ A bare `#456` names a different issue in every repository.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 Identifiers of one kind MUST stay unique across every folder and every source
 of one record.
@@ -155,7 +155,7 @@ of one record.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 A repository MUST be able to keep a kind's files in folders split by area
 inside the kind's directory.
@@ -166,7 +166,7 @@ inside the kind's directory.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 A repository MUST be able to declare the directory that holds each kind's
 files.
@@ -177,7 +177,7 @@ files.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 A kind taken from another repository MUST be read at a revision the repository
 declares.
@@ -188,7 +188,7 @@ declares.
 - status: approved
 - revised: 2026-12-05
 - verification: static
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 Every step, check and skill MUST read the record's kinds and sources through
 `paw`, never from the profile itself.
@@ -199,7 +199,7 @@ Every step, check and skill MUST read the record's kinds and sources through
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 A change to a repository's declared sources MUST move every artifact it
 affects, with a mapping that names each artifact's outcome.
@@ -210,7 +210,7 @@ affects, with a mapping that names each artifact's outcome.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 A kind the method writes MUST NOT be declared on a source that can't create an
 artifact, update it, keep its metadata and name each of its versions.
@@ -221,7 +221,7 @@ artifact, update it, keep its metadata and name each of its versions.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 When requirements come from a tracker, the harness MUST group them by topic
 from a field the repository declares.
@@ -234,7 +234,7 @@ The requirements step and `paw new` allocate within a topic.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 A repository MUST be able to keep a kind's source in its own files and mirror
 that kind to a tracker, declared separately from the source.
@@ -248,7 +248,7 @@ while the team works in the tracker.
 - status: approved
 - revised: 2026-12-05
 - verification: static
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 Any change to a skill that reads the record MUST land on the Claude Code and
 the Pi side in one pull request.

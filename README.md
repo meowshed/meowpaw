@@ -50,8 +50,8 @@ because a harness that demands six steps for a typo is one you'd work around.
 The harness is built by its own method, so its artifacts come before its code.
 [`project/README.md`](project/README.md) says what's decided, what's in force and
 what's open. Each requirement carries one obligation, names the specification
-it rests on, and declares what would verify it, and ADR-4950 reset the record to
-specifications, requirements and open defects.
+it rests on, and declares what would verify it, and a reset brings the record
+back to specifications, requirements and open defects.
 
 ## Read in this order
 

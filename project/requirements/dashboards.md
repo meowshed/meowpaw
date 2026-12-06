@@ -15,7 +15,7 @@ waits on them, where each record stands, and what each agent is doing.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 A view of the method MUST take the chain, the requirements, the verification
 and the record's health from `paw` and git alone.
@@ -29,7 +29,7 @@ either changes.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 A view that runs `paw` MUST show which binary and version it ran.
 
@@ -42,7 +42,7 @@ only clue that a clean view is wrong.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 A view MUST NOT show a record that `paw` read as empty as a record with nothing
 to do.
@@ -53,7 +53,7 @@ to do.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 When an artifact waits for a person's approval, the attention view MUST list
 it, with the command that approves it.
@@ -64,7 +64,7 @@ it, with the command that approves it.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 When any session on the machine waits on a permission prompt or has gone idle,
 the attention view MUST list that session and what it waits for.
@@ -76,7 +76,7 @@ the attention view MUST list that session and what it waits for.
 - revised: 2026-12-05
 - verification: judgement
 - verifier: person
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 A view MUST order its screen by urgency: what waits on a person first, then
 what fails or is unresolved, then the next step, then the rest.
@@ -87,7 +87,7 @@ what fails or is unresolved, then the next step, then the rest.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 A view MUST NOT show an unresolved verification stage as passed.
 
@@ -97,7 +97,7 @@ A view MUST NOT show an unresolved verification stage as passed.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 A view MUST show every state as a word or a symbol as well as a colour.
 
@@ -110,7 +110,7 @@ has to tell passed from failed.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 When `NO_COLOR` is set to a non-empty value, a view MUST print no colour.
 
@@ -120,7 +120,7 @@ When `NO_COLOR` is set to a non-empty value, a view MUST print no colour.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 A view MUST ask for a fresh confirmation before an action that is hard to
 reverse or visible outside the repository.
@@ -131,7 +131,7 @@ reverse or visible outside the repository.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 A view MUST be able to start in a read-only mode in which no action that
 changes state is offered.
@@ -142,7 +142,7 @@ changes state is offered.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 When a view's source is missing, the view MUST say so and name the command that
 would produce the state.
@@ -153,7 +153,7 @@ would produce the state.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 A view MUST show the age of every value it shows, and mark a value older than
 its refresh as stale.
@@ -164,7 +164,7 @@ its refresh as stale.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 When its terminal is resized, a view MUST redraw at the new size, once for a
 batch of resizes.
@@ -175,7 +175,7 @@ batch of resizes.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 When its terminal is smaller than the view needs, the view MUST show one line
 saying so, never a clipped screen.
@@ -186,7 +186,7 @@ saying so, never a clipped screen.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 A view MUST leave the terminal as it found it when it exits, when it panics and
 when it receives SIGTERM, SIGINT or SIGHUP.
@@ -200,7 +200,7 @@ framework restores it on a signal.
 - status: approved
 - revised: 2026-12-05
 - verification: static
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 A view MUST NOT need a language runtime beyond what the harness's units carry.
 
@@ -210,7 +210,7 @@ A view MUST NOT need a language runtime beyond what the harness's units carry.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 Each view MUST run with no other view running.
 
@@ -220,7 +220,7 @@ Each view MUST run with no other view running.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 The worktree view MUST list every worktree git lists, with what each installed
 worktree manager adds about it.
@@ -231,7 +231,7 @@ worktree manager adds about it.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 The worktree view MUST say that a worktree created without git metadata can't
 be listed.
@@ -242,7 +242,7 @@ be listed.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 A view that ties a process to an agent MUST show a process it can't tie to any
 agent as unowned.
@@ -253,7 +253,7 @@ agent as unowned.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 A hook that feeds a view MUST NOT block the session it runs in.
 
@@ -263,7 +263,7 @@ A hook that feeds a view MUST NOT block the session it runs in.
 - status: approved
 - revised: 2026-12-05
 - verification: static
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 A hook that feeds a view MUST record identifiers and states only, never a
 tool's input.
@@ -274,7 +274,7 @@ tool's input.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 A view of pull requests MUST read the code host only when a person asks it to
 refresh.
@@ -287,7 +287,7 @@ Each read spends the code host's request budget, which a timer would exhaust.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 A view of pull requests MUST show a check's pending state as unavailable until
 the harness can report pending.
@@ -298,7 +298,7 @@ the harness can report pending.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 An agent's card MUST show what the agent does, why and what comes next only
 from the agent's own report, with that report's age.
@@ -309,7 +309,7 @@ from the agent's own report, with that report's age.
 - status: approved
 - revised: 2026-12-05
 - verification: static
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 A view that the harness ships MUST NOT name a repository's domain, language or
 tools.
@@ -320,7 +320,7 @@ tools.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 The requirements view MUST group requirements by their topic.
 
@@ -330,7 +330,7 @@ The requirements view MUST group requirements by their topic.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 A view MUST show Pi's worktrees and subagents as unknown until a source
 describes them.
@@ -342,7 +342,7 @@ describes them.
 - revised: 2026-12-05
 - verification: judgement
 - verifier: person
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 A view MUST offer `?` for its keys, `j`, `k`, `h` and `l` as well as the arrow
 keys to move, and `/` to filter.
@@ -401,7 +401,7 @@ and Pi's own worktree support.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 A view MUST run an action that only reads without asking for confirmation.
 
@@ -411,7 +411,7 @@ A view MUST run an action that only reads without asking for confirmation.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0372
+- elaborates: SPC-1400
 
 The harness MUST let a repository supply a view of its own domain, which runs
 beside the harness's views.

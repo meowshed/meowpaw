@@ -12,7 +12,7 @@ broken. Code lives elsewhere, documentation lives in `docs/`, and the
 constitution is `CLAUDE.md` at the repository root, because the platform loads
 it only from there.
 
-ADR-4950 reset the record on 2026-12-01 to the vision, the specifications, the
+ADR-4990 reset the record on 2026-12-06 to the vision, the specifications, the
 requirements and the open defects, and git history holds everything it deleted.
 [`reset.md`](reset.md) gives every artifact the record held before the reset
 its outcome, and `paw show <id>` says where git history holds a deleted one.

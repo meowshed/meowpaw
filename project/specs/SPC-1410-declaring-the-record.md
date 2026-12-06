@@ -36,9 +36,11 @@ outside it.
 
 `paw` alone reads the declaration. Every step, check and skill asks `paw
 record` or another `paw` subcommand, and none reads the profile's record
-tables itself. The layout, `lib/layout.toml`, supplies each kind's default
-directory and index, and the declaration overrides them. The declaration
-names connections; it holds no credential.
+tables itself, so a skill on Claude Code and its copy on Pi get one answer, and
+a test covers each refusal where a prompt couldn't. The layout,
+`lib/layout.toml`, supplies each kind's default directory and index, and the
+declaration overrides them. The declaration names connections; it holds no
+credential.
 
 ## Behaviour
 
@@ -49,6 +51,9 @@ names connections; it holds no credential.
 `url` and `revision` for a repository, `site` for Jira, `site` and `space`
 for Confluence, and `repository` for GitHub. Several kinds may name one
 connection, and a repository may declare several connections of one kind.
+Connections sit apart from the kinds so that two kinds on one site name it
+once, and moving a kind to another site is a one-line change; a key per kind
+holding the site would repeat it in every kind and need every kind edited.
 
 ### The kinds
 
@@ -64,14 +69,28 @@ Each of `[record.research]`, `[record.requirement]`, `[record.decision]`,
 | `select`              | none                   | For a tracker source: the issue `type`, `project` or `space`, `filter`, and for requirements the `topic` field |
 | `mirror.<connection>` | none                   | A tracker the kind is mirrored to, with the issue `type` or page `template` it uses there                      |
 
-Each kind's keys are independent of every other kind's. A profile with no
-`[sources]` and no `[record.<kind>]` table resolves to the record the layout
-describes, unchanged.
+Each kind's keys are independent of every other kind's, because a team whose
+mix of kinds and sources matches no named preset would otherwise have no way to
+declare it. A profile with no `[sources]` and no `[record.<kind>]` table
+resolves to the record the layout describes, unchanged.
+
+`source` and `mirror` are separate keys because keeping a kind's source in this
+repository's files and mirroring it to a tracker is the one arrangement that
+keeps the repository the system of record (`the-forge.md`) while the team works
+in the tracker.
+
+An area folder sits inside its kind's directory, because the record is divided
+by kind and never by anything else (`artifacts.md`), and identifiers stay
+unique across every area, because numbering per area, as MADR (Markdown
+Architectural Decision Records) numbers per category, gives two artifacts one
+identifier.
 
 ### What `paw record` prints
 
 One block per kind: whether it is in use, its source, its directory, its
-areas and its mirrors, each value marked `declared` or `default`.
+areas and its mirrors, each value marked `declared` or `default`. Which of the
+method's guarantees hold now depends on the profile, so a skill and a person
+read them from `paw record` and get the same answer.
 
 ### What `paw` refuses
 
@@ -93,25 +112,164 @@ passed, and the subcommand exits 3 where it found nothing else. Artifacts in
 `dir` and in every area folder are found, indexed and given identifiers unique
 across the areas.
 
+Taking a kind out of use costs the chain what its gates read from that kind:
+
+- Research: a requirement grounds itself on a specification or a person's
+  instruction, which the ground rule already accepts, so nothing refuses.
+- Requirements: design has no input and `paw ready design` refuses; the
+  coverage check reports itself as unavailable; the one-obligation and
+  verification-kind rules have no requirement to read.
+- Specifications: the implement gate's check that a specification states each
+  requirement and the coverage check report themselves as unavailable, and no
+  requirement can be read as not built yet.
+- Decisions: design, spec and implement each need an approved decision, and
+  the plan lives in it, which is why `paw` refuses this declaration.
+- Defects: the defect path has nowhere to write, and `paw ready` reports a
+  defect it is given as unavailable.
+
+A disabled check reports itself as unavailable, and never passes quietly,
+because a repository with a valid-looking profile whose coverage check is
+silently skipped is the failure this declaration most risks.
+
 No profile key takes design or a step after it out of use, so the decision
 kind stays in use wherever a record is declared. Each of the four kinds of
 connection can create an artifact, update it, keep its metadata and name each
 of its versions, so the source refusal applies to a connection of no kind the
-harness knows.
+harness knows. The trackers' own interfaces show it, as read on 2026-12-05: a
+GitHub issue carries `lastEditedAt` and `userContentEdits` (GraphQL
+introspection); Jira Cloud's REST API v3 lists an issue's changes at
+`GET /rest/api/3/issue/{issueIdOrKey}/changelog`; Confluence Cloud's REST API
+v2 lists a page's versions at `GET /pages/{id}/versions`, creates a page with
+`POST /pages`, updates one with `PUT /pages/{id}` and keeps key-value
+properties at `/pages/{page-id}/properties`. A repository source names a
+version by its commit. If one of these interfaces drops its history, that kind
+of connection fails the source refusal for a kind the method writes.
 
 ### Upgrade
 
 A repository that declares nothing gets the record it had, byte for byte, so
 upgrading changes nothing until it declares something.
 
+### Why
+
+A repository declares each kind on its own, because the cases it has to serve
+differ by kind: requirements and specifications kept as a team's existing Jira
+or GitHub tickets while research and decisions stay as files, a whole record
+kept in Confluence, and a record kept in files and mirrored to GitHub.
+
+Only a source in git runs the gate and the frozen check with no network. Every
+tracker can name the revision an approval relied on, so a later edit can show,
+but its artifact isn't in git, and anyone with access to the tracker can edit
+it. That is why every read from a source other than this repository's files
+reports itself as unavailable until that source is built, and why a requirement
+taken from a tracker stays postponed until a later decision settles how its
+guarantees are kept.
+
+The declaration parses and validates before any source but this repository's
+files is read, so today's record keeps working and each new source arrives as
+its own change on top of a declaration that already parses. The cost is that
+`source = "jira"` is accepted today and returns only "unavailable"; each such
+report names the key and says the source isn't built yet, so a reader knows it
+is a promise and not a defect.
+
+### What would change this
+
+- If a repository needs two sources for one kind at once, such as half its
+  requirements in Jira and half in files, a single `source` key per kind is the
+  wrong shape and the declaration is redesigned.
+- If no repository declares anything but the defaults in the two `meow-flow`
+  releases after the first release that carries the declaration (the first
+  after 0.55.1), the declaration costs more than it gives and is withdrawn.
+- If the combinations of kinds and sources outgrow what a test suite covers,
+  or the validation stops matching the chain, a few named presets replace free
+  configuration per kind, and the combinations the chain can't run are refused
+  whichever shape holds.
+
+### What this does not settle
+
+- How `paw` reads, writes, snapshots or mirrors Jira, Confluence, GitHub or
+  another repository. Each is a later decision.
+- The spelling of an identifier from another source. REQ-5718 requires the
+  source in the spelling, for example `jira:PROJ-123`, `gh:owner/repo#456` or
+  `confluence:<page id>`, and the first decision that builds a source fixes it.
+- How a repository moves its record from one source to another (REQ-5732),
+  which the record's own reset shows can be done by expand, migrate and
+  contract with a mapping naming each artifact's outcome.
+- Whether `[tracker]` stays once `mirror` tables are read. It keeps mirroring
+  each decision and defect to one GitHub issue until a later decision replaces
+  it.
+- Whether a tracker can be the source of requirements or specifications at
+  all. A free-form ticket meets none of the requirement kind's content rules,
+  one obligation, a verification kind and a ground, so it can stand in as an
+  input, as a person's instruction already can, and never as a checked
+  requirement. Taking either kind from a tracker needs a decision that
+  withdraws or narrows the rules in `the-forge.md` and `artifacts.md` that make
+  the repository the system of record. The design that keeps the offline gate
+  commits a snapshot of each tracker artifact a decision relies on beside the
+  decision, with its revision and a fingerprint, and the gate and the frozen
+  check read the snapshot and never the live ticket. A kind taken from another
+  repository is read at a pinned revision, and its frozen check compares
+  against that revision.
+
+### Not built yet
+
+These are required and not built. Each waits on the condition it names, and
+the record reads it as open until this section stops listing it.
+
+- REQ-5712: recording the revision of a tracker artifact a decision relied on.
+  It waits until a decision builds a source other than this repository's
+  files.
+- REQ-5714: reporting a change to a tracker artifact after the decision that
+  relied on it was approved. It waits until a decision builds a source other
+  than this repository's files.
+- REQ-5716: running a gate with no network for a kind sourced from a tracker.
+  It waits until a decision builds a source other than this repository's
+  files.
+- REQ-5718: spelling an identifier from another source with its source. It
+  waits until a decision builds a source other than this repository's files.
+- REQ-5720: `paw show` resolving an identifier from any declared source. It
+  waits until a decision builds a source other than this repository's files.
+- REQ-5722: identifiers of one kind unique across every source of one record;
+  across area folders it is built. It waits until a decision builds a source
+  other than this repository's files.
+- REQ-5728: reading a kind from another repository at a declared revision; the
+  `revision` key parses and nothing reads it. It waits until a decision builds
+  a source other than this repository's files.
+- REQ-5732: moving every artifact a change of sources affects, with a mapping
+  naming each artifact's outcome. It waits until a decision builds a source
+  other than this repository's files.
+- REQ-5736: grouping requirements from a tracker by a declared topic field;
+  `select.topic` parses and nothing reads it. It waits until a decision builds
+  a source other than this repository's files.
+- REQ-5738: mirroring a kind kept in files to a tracker declared by a `mirror`
+  table; the table parses and only `[tracker]` mirrors, decisions and defects
+  to GitHub. It waits until a decision builds a mirror other than `[tracker]`.
+- REQ-5742: accepting any tracker artifact a declaration selects as an
+  artifact of its kind, whatever its shape. It waits until a decision builds a
+  source other than this repository's files.
+- REQ-5744: Confluence as the source of every kind, research and decisions
+  included. It waits until a decision builds a source other than this
+  repository's files.
+- REQ-5746: mirroring every kind of a record kept in files to GitHub. It waits
+  until a decision builds a mirror other than `[tracker]`.
+- REQ-5748: exactly one tracker issue for each mirrored decision or defect,
+  through a `mirror` table. It waits until a decision builds a mirror other
+  than `[tracker]`.
+- REQ-5750: requirements in tracker issues of a type other than the one
+  decisions and defects use. It waits until a decision builds a source or a
+  mirror other than this repository's files.
+- REQ-5752: mapping each kind onto an issue type, page type or template a Jira
+  or Confluence site already has. It waits until a decision builds a source or
+  a mirror other than this repository's files.
+
 ## Failure paths
 
-| Condition                         | What happens                                                                       |
-| --------------------------------- | ---------------------------------------------------------------------------------- |
-| A refused declaration             | `paw` exits 1 naming the key and the reason, and no step runs                      |
-| A step's input kind is out of use | The step refuses, naming the key that enables it                                   |
-| A check a declaration prevents    | The check reports itself as unavailable                                            |
-| A kind sourced from a tracker     | Every read reports the source as not built yet, naming the decision that builds it |
+| Condition                         | What happens                                                                                    |
+| --------------------------------- | ----------------------------------------------------------------------------------------------- |
+| A refused declaration             | `paw` exits 1 naming the key and the reason, and no step runs                                   |
+| A step's input kind is out of use | The step refuses, naming the key that enables it                                                |
+| A check a declaration prevents    | The check reports itself as unavailable                                                         |
+| A kind sourced from a tracker     | Every read reports itself as unavailable, naming the key and saying the source is not built yet |
 
 ## Questions
 

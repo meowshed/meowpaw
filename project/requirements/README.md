@@ -9,7 +9,7 @@ revised: 2026-12-01
 
 The requirements of one topic sit in one file, `<topic>.md`, each a section
 headed by its identifier with its fields as a list, so related obligations read
-together and each still resolves, freezes and is cited on its own (ADR-4950).
+together and each still resolves, freezes and is cited on its own (SPC-1070).
 Each names its ground: the specification it elaborates, or who imposed it.
 `paw index requirement --write` generates everything below from the tree, and
 `paw check index` reports it when it falls out of date.
