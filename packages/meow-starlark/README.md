@@ -64,7 +64,7 @@ table.
 | `<stage> runs buildifier with --format; its exit status is 0 ...`  | A stage runs buildifier with `--format`                 |
 | `<stage> runs buildifier without --mode=check, which rewrites ...` | A stage runs buildifier without `--mode=check`          |
 | `<stage> runs bazel without --symlink_prefix=/`                    | A stage runs `bazel build` or `bazel test` without it   |
-| `<dir>: bazel-* symlinks aren't ignored`                           | Such a stage exists and no ignore rule covers the links |
+| `<dir>: bazel-* symlinks aren't ignored: <links>`                  | Such a stage exists and no ignore rule covers the links it names |
 | `<dir>: buck-out/ isn't ignored`                                   | A Buck project and no ignore rule covers `buck-out`     |
 
 With no finding it prints `no findings` and the groups it checked, and exits 0.
