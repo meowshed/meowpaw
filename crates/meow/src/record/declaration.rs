@@ -54,6 +54,65 @@ pub(crate) struct Declaration {
 /// The source that means this repository's record root.
 pub(crate) const FILES: &str = "files";
 
+/// The kinds of connection, each of which can create an artifact, update it,
+/// keep its metadata and name each of its versions (RES-0373, "What each
+/// kind's source can support").
+const CONNECTION_KINDS: [&str; 4] = ["repository", "jira", "confluence", "github"];
+
+/// The kinds the method writes, which only a source that keeps them may hold
+/// (REQ-5734).
+const WRITTEN: [&str; 3] = ["research", "decision", "defect"];
+
+/// Whether `area` names a folder inside its kind's directory: relative, and
+/// never climbing out.
+fn inside(area: &str) -> bool {
+    !area.is_empty()
+        && std::path::Path::new(area)
+            .components()
+            .all(|part| matches!(part, std::path::Component::Normal(_)))
+}
+
+/// Each key of `kind` the chain can't run with, and why (SPC-1410 "What `paw`
+/// refuses").
+fn refusals(kind: &Declared, connections: &[(String, String)]) -> Vec<String> {
+    let name = kind.name;
+    let mut out = Vec::new();
+    if name == "decision" && !kind.enabled.value {
+        out.push(
+            "record.decision.enabled: decisions can't be out of use while design and the steps after it are, because the plan the implement step follows lives in a decision, and no profile key takes those steps out of use"
+                .to_string(),
+        );
+    }
+    let source = kind.source.value.as_str();
+    if source != FILES {
+        match connections.iter().find(|(n, _)| n == source) {
+            None => out.push(format!(
+                "record.{name}.source: names {source}, which no [sources.{source}] declares"
+            )),
+            Some((_, of)) if WRITTEN.contains(&name) && !CONNECTION_KINDS.contains(&of.as_str()) => {
+                out.push(format!(
+                    "record.{name}.source: names {source}, a connection of kind {of}, which can't be shown to create, update, keep the metadata of and name each version of the {name} records the method writes"
+                ))
+            }
+            Some(_) => {}
+        }
+    }
+    for area in kind.areas.value.iter().filter(|a| !inside(a)) {
+        out.push(format!(
+            "record.{name}.areas: {area} sits outside the kind's directory {}",
+            kind.dir.value
+        ));
+    }
+    for mirror in &kind.mirrors {
+        if !connections.iter().any(|(n, _)| n == mirror) {
+            out.push(format!(
+                "record.{name}.mirror.{mirror}: names {mirror}, which no [sources.{mirror}] declares"
+            ));
+        }
+    }
+    out
+}
+
 fn strings(value: &toml::Value) -> Option<Vec<String>> {
     value
         .as_array()?
@@ -76,6 +135,17 @@ pub(crate) fn resolve(table: Option<&toml::Table>, layout: &Layout) -> Declarati
                 .get("kind")
                 .and_then(|k| k.as_str())
                 .unwrap_or_default();
+            if kind.is_empty() {
+                refused.push(format!(
+                    "sources.{name}.kind: declares no kind; state {}",
+                    CONNECTION_KINDS.join(", ")
+                ));
+            } else if !CONNECTION_KINDS.contains(&kind) {
+                refused.push(format!(
+                    "sources.{name}.kind: is {kind}, where a connection is one of {}",
+                    CONNECTION_KINDS.join(", ")
+                ));
+            }
             connections.push((name.clone(), kind.to_string()));
         }
     }
@@ -162,7 +232,7 @@ pub(crate) fn resolve(table: Option<&toml::Table>, layout: &Layout) -> Declarati
             .and_then(|m| m.as_table())
             .map(|m| m.keys().cloned().collect())
             .unwrap_or_default();
-        kinds.push(Declared {
+        let declared = Declared {
             name,
             enabled,
             source,
@@ -170,7 +240,9 @@ pub(crate) fn resolve(table: Option<&toml::Table>, layout: &Layout) -> Declarati
             areas,
             select,
             mirrors,
-        });
+        };
+        refused.extend(refusals(&declared, &connections));
+        kinds.push(declared);
     }
     Declaration {
         connections,

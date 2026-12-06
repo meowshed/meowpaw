@@ -156,6 +156,8 @@ pub(crate) struct Record {
     docs: Vec<Doc>,
     outside: Vec<Doc>,
     ids: Regex,
+    /// The kinds the profile declares, resolved against the layout (SPC-1410).
+    declaration: declaration::Declaration,
 }
 
 /// One subcommand: what it determines, what a person reads to reach the same
@@ -354,6 +356,11 @@ pub(crate) fn open_counts(repository: &Path) -> Result<(usize, usize), String> {
         return Err(OLD_FORM.to_string());
     }
     let record = read_record(layout, repository, &root);
+    if let Some(refusal) = record.declaration.refused.first() {
+        return Err(format!(
+            "the profile's record declaration is refused: {refusal}"
+        ));
+    }
     let mut requirements = 0;
     for requirement in of_kind(&record, "requirement")
         .into_iter()
@@ -407,6 +414,12 @@ fn open_record(verb: &str) -> Result<(Record, PathBuf, PathBuf), u8> {
         return Err(FOUND);
     }
     let record = read_record(layout, &repository, &root);
+    if !record.declaration.refused.is_empty() {
+        for refusal in &record.declaration.refused {
+            say!("paw {verb}: refused: {refusal}");
+        }
+        return Err(FOUND);
+    }
     Ok((record, repository, root))
 }
 
@@ -1423,6 +1436,7 @@ fn declared_kinds(repository: &Path, layout: &Layout) -> (Vec<Kind>, Vec<Finding
 }
 
 fn read_record(mut layout: Layout, repository: &Path, root: &Path) -> Record {
+    let declaration = declaration::read(repository, &layout);
     let (declared, declarations) = declared_kinds(repository, &layout);
     layout.kinds.extend(declared);
     let mut paths = Vec::new();
@@ -1489,6 +1503,7 @@ fn read_record(mut layout: Layout, repository: &Path, root: &Path) -> Record {
         docs,
         outside,
         ids,
+        declaration,
     }
 }
 
@@ -3609,7 +3624,13 @@ pub(crate) const RUN_STEPS: [&str; 5] = ["research", "requirements", "design", "
 /// names or the copy `meow-loop` ships in its own `lib/layout.toml`.
 #[cfg(feature = "loop")]
 pub(crate) fn read_for_run(repository: &Path, root: &Path) -> Result<Record, String> {
-    Ok(read_record(load_layout()?, repository, root))
+    let record = read_record(load_layout()?, repository, root);
+    match record.declaration.refused.first() {
+        Some(refusal) => Err(format!(
+            "the profile's record declaration is refused: {refusal}"
+        )),
+        None => Ok(record),
+    }
 }
 
 /// One record as the copy held at the start of a run keeps it.
