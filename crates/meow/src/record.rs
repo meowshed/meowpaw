@@ -35,7 +35,7 @@ use std::sync::LazyLock;
 
 #[cfg(feature = "dash")]
 mod dash;
-mod declaration;
+pub(crate) mod declaration;
 mod reset;
 mod upgrade;
 

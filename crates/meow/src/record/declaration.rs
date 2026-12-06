@@ -124,6 +124,23 @@ fn strings(value: &toml::Value) -> Option<Vec<String>> {
 /// from `layout` where the profile names none. A profile with no `[sources]`
 /// and no `[record.<kind>]` table resolves to the layout unchanged.
 pub(crate) fn resolve(table: Option<&toml::Table>, layout: &Layout) -> Declaration {
+    resolve_with(table, |name| {
+        layout
+            .kinds
+            .iter()
+            .find(|k| k.name == name)
+            .and_then(|k| k.dir.clone())
+            .unwrap_or_default()
+    })
+}
+
+/// The declaration in `table`, the profile, with each kind's directory taken
+/// from `default_dir` where the profile names none, for a reader that has no
+/// layout to hand.
+pub(crate) fn resolve_with(
+    table: Option<&toml::Table>,
+    default_dir: impl Fn(&str) -> String,
+) -> Declaration {
     let empty = toml::Table::new();
     let table = table.unwrap_or(&empty);
     let mut refused = Vec::new();
@@ -192,14 +209,8 @@ pub(crate) fn resolve(table: Option<&toml::Table>, layout: &Layout) -> Declarati
                 }
             },
         };
-        let layout_dir = layout
-            .kinds
-            .iter()
-            .find(|k| k.name == name)
-            .and_then(|k| k.dir.clone())
-            .unwrap_or_default();
         let source = text("source", FILES.to_string(), &mut refused);
-        let dir = text("dir", layout_dir, &mut refused);
+        let dir = text("dir", default_dir(name), &mut refused);
         let areas = match get("areas") {
             None => Setting {
                 value: Vec::new(),
@@ -274,6 +285,27 @@ impl Declaration {
         self.kinds
             .iter()
             .any(|k| k.name == name && !k.enabled.value)
+    }
+
+    /// The folders under the record's root that hold the `name` kind's files:
+    /// its directory, then each of its areas inside it, and none where the
+    /// kind isn't read from this repository's files.
+    pub(crate) fn folders(&self, name: &str) -> Vec<String> {
+        let Some(kind) = self.kinds.iter().find(|k| k.name == name) else {
+            return Vec::new();
+        };
+        if self.unavailable(name).is_some() {
+            return Vec::new();
+        }
+        let dir = kind.dir.value.trim_end_matches('/');
+        std::iter::once(dir.to_string())
+            .chain(
+                kind.areas
+                    .value
+                    .iter()
+                    .map(|area| format!("{dir}/{}", area.trim_end_matches('/'))),
+            )
+            .collect()
     }
 
     /// Moves each kind sourced from files to the directory and the areas the

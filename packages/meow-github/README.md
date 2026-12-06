@@ -9,6 +9,9 @@ describes: [@meowshed/meow-github@0.19.0]
 
 Reads a GitHub repository's issues, pull requests and comments through gh as one JSON document, projects an approved decision or defect onto its one issue, retires the issues of archived tasks after an upgrade, and asks before a Bash command's gh changes how the repository is governed. Distributed as a Pi package.
 
+Every command finds a decision or a defect where `[record.<kind>]` in the
+profile puts it, as `paw record` shows.
+
 ## Install it
 
 ```bash
@@ -221,8 +224,8 @@ meow-github retire --base HEAD~1 --check
 meow-github retire --base HEAD~1
 ```
 
-`retire` closes an issue as `not_planned` where the base holds a decision under
-`adrs/` or a defect under `bugs/` that names it in `issue:`, the working tree no
+`retire` closes an issue as `not_planned` where the base holds a decision or a
+defect that names it in `issue:`, the working tree no
 longer holds a file for that identifier, and the issue is open. An open issue
 reads as work still to do, and its record no longer exists to say otherwise.
 Each close is one write that prepends

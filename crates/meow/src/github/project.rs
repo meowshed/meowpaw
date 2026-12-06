@@ -122,6 +122,45 @@ pub(super) fn records(dir: &Path, prefix: &str) -> Vec<Record> {
     out
 }
 
+/// The folders under the record's root that hold `kind`, as `paw` resolves
+/// the profile (REQ-5730): the layout's directory where the profile declares
+/// none, and the usual one where no layout reaches this binary, as in a
+/// repository with `meow-github` and no `meow-flow`.
+pub(super) fn folders(table: &toml::Table, kind: &str) -> Vec<String> {
+    let layout = crate::record::load_layout().ok();
+    crate::record::declaration::resolve_with(Some(table), |name| {
+        layout
+            .as_ref()
+            .and_then(|l| l.kinds.iter().find(|k| k.name == name))
+            .and_then(|k| k.dir.clone())
+            .unwrap_or_else(|| {
+                match name {
+                    "decision" => "adrs",
+                    "defect" => "bugs",
+                    _ => "",
+                }
+                .to_string()
+            })
+    })
+    .folders(kind)
+}
+
+/// Each record of `kind` under `base`, the record's root, whose file name
+/// starts with `prefix`, from every folder the kind sits in.
+pub(super) fn records_of(
+    base: &Path,
+    table: &toml::Table,
+    kind: &str,
+    prefix: &str,
+) -> Vec<Record> {
+    let mut out: Vec<Record> = folders(table, kind)
+        .iter()
+        .flat_map(|folder| records(&base.join(folder), prefix))
+        .collect();
+    out.sort_by(|a, b| a.path.cmp(&b.path));
+    out
+}
+
 pub fn fingerprint(title: &str, body: &str) -> String {
     let digest = Sha256::digest(format!("{title}\n{body}").as_bytes());
     digest.iter().take(6).map(|b| format!("{b:02x}")).collect()
@@ -513,17 +552,17 @@ pub fn run(layer: &mut Layer, target_id: &str, repository: Option<&str>, check: 
         .unwrap_or("project")
         .to_string();
     let base = root.join(record_root);
-    let (dir, kind) = if target_id.starts_with("ADR-") {
-        ("adrs", "decision")
+    let kind = if target_id.starts_with("ADR-") {
+        "decision"
     } else if target_id.starts_with("BUG-") {
-        ("bugs", "defect")
+        "defect"
     } else {
         println!(
             "meow-github project: {target_id} is no decision or defect, and only those map to an issue"
         );
         return FOUND;
     };
-    let tasks = records(&base.join(dir), &format!("{target_id}-"));
+    let tasks = records_of(&base, &table, kind, &format!("{target_id}-"));
     let Some(authoriser) = tasks.first() else {
         println!(
             "meow-github project: {target_id} resolves to no {kind} under {}",
@@ -709,4 +748,85 @@ pub fn run(layer: &mut Layer, target_id: &str, repository: Option<&str>, check: 
         return UNREAD;
     }
     worst
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A record root under the system's temporary directory, holding a file
+    /// for each `(folder, name)` pair.
+    fn record_root(case: &str, files: &[(&str, &str)]) -> PathBuf {
+        let base = std::env::temp_dir().join(format!("meow-github-{case}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        for (folder, name) in files {
+            let dir = base.join(folder);
+            std::fs::create_dir_all(&dir).expect("create a folder");
+            std::fs::write(dir.join(name), "---\nstatus: approved\n---\n").expect("write a record");
+        }
+        base
+    }
+
+    fn found(base: &Path, table: &toml::Table, kind: &str, prefix: &str) -> Vec<String> {
+        records_of(base, table, kind, prefix)
+            .iter()
+            .map(|r| {
+                r.path
+                    .strip_prefix(base)
+                    .expect("a record under the root")
+                    .display()
+                    .to_string()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_kind_is_read_from_its_declared_directory_and_areas() {
+        let base = record_root(
+            "declared",
+            &[
+                ("adrs", "ADR-0001-left-behind.md"),
+                ("decisions", "ADR-0002-moved.md"),
+                ("decisions/core", "ADR-0003-in-an-area.md"),
+            ],
+        );
+        let table: toml::Table = "[record.decision]\ndir = \"decisions\"\nareas = [\"core\"]\n"
+            .parse()
+            .unwrap();
+        assert_eq!(
+            found(&base, &table, "decision", "ADR-"),
+            [
+                "decisions/ADR-0002-moved.md",
+                "decisions/core/ADR-0003-in-an-area.md"
+            ]
+        );
+        assert_eq!(
+            found(&base, &table, "decision", "ADR-0003-"),
+            ["decisions/core/ADR-0003-in-an-area.md"]
+        );
+    }
+
+    #[test]
+    fn an_undeclared_kind_is_read_from_its_usual_directory() {
+        let base = record_root(
+            "undeclared",
+            &[("adrs", "ADR-0001-a.md"), ("bugs", "BUG-0001-b.md")],
+        );
+        let table = toml::Table::new();
+        assert_eq!(
+            found(&base, &table, "decision", "ADR-"),
+            ["adrs/ADR-0001-a.md"]
+        );
+        assert_eq!(
+            found(&base, &table, "defect", "BUG-"),
+            ["bugs/BUG-0001-b.md"]
+        );
+    }
+
+    #[test]
+    fn a_kind_out_of_use_has_no_records() {
+        let base = record_root("disabled", &[("bugs", "BUG-0001-b.md")]);
+        let table: toml::Table = "[record.defect]\nenabled = false\n".parse().unwrap();
+        assert!(found(&base, &table, "defect", "BUG-").is_empty());
+    }
 }
