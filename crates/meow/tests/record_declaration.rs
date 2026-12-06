@@ -332,3 +332,66 @@ fn declaring_the_defaults_changes_no_output() {
     let check = paw(&plain.0, &["check"]);
     assert_eq!(check.status.code(), Some(0), "{}", said(&check));
 }
+
+/// Runs `paw record` and `paw check` on a fixture declaring `profile`, and
+/// asserts each exits 1 naming `key`.
+fn refused(name: &str, profile: &str, key: &str) {
+    let dir = fixture(name, profile);
+    for args in [&["record"][..], &["check"]] {
+        let done = paw(&dir.0, args);
+        let text = said(&done);
+        assert_eq!(done.status.code(), Some(1), "{args:?}: {text}");
+        assert!(
+            text.lines()
+                .any(|l| l.contains("refused") && l.contains(key)),
+            "{args:?} named no refusal of {key}: {text}"
+        );
+    }
+}
+
+/// ADR-4970 outcome 4, REQ-5710: taking decisions out of use while design and
+/// the steps after it are in use is refused, naming the key.
+#[test]
+fn decisions_out_of_use_are_refused() {
+    refused(
+        "no-decisions",
+        "[record.decision]\nenabled = false\n",
+        "record.decision.enabled",
+    );
+}
+
+/// REQ-5734: a kind the method writes can't sit on a source that can't keep
+/// it, and a connection of no kind the harness knows can't.
+#[test]
+fn a_written_kind_on_a_source_that_cant_keep_it_is_refused() {
+    refused(
+        "odd-source",
+        "[sources.sheet]\nkind = \"spreadsheet\"\n\n[record.decision]\nsource = \"sheet\"\n",
+        "record.decision.source",
+    );
+}
+
+/// SPC-1410 "What `paw` refuses": an area outside its kind's directory.
+#[test]
+fn an_area_outside_its_kinds_directory_is_refused() {
+    refused(
+        "outside-area",
+        "[record.decision]\nareas = [\"payments\", \"../elsewhere\"]\n",
+        "record.decision.areas",
+    );
+}
+
+/// SPC-1410 "What `paw` refuses": a source or a mirror naming no connection.
+#[test]
+fn a_source_or_a_mirror_naming_no_connection_is_refused() {
+    refused(
+        "no-source",
+        "[record.requirement]\nsource = \"jira\"\n",
+        "record.requirement.source",
+    );
+    refused(
+        "no-mirror",
+        "[record.decision.mirror.github]\ntype = \"Decision\"\n",
+        "record.decision.mirror.github",
+    );
+}
