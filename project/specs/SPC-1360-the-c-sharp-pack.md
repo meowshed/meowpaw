@@ -87,8 +87,10 @@ applies`.
 5. `target: <file>`, or `target: none, <a> and <b> both qualify`.
 6. `unresolved: <reason>` where the pin isn't met.
 
-`status` and `bind` need no profile: with none, or one that doesn't parse,
-they print its state and go on as if it declared no stage.
+`status` and `bind` need no profile: with none, they go on as if it declared
+no stage. Where the profile doesn't parse, they print `unresolved: the profile
+doesn't parse: <message>` and exit 3, as `check` does, and `bind` prints no
+table.
 
 ### What `bind` prints
 

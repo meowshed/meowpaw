@@ -68,8 +68,10 @@ For each directory, after its scope and marker lines:
 3. `linter: <selene, luacheck, or both>`, or `linter: none configured`.
 4. `unresolved: <reason>` where no host is known.
 
-`status` and `bind` need no profile: with none, or one that doesn't parse,
-they print its state and go on as if it declared no stage and no runtime.
+`status` and `bind` need no profile: with none, they go on as if it declared
+no stage and no runtime. Where the profile doesn't parse, they print `unresolved: the profile
+doesn't parse: <message>` and exit 3, as `check` does, and `bind` prints no
+table.
 
 ### What `bind` prints
 

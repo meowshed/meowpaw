@@ -474,6 +474,10 @@ fn status() -> u8 {
     for line in profile::report(&tree.profile) {
         println!("{line}");
     }
+    if let Profile::Unparseable(message) = &tree.profile {
+        println!("unresolved: the profile doesn't parse: {message}");
+        return UNRESOLVED;
+    }
     let parts = detect::parts(&tree.root);
     let mut code = 0;
     for (site, files) in &sites {
@@ -506,6 +510,11 @@ fn bind() -> u8 {
     // standard error.
     for line in profile::report(&tree.profile) {
         eprintln!("{line}");
+    }
+    if let Profile::Unparseable(message) = &tree.profile {
+        println!("{UNIT} bind");
+        println!("unresolved: the profile doesn't parse: {message}");
+        return UNRESOLVED;
     }
     println!("# {UNIT} bind: paste what follows into .meowpaw/profile.toml");
     let mut code = 0;
