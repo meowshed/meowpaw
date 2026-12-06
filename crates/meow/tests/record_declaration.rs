@@ -110,7 +110,12 @@ fn fixture(name: &str, profile: &str) -> Dir {
             "vision",
             "vision",
             &[("status", "live")],
-            &["Who it is for", "Quality goals", "What it will not do", "Risks"],
+            &[
+                "Who it is for",
+                "Quality goals",
+                "What it will not do",
+                "Risks",
+            ],
         ),
     );
     write(&root, "README.md", &index(&["SPC-0001", "BUG-0001"]));
@@ -135,7 +140,11 @@ fn fixture(name: &str, profile: &str) -> Dir {
         ),
     );
     write(&root, "research/README.md", &index(&["RES-0001"]));
-    write(&root, "requirements/README.md", &index(&["REQ-0001", "REQ-0002"]));
+    write(
+        &root,
+        "requirements/README.md",
+        &index(&["REQ-0001", "REQ-0002"]),
+    );
     for id in ["REQ-0001", "REQ-0002"] {
         write(
             &root,
@@ -154,7 +163,11 @@ fn fixture(name: &str, profile: &str) -> Dir {
         );
     }
     write(&root, "adrs/README.md", &index(&["ADR-0010"]));
-    write(&root, "adrs/ADR-0010-a-choice.md", &decision("ADR-0010", "[REQ-0001]"));
+    write(
+        &root,
+        "adrs/ADR-0010-a-choice.md",
+        &decision("ADR-0010", "[REQ-0001]"),
+    );
     write(
         &root,
         "bugs/BUG-0001-a-defect.md",

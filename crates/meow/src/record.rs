@@ -33,6 +33,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
+mod declaration;
 mod reset;
 mod upgrade;
 
@@ -171,7 +172,7 @@ pub(crate) struct Command {
     pub(crate) lines: &'static str,
 }
 
-pub(crate) const COMMANDS: [Command; 16] = [
+pub(crate) const COMMANDS: [Command; 17] = [
     Command {
         name: "check",
         run: check,
@@ -278,6 +279,13 @@ pub(crate) const COMMANDS: [Command; 16] = [
         lines: "- paw would deleted",
     },
     Command {
+        name: "record",
+        run: declaration::record,
+        determines: "which record kinds the repository keeps, where each comes from, where its files sit and where it is mirrored, each value declared or a default",
+        by_hand: "read `[sources]` and each `[record.<kind>]` table in `.meowpaw/profile.toml`, and take each key it leaves out from the kind's directory in `lib/layout.toml`, in use and sourced from files",
+        lines: "<kind>: enabled: source: dir: areas: select: mirrors: connection: paw",
+    },
+    Command {
         name: "onboarding",
         run: onboarding,
         determines: "what an approved onboarding report placed, and removes it",
@@ -311,7 +319,7 @@ pub fn main(args: &[String]) -> u8 {
         Some(command) => (command.run)(rest),
         None => {
             eprintln!(
-                "usage: paw check [{} | frozen [--base <rev>]] | status | ready <step> <id>... | template <kind> | show <id> | brief <record> [--agent <unit>:<agent>] | index <kind> [--write] | new <kind> [--topic <topic>] | find <word>... | count | approve <id>... | withdraw <id> --by <id> --replaced-by <id>... | done <record> --pr <number> | upgrade [--write] | onboarding remove; paw <subcommand> --help names what a person reads in its place",
+                "usage: paw check [{} | frozen [--base <rev>]] | status | ready <step> <id>... | template <kind> | show <id> | brief <record> [--agent <unit>:<agent>] | index <kind> [--write] | new <kind> [--topic <topic>] | find <word>... | count | approve <id>... | withdraw <id> --by <id> --replaced-by <id>... | done <record> --pr <number> | upgrade [--write] | record | onboarding remove; paw <subcommand> --help names what a person reads in its place",
                 CHECKS.join(" | ")
             );
             USAGE

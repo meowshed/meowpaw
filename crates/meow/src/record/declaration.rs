@@ -1,0 +1,257 @@
+// SPDX-FileCopyrightText: 2026 Andrew Vasilyev <me@retran.me>
+// SPDX-License-Identifier: Apache-2.0
+
+//! The record a repository declares kind by kind: whether each kind is in
+//! use, where it comes from, where its files sit and where it is mirrored,
+//! resolved against the layout's defaults (SPC-1410, ADR-4970).
+
+use super::{CLEAN, FOUND, Layout};
+use crate::profile::{self, DECLARED_KINDS, Profile};
+
+/// Whether a value came from the profile or from the layout's default.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub(crate) enum Origin {
+    Default,
+    Declared,
+}
+
+impl Origin {
+    fn word(self) -> &'static str {
+        match self {
+            Origin::Default => "default",
+            Origin::Declared => "declared",
+        }
+    }
+}
+
+pub(crate) struct Setting<T> {
+    pub(crate) value: T,
+    pub(crate) origin: Origin,
+}
+
+/// One kind as the profile declares it, each value resolved.
+pub(crate) struct Declared {
+    pub(crate) name: &'static str,
+    pub(crate) enabled: Setting<bool>,
+    pub(crate) source: Setting<String>,
+    pub(crate) dir: Setting<String>,
+    pub(crate) areas: Setting<Vec<String>>,
+    /// The `select` table's keys and values, in the order the profile gives.
+    pub(crate) select: Vec<(String, String)>,
+    /// The connections the kind is mirrored to.
+    pub(crate) mirrors: Vec<String>,
+}
+
+pub(crate) struct Declaration {
+    /// Each connection under `[sources]`, with its kind.
+    pub(crate) connections: Vec<(String, String)>,
+    pub(crate) kinds: Vec<Declared>,
+    /// Each key the chain can't run with, and why (SPC-1410 "What `paw`
+    /// refuses").
+    pub(crate) refused: Vec<String>,
+}
+
+/// The source that means this repository's record root.
+pub(crate) const FILES: &str = "files";
+
+fn strings(value: &toml::Value) -> Option<Vec<String>> {
+    value
+        .as_array()?
+        .iter()
+        .map(|v| v.as_str().map(str::to_string))
+        .collect()
+}
+
+/// The declaration in `table`, the profile, with each kind's directory taken
+/// from `layout` where the profile names none. A profile with no `[sources]`
+/// and no `[record.<kind>]` table resolves to the layout unchanged.
+pub(crate) fn resolve(table: Option<&toml::Table>, layout: &Layout) -> Declaration {
+    let empty = toml::Table::new();
+    let table = table.unwrap_or(&empty);
+    let mut refused = Vec::new();
+    let mut connections = Vec::new();
+    if let Some(sources) = table.get("sources").and_then(|s| s.as_table()) {
+        for (name, connection) in sources {
+            let kind = connection
+                .get("kind")
+                .and_then(|k| k.as_str())
+                .unwrap_or_default();
+            connections.push((name.clone(), kind.to_string()));
+        }
+    }
+    let record = table.get("record").and_then(|r| r.as_table());
+    let mut kinds = Vec::new();
+    for name in DECLARED_KINDS {
+        let declared = record.and_then(|r| r.get(name)).and_then(|d| d.as_table());
+        let get = |key: &str| declared.and_then(|d| d.get(key));
+        let key = |k: &str| format!("record.{name}.{k}");
+        let enabled = match get("enabled") {
+            None => Setting {
+                value: true,
+                origin: Origin::Default,
+            },
+            Some(value) => match value.as_bool() {
+                Some(value) => Setting {
+                    value,
+                    origin: Origin::Declared,
+                },
+                None => {
+                    refused.push(format!("{}: is neither true nor false", key("enabled")));
+                    Setting {
+                        value: true,
+                        origin: Origin::Declared,
+                    }
+                }
+            },
+        };
+        let text = |k: &str, default: String, refused: &mut Vec<String>| match get(k) {
+            None => Setting {
+                value: default,
+                origin: Origin::Default,
+            },
+            Some(value) => match value.as_str() {
+                Some(text) => Setting {
+                    value: text.to_string(),
+                    origin: Origin::Declared,
+                },
+                None => {
+                    refused.push(format!("{}: is not a string", key(k)));
+                    Setting {
+                        value: default,
+                        origin: Origin::Declared,
+                    }
+                }
+            },
+        };
+        let layout_dir = layout
+            .kinds
+            .iter()
+            .find(|k| k.name == name)
+            .and_then(|k| k.dir.clone())
+            .unwrap_or_default();
+        let source = text("source", FILES.to_string(), &mut refused);
+        let dir = text("dir", layout_dir, &mut refused);
+        let areas = match get("areas") {
+            None => Setting {
+                value: Vec::new(),
+                origin: Origin::Default,
+            },
+            Some(value) => {
+                let list = strings(value).unwrap_or_else(|| {
+                    refused.push(format!("{}: is not a list of folders", key("areas")));
+                    Vec::new()
+                });
+                Setting {
+                    value: list,
+                    origin: Origin::Declared,
+                }
+            }
+        };
+        let select = get("select")
+            .and_then(|s| s.as_table())
+            .map(|s| {
+                s.iter()
+                    .map(|(k, v)| {
+                        let shown = v.as_str().map(str::to_string).unwrap_or(v.to_string());
+                        (k.clone(), shown)
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let mirrors = get("mirror")
+            .and_then(|m| m.as_table())
+            .map(|m| m.keys().cloned().collect())
+            .unwrap_or_default();
+        kinds.push(Declared {
+            name,
+            enabled,
+            source,
+            dir,
+            areas,
+            select,
+            mirrors,
+        });
+    }
+    Declaration {
+        connections,
+        kinds,
+        refused,
+    }
+}
+
+/// The declaration of the repository at `repository`, against `layout`.
+pub(crate) fn read(repository: &std::path::Path, layout: &Layout) -> Declaration {
+    match profile::read(repository) {
+        Profile::Parsed(table, _) => resolve(Some(&table), layout),
+        _ => resolve(None, layout),
+    }
+}
+
+fn shown<T>(setting: &Setting<T>, value: String) -> String {
+    format!("{value} ({})", setting.origin.word())
+}
+
+fn listed(items: &[String]) -> String {
+    if items.is_empty() {
+        "none".to_string()
+    } else {
+        items.join(", ")
+    }
+}
+
+/// `paw record`: the declaration as `paw` resolved it, one block a kind with
+/// each value marked declared or default, and each refusal.
+pub(crate) fn record(rest: &[String]) -> u8 {
+    if !rest.is_empty() {
+        eprintln!("usage: paw record");
+        return super::USAGE;
+    }
+    let repository = profile::repository_root();
+    super::report_profile(&repository);
+    let layout = match super::load_layout() {
+        Ok(layout) => layout,
+        Err(reason) => {
+            say!("paw record: the declaration was not read: {reason}");
+            return super::UNCHECKED;
+        }
+    };
+    let declaration = read(&repository, &layout);
+    for (name, kind) in &declaration.connections {
+        say!("connection: {name} ({kind})");
+    }
+    for kind in &declaration.kinds {
+        say!("{}:", kind.name);
+        say!(
+            "  enabled: {}",
+            shown(&kind.enabled, kind.enabled.value.to_string())
+        );
+        say!(
+            "  source: {}",
+            shown(&kind.source, kind.source.value.clone())
+        );
+        say!("  dir: {}", shown(&kind.dir, kind.dir.value.clone()));
+        say!("  areas: {}", shown(&kind.areas, listed(&kind.areas.value)));
+        if !kind.select.is_empty() {
+            let pairs: Vec<String> = kind
+                .select
+                .iter()
+                .map(|(k, v)| format!("{k} = {v}"))
+                .collect();
+            say!("  select: {} (declared)", pairs.join(", "));
+        }
+        let origin = if kind.mirrors.is_empty() {
+            Origin::Default
+        } else {
+            Origin::Declared
+        };
+        say!("  mirrors: {} ({})", listed(&kind.mirrors), origin.word());
+    }
+    for refusal in &declaration.refused {
+        say!("paw record: refused: {refusal}");
+    }
+    if declaration.refused.is_empty() {
+        CLEAN
+    } else {
+        FOUND
+    }
+}

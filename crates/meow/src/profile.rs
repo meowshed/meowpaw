@@ -40,6 +40,7 @@ pub struct Key {
 const VERB: &str = "Only the repository knows the command its stage runs, and guessing one reports a pass nothing ran (REQ-0134)";
 const WHOLE: &str = "The command a stage declared as a table runs over the whole work, and only the repository knows it (ADR-1520)";
 const SUBSET: &str = "How the repository's tool takes a part of the work differs per tool, and no detection can tell it (ADR-1520)";
+const DECLARED_KIND: &str = "Whether a kind is in use, where it comes from, where its files sit and where it is mirrored is the repository's choice, one kind at a time, and the files already written can't say it (SPC-1410)";
 
 /// The table of keys: every key path a unit reads, with its reason. A key
 /// whose path isn't here, and isn't a table on the way to one, is unknown. The
@@ -203,6 +204,30 @@ pub const KEYS: &[Key] = &[
         reason: "Which artifact kinds the record holds beyond the harness's own is the repository's choice, and a directory of Markdown doesn't say it is one (SPC-1070)",
     },
     Key {
+        path: "record.research",
+        reason: DECLARED_KIND,
+    },
+    Key {
+        path: "record.requirement",
+        reason: DECLARED_KIND,
+    },
+    Key {
+        path: "record.decision",
+        reason: DECLARED_KIND,
+    },
+    Key {
+        path: "record.defect",
+        reason: DECLARED_KIND,
+    },
+    Key {
+        path: "record.specification",
+        reason: DECLARED_KIND,
+    },
+    Key {
+        path: "sources",
+        reason: "The places a record can live beyond this repository's files are the repository's own connections, and no file in it names them (SPC-1410)",
+    },
+    Key {
         path: "docs.style",
         reason: "The documentation style is the repository's decision, and the pages already written can't name it (SPC-1090)",
     },
@@ -252,13 +277,18 @@ pub const KEYS: &[Key] = &[
     },
 ];
 
-/// The keys a part's profile may hold: every key but the record's and the
-/// parts', because the record stays at the root and a part declares no parts
-/// of its own (REQ-3046).
+/// The keys a part's profile may hold: every key but the record's, its
+/// sources' and the parts', because the record stays at the root and a part
+/// declares no parts of its own (REQ-3046).
 fn part_keys() -> Vec<&'static str> {
     KEYS.iter()
         .map(|key| key.path)
-        .filter(|path| *path != "parts" && *path != "record" && !path.starts_with("record."))
+        .filter(|path| {
+            *path != "parts"
+                && *path != "sources"
+                && *path != "record"
+                && !path.starts_with("record.")
+        })
         .collect()
 }
 
@@ -374,7 +404,7 @@ fn layer(root: &toml::Table, part: &toml::Table) -> toml::Table {
     out.remove("stages");
     out.remove("verbs");
     for (key, value) in part {
-        if key == "record" || key == "parts" {
+        if key == "record" || key == "sources" || key == "parts" {
             continue;
         }
         over(&mut out, key, value);
@@ -430,6 +460,69 @@ fn unknown(table: &toml::Table, prefix: &str, out: &mut Vec<String>) {
     let known: Vec<&str> = KEYS.iter().map(|key| key.path).collect();
     unknown_among(table, prefix, &known, out);
     declared_kind_keys(table, prefix, out);
+    record_declaration_keys(table, prefix, out);
+}
+
+/// The kinds a repository declares one table each for (SPC-1410).
+pub const DECLARED_KINDS: [&str; 5] = [
+    "research",
+    "requirement",
+    "decision",
+    "defect",
+    "specification",
+];
+
+/// The keys each built-in kind's `[record.<kind>]` table holds, and those of
+/// its `select` and of each of its mirrors (SPC-1410).
+pub const DECLARATION_KEYS: [&str; 6] = ["enabled", "source", "dir", "areas", "select", "mirror"];
+pub const SELECT_KEYS: [&str; 5] = ["type", "project", "space", "filter", "topic"];
+pub const MIRROR_KEYS: [&str; 2] = ["type", "template"];
+/// The keys a connection under `[sources.<name>]` holds, across its kinds.
+pub const SOURCE_KEYS: [&str; 6] = ["kind", "url", "revision", "site", "space", "repository"];
+
+/// Each key under a built-in kind's table or a connection that the
+/// declaration doesn't read. The connections and the mirrors are named by the
+/// repository, so `KEYS` can't list them.
+fn record_declaration_keys(table: &toml::Table, prefix: &str, out: &mut Vec<String>) {
+    let path = |rest: &str| {
+        if prefix.is_empty() {
+            rest.to_string()
+        } else {
+            format!("{prefix}.{rest}")
+        }
+    };
+    let stray = |inner: &toml::Table, known: &[&str], at: &str, out: &mut Vec<String>| {
+        for key in inner.keys().filter(|k| !known.contains(&k.as_str())) {
+            out.push(path(&format!("{at}.{key}")));
+        }
+    };
+    if let Some(sources) = table.get("sources").and_then(|s| s.as_table()) {
+        for (name, connection) in sources {
+            if let Some(connection) = connection.as_table() {
+                stray(connection, &SOURCE_KEYS, &format!("sources.{name}"), out);
+            }
+        }
+    }
+    let Some(record) = table.get("record").and_then(|r| r.as_table()) else {
+        return;
+    };
+    for kind in DECLARED_KINDS {
+        let Some(declared) = record.get(kind).and_then(|d| d.as_table()) else {
+            continue;
+        };
+        let at = format!("record.{kind}");
+        stray(declared, &DECLARATION_KEYS, &at, out);
+        if let Some(select) = declared.get("select").and_then(|s| s.as_table()) {
+            stray(select, &SELECT_KEYS, &format!("{at}.select"), out);
+        }
+        if let Some(mirrors) = declared.get("mirror").and_then(|m| m.as_table()) {
+            for (name, mirror) in mirrors {
+                if let Some(mirror) = mirror.as_table() {
+                    stray(mirror, &MIRROR_KEYS, &format!("{at}.mirror.{name}"), out);
+                }
+            }
+        }
+    }
 }
 
 /// The keys a declared kind holds. A kind is named by the repository, so its
