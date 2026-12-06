@@ -985,6 +985,25 @@ mod tests {
         assert_eq!(unknown, &["record.kinds.narrative.frozen"]);
     }
 
+    /// ADR-4970 plan step 1, REQ-5700, REQ-5702: `[sources.<name>]` and each
+    /// kind's `[record.<kind>]` keys are known, and any other key under a kind
+    /// is not.
+    #[test]
+    fn the_record_declarations_keys_are_known_and_a_stray_one_is_not() {
+        let declared = "[sources.jira]\nkind = \"jira\"\nsite = \"s\"\n\n[record.decision]\nenabled = true\nsource = \"files\"\ndir = \"d\"\nareas = [\"a\"]\n\n[record.decision.select]\ntype = \"t\"\nproject = \"p\"\nspace = \"s\"\nfilter = \"f\"\ntopic = \"c\"\n\n[record.decision.mirror.jira]\ntype = \"Decision\"\n";
+        let (_dir, profile) = with_profile(Some(declared));
+        let Profile::Parsed(_, unknown) = &profile else {
+            panic!("the profile didn't parse");
+        };
+        assert!(unknown.is_empty(), "{unknown:?}");
+        let stray = format!("{declared}\n[record.research]\nfrozen = false\n");
+        let (_dir, profile) = with_profile(Some(&stray));
+        let Profile::Parsed(_, unknown) = &profile else {
+            panic!("the profile didn't parse");
+        };
+        assert_eq!(unknown, &["record.research.frozen"]);
+    }
+
     #[test]
     fn this_repositorys_profile_names_no_unknown_key() {
         // TSK-4300 criterion 5: every key this repository declares is one a unit reads.
