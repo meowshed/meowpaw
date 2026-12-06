@@ -2,7 +2,7 @@
 id: SPC-1400
 artifact: spec
 status: live
-revised: 2026-12-05
+revised: 2026-12-06
 states:
   [
     REQ-5600,
@@ -106,32 +106,6 @@ SIGHUP, so the pane is left as the view found it.
 A repository gets the views with the release that carries the `dash` feature,
 and nothing in its record changes. A record a binary can't read shows as an
 empty record in words, naming the binary, so a stale build shows itself.
-
-### Not built yet
-
-These are required and not built. Each waits on the condition it names, and
-the record reads it as open until this section stops listing it.
-
-- A view of the method MUST take the chain, the requirements, the verification and the record's health from `paw` and git alone. (REQ-5600) It waits until ADR-4980's plan builds it.
-- A view that runs `paw` MUST show which binary and version it ran. (REQ-5602) It waits until ADR-4980's plan builds it.
-- A view MUST NOT show a record that `paw` read as empty as a record with nothing to do. (REQ-5604) It waits until ADR-4980's plan builds it.
-- When an artifact waits for a person's approval, the attention view MUST list it, with the command that approves it. (REQ-5606) It waits until ADR-4980's plan builds it.
-- A view MUST order its screen by urgency: what waits on a person first, then what fails or is unresolved, then the next step, then the rest. (REQ-5610) It waits until ADR-4980's plan builds it.
-- A view MUST show every state as a word or a symbol as well as a colour. (REQ-5614) It waits until ADR-4980's plan builds it.
-- When `NO_COLOR` is set to a non-empty value, a view MUST print no colour. (REQ-5616) It waits until ADR-4980's plan builds it.
-- When a view's source is missing, the view MUST say so and name the command that would produce the state. (REQ-5622) It waits until ADR-4980's plan builds it.
-- A view MUST show the age of every value it shows, and mark a value older than its refresh as stale. (REQ-5624) It waits until ADR-4980's plan builds it.
-- When its terminal is resized, a view MUST redraw at the new size, once for a batch of resizes. (REQ-5626) It waits until ADR-4980's plan builds it.
-- When its terminal is smaller than the view needs, the view MUST show one line saying so, never a clipped screen. (REQ-5628) It waits until ADR-4980's plan builds it.
-- A view MUST leave the terminal as it found it when it exits, when it panics and when it receives SIGTERM, SIGINT or SIGHUP. (REQ-5630) It waits until ADR-4980's plan builds it.
-- A view MUST NOT need a language runtime beyond what the harness's units carry. (REQ-5632) It waits until ADR-4980's plan builds it.
-- Each view MUST run with no other view running. (REQ-5634) It waits until ADR-4980's plan builds it.
-- A view that the harness ships MUST NOT name a repository's domain, language or tools. (REQ-5652) It waits until ADR-4980's plan builds it.
-- The requirements view MUST group requirements by their topic. (REQ-5654) It waits until ADR-4980's plan builds it.
-- A view MUST offer `?` for its keys, `j`, `k`, `h` and `l` as well as the arrow keys to move, and `/` to filter. (REQ-5658) It waits until ADR-4980's plan builds it.
-- Each dashboard MUST be a separate terminal program that a person places in a pane of their choice. (REQ-5660) It waits until ADR-4980's plan builds it.
-- The harness MUST NOT integrate with a terminal multiplexer to place or link its views. (REQ-5662) It waits until ADR-4980's plan builds it.
-- A view MUST run an action that only reads without asking for confirmation. (REQ-5668) It waits until ADR-4980's plan builds it.
 
 ## Failure paths
 
