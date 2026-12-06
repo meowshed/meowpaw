@@ -1,6 +1,6 @@
 ---
 name: run
-description: Drives the method's chain to its next approval gate, from the state the record shows.
+description: Drives the method's chain to its next approval gate, from the state the record shows. It MUST be loaded before a record is carried to its next gate, whether a person asks for that or the prompt a run repeats does.
 argument-hint: "[record identifier]"
 ---
 
