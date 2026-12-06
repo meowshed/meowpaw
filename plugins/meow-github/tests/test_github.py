@@ -1320,7 +1320,7 @@ class Upgrade(Layered, unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         issue = self.issue(root, 1)
         self.assertEqual((issue["state"], issue["state_reason"]), ("closed", "completed"))
-        self.assertTrue(issue["body"].startswith("TSK-0001 is done and archived (ADR-3090)."), issue["body"])
+        self.assertTrue(issue["body"].startswith("TSK-0001 is done and archived.\n"), issue["body"])
         self.assertTrue(issue["body"].endswith("The old body."), issue["body"])
         self.assertEqual(len(self.writes(root)), 1, self.writes(root))
         self.assertIn("TSK-0001: closed issue #1 as completed", done.stdout)
