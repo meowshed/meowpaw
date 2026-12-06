@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Andrew Vasilyev <me@retran.me>
 # SPDX-License-Identifier: Apache-2.0
 
-"""A unit's four copies of its description agree, and its package page mirrors its page (REQ-3196, REQ-4622).
+"""A unit's four copies of its description agree, and its package mirrors its page and its skills (REQ-3196, REQ-4622, REQ-1492).
 
 The plugin manifest's `description` is the source. The plugin page carries it
 verbatim as `description` in its front matter. The package manifest and the
@@ -14,8 +14,16 @@ A package page also has every `##` section of its unit's page, matched by
 heading after the same substitutions, apart from a section whose heading is
 followed by the line `<!-- host-specific: claude -->`: that marks a section
 about a mechanism only Claude Code has, which the package page doesn't mirror.
-The check fails naming each section a package page lacks. A run that reads no
-unit fails, because a check over nothing is no pass.
+The check fails naming each section a package page lacks.
+
+A package's skills are its unit's skills, file for file, apart from the
+differences `SKILL_HOST` declares: Pi has no `${CLAUDE_SKILL_DIR}`, so a path
+through it becomes a bare command or a path relative to the skill, and Pi's
+front matter has no `user-invocable`. A skill the package's extension registers
+as a command, `registerCommand("<unit>:<skill>"`, is replaced and needs no
+copy. The check fails naming each file that differs otherwise, that the package
+lacks, or that it has with no source. A run that reads no unit fails, because a
+check over nothing is no pass.
 """
 
 import json
@@ -36,6 +44,44 @@ def host(text: str) -> str:
     text = re.sub(r"\bPlugin\b", "Package", text)
     text = text.replace("PLUGINWORD", "plugin")
     return text.replace("Claude Code's", "Pi's").replace("Claude Code", "Pi").replace("Claude", "Pi")
+
+
+# Each difference a Pi skill may have from its unit's, as the Claude Code text
+# and the Pi text that replaces it, applied in order.
+SKILL_HOST = [
+    ("\nuser-invocable: false\n", "\n"),
+    ("reach it through `${CLAUDE_SKILL_DIR}` or\n  `${CLAUDE_PLUGIN_ROOT}`, because", "reach it through its relative path from this file, because"),
+    ("${CLAUDE_SKILL_DIR}/../../bin/", ""),
+    ("${CLAUDE_SKILL_DIR}/", ""),
+]
+
+
+def host_skill(text: str) -> str:
+    """A skill file as the Pi package carries it."""
+    for claude, pi in SKILL_HOST:
+        text = text.replace(claude, pi)
+    return text
+
+
+def skill_copies(root: Path, unit: str) -> list[str]:
+    """Each skill file of a package that isn't its unit's with the declared host differences (REQ-1492)."""
+    source = root / "plugins" / unit / "skills"
+    copy = root / "packages" / unit / "skills"
+    commands = "".join(p.read_text(encoding="utf-8") for p in sorted((root / "packages" / unit / "extensions").glob("*.ts")))
+    replaced = set(re.findall(rf'registerCommand\(\s*"{re.escape(unit)}:([a-z0-9-]+)"', commands))
+    ours = {p.relative_to(source) for p in source.rglob("*") if p.is_file()} if source.is_dir() else set()
+    ours = {p for p in ours if p.parts[0] not in replaced}
+    theirs = {p.relative_to(copy) for p in copy.rglob("*") if p.is_file()} if copy.is_dir() else set()
+    problems = []
+    for path in sorted(ours | theirs):
+        shown = f"packages/{unit}/skills/{path.as_posix()}"
+        if path not in theirs:
+            problems.append(f"{shown}: missing, where plugins/{unit}/skills/{path.as_posix()} has it (REQ-1492)")
+        elif path not in ours:
+            problems.append(f"{shown}: has no source in plugins/{unit}/skills/ (REQ-1492)")
+        elif host_skill((source / path).read_text(encoding="utf-8")) != (copy / path).read_text(encoding="utf-8"):
+            problems.append(f"{shown}: differs from plugins/{unit}/skills/{path.as_posix()} beyond the host differences (REQ-1492)")
+    return problems
 
 
 def host_description(text: str) -> str:
@@ -112,6 +158,7 @@ def check(root: Path = ROOT) -> list[str]:
                 problems.append(f"packages/{unit}/package.json: description differs from plugins/{unit}/.claude-plugin/plugin.json (REQ-3196)")
         except (OSError, ValueError):
             problems.append(f"packages/{unit}/package.json: missing or unreadable (REQ-3196)")
+        problems.extend(skill_copies(root, unit))
         try:
             package_page = (package / "README.md").read_text(encoding="utf-8")
         except OSError:

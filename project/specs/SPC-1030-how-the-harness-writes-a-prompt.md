@@ -112,6 +112,7 @@ agent gets, and SPC-1240 states the rules every hook keeps.
 | `tools/check_kernel.py`          | The check that the kernel, `meow-core`, names no unit outside it, run by the `lint` stage |
 | `tools/check_language.py`        | The check that no prompt, template or page of the method names a language, run by `test`  |
 | `tools/test_agent_neutral.py`    | The test that no unit carries a directory or file named for another agent, run by `test`  |
+| `tools/check_unit_copies.py`     | The check that each Pi package's skills copy its unit's, run by `test`                    |
 
 ## Behaviour
 
@@ -419,6 +420,15 @@ the plugin manifest, and most carry a Pi extension in place of the hooks, as
 the specification of the Pi packages states. `tools/test_agent_neutral.py` fails where a unit under
 `plugins/` carries a directory or a file named for another agent.
 
+A package's skills are its unit's skills, file for file, with three
+differences, because Pi lacks what each one names: a path through
+`${CLAUDE_SKILL_DIR}` becomes a bare command or a path relative to the skill,
+the authoring skill's rule B6 says so, and the `user-invocable` key is dropped.
+A skill the package's extension registers as a command in its place, such as
+`meow-loop`'s `run`, has no copy. `tools/check_unit_copies.py` fails naming
+each skill file of a package that differs otherwise, that the package lacks or
+that has no source in the unit.
+
 ### Authoring
 
 `meow-author` ships this capability to any repository (REQ-1672). Its skill,
@@ -476,7 +486,7 @@ the record reads it as open until this section stops listing it.
 
 - A prompt the harness ships MUST NOT carry an instruction whose removal leaves the measured result unchanged on the models the prompt serves. (REQ-1138) It waits until each prompt's case set scores differently in the two arms when one rule group is removed, on both Sonnet 5 and Opus 5.5, or the owner asks for the removal to run.
 - Where a plugin's settings can set the session's nesting depth for delegation and the platform ranks them below the user's and the repository's settings, the harness MUST set the depth so that no subagent the main conversation dispatches can dispatch another. (REQ-3271) It waits until a plugin's `settings.json` applies an `env` table or a key for the depth.
-- Material that is the same for every agent SHOULD be written once, not once for each agent. (REQ-1492) It waits until `packages/` is generated from `plugins/`, because each Pi package commits its own copy of its unit's skills and prompts.
+- Material that is the same for every agent SHOULD be written once, not once for each agent. (REQ-1492) It waits until `packages/` is generated from `plugins/`, because each Pi package commits its own copy of its unit's skills and prompts, which `tools/check_unit_copies.py` holds equal to the unit's apart from the host differences.
 - Where the harness assembles a prompt itself, the opening and closing tags around outside text MUST carry one identifier generated for that call. (REQ-1132) It waits until the prose gate's judge wraps the text in tags carrying such an identifier, where it now escapes `</input>` alone.
 
 ## Failure paths
@@ -506,6 +516,7 @@ the record reads it as open until this section stops listing it.
 | A background agent's permission prompt reaches an interactive session | It waits in the main session for the person, with no timeout the harness sets               |
 | A method prompt names a language or a tool                            | `tools/check_language.py` fails in the `test` stage, naming the file, the line and the word |
 | A language name the list lacks                                        | The check passes it, and review holds it until the word joins the list                      |
+| A Pi skill differs from its unit's beyond the host differences        | `tools/check_unit_copies.py` fails in the `test` stage, naming the package's file           |
 | The check finds no prompt material in the paths it is given           | It reports `unchecked` and exits 3, because material nobody checked never reads as passed   |
 
 ## Questions

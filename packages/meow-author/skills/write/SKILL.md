@@ -23,9 +23,8 @@ procedure states where it stops.
    where the content mixes kinds (B2), with every obligation a numbered list
    item under `<rules>` and every file the material relies on named in the
    body of its own file.
-4. Where the material adds to what loads on every turn, run
-   `meow-author cost`. Before cutting or keeping
-   material, run `/skill-doctor` and read how often the material was used.
+4. Before cutting or keeping material, run `/skill-doctor` and read how often
+   the material was used.
 5. Run `meow-author check` on the directory you
    wrote in, fix each line it names, and stop when it passes.
 </steps>
@@ -58,6 +57,10 @@ procedure states where it stops.
 - A8. Propose the permissions the material needs in its own file, and leave
   the repository to declare them, because permissions are the repository's
   decision.
+- A9. Name in the unit's README, under `## Tools`, the step that uses each
+  tool an agent's `tools` or a skill's `allowed-tools` grants, as a list item
+  that opens with the tool in code font and a colon, because a tool no step
+  needs is invisible until a README says what it is for, and is then removed.
 </rules>
 
 <rules name="how the body is written">
@@ -101,9 +104,9 @@ procedure states where it stops.
   the model's default is wrong. Otherwise keep the reason in material loaded
   on demand, because an always-loaded reason is paid on every turn.
 - C6. Before shipping a change that moves explanation out of always-loaded
-  material, measure the behaviour the material produces once with the
-  explanation and once without, because a shorter prompt that changes
-  behaviour is a regression and no saving.
+  material, review the behaviour the material produces with the explanation
+  gone, because a shorter prompt that changes behaviour is a regression and
+  no saving.
 - C7. Carry instruction that applies only to certain files in a path-scoped
   rule, not in always-loaded material, because a path-scoped rule loads only
   when those files are touched.
