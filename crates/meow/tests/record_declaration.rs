@@ -464,3 +464,82 @@ fn a_declared_directory_holds_the_kinds_files() {
         said(&show)
     );
 }
+
+/// The fixture declaring `profile`, with the files under `gone` removed.
+fn without(name: &str, profile: &str, gone: &str) -> Dir {
+    let dir = fixture(name, profile);
+    std::fs::remove_dir_all(dir.0.join("project").join(gone)).unwrap();
+    dir
+}
+
+/// ADR-4970 outcome 3, REQ-5708: with specifications out of use, the
+/// implement gate's specification check and the coverage check report
+/// themselves as unavailable, naming the key, and neither passes.
+#[test]
+fn checks_a_disabled_kind_prevents_are_unavailable_and_not_passed() {
+    let dir = without(
+        "no-specs",
+        "[record.specification]\nenabled = false\n",
+        "specs",
+    );
+    let ready = paw(&dir.0, &["ready", "implement", "ADR-0010"]);
+    let text = said(&ready);
+    assert_ne!(ready.status.code(), Some(0), "{text}");
+    assert!(
+        text.lines()
+            .any(|l| l.contains("unavailable") && l.contains("record.specification.enabled")),
+        "{text}"
+    );
+    let check = paw(&dir.0, &["check"]);
+    let text = said(&check);
+    assert_ne!(check.status.code(), Some(0), "{text}");
+    assert!(
+        text.lines().any(|l| l.starts_with("coverage: unavailable")
+            && l.contains("record.specification.enabled")),
+        "{text}"
+    );
+    assert!(!text.contains("coverage: 0 findings"), "{text}");
+    let status = paw(&dir.0, &["status"]);
+    let text = said(&status);
+    assert_ne!(status.status.code(), Some(0), "{text}");
+    assert!(
+        text.lines()
+            .any(|l| l.contains("unavailable") && l.contains("record.specification.enabled")),
+        "{text}"
+    );
+}
+
+/// REQ-5706: a step whose input kind is out of use refuses, naming the key
+/// that would make it run.
+#[test]
+fn a_step_whose_input_kind_is_out_of_use_refuses() {
+    let dir = without(
+        "no-research",
+        "[record.research]\nenabled = false\n",
+        "research",
+    );
+    let ready = paw(&dir.0, &["ready", "requirements", "RES-0001"]);
+    let text = said(&ready);
+    assert_ne!(ready.status.code(), Some(0), "{text}");
+    assert!(text.contains("record.research.enabled"), "{text}");
+}
+
+/// ADR-4970 outcome 6, REQ-5708: a requirement sourced from a tracker is
+/// reported as not built yet, naming the decision that leaves it to a later
+/// one, and never as found or missing.
+#[test]
+fn an_artifact_from_a_tracker_is_reported_as_not_built_yet() {
+    let dir = without(
+        "from-jira",
+        "[sources.jira]\nkind = \"jira\"\nsite = \"acme.atlassian.net\"\n\n[record.requirement]\nsource = \"jira\"\n",
+        "requirements",
+    );
+    let show = paw(&dir.0, &["show", "REQ-0001"]);
+    let text = said(&show);
+    assert_ne!(show.status.code(), Some(0), "{text}");
+    assert!(
+        text.contains("not built yet") && text.contains("ADR-4970"),
+        "{text}"
+    );
+    assert!(!text.contains("resolves to nothing"), "{text}");
+}
