@@ -183,10 +183,11 @@ impl View {
         }
         unsafe {
             command.pre_exec(|| {
-                // A session of its own with the terminal as its controlling
-                // one, as a shell in a pane gives it.
-                libc::setsid();
-                libc::ioctl(0, libc::TIOCSCTTY as _, 0);
+                // A process group of its own, so a signal reaches the view
+                // alone. The pseudo-terminal stays out of the view's
+                // session, because a session leader's exit revokes its
+                // terminal and nothing could read the settings it left.
+                libc::setpgid(0, 0);
                 Ok(())
             });
         }
@@ -260,6 +261,8 @@ impl View {
             unsafe { libc::ioctl(self.master.as_raw_fd(), libc::TIOCSWINSZ, &size) },
             0
         );
+        // The kernel tells only a terminal's own session of a resize.
+        self.signal(libc::SIGWINCH);
     }
 
     fn signal(&self, signal: i32) {
@@ -376,4 +379,53 @@ fn a_change_under_the_record_root_redraws_the_view() {
         ),
     );
     view.shows("ADR-0020");
+}
+
+/// ADR-4980 outcome 4, REQ-5630: SIGTERM, SIGINT and SIGHUP each leave the
+/// terminal out of raw mode and off the alternate screen.
+#[test]
+fn each_signal_leaves_the_terminal_as_the_view_found_it() {
+    let dir = fixture("signals");
+    for signal in [libc::SIGTERM, libc::SIGINT, libc::SIGHUP] {
+        let mut view = View::start(&dir.0, "attention", &[], 30, 120);
+        view.shows("ADR-0010");
+        view.signal(signal);
+        let status = view.exited();
+        assert!(
+            view.restored(),
+            "signal {signal} left the terminal changed ({status:?})"
+        );
+    }
+}
+
+/// REQ-5630: quitting with `q` leaves the terminal as the view found it.
+#[test]
+fn quitting_leaves_the_terminal_as_the_view_found_it() {
+    let dir = fixture("quit");
+    let mut view = View::start(&dir.0, "attention", &[], 30, 120);
+    view.shows("ADR-0010");
+    view.keys(b"q");
+    let status = view.exited();
+    assert!(status.success(), "{status:?}");
+    assert!(view.restored());
+}
+
+/// ADR-4980 outcome 5, REQ-5626, REQ-5628: below the minimum size the view
+/// shows one line saying so, and back above it the full view again.
+#[test]
+fn a_terminal_too_small_shows_one_line_until_it_grows() {
+    let dir = fixture("resize");
+    let view = View::start(&dir.0, "attention", &[], 30, 120);
+    view.shows("ADR-0010");
+    view.resize(5, 40);
+    let shown = view.shows("too small");
+    assert_eq!(
+        shown.lines().filter(|l| !l.trim().is_empty()).count(),
+        1,
+        "{shown}"
+    );
+    view.resize(30, 120);
+    view.wait_for("the full view", |s| {
+        s.contains("ADR-0010") && !s.contains("too small")
+    });
 }
