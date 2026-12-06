@@ -67,13 +67,15 @@ An unattended run MUST find and fix its own faults in a pass separate from accep
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1200
 
-Every artifact an unattended run approves MUST record that the harness approved it and when.
+Every artifact an unattended run approves MUST carry, in its pull request, an approval naming the harness and the run's id.
 
 Without that the record can't tell a decision a person took from one the harness took, and the review afterwards depends on that difference.
+
+Amended by ADR-4990: records the approval in the pull request with the run's id, as SPC-1200 states, and no longer asks for the time, which the code host keeps for the body or comment that carries it.
 
 ## REQ-2386
 
