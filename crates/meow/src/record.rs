@@ -203,14 +203,14 @@ pub(crate) const COMMANDS: [Command; 17] = [
         run: status,
         determines: "where each approved decision stands in the chain, as the record says",
         by_hand: "list every artifact whose `status:` is draft, then for each approved decision read its `status:` and whether it carries a `## Plan`, list each open defect, count each requirement's state from the decisions that address it and the archived tasks that `closes:` it, with `--waiting` list the drafts alone, and with `--brief` count the closed decisions, the postponements and the frozen findings in place of listing them",
-        lines: "Waiting Decisions Defects Requirements Postponed Only The nothing none <id> <count> waiting: next: closed: postponing: by unconnected, paw",
+        lines: "Waiting Decisions Defects Requirements Postponed Only The nothing none <id> <count> waiting: next: closed: postponing: by unconnected, unavailable: paw",
     },
     Command {
         name: "ready",
         run: ready,
         determines: "whether the input a step names is approved and complete",
         by_hand: "read each named artifact's `status:`, and for `implement` that a decision or defect carries a `## Plan` and that a decision's requirements are in a specification's `states:`",
-        lines: "paw <id>",
+        lines: "paw <id> unavailable:",
     },
     Command {
         name: "template",
@@ -224,7 +224,7 @@ pub(crate) const COMMANDS: [Command; 17] = [
         run: show,
         determines: "what one artifact says, what it names and what cites it",
         by_hand: "open the artifact's file, read its front matter relations, and search the record for its identifier to find what cites it",
-        lines: "<id> vision <text> Names State Cited <relation>: body: nothing open, closed built, postponed paw",
+        lines: "<id> vision <text> Names State Cited <relation>: body: nothing open, closed built, postponed unavailable: paw",
     },
     Command {
         name: "brief",
@@ -464,7 +464,13 @@ fn check(rest: &[String]) -> u8 {
     };
 
     let mut total = 0;
+    let mut unavailable = false;
     for check in chosen {
+        if let Some(why) = unavailable_for(&record, check_needs(check)) {
+            say!("{check}: unavailable: {why}");
+            unavailable = true;
+            continue;
+        }
         let mut findings = run_check(check, &record, &root, &repository);
         findings
             .sort_by(|a, b| (&a.shown, a.line, &a.message).cmp(&(&b.shown, b.line, &b.message)));
@@ -503,7 +509,42 @@ fn check(rest: &[String]) -> u8 {
         total += findings.len();
     }
     constitution_length(&repository);
-    if total == 0 { CLEAN } else { FOUND }
+    if total > 0 {
+        FOUND
+    } else if unavailable {
+        UNCHECKED
+    } else {
+        CLEAN
+    }
+}
+
+/// The kinds a check reads beyond each file in front of it, so a kind out of
+/// use or sourced elsewhere leaves it unable to run (REQ-5708).
+fn check_needs(check: &str) -> &'static [&'static str] {
+    match check {
+        "coverage" => &["requirement", "specification", "decision"],
+        "relations" => &profile::DECLARED_KINDS,
+        _ => &[],
+    }
+}
+
+/// Why something reading `kinds` can't run: the first of them that can't be
+/// read from this repository's files, with the key that decides it.
+fn unavailable_for(record: &Record, kinds: &[&str]) -> Option<String> {
+    kinds
+        .iter()
+        .find_map(|kind| record.declaration.unavailable(kind))
+}
+
+/// The kind an identifier's prefix names, where one does.
+fn kind_of_id<'a>(record: &'a Record, id: &str) -> Option<&'a str> {
+    let prefix = id.split_once('-')?.0;
+    record
+        .layout
+        .kinds
+        .iter()
+        .find(|k| k.prefix.as_deref() == Some(prefix))
+        .map(|k| k.name.as_str())
 }
 
 /// The constitution's target length in lines (SPC-1220 "Its length").
@@ -3551,6 +3592,20 @@ pub(crate) fn unready(record: &Record, step: &str, ids: &[String]) -> Vec<String
     let known = known(record);
     let mut missing: Vec<String> = Vec::new();
     for id in ids {
+        if let Some(kind) = kind_of_id(record, id)
+            && let Some(why) = record.declaration.unavailable(kind)
+        {
+            // A step whose input kind is out of use refuses, and one sourced
+            // elsewhere can't be checked (REQ-5706, REQ-5708).
+            if record.declaration.out_of_use(kind) {
+                missing.push(format!(
+                    "{id} is a {kind}, and {why}; set it to true to run this step"
+                ));
+            } else {
+                missing.push(format!("unavailable: {id} is a {kind}, and {why}"));
+            }
+            continue;
+        }
         let Some(doc) = known.get(id.as_str()) else {
             missing.push(format!("{id} has no file"));
             continue;
@@ -3570,6 +3625,12 @@ pub(crate) fn unready(record: &Record, step: &str, ids: &[String]) -> Vec<String
             "implement" if matches!(kind, "decision" | "defect") => {
                 if !has_plan(doc) {
                     missing.push(format!("{id} carries no plan"));
+                }
+                if let Some(why) = unavailable_for(record, &["specification"]) {
+                    missing.push(format!(
+                        "unavailable: the check that a specification states each requirement {id} addresses: {why}"
+                    ));
+                    continue;
                 }
                 let mut stated = BTreeSet::new();
                 for spec in of_kind(record, "specification") {
@@ -3632,7 +3693,11 @@ fn ready(rest: &[String]) -> u8 {
         for line in &missing {
             say!("  {line}");
         }
-        FOUND
+        if missing.iter().all(|line| line.starts_with("unavailable: ")) {
+            UNCHECKED
+        } else {
+            FOUND
+        }
     }
 }
 
@@ -4237,14 +4302,26 @@ fn status(rest: &[String]) -> u8 {
             title(doc)
         );
     }
+    // A section that reads a kind out of use or sourced elsewhere says so
+    // in place of a count that would read as complete (REQ-5708).
+    let mut unavailable = false;
+    let mut blocked = |kinds: &[&str]| match unavailable_for(&record, kinds) {
+        Some(why) => {
+            say!("  unavailable: {why}");
+            unavailable = true;
+            true
+        }
+        None => false,
+    };
     say!();
     say!("Decisions");
+    let decisions_blocked = blocked(&["decision"]);
     let mut decisions: Vec<&Doc> = of_kind(&record, "decision")
         .into_iter()
         .filter(|d| approved(d))
         .collect();
     decisions.sort_by_key(|d| bare(d.id()).to_string());
-    if decisions.is_empty() {
+    if decisions.is_empty() && !decisions_blocked {
         say!("  none approved");
     }
     let mut closed = 0;
@@ -4262,11 +4339,12 @@ fn status(rest: &[String]) -> u8 {
     }
     say!();
     say!("Defects");
+    let defects_blocked = blocked(&["defect"]);
     let open: Vec<&Doc> = of_kind(&record, "defect")
         .into_iter()
         .filter(|d| bare(d.value("status")) == "approved")
         .collect();
-    if open.is_empty() {
+    if open.is_empty() && !defects_blocked {
         say!("  none open");
     }
     for defect in open {
@@ -4303,7 +4381,8 @@ fn status(rest: &[String]) -> u8 {
         .zip(tally)
         .map(|(s, n)| format!("{n} {s}"))
         .collect();
-    if in_force.is_empty() {
+    if blocked(&["requirement", "decision", "specification", "defect"]) {
+    } else if in_force.is_empty() {
         say!("  none in force, so coverage is zero, not complete");
     } else {
         say!("  {} in force: {}", in_force.len(), parts.join(", "));
@@ -4312,7 +4391,8 @@ fn status(rest: &[String]) -> u8 {
     say!();
     say!("Postponed");
     let postponements = postponements(&record, &known);
-    if postponements.is_empty() {
+    if blocked(&["requirement", "decision"]) {
+    } else if postponements.is_empty() {
         say!("  nothing");
     } else if brief {
         // One requirement can be postponed by two decisions, so count each once.
@@ -4346,7 +4426,7 @@ fn status(rest: &[String]) -> u8 {
             _ => say!("  {line}"),
         }
     }
-    CLEAN
+    if unavailable { UNCHECKED } else { CLEAN }
 }
 
 /// How the requirements in force are verified, and the share resting on
@@ -4547,6 +4627,13 @@ fn show(rest: &[String]) -> u8 {
         Err(code) => return code,
     };
     let known = known(&record);
+    let mut unavailable = false;
+    if let Some(kind) = kind_of_id(&record, id)
+        && let Some(why) = record.declaration.unavailable(kind)
+    {
+        say!("paw show: {id} is a {kind}, and {why}");
+        return UNCHECKED;
+    }
     let Some(doc) = known.get(id.as_str()) else {
         // A deleted artifact resolves to its deletion (ADR-4950).
         if let Some((path, commit)) = deleted_at(&repository, id) {
@@ -4611,25 +4698,37 @@ fn show(rest: &[String]) -> u8 {
     if kind_of(&record, doc) == "requirement" {
         say!();
         say!("State");
-        let records = closing_records(&record, id);
-        let by = postponed_by(&record, id);
-        let violated = violated_by(&record, id);
-        match (
-            requirement_state(&records, by.as_deref(), &violated),
-            stated(&record, id),
-        ) {
-            ("postponed", _) => say!("  postponed by {}", by.unwrap_or_default()),
-            ("reopened by a defect", _) => say!("  open, violated by {}", violated.join(", ")),
-            ("closed", _) => say!("  closed"),
-            ("named by no decision", Stated::Built(spec)) => say!("  built, stated by {spec}"),
-            ("named by no decision", Stated::Unbuilt(spec)) => {
-                say!("  open, not built yet in {spec}")
+        match unavailable_for(&record, &["decision", "specification", "defect"]) {
+            Some(why) => {
+                say!("  unavailable: {why}");
+                unavailable = true;
             }
-            (state, _) => say!("  open, {state}"),
-        }
-        for (name, mark) in &records {
-            let done = if *mark == 'x' { "done" } else { "open" };
-            say!("  {name} {done}");
+            None => {
+                let records = closing_records(&record, id);
+                let by = postponed_by(&record, id);
+                let violated = violated_by(&record, id);
+                match (
+                    requirement_state(&records, by.as_deref(), &violated),
+                    stated(&record, id),
+                ) {
+                    ("postponed", _) => say!("  postponed by {}", by.unwrap_or_default()),
+                    ("reopened by a defect", _) => {
+                        say!("  open, violated by {}", violated.join(", "))
+                    }
+                    ("closed", _) => say!("  closed"),
+                    ("named by no decision", Stated::Built(spec)) => {
+                        say!("  built, stated by {spec}")
+                    }
+                    ("named by no decision", Stated::Unbuilt(spec)) => {
+                        say!("  open, not built yet in {spec}")
+                    }
+                    (state, _) => say!("  open, {state}"),
+                }
+                for (name, mark) in &records {
+                    let done = if *mark == 'x' { "done" } else { "open" };
+                    say!("  {name} {done}");
+                }
+            }
         }
     }
     say!();
@@ -4677,7 +4776,7 @@ fn show(rest: &[String]) -> u8 {
             );
         }
     }
-    CLEAN
+    if unavailable { UNCHECKED } else { CLEAN }
 }
 
 /// The agent a brief names where `--agent` names none: the platform's own

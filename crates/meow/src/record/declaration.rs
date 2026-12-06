@@ -252,6 +252,31 @@ pub(crate) fn resolve(table: Option<&toml::Table>, layout: &Layout) -> Declarati
 }
 
 impl Declaration {
+    /// Why the `name` kind can't be read from this repository's files, naming
+    /// the key that decides it, or `None` where it can (SPC-1410 "Steps and
+    /// checks").
+    pub(crate) fn unavailable(&self, name: &str) -> Option<String> {
+        let kind = self.kinds.iter().find(|k| k.name == name)?;
+        if !kind.enabled.value {
+            return Some(format!(
+                "record.{name}.enabled is false, which takes the {name} kind out of use"
+            ));
+        }
+        let source = kind.source.value.as_str();
+        (source != FILES).then(|| {
+            format!(
+                "record.{name}.source names {source}, and reading a {name} from a source other than this repository's files is not built yet: ADR-4970 leaves it to a later decision"
+            )
+        })
+    }
+
+    /// Whether the `name` kind is out of use, rather than sourced elsewhere.
+    pub(crate) fn out_of_use(&self, name: &str) -> bool {
+        self.kinds
+            .iter()
+            .any(|k| k.name == name && !k.enabled.value)
+    }
+
     /// Moves each kind sourced from files to the directory and the areas the
     /// profile declares, and its index with it where the index sits in that
     /// directory.
@@ -260,6 +285,19 @@ impl Declaration {
             let Some(kind) = layout.kinds.iter_mut().find(|k| k.name == declared.name) else {
                 continue;
             };
+            if self.unavailable(declared.name).is_some() {
+                // No file here is the kind's, so none is read as one, and an
+                // index in its directory indexes nothing.
+                if let Some(old) = kind.dir.take()
+                    && kind
+                        .index
+                        .as_deref()
+                        .is_some_and(|index| index.starts_with(&format!("{old}/")))
+                {
+                    kind.index = None;
+                }
+                continue;
+            }
             let dir = declared.dir.value.trim_end_matches('/').to_string();
             if let Some(old) = kind.dir.as_deref()
                 && let Some(rest) = kind

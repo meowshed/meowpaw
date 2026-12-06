@@ -111,6 +111,12 @@ Each key the profile may carry, with the reason the key exists:
 - `tracker.kind` — Which tracker the record is projected onto is a choice, and a code host with issues doesn't make it one
 - `record.root` — Where the record lives is the repository's layout, and a directory of Markdown doesn't say it is the record
 - `record.kinds` — Which artifact kinds the record holds beyond the harness's own is the repository's choice, and a directory of Markdown doesn't say it is one
+- `record.research` — Whether a kind is in use, where it comes from, where its files sit and where it is mirrored is the repository's choice, one kind at a time, and the files already written can't say it
+- `record.requirement` — Whether a kind is in use, where it comes from, where its files sit and where it is mirrored is the repository's choice, one kind at a time, and the files already written can't say it
+- `record.decision` — Whether a kind is in use, where it comes from, where its files sit and where it is mirrored is the repository's choice, one kind at a time, and the files already written can't say it
+- `record.defect` — Whether a kind is in use, where it comes from, where its files sit and where it is mirrored is the repository's choice, one kind at a time, and the files already written can't say it
+- `record.specification` — Whether a kind is in use, where it comes from, where its files sit and where it is mirrored is the repository's choice, one kind at a time, and the files already written can't say it
+- `sources` — The places a record can live beyond this repository's files are the repository's own connections, and no file in it names them
 - `docs.style` — The documentation style is the repository's decision, and the pages already written can't name it
 - `docs.diagrams` — The notation a repository draws diagrams in is its choice, and the blocks already written can't say which renderer it relies on
 - `markdown.target` — The renderer a document is written for is outside the repository, and the Markdown alone doesn't name it
@@ -215,6 +221,8 @@ person reads in its place:
   By hand: move `epics/` and `tasks/` under `archive/`, store done on each decision and defect whose tasks are all finished, add each open task to its live authority's `## Plan` with `folded-into:` on the task, and remove epic from the profile's gates
 - `reset` — what a reset of the record would map and delete, and with `--write` writes the mapping where none exists or deletes what it doesn't keep
   By hand: list every artifact with its status and give each an outcome in `reset.md` with the commit you read as `base`, then delete each artifact whose line isn't `kept`
+- `record` — which record kinds the repository keeps, where each comes from, where its files sit and where it is mirrored, each value declared or a default
+  By hand: read `[sources]` and each `[record.<kind>]` table in `.meowpaw/profile.toml`, and take each key it leaves out from the kind's directory in `lib/layout.toml`, in use and sourced from files
 - `onboarding` — what an approved onboarding report placed, and removes it
   By hand: check the report is approved and each migrated or superseded destination exists, then delete each file whose outcome is migrated, superseded or discarded
 
