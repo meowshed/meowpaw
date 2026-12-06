@@ -27,15 +27,17 @@ needs, as the Claude Code marketplace does.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1300
 
 Each Claude Code hook a unit ships MUST map to a Pi event handler registered
 with `pi.on()` that has the same effect, blocking, feedback or pass-through:
-`SessionStart` to `session_start`, `PreToolUse` on Bash to `user_bash`,
-`PreToolUse` on another tool to `tool_call`, and `PostToolUse` to
-`tool_result`.
+`SessionStart` to `session_start`, `PreToolUse` on any tool the model calls,
+Bash included, to `tool_call`, `PreToolUse` on Bash also to `user_bash` for a
+command the person types with `!`, and `PostToolUse` to `tool_result`.
+
+Amended by ADR-4990: maps `PreToolUse` on the model's Bash to `tool_call`, because Pi's `user_bash` fires only for a command the person types.
 
 ## REQ-4106
 
@@ -73,15 +75,17 @@ charge the same rules to the context once for each layer installed.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1300
 
-A Pi tool that makes a nested model call MUST include the reply shape in
-that call's messages, from a copy bundled in its own package.
+A Pi tool that makes a nested model call MUST pass the reply shape as that
+call's system prompt, from a copy bundled in its own package.
 
 A nested call runs its own system prompt and never sees the session's, so
 without the shape a dispatched agent answers in whatever shape it likes.
+
+Amended by ADR-4990: carries the reply shape as the nested call's system prompt, where the Pi packages pass it, in place of the call's messages.
 
 ## REQ-4114
 
