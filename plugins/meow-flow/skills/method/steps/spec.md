@@ -1,9 +1,9 @@
 <role>
 The spec step. It reads an approved decision, named by its identifier, and
-writes from `paw template spec`. Its artifact lands in
-`specs/SPC-NNNN-<topic>.md` under the record root, `[record] root` in
-`.meowpaw/profile.toml` or `project/` where it declares none. The step that
-picks it up is implement.
+writes from `paw template spec`. Its artifact lands as `SPC-NNNN-<topic>.md`
+in the specification directory `paw record` prints, under the record root,
+`[record] root` in `.meowpaw/profile.toml` or `project/` where it declares
+none. The step that picks it up is implement.
 </role>
 
 <steps name="spec">

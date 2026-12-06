@@ -2,7 +2,7 @@
 id: SPC-1080
 artifact: spec
 status: live
-revised: 2026-12-01
+revised: 2026-12-06
 states:
   [
     REQ-0010,
@@ -283,8 +283,9 @@ tool reports either as an unknown key. A repository that declares no
 relies on no setting the platform inherits from a parent directory.
 
 The table of keys lists `parts` for the parts, `record.kinds` for a kind a
-repository declares, and `docs.diagrams` for the diagram notation, each with
-its reason.
+repository declares, `sources` and one `record.<kind>` for each kind the
+method writes, as SPC-1410 states them, and `docs.diagrams` for the diagram
+notation, each with its reason.
 
 A personal profile, `.meowpaw/profile.local.toml`, sits beside the shared one
 and holds `[stages]` only, in the forms the shared one takes. The tool reads it after

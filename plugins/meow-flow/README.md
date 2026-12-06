@@ -154,6 +154,43 @@ choose between them, and the fields every artifact carries and the relations
 are left out of the comparison, because they describe the artifact and not
 what it claims.
 
+## Declare each kind's use and folders
+
+Declare under `[record.<kind>]` in the same profile whether each of
+`research`, `requirement`, `decision`, `defect` and `specification` is in use
+and where its files sit. Every key is optional, and a profile that declares
+none gets the layout's record unchanged:
+
+```toml
+[record.decision]
+dir = "docs/adr"
+areas = ["payments", "auth"]
+
+[record.research]
+enabled = false
+```
+
+`dir` is the kind's directory under the record's root, and each entry of
+`areas` is a folder inside it that holds that kind alone. `paw` finds, indexes
+and numbers the files of every area together, so two areas never share an
+identifier. `enabled = false` takes a kind out of use: a step whose input is
+that kind refuses and names the key, and a check that needs the kind, such as
+coverage, prints `unavailable` and exits 3, so it never reads as passed.
+Decisions stay in use, because the plan the implement step follows lives in
+one.
+
+`source` names a connection declared under `[sources.<name>]`, whose `kind` is
+`repository`, `jira`, `confluence` or `github`, and
+`[record.<kind>.mirror.<name>]` names a connection the kind is mirrored to.
+`paw` reads only this repository's files so far, so it reports every read of a
+kind sourced elsewhere as not built yet. It refuses a declaration the chain
+can't run and names the key: decisions out of use, an area outside its kind's
+directory, and a `source` or a mirror that names no connection.
+
+Run `paw record` to see the declaration as `paw` resolved it, with each value
+marked `declared` or `default`. The skills ask `paw record` where a kind's
+files sit and never read the profile for it.
+
 ## Run the method
 
 <!-- host-specific: claude -->

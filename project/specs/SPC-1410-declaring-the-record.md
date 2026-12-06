@@ -2,7 +2,7 @@
 id: SPC-1410
 artifact: spec
 status: live
-revised: 2026-12-05
+revised: 2026-12-06
 states:
   [
     REQ-5700,
@@ -89,31 +89,20 @@ areas and its mirrors, each value marked `declared` or `default`.
 A step whose input kind is out of use refuses and names the key that would
 enable it. A check that can't run because a kind is out of use, or is sourced
 anywhere but this repository's files, reports itself as unavailable, never as
-passed. Artifacts in `dir` and in every area folder are found, indexed and
-given identifiers unique across the areas.
+passed, and the subcommand exits 3 where it found nothing else. Artifacts in
+`dir` and in every area folder are found, indexed and given identifiers unique
+across the areas.
+
+No profile key takes design or a step after it out of use, so the decision
+kind stays in use wherever a record is declared. Each of the four kinds of
+connection can create an artifact, update it, keep its metadata and name each
+of its versions, so the source refusal applies to a connection of no kind the
+harness knows.
 
 ### Upgrade
 
 A repository that declares nothing gets the record it had, byte for byte, so
 upgrading changes nothing until it declares something.
-
-### Not built yet
-
-These are required and not built. Each waits on the condition it names, and
-the record reads it as open until this section stops listing it.
-
-- A repository MUST be able to declare, for each record kind, whether the kind is in use. (REQ-5700) It waits until ADR-4970's plan builds it.
-- A repository MUST be able to declare, for each record kind, where the kind's artifacts come from: files in this repository, files in another repository, Jira, Confluence or GitHub. (REQ-5702) It waits until ADR-4970's plan builds it.
-- A repository that declares nothing about its record kinds MUST get exactly the record it gets today. (REQ-5704) It waits until ADR-4970's plan builds it.
-- When a step's input kind is not in use, the step MUST refuse and name the declaration that would make it run. (REQ-5706) It waits until ADR-4970's plan builds it.
-- When a check can't run because a kind is not in use or comes from a source that can't support it, the harness MUST report the check as unavailable, never as passed. (REQ-5708) It waits until ADR-4970's plan builds it.
-- The harness MUST refuse a declaration that takes the decision kind out of use while any step after design is in use. (REQ-5710) It waits until ADR-4970's plan builds it.
-- A repository MUST be able to keep a kind's files in folders split by area inside the kind's directory. (REQ-5724) It waits until ADR-4970's plan builds it.
-- A repository MUST be able to declare the directory that holds each kind's files. (REQ-5726) It waits until ADR-4970's plan builds it.
-- Every step, check and skill MUST read the record's kinds and sources through `paw`, never from the profile itself. (REQ-5730) It waits until ADR-4970's plan builds it.
-- A kind the method writes MUST NOT be declared on a source that can't create an artifact, update it, keep its metadata and name each of its versions. (REQ-5734) It waits until ADR-4970's plan builds it.
-- Any change to a skill that reads the record MUST land on the Claude Code and the Pi side in one pull request. (REQ-5740) It waits until ADR-4970's plan builds it.
-- A repository MUST be able to declare, for each record kind, its source, its folders, its sync target and its tracker type independently of every other kind. (REQ-5754) It waits until ADR-4970's plan builds it.
 
 ## Failure paths
 

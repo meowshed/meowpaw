@@ -33,6 +33,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
+mod declaration;
 mod reset;
 mod upgrade;
 
@@ -83,6 +84,22 @@ pub(crate) struct Kind {
     /// The `artifact` of a file that holds several of the kind, one a section
     /// headed by its identifier (ADR-4950).
     pub(crate) group: Option<String>,
+    /// The area folders inside `dir`, each holding this kind only (SPC-1410).
+    pub(crate) areas: Vec<String>,
+}
+
+impl Kind {
+    /// Whether a file whose directory under the record's root is `parent` is
+    /// one of this kind's: in its directory or in one of its area folders.
+    pub(crate) fn holds(&self, parent: &str) -> bool {
+        let Some(dir) = self.dir.as_deref() else {
+            return false;
+        };
+        parent == dir
+            || self.areas.iter().any(|area| {
+                parent.strip_prefix(dir).and_then(|r| r.strip_prefix('/')) == Some(area)
+            })
+    }
 }
 
 pub(crate) struct Layout {
@@ -155,6 +172,8 @@ pub(crate) struct Record {
     docs: Vec<Doc>,
     outside: Vec<Doc>,
     ids: Regex,
+    /// The kinds the profile declares, resolved against the layout (SPC-1410).
+    declaration: declaration::Declaration,
 }
 
 /// One subcommand: what it determines, what a person reads to reach the same
@@ -171,7 +190,7 @@ pub(crate) struct Command {
     pub(crate) lines: &'static str,
 }
 
-pub(crate) const COMMANDS: [Command; 16] = [
+pub(crate) const COMMANDS: [Command; 17] = [
     Command {
         name: "check",
         run: check,
@@ -184,14 +203,14 @@ pub(crate) const COMMANDS: [Command; 16] = [
         run: status,
         determines: "where each approved decision stands in the chain, as the record says",
         by_hand: "list every artifact whose `status:` is draft, then for each approved decision read its `status:` and whether it carries a `## Plan`, list each open defect, count each requirement's state from the decisions that address it and the archived tasks that `closes:` it, with `--waiting` list the drafts alone, and with `--brief` count the closed decisions, the postponements and the frozen findings in place of listing them",
-        lines: "Waiting Decisions Defects Requirements Postponed Only The nothing none <id> <count> waiting: next: closed: postponing: by unconnected, paw",
+        lines: "Waiting Decisions Defects Requirements Postponed Only The nothing none <id> <count> waiting: next: closed: postponing: by unconnected, unavailable: paw",
     },
     Command {
         name: "ready",
         run: ready,
         determines: "whether the input a step names is approved and complete",
         by_hand: "read each named artifact's `status:`, and for `implement` that a decision or defect carries a `## Plan` and that a decision's requirements are in a specification's `states:`",
-        lines: "paw <id>",
+        lines: "paw <id> unavailable:",
     },
     Command {
         name: "template",
@@ -205,7 +224,7 @@ pub(crate) const COMMANDS: [Command; 16] = [
         run: show,
         determines: "what one artifact says, what it names and what cites it",
         by_hand: "open the artifact's file, read its front matter relations, and search the record for its identifier to find what cites it",
-        lines: "<id> vision <text> Names State Cited <relation>: body: nothing open, closed built, postponed paw",
+        lines: "<id> vision <text> Names State Cited <relation>: body: nothing open, closed built, postponed unavailable: paw",
     },
     Command {
         name: "brief",
@@ -278,6 +297,13 @@ pub(crate) const COMMANDS: [Command; 16] = [
         lines: "- paw would deleted",
     },
     Command {
+        name: "record",
+        run: declaration::record,
+        determines: "which record kinds the repository keeps, where each comes from, where its files sit and where it is mirrored, each value declared or a default",
+        by_hand: "read `[sources]` and each `[record.<kind>]` table in `.meowpaw/profile.toml`, and take each key it leaves out from the kind's directory in `lib/layout.toml`, in use and sourced from files",
+        lines: "<kind>: enabled: source: dir: areas: select: mirrors: connection: paw",
+    },
+    Command {
         name: "onboarding",
         run: onboarding,
         determines: "what an approved onboarding report placed, and removes it",
@@ -311,7 +337,7 @@ pub fn main(args: &[String]) -> u8 {
         Some(command) => (command.run)(rest),
         None => {
             eprintln!(
-                "usage: paw check [{} | frozen [--base <rev>]] | status | ready <step> <id>... | template <kind> | show <id> | brief <record> [--agent <unit>:<agent>] | index <kind> [--write] | new <kind> [--topic <topic>] | find <word>... | count | approve <id>... | withdraw <id> --by <id> --replaced-by <id>... | done <record> --pr <number> | upgrade [--write] | onboarding remove; paw <subcommand> --help names what a person reads in its place",
+                "usage: paw check [{} | frozen [--base <rev>]] | status | ready <step> <id>... | template <kind> | show <id> | brief <record> [--agent <unit>:<agent>] | index <kind> [--write] | new <kind> [--topic <topic>] | find <word>... | count | approve <id>... | withdraw <id> --by <id> --replaced-by <id>... | done <record> --pr <number> | upgrade [--write] | record | onboarding remove; paw <subcommand> --help names what a person reads in its place",
                 CHECKS.join(" | ")
             );
             USAGE
@@ -346,6 +372,11 @@ pub(crate) fn open_counts(repository: &Path) -> Result<(usize, usize), String> {
         return Err(OLD_FORM.to_string());
     }
     let record = read_record(layout, repository, &root);
+    if let Some(refusal) = record.declaration.refused.first() {
+        return Err(format!(
+            "the profile's record declaration is refused: {refusal}"
+        ));
+    }
     let mut requirements = 0;
     for requirement in of_kind(&record, "requirement")
         .into_iter()
@@ -399,6 +430,12 @@ fn open_record(verb: &str) -> Result<(Record, PathBuf, PathBuf), u8> {
         return Err(FOUND);
     }
     let record = read_record(layout, &repository, &root);
+    if !record.declaration.refused.is_empty() {
+        for refusal in &record.declaration.refused {
+            say!("paw {verb}: refused: {refusal}");
+        }
+        return Err(FOUND);
+    }
     Ok((record, repository, root))
 }
 
@@ -427,7 +464,13 @@ fn check(rest: &[String]) -> u8 {
     };
 
     let mut total = 0;
+    let mut unavailable = false;
     for check in chosen {
+        if let Some(why) = unavailable_for(&record, check_needs(check)) {
+            say!("{check}: unavailable: {why}");
+            unavailable = true;
+            continue;
+        }
         let mut findings = run_check(check, &record, &root, &repository);
         findings
             .sort_by(|a, b| (&a.shown, a.line, &a.message).cmp(&(&b.shown, b.line, &b.message)));
@@ -466,7 +509,42 @@ fn check(rest: &[String]) -> u8 {
         total += findings.len();
     }
     constitution_length(&repository);
-    if total == 0 { CLEAN } else { FOUND }
+    if total > 0 {
+        FOUND
+    } else if unavailable {
+        UNCHECKED
+    } else {
+        CLEAN
+    }
+}
+
+/// The kinds a check reads beyond each file in front of it, so a kind out of
+/// use or sourced elsewhere leaves it unable to run (REQ-5708).
+fn check_needs(check: &str) -> &'static [&'static str] {
+    match check {
+        "coverage" => &["requirement", "specification", "decision"],
+        "relations" => &profile::DECLARED_KINDS,
+        _ => &[],
+    }
+}
+
+/// Why something reading `kinds` can't run: the first of them that can't be
+/// read from this repository's files, with the key that decides it.
+fn unavailable_for(record: &Record, kinds: &[&str]) -> Option<String> {
+    kinds
+        .iter()
+        .find_map(|kind| record.declaration.unavailable(kind))
+}
+
+/// The kind an identifier's prefix names, where one does.
+fn kind_of_id<'a>(record: &'a Record, id: &str) -> Option<&'a str> {
+    let prefix = id.split_once('-')?.0;
+    record
+        .layout
+        .kinds
+        .iter()
+        .find(|k| k.prefix.as_deref() == Some(prefix))
+        .map(|k| k.name.as_str())
 }
 
 /// The constitution's target length in lines (SPC-1220 "Its length").
@@ -826,9 +904,12 @@ fn deleted_since(record: &Record, repository: &Path, base: &str) -> Vec<String> 
             continue;
         }
         let parent = relative.rsplit_once('/').map(|(dir, _)| dir).unwrap_or("");
-        let Some(kind) = record.layout.kinds.iter().find(|kind| {
-            kind.file.as_deref() == Some(relative) || kind.dir.as_deref() == Some(parent)
-        }) else {
+        let Some(kind) = record
+            .layout
+            .kinds
+            .iter()
+            .find(|kind| kind.file.as_deref() == Some(relative) || kind.holds(parent))
+        else {
             continue;
         };
         if kind.index.as_deref() == Some(relative) || kind.statuses.iter().any(|s| s == "live") {
@@ -1140,6 +1221,7 @@ pub(crate) fn load_layout() -> Result<Layout, String> {
                 .and_then(|v| v.as_bool())
                 .unwrap_or(false),
             group: string(table, "group"),
+            areas: Vec::new(),
         });
     }
     let retired = |key: &str| -> BTreeMap<String, String> {
@@ -1395,6 +1477,7 @@ fn declared_kinds(repository: &Path, layout: &Layout) -> (Vec<Kind>, Vec<Finding
             outranks: Vec::new(),
             archived: false,
             group: None,
+            areas: Vec::new(),
         });
     }
     for (name, list) in outranks {
@@ -1415,6 +1498,8 @@ fn declared_kinds(repository: &Path, layout: &Layout) -> (Vec<Kind>, Vec<Finding
 }
 
 fn read_record(mut layout: Layout, repository: &Path, root: &Path) -> Record {
+    let declaration = declaration::read(repository, &layout);
+    declaration.apply(&mut layout);
     let (declared, declarations) = declared_kinds(repository, &layout);
     layout.kinds.extend(declared);
     let mut paths = Vec::new();
@@ -1432,8 +1517,7 @@ fn read_record(mut layout: Layout, repository: &Path, root: &Path) -> Record {
         let parent = relative.rsplit_once('/').map(|(dir, _)| dir).unwrap_or("");
         doc.is_index = name == layout.index_name;
         doc.kind = layout.kinds.iter().position(|kind| {
-            kind.file.as_deref() == Some(relative.as_str())
-                || (kind.dir.as_deref() == Some(parent) && !doc.is_index)
+            kind.file.as_deref() == Some(relative.as_str()) || (kind.holds(parent) && !doc.is_index)
         });
         if let Some(k) = doc.kind
             && layout.kinds[k].group.as_deref() == Some(bare(doc.value("artifact")))
@@ -1481,6 +1565,7 @@ fn read_record(mut layout: Layout, repository: &Path, root: &Path) -> Record {
         docs,
         outside,
         ids,
+        declaration,
     }
 }
 
@@ -3507,6 +3592,20 @@ pub(crate) fn unready(record: &Record, step: &str, ids: &[String]) -> Vec<String
     let known = known(record);
     let mut missing: Vec<String> = Vec::new();
     for id in ids {
+        if let Some(kind) = kind_of_id(record, id)
+            && let Some(why) = record.declaration.unavailable(kind)
+        {
+            // A step whose input kind is out of use refuses, and one sourced
+            // elsewhere can't be checked (REQ-5706, REQ-5708).
+            if record.declaration.out_of_use(kind) {
+                missing.push(format!(
+                    "{id} is a {kind}, and {why}; set it to true to run this step"
+                ));
+            } else {
+                missing.push(format!("unavailable: {id} is a {kind}, and {why}"));
+            }
+            continue;
+        }
         let Some(doc) = known.get(id.as_str()) else {
             missing.push(format!("{id} has no file"));
             continue;
@@ -3526,6 +3625,12 @@ pub(crate) fn unready(record: &Record, step: &str, ids: &[String]) -> Vec<String
             "implement" if matches!(kind, "decision" | "defect") => {
                 if !has_plan(doc) {
                     missing.push(format!("{id} carries no plan"));
+                }
+                if let Some(why) = unavailable_for(record, &["specification"]) {
+                    missing.push(format!(
+                        "unavailable: the check that a specification states each requirement {id} addresses: {why}"
+                    ));
+                    continue;
                 }
                 let mut stated = BTreeSet::new();
                 for spec in of_kind(record, "specification") {
@@ -3588,7 +3693,11 @@ fn ready(rest: &[String]) -> u8 {
         for line in &missing {
             say!("  {line}");
         }
-        FOUND
+        if missing.iter().all(|line| line.starts_with("unavailable: ")) {
+            UNCHECKED
+        } else {
+            FOUND
+        }
     }
 }
 
@@ -3601,7 +3710,13 @@ pub(crate) const RUN_STEPS: [&str; 5] = ["research", "requirements", "design", "
 /// names or the copy `meow-loop` ships in its own `lib/layout.toml`.
 #[cfg(feature = "loop")]
 pub(crate) fn read_for_run(repository: &Path, root: &Path) -> Result<Record, String> {
-    Ok(read_record(load_layout()?, repository, root))
+    let record = read_record(load_layout()?, repository, root);
+    match record.declaration.refused.first() {
+        Some(refusal) => Err(format!(
+            "the profile's record declaration is refused: {refusal}"
+        )),
+        None => Ok(record),
+    }
 }
 
 /// One record as the copy held at the start of a run keeps it.
@@ -3670,7 +3785,8 @@ pub(crate) fn decided_by_edit(
     before: Option<&str>,
     after: &str,
 ) -> Option<String> {
-    let layout = load_layout().ok()?;
+    let mut layout = load_layout().ok()?;
+    declaration::read(&profile::repository_root(), &layout).apply(&mut layout);
     let relative = path
         .strip_prefix(root)
         .ok()?
@@ -3680,9 +3796,7 @@ pub(crate) fn decided_by_edit(
     // The reader takes Markdown files only, and an index is no record.
     let kind = layout.kinds.iter().find(|kind| {
         kind.file.as_deref() == Some(relative.as_str())
-            || (kind.dir.as_deref() == Some(parent)
-                && name.ends_with(".md")
-                && name != layout.index_name)
+            || (kind.holds(parent) && name.ends_with(".md") && name != layout.index_name)
     })?;
     let status_of = |text: &str| {
         parse_front_matter(&text.replace("\r\n", "\n"))
@@ -4188,14 +4302,26 @@ fn status(rest: &[String]) -> u8 {
             title(doc)
         );
     }
+    // A section that reads a kind out of use or sourced elsewhere says so
+    // in place of a count that would read as complete (REQ-5708).
+    let mut unavailable = false;
+    let mut blocked = |kinds: &[&str]| match unavailable_for(&record, kinds) {
+        Some(why) => {
+            say!("  unavailable: {why}");
+            unavailable = true;
+            true
+        }
+        None => false,
+    };
     say!();
     say!("Decisions");
+    let decisions_blocked = blocked(&["decision"]);
     let mut decisions: Vec<&Doc> = of_kind(&record, "decision")
         .into_iter()
         .filter(|d| approved(d))
         .collect();
     decisions.sort_by_key(|d| bare(d.id()).to_string());
-    if decisions.is_empty() {
+    if decisions.is_empty() && !decisions_blocked {
         say!("  none approved");
     }
     let mut closed = 0;
@@ -4213,11 +4339,12 @@ fn status(rest: &[String]) -> u8 {
     }
     say!();
     say!("Defects");
+    let defects_blocked = blocked(&["defect"]);
     let open: Vec<&Doc> = of_kind(&record, "defect")
         .into_iter()
         .filter(|d| bare(d.value("status")) == "approved")
         .collect();
-    if open.is_empty() {
+    if open.is_empty() && !defects_blocked {
         say!("  none open");
     }
     for defect in open {
@@ -4254,7 +4381,8 @@ fn status(rest: &[String]) -> u8 {
         .zip(tally)
         .map(|(s, n)| format!("{n} {s}"))
         .collect();
-    if in_force.is_empty() {
+    if blocked(&["requirement", "decision", "specification", "defect"]) {
+    } else if in_force.is_empty() {
         say!("  none in force, so coverage is zero, not complete");
     } else {
         say!("  {} in force: {}", in_force.len(), parts.join(", "));
@@ -4263,7 +4391,8 @@ fn status(rest: &[String]) -> u8 {
     say!();
     say!("Postponed");
     let postponements = postponements(&record, &known);
-    if postponements.is_empty() {
+    if blocked(&["requirement", "decision"]) {
+    } else if postponements.is_empty() {
         say!("  nothing");
     } else if brief {
         // One requirement can be postponed by two decisions, so count each once.
@@ -4297,7 +4426,7 @@ fn status(rest: &[String]) -> u8 {
             _ => say!("  {line}"),
         }
     }
-    CLEAN
+    if unavailable { UNCHECKED } else { CLEAN }
 }
 
 /// How the requirements in force are verified, and the share resting on
@@ -4498,6 +4627,13 @@ fn show(rest: &[String]) -> u8 {
         Err(code) => return code,
     };
     let known = known(&record);
+    let mut unavailable = false;
+    if let Some(kind) = kind_of_id(&record, id)
+        && let Some(why) = record.declaration.unavailable(kind)
+    {
+        say!("paw show: {id} is a {kind}, and {why}");
+        return UNCHECKED;
+    }
     let Some(doc) = known.get(id.as_str()) else {
         // A deleted artifact resolves to its deletion (ADR-4950).
         if let Some((path, commit)) = deleted_at(&repository, id) {
@@ -4562,25 +4698,37 @@ fn show(rest: &[String]) -> u8 {
     if kind_of(&record, doc) == "requirement" {
         say!();
         say!("State");
-        let records = closing_records(&record, id);
-        let by = postponed_by(&record, id);
-        let violated = violated_by(&record, id);
-        match (
-            requirement_state(&records, by.as_deref(), &violated),
-            stated(&record, id),
-        ) {
-            ("postponed", _) => say!("  postponed by {}", by.unwrap_or_default()),
-            ("reopened by a defect", _) => say!("  open, violated by {}", violated.join(", ")),
-            ("closed", _) => say!("  closed"),
-            ("named by no decision", Stated::Built(spec)) => say!("  built, stated by {spec}"),
-            ("named by no decision", Stated::Unbuilt(spec)) => {
-                say!("  open, not built yet in {spec}")
+        match unavailable_for(&record, &["decision", "specification", "defect"]) {
+            Some(why) => {
+                say!("  unavailable: {why}");
+                unavailable = true;
             }
-            (state, _) => say!("  open, {state}"),
-        }
-        for (name, mark) in &records {
-            let done = if *mark == 'x' { "done" } else { "open" };
-            say!("  {name} {done}");
+            None => {
+                let records = closing_records(&record, id);
+                let by = postponed_by(&record, id);
+                let violated = violated_by(&record, id);
+                match (
+                    requirement_state(&records, by.as_deref(), &violated),
+                    stated(&record, id),
+                ) {
+                    ("postponed", _) => say!("  postponed by {}", by.unwrap_or_default()),
+                    ("reopened by a defect", _) => {
+                        say!("  open, violated by {}", violated.join(", "))
+                    }
+                    ("closed", _) => say!("  closed"),
+                    ("named by no decision", Stated::Built(spec)) => {
+                        say!("  built, stated by {spec}")
+                    }
+                    ("named by no decision", Stated::Unbuilt(spec)) => {
+                        say!("  open, not built yet in {spec}")
+                    }
+                    (state, _) => say!("  open, {state}"),
+                }
+                for (name, mark) in &records {
+                    let done = if *mark == 'x' { "done" } else { "open" };
+                    say!("  {name} {done}");
+                }
+            }
         }
     }
     say!();
@@ -4628,7 +4776,7 @@ fn show(rest: &[String]) -> u8 {
             );
         }
     }
-    CLEAN
+    if unavailable { UNCHECKED } else { CLEAN }
 }
 
 /// The agent a brief names where `--agent` names none: the platform's own

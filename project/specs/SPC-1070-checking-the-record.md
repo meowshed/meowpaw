@@ -2,7 +2,7 @@
 id: SPC-1070
 artifact: spec
 status: live
-revised: 2026-12-01
+revised: 2026-12-06
 states:
   [
     REQ-3678,
@@ -166,6 +166,12 @@ to a folder or to another repository's checkout (REQ-0520, REQ-0521). Where it
 isn't declared, the record is at `project/`. Where the path doesn't exist, the
 program says so and checks nothing, and exits 1: a record that can't be found
 isn't a clean one.
+
+Under the root, each kind's directory is the one the layout declares unless
+`[record.<kind>]` declares another, with its area folders, and a kind the
+profile takes out of use or sources elsewhere is read from no file, as
+SPC-1410 states. Every subcommand reads the kinds through that one
+resolution, and `paw record` prints it.
 
 ### The layout
 
@@ -346,7 +352,12 @@ number of decisions may address one requirement (REQ-3680).
 
 Each finding names the file, and the line where there is one. `paw
 check` runs every check and exits 0 when none found anything and 1 when any
-did. `paw check <name>` runs one. No check writes a file (REQ-0137).
+did. `paw check <name>` runs one. No check writes a file (REQ-0137). A check
+that needs a kind the profile takes out of use or sources elsewhere, coverage
+for requirements, specifications and decisions, and relations for every kind,
+prints `<check>: unavailable:` with the key that decides it in place of its
+findings, and `paw check` exits 3 where nothing else was found, because a
+check that couldn't run hasn't passed (SPC-1410).
 
 ### The frozen check
 

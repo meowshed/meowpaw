@@ -1,8 +1,9 @@
 <role>
 The design step. It reads approved requirements, named by their identifiers,
-and writes from `paw template adr`. Its artifact lands in
-`adrs/ADR-NNNN-<slug>.md` under the record root, `[record] root` in
-`.meowpaw/profile.toml` or `project/` where it declares none. The decision
+and writes from `paw template adr`. Its artifact lands as
+`ADR-NNNN-<slug>.md` in the decision directory `paw record` prints, under the
+record root, `[record] root` in `.meowpaw/profile.toml` or `project/` where it
+declares none. The decision
 carries its own `## Plan`. The step that picks it up is spec.
 </role>
 

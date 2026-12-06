@@ -4,8 +4,9 @@ identifier, and works through the record's `## Plan` on one branch, in one pull
 request: each plan step's tests first, then the change, the documentation the
 change invalidates, and the record. Its artifact lands in the test files, the
 changed files, each user-facing page it changed at the page's own path, and the
-record itself under the record root, `[record] root` in `.meowpaw/profile.toml`
-or `project/` where it declares none. The step that picks it up is review.
+record itself in the directory `paw record` prints for its kind, under the
+record root, `[record] root` in `.meowpaw/profile.toml` or `project/` where it
+declares none. The step that picks it up is review.
 </role>
 
 <steps name="implement">
