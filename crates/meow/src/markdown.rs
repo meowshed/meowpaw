@@ -513,7 +513,13 @@ fn check() -> u8 {
             return UNRESOLVED;
         }
     };
-    let findings = findings(&corpus);
+    let (unresolved, findings): (Vec<String>, Vec<String>) = findings(&corpus)
+        .into_iter()
+        .partition(|line| line.starts_with("unresolved: "));
+    if findings.is_empty() && !unresolved.is_empty() {
+        unresolved.iter().for_each(|line| println!("{line}"));
+        return UNRESOLVED;
+    }
     if findings.is_empty() {
         let clean = pack::Clean {
             said: "no findings".into(),
@@ -527,8 +533,8 @@ fn check() -> u8 {
         }
         return 0;
     }
-    for finding in &findings {
-        println!("{finding}");
+    for line in findings.iter().chain(&unresolved) {
+        println!("{line}");
     }
     FOUND
 }
@@ -809,14 +815,21 @@ fn findings(corpus: &Corpus) -> Vec<String> {
             .filter(|p| directory(p) == dir)
             .collect();
         let applied = here.iter().find(|p| !is_cli2(p));
-        let overridden = here
-            .iter()
-            .find(|p| is_cli2(p) && cli2_sets_rules(&corpus.root.join(p)));
-        if let (Some(a), Some(b)) = (applied, overridden) {
-            found.push(format!(
-                "{}: {a} and {b} both configure rules; markdownlint-cli2 applies {a}",
-                if dir.is_empty() { "." } else { dir }
-            ));
+        let place = if dir.is_empty() { "." } else { dir };
+        for b in here.iter().filter(|p| is_cli2(p)) {
+            let Some(a) = applied else { break };
+            match cli2_sets_rules(&corpus.root.join(b)) {
+                Some(true) => {
+                    found.push(format!(
+                        "{place}: {a} and {b} both configure rules; markdownlint-cli2 applies {a}"
+                    ));
+                    break;
+                }
+                Some(false) => {}
+                None => found.push(format!(
+                    "unresolved: {place}: {b} is code that check doesn't run, so whether it configures rules beside {a} isn't known"
+                )),
+            }
         }
     }
     for finding in link_settings(corpus) {
@@ -1230,36 +1243,38 @@ fn words(command: &str) -> Vec<&str> {
     kept
 }
 
-/// Whether a `.markdownlint-cli2.*` file's `config` key sets any rule. A
-/// JavaScript file is code the program doesn't run, so it counts as setting
-/// rules where its text names `config`. A file that can't be read or parsed
-/// counts as setting none, since markdownlint-cli2 then fails on it itself.
-fn cli2_sets_rules(path: &std::path::Path) -> bool {
-    let Ok(text) = std::fs::read_to_string(path) else {
-        return false;
-    };
+/// Whether a `.markdownlint-cli2.*` file's `config` key sets any rule, or
+/// none where the file is JavaScript, code the program doesn't run and never
+/// reads as text (REQ-2424). A file that can't be read or parsed counts as
+/// setting none, since markdownlint-cli2 then fails on it itself.
+fn cli2_sets_rules(path: &std::path::Path) -> Option<bool> {
     let name = path.to_string_lossy();
     if name.ends_with(".cjs") || name.ends_with(".mjs") {
-        return text.contains("config");
+        return None;
     }
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return Some(false);
+    };
     if name.ends_with(".yaml") || name.ends_with(".yml") {
-        return YamlLoader::load_from_str(&text)
+        return Some(YamlLoader::load_from_str(&text)
             .ok()
             .and_then(|docs| docs.into_iter().next())
             .is_some_and(|doc| match &doc["config"] {
                 Yaml::Hash(rules) => !rules.is_empty(),
                 Yaml::BadValue | Yaml::Null => false,
                 _ => true,
-            });
+            }));
     }
-    serde_json::from_str::<serde_json::Value>(&pack::plain_json(&text))
-        .ok()
-        .and_then(|json| json.get("config").cloned())
-        .is_some_and(|config| match config {
-            serde_json::Value::Object(rules) => !rules.is_empty(),
-            serde_json::Value::Null => false,
-            _ => true,
-        })
+    Some(
+        serde_json::from_str::<serde_json::Value>(&pack::plain_json(&text))
+            .ok()
+            .and_then(|json| json.get("config").cloned())
+            .is_some_and(|config| match config {
+                serde_json::Value::Object(rules) => !rules.is_empty(),
+                serde_json::Value::Null => false,
+                _ => true,
+            }),
+    )
 }
 
 #[cfg(test)]

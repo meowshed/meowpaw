@@ -217,6 +217,8 @@ A pack runs what the repository configured, and nothing it chose:
   language feature stays a finding the check reports (REQ-2440).
 - A stage leaves no file in the working tree: where the tool writes output
   there by default, the pack points it outside the tree (REQ-2442).
+- No pack writes or amends a tool's configuration in the repository it works
+  in, and each skill forbids the model to write one (REQ-0082).
 
 ### What a pack keeps
 
@@ -225,6 +227,11 @@ A pack runs what the repository configured, and nothing it chose:
   is captured output (REQ-2416).
 - Where a stage's tool deletes files unless the run asks for them, the pack
   asks for them and names where it kept them (REQ-2418).
+- A pack reads a tool's configuration as structured data, parsing its TOML,
+  JSON, YAML, INI or XML as the tool does, and never searches its text, because
+  a name in a comment or a value configures nothing. A configuration that is
+  code, such as a JavaScript file, is reported unresolved, because only
+  running it shows what it sets (REQ-2424).
 - Its page has a section headed `Generated files` stating which of the
   ecosystem's generated files are project state to commit and which are cache
   to ignore, and a test in `crates/meow/src/pack.rs` fails a language pack
@@ -239,14 +246,6 @@ language is reviewed, not on every turn (REQ-0083). The skill names the tool
 versions the pack was observed against, and the README states the versions of
 the toolchain the pack is current as of, because a tool's defaults change under
 the same command name (REQ-0085).
-
-### Not built yet
-
-These are required and not built. Each waits on the condition it names, and
-the record reads it as open until this section stops listing it.
-
-- A unit that knows a tool MUST be able to write and amend that tool's configuration to the project's conventions, beyond invoking the tool. (REQ-0082) It waits until: a pack gains a command that prints a tool's configuration for the repository to commit. No pack writes or prints one now, and each skill forbids the model to write one.
-- Where a pack changes a tool's configuration, it MUST edit the configuration as structured data, never as text, and verify that the result parses. (REQ-2424) It waits until: a pack first changes a tool's configuration, which REQ-0082 asks for.
 
 ## Failure paths
 

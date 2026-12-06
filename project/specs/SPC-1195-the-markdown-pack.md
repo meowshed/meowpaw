@@ -16,6 +16,7 @@ states:
     REQ-2352,
     REQ-2416,
     REQ-2420,
+    REQ-2424,
     REQ-2432,
     REQ-2434,
     REQ-2438,
@@ -161,8 +162,11 @@ configurations in one directory is read from the files, whatever the stage
 runs. A `.markdownlint-cli2.jsonc`, `.json`, `.yaml` or `.yml` file sets rules
 where its `config` key holds a value other than null or an empty object, and
 one that doesn't parse sets none, because markdownlint-cli2 then fails on it
-itself. A `.markdownlint-cli2.cjs` or `.mjs` file is code `check` doesn't run,
-so it sets rules where its text contains `config`.
+itself. A `.markdownlint-cli2.cjs` or `.mjs` file is code `check` doesn't run
+and never reads as text (REQ-2424), so beside a `.markdownlint.*` file it
+prints `unresolved: <dir>: <file> is code that check doesn't run, so whether it
+configures rules beside <a> isn't known`, after any finding, and exits 3 where
+nothing else is a finding.
 
 For a stage running `lychee`, the settings file is the one `--config` or `-c`
 names, or `lychee.toml` at the root, and its `--offline`, `--max-retries` and

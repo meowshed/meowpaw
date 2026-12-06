@@ -226,9 +226,13 @@ fn configs(tree: &Tree, directory: &str, table: &toml::Table) -> Configs {
         &[&["ruff"]],
         &[],
     );
+    // An INI file configures a tool by a section header of its own line,
+    // so a name in a comment or a value configures nothing (REQ-2424).
     let setup = |name: &str, section: &str| {
-        tree.here(directory, name)
-            .filter(|path| tree.text(path).is_some_and(|text| text.contains(section)))
+        tree.here(directory, name).filter(|path| {
+            tree.text(path)
+                .is_some_and(|text| text.lines().any(|line| line.trim() == section))
+        })
     };
     order(
         &mut found.mypy,
@@ -274,7 +278,52 @@ fn addopts(tree: &Tree, table: &toml::Table, applied: Option<&String>) -> String
         .collect::<Vec<_>>()
         .join(" ");
     }
-    tree.text(file).unwrap_or_default()
+    let text = tree.text(file).unwrap_or_default();
+    match file_name(file) {
+        "pytest.toml" | ".pytest.toml" => text
+            .parse::<toml::Table>()
+            .ok()
+            .and_then(|t| t.get("pytest")?.get("addopts").map(|v| v.to_string()))
+            .unwrap_or_default(),
+        "setup.cfg" => ini_value(&text, "tool:pytest", "addopts").unwrap_or_default(),
+        _ => ini_value(&text, "pytest", "addopts").unwrap_or_default(),
+    }
+}
+
+/// The value of `key` in `[section]` of an INI file, with its continuation
+/// lines, which are indented, joined by spaces (REQ-2424).
+fn ini_value(text: &str, section: &str, key: &str) -> Option<String> {
+    let mut inside = false;
+    let mut value: Option<String> = None;
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with('[') && trimmed.ends_with(']') {
+            if value.is_some() {
+                break;
+            }
+            inside = trimmed[1..trimmed.len() - 1].trim() == section;
+            continue;
+        }
+        if !inside || trimmed.starts_with('#') || trimmed.starts_with(';') {
+            continue;
+        }
+        let indented = line.starts_with([' ', '\t']);
+        match value.as_mut() {
+            Some(found) if indented && !trimmed.is_empty() => {
+                found.push(' ');
+                found.push_str(trimmed);
+            }
+            Some(_) => break,
+            None => {
+                if let Some((name, rest)) = trimmed.split_once(['=', ':'])
+                    && name.trim() == key
+                {
+                    value = Some(rest.trim().to_string());
+                }
+            }
+        }
+    }
+    value
 }
 
 fn status() -> u8 {

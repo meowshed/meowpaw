@@ -10,6 +10,7 @@ states:
     REQ-2416,
     REQ-2420,
     REQ-2422,
+    REQ-2424,
     REQ-2428,
     REQ-2432,
     REQ-2434,
@@ -112,7 +113,7 @@ for `dotnet restore <target> --artifacts-path <out> &&`.
 | `lint`   | `<restore> dotnet build <target> --no-restore --artifacts-path <out>`            | `TreatWarningsAsErrors` evaluates to `true` for every project, as `check` reads it             |
 | `lint`   | `# lint: unbound, ...`                                                           | Otherwise, because the compiler then fails on no analyser finding (REQ-2422)                   |
 | `check`  | `<restore> dotnet build <target> --no-restore --artifacts-path <out>`            | Always                                                                                         |
-| `test`   | `<restore> dotnet test <target> --no-restore --artifacts-path <out> <trx>`       | A project references `Microsoft.NET.Test.Sdk`, xunit, NUnit or MSTest, or sets `IsTestProject` |
+| `test`   | `<restore> dotnet test <target> --no-restore --artifacts-path <out> <trx>`       | A project's `PackageReference` includes `Microsoft.NET.Test.Sdk`, `xunit`, `NUnit` or `MSTest`, or a package named for one of them with a further `.<part>`, its `Sdk` is MSTest's, or it sets `IsTestProject` to `true` |
 | `test`   | `# test: unbound, ...`                                                           | Otherwise                                                                                      |
 | `build`  | `<restore> dotnet build <target> --no-restore -c Release --artifacts-path <out>` | Always                                                                                         |
 
@@ -134,6 +135,11 @@ directory that leaves the stage unbound or unresolved is a comment of one form,
 one.
 
 ### What `check` finds
+
+The pack reads each MSBuild file as XML, so an element inside a comment sets
+nothing, and reads `.config/dotnet-tools.json` as JSON, where CSharpier is
+configured by a `csharpier` key under `tools` (REQ-2424). It evaluates no
+`Condition`, so a property set under one counts as set.
 
 `check` reads each project under the directory as MSBuild evaluates it: the
 nearest `Directory.Build.props` above the project alone, because MSBuild stops

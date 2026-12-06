@@ -13,6 +13,7 @@ states:
     REQ-2412,
     REQ-2420,
     REQ-2422,
+    REQ-2424,
     REQ-2426,
     REQ-2428,
     REQ-2430,
@@ -99,7 +100,10 @@ For each project, in the order of its directory:
    `[tool.pyrefly]`), ty (`ty.toml`, `[tool.ty]`), pytest (`pytest.toml`,
    `.pytest.toml`, `pytest.ini`, `.pytest.ini`, `[tool.pytest]`,
    `[tool.pytest.ini_options]`, a `[pytest]` section of `tox.ini`, a
-   `[tool:pytest]` section of `setup.cfg`), `noxfile.py` and `tox.ini`.
+   `[tool:pytest]` section of `setup.cfg`), `noxfile.py` and `tox.ini`. A
+   section counts where its header stands on a line of its own, and never
+   where its name appears in a comment or a value, because the pack reads an
+   INI file by its sections (REQ-2424).
 
 A `pyproject.toml` that doesn't parse makes its directory `unresolved: <file>
 doesn't parse as TOML: <message>`, and `status` goes on to the next directory
@@ -165,7 +169,8 @@ tree, because a profile names no path that holds on one machine alone; mypy's `-
 no:cacheprovider` with the interpreter's `-B` stops the cache plugin and the
 bytecode.
 
-Where pytest is configured and the `addopts` of the configuration that applies
+Where pytest is configured and the `addopts` of the configuration that applies,
+read from its TOML table or its INI section with the continuation lines,
 holds neither `--doctest-modules` nor `--doctest-glob`, a comment under `test`
 says the stage doesn't run the examples in the documentation and names
 `--doctest-modules` as the option that runs them; where it holds one, the

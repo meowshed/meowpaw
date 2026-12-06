@@ -19,13 +19,9 @@ const UNRESOLVED: u8 = 3;
 const FOUND: u8 = 1;
 const NOT_DETECTED: &str = "unresolved: not a C# repository";
 const SOLUTIONS: [&str; 2] = [".slnx", ".sln"];
-const TEST_PACKAGES: [&str; 5] = [
-    "Microsoft.NET.Test.Sdk",
-    "xunit",
-    "NUnit",
-    "MSTest",
-    "<IsTestProject>true",
-];
+/// The packages whose reference, or whose name with a further `.<part>`,
+/// makes a test project.
+const TEST_PACKAGES: [&str; 4] = ["Microsoft.NET.Test.Sdk", "xunit", "NUnit", "MSTest"];
 /// What `check` reads, named in its clean report (REQ-2432).
 const SETTINGS: [&str; 3] = ["Nullable", "TreatWarningsAsErrors", "AnalysisLevel"];
 
@@ -236,21 +232,149 @@ fn installed() -> Vec<String> {
     versions
 }
 
-/// Each value of the MSBuild element `<name>value</name>`, trimmed, in the
-/// order the file defines them.
-fn elements(text: &str, name: &str) -> Vec<String> {
-    let open = format!("<{name}>");
-    let mut found = Vec::new();
-    let mut rest = text;
-    while let Some(at) = rest.find(&open) {
-        let start = at + open.len();
-        let Some(end) = rest[start..].find("</") else {
-            break;
-        };
-        found.push(rest[start..start + end].trim().to_string());
-        rest = &rest[start + end..];
+/// One element of an MSBuild file: its name, its attributes and its text,
+/// with the text of the elements inside it left out.
+struct Element {
+    name: String,
+    attributes: Vec<(String, String)>,
+    text: String,
+}
+
+impl Element {
+    fn attribute(&self, name: &str) -> Option<&str> {
+        self.attributes
+            .iter()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| value.as_str())
     }
-    found
+}
+
+/// `text` with the five predefined XML entities and character references
+/// replaced.
+fn unescape(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(at) = rest.find('&') {
+        out.push_str(&rest[..at]);
+        let Some(end) = rest[at..].find(';') else {
+            out.push_str(&rest[at..]);
+            return out;
+        };
+        let entity = &rest[at + 1..at + end];
+        let decoded = match entity {
+            "lt" => Some('<'),
+            "gt" => Some('>'),
+            "amp" => Some('&'),
+            "quot" => Some('"'),
+            "apos" => Some('\''),
+            _ => entity
+                .strip_prefix("#x")
+                .and_then(|hex| u32::from_str_radix(hex, 16).ok())
+                .or_else(|| entity.strip_prefix('#').and_then(|d| d.parse().ok()))
+                .and_then(char::from_u32),
+        };
+        match decoded {
+            Some(c) => out.push(c),
+            None => out.push_str(&rest[at..at + end + 1]),
+        }
+        rest = &rest[at + end + 1..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Each element of an MSBuild file in document order, read as XML, so a
+/// comment, a processing instruction or a name inside a value is never taken
+/// for an element (REQ-2424). It reads what MSBuild files use and returns
+/// what it read up to the first tag that isn't well formed.
+fn xml(text: &str) -> Vec<Element> {
+    let mut elements: Vec<Element> = Vec::new();
+    let mut open: Vec<usize> = Vec::new();
+    let mut rest = text;
+    let add_text = |elements: &mut Vec<Element>, open: &[usize], piece: &str| {
+        if let Some(&at) = open.last() {
+            elements[at].text.push_str(piece);
+        }
+    };
+    while let Some(at) = rest.find('<') {
+        add_text(&mut elements, &open, &unescape(&rest[..at]));
+        rest = &rest[at..];
+        if let Some(body) = rest.strip_prefix("<![CDATA[") {
+            let Some(end) = body.find("]]>") else { break };
+            add_text(&mut elements, &open, &body[..end]);
+            rest = &body[end + 3..];
+            continue;
+        }
+        let skipped = [("<!--", "-->"), ("<?", "?>")]
+            .into_iter()
+            .find(|(start, _)| rest.starts_with(start));
+        if let Some((_, stop)) = skipped {
+            let Some(end) = rest.find(stop) else { break };
+            rest = &rest[end + stop.len()..];
+            continue;
+        }
+        let Some(end) = rest.find('>') else { break };
+        let tag = &rest[1..end];
+        rest = &rest[end + 1..];
+        if tag.starts_with('!') {
+            continue;
+        }
+        if tag.starts_with('/') {
+            open.pop();
+            continue;
+        }
+        let empty = tag.ends_with('/');
+        let tag = tag.trim_end_matches('/');
+        let name_end = tag.find(char::is_whitespace).unwrap_or(tag.len());
+        let mut attributes = Vec::new();
+        let mut attrs = &tag[name_end..];
+        while let Some(eq) = attrs.find('=') {
+            let key = attrs[..eq].trim().to_string();
+            let value = attrs[eq + 1..].trim_start();
+            let Some(quote) = value.chars().next().filter(|c| *c == '"' || *c == '\'') else {
+                break;
+            };
+            let Some(stop) = value[1..].find(quote) else { break };
+            attributes.push((key, unescape(&value[1..stop + 1])));
+            attrs = &value[stop + 2..];
+        }
+        elements.push(Element {
+            name: tag[..name_end].to_string(),
+            attributes,
+            text: String::new(),
+        });
+        if !empty {
+            open.push(elements.len() - 1);
+        }
+    }
+    elements
+}
+
+/// Each value of the MSBuild property `name` the file defines, trimmed, in
+/// the order it defines them.
+fn elements(text: &str, name: &str) -> Vec<String> {
+    xml(text)
+        .into_iter()
+        .filter(|element| element.name == name)
+        .map(|element| element.text.trim().to_string())
+        .collect()
+}
+
+/// Whether a project file is a test project: its SDK is MSTest's, it
+/// references a test framework's package or it sets `IsTestProject`.
+fn is_test_project(text: &str) -> bool {
+    xml(text).iter().any(|element| match element.name.as_str() {
+        "Project" => element
+            .attribute("Sdk")
+            .is_some_and(|sdk| sdk.starts_with("MSTest")),
+        "PackageReference" => element.attribute("Include").is_some_and(|package| {
+            TEST_PACKAGES
+                .iter()
+                .any(|known| package == *known || package.starts_with(&format!("{known}.")))
+        }),
+        "IsTestProject" => element.text.trim() == "true",
+        _ => false,
+    })
 }
 
 /// The MSBuild files that set one project's properties, in the order MSBuild
@@ -303,7 +427,12 @@ fn csharpier(tree: &Tree, directory: &str) -> Option<String> {
         name.starts_with(".csharpierrc")
             || name == "csharpier.yaml"
             || (path.ends_with(".config/dotnet-tools.json")
-                && tree.text(path).is_some_and(|t| t.contains("csharpier")))
+                && tree.json(path).is_some_and(|tools| {
+                    tools
+                        .get("tools")
+                        .and_then(serde_json::Value::as_object)
+                        .is_some_and(|tools| tools.contains_key("csharpier"))
+                }))
     };
     let above = detect::ancestors(directory);
     detect::under(&tree.tracked, directory)
@@ -416,7 +545,7 @@ fn site(tree: &Tree, directory: &str) -> Site {
         .into_iter()
         .filter(|path| path.ends_with(".csproj"))
         .filter_map(|path| tree.text(path))
-        .any(|text| TEST_PACKAGES.iter().any(|p| text.contains(p)));
+        .any(|text| is_test_project(&text));
 
     let format = pack::choose(
         "format",
