@@ -42,6 +42,8 @@ scheme = ["pack", "perdir"]
 perdir = []
 unattended = ["dep:sha2"]
 loop = ["dep:sha2", "dep:regex"]
+# The method's live views, drawn in the terminal (SPC-1400, ADR-4980).
+dash = ["record", "dep:ratatui", "dep:notify", "dep:signal-hook"]
 interface = ["author", "csharp", "git", "github", "gotask", "licence", "loop", "go", "godot", "lua", "markdown", "mise", "prose", "python", "rust", "scheme", "scm", "starlark", "typescript", "unattended", "verbs", "record"]
 
 [dependencies]
@@ -50,6 +52,19 @@ serde_json = { version = "1", features = ["preserve_order"] }
 regex = { version = "1", optional = true }
 sha2 = { version = "0.11", optional = true }
 yaml-rust2 = { version = "0.13", optional = true }
+ratatui = { version = "0.30", optional = true }
+notify = { version = "9", optional = true }
+
+# The views restore the terminal on SIGTERM, SIGINT and SIGHUP, which only a
+# Unix platform sends (SPC-1400).
+[target.'cfg(unix)'.dependencies]
+signal-hook = { version = "0.4", optional = true }
+
+[dev-dependencies]
+vt100 = "0.18"
+
+[target.'cfg(unix)'.dev-dependencies]
+libc = "0.2"
 
 [profile.release]
 strip = true
