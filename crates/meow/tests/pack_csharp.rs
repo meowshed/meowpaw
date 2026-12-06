@@ -360,3 +360,68 @@ fn a_profile_that_doesnt_parse_stops_every_command() {
         assert!(!run.out().contains("[stages]"), "{command}: {}", run.out());
     }
 }
+
+#[test]
+fn a_project_overrides_the_props_it_imports_as_msbuild_evaluates_them() {
+    // REQ-2434: MSBuild imports Directory.Build.props before the project
+    // body, so a project setting TreatWarningsAsErrors to false overrides the
+    // props file, and a later definition in one file wins over an earlier one.
+    let project = "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>\n    <Nullable>disable</Nullable>\n    <Nullable>enable</Nullable>\n  </PropertyGroup>\n</Project>\n";
+    let repo = Repo::new(
+        "csharp-order",
+        &[
+            PROFILE,
+            ("App.csproj", project),
+            ("Directory.Build.props", POLICY),
+        ],
+    );
+    let run = repo.run(&["csharp", "check"], &[]);
+    assert_eq!(run.code(), 1, "{}", run.out());
+    assert!(
+        run.lines()
+            .iter()
+            .any(|l| l == ".: TreatWarningsAsErrors isn't set"),
+        "{}",
+        run.out()
+    );
+    assert!(
+        !run.out().contains("Nullable isn't enabled"),
+        "{}",
+        run.out()
+    );
+}
+
+#[test]
+fn only_the_nearest_props_and_the_targets_after_the_project_apply() {
+    // REQ-2434: MSBuild imports the nearest Directory.Build.props alone, and
+    // Directory.Build.targets after the project body, so a setting in a props
+    // file above the nearest one doesn't apply, and one in the targets file
+    // overrides the project.
+    let inner = "<Project>\n  <PropertyGroup>\n    <AnalysisLevel>latest</AnalysisLevel>\n  </PropertyGroup>\n</Project>\n";
+    let targets = "<Project>\n  <PropertyGroup>\n    <Nullable>enable</Nullable>\n  </PropertyGroup>\n</Project>\n";
+    let project = "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <Nullable>disable</Nullable>\n  </PropertyGroup>\n</Project>\n";
+    let repo = Repo::new(
+        "csharp-nearest",
+        &[
+            PROFILE,
+            ("src/App/App.csproj", project),
+            ("src/Directory.Build.props", inner),
+            ("Directory.Build.props", POLICY),
+            ("Directory.Build.targets", targets),
+        ],
+    );
+    let run = repo.run(&["csharp", "check"], &[]);
+    assert_eq!(run.code(), 1, "{}", run.out());
+    assert!(
+        run.lines()
+            .iter()
+            .any(|l| l == "src/App: TreatWarningsAsErrors isn't set"),
+        "{}",
+        run.out()
+    );
+    assert!(
+        !run.out().contains("Nullable isn't enabled"),
+        "{}",
+        run.out()
+    );
+}
