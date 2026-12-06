@@ -474,7 +474,14 @@ fn bindings(repo: &Repo, module: &Module) -> Vec<Binding> {
         .covering(&["unit tests", "documentation examples"])
         .requiring("documentation examples")
         .with_detector(&race(), repo.settings());
-    let build = Binding::bound("build", "go", &format!("{prefix}go build ./..."));
+    // `go build ./...` matching one main package writes its executable where
+    // it runs, so `-o` names a directory outside the tree (REQ-2442).
+    let out = pack::outside_text("meow-go", &module.directory);
+    let build = Binding::bound(
+        "build",
+        "go",
+        &format!("{prefix}mkdir -p \"{out}\" && go build -o \"{out}/\" ./..."),
+    );
     vec![format, lint, check, test, build]
 }
 

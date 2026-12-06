@@ -93,7 +93,7 @@ Each stage takes the first row that applies:
 | `check`  | `go vet ./...`                                       | Always, because the compiler is `build` and `vet` has the findings with no other home |
 | `test`   | `go test -race ./...`                                | `[go] race` isn't `false`                                                             |
 | `test`   | `go test ./...`                                      | `[go] race = false`, with a comment recording it                                      |
-| `build`  | `go build ./...`                                     | Always                                                                                |
+| `build`  | `mkdir -p "<out>" && go build -o "<out>/" ./...`     | Always                                                                                |
 
 `gofmt`, `go vet`, `go build` and `go test` ship with Go and are configured by
 the module, so they bind from `go.mod` alone. The pack reads the golangci-lint
@@ -105,8 +105,12 @@ linters` lists the linters the configuration enables.
 
 `go test` runs each documentation example that states its output, so `test`
 runs them (REQ-2412). The race detector is on unless the profile records
-otherwise (REQ-2414). `build` writes an executable into the module's directory
-when `./...` matches a single main package, and the README says so.
+otherwise (REQ-2414). `go build ./...` writes an executable into the module's
+directory when `./...` matches a single main package, so `build` passes `-o` a
+directory outside the tree and makes it first (REQ-2442). `<out>` is
+`${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-go/$(git rev-parse --show-toplevel)/<dir>`,
+with the root written `root`, one for each work tree, which the shell expands
+when the stage runs.
 
 Where a `toolchain` line names a version, such as `go1.26.0`, a comment says
 the go command runs that toolchain and that `meow-go toolchain` compares it
