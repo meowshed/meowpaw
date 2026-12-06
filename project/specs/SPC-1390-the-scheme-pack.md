@@ -57,7 +57,8 @@ For each directory holding a marker, in this order:
 2. `implementation: <name>, from <file>`, or the `unresolved:` line naming the
    implementations found, which makes `status` exit 3.
 3. For Racket, `test discovery: <info.rkt> declares test-omit-paths and
-test-include-paths`, naming the keys it declares, or `test discovery:
+test-include-paths`, naming the keys a `(define …)` form declares, read as
+   Racket so a key in a comment or a string declares nothing (REQ-2424), or `test discovery:
 <info.rkt> declares none, so raco test runs every file under the
 directory`, then the generated-file lines, as "Generated files" below
    states.

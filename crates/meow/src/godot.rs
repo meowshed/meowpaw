@@ -114,9 +114,16 @@ impl Project {
 /// the first entry of `config/features`; `config_version` names the file's
 /// format and is never read as the engine's (SPC-1380).
 fn engine(text: &str) -> Option<(u32, Option<u32>)> {
-    let line = text
-        .lines()
-        .find_map(|l| l.trim().strip_prefix("config/features="))?;
+    let mut section = "";
+    let line = text.lines().map(str::trim).find_map(|l| {
+        if l.starts_with('[') && l.ends_with(']') {
+            section = l;
+            return None;
+        }
+        (section == "[application]")
+            .then(|| l.strip_prefix("config/features="))
+            .flatten()
+    })?;
     let first = line.split('"').nth(1)?;
     let mut parts = first.split('.');
     let major = parts.next()?.parse().ok()?;

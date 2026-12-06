@@ -51,7 +51,8 @@ A directory activates the pack where git tracks a `project.godot` in it
 ### The engine version
 
 The pack reads the engine version from the first entry of `config/features` in
-`project.godot`, such as `4.3` in
+the `[application]` section of `project.godot`, and from no other section
+(REQ-2424), such as `4.3` in
 `config/features=PackedStringArray("4.3", "Forward Plus")`, before it binds
 any stage (REQ-2446). An entry naming the major version alone, such as `4`,
 names that major version, and the pack then treats the minor as 0, so a
