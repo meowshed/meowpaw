@@ -329,3 +329,44 @@ fn a_major_version_alone_is_a_version() {
     assert_eq!(bind.code(), 0, "{}", bind.out());
     assert!(bind.bound("test").is_some(), "{}", bind.out());
 }
+
+/// A stand-in `godot` printing `said`, and the `PATH` that puts it first.
+fn engine(repo: &Repo, said: &str) -> String {
+    let bin = repo.0.join(".git/bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    let path = bin.join("godot");
+    std::fs::write(&path, format!("#!/bin/sh\necho '{said}'\n")).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    format!("{}:/usr/bin:/bin", bin.display())
+}
+
+#[test]
+fn toolchain_compares_the_named_engine_with_the_installed_one() {
+    // REQ-2428: the engine config/features names is compared with the
+    // installed engine's version, and a difference is unresolved.
+    let repo = game("godot-toolchain", "4.3");
+    let path = engine(&repo, "4.2.2.stable.official.15073afe3");
+    let run = repo.run(&["godot", "toolchain"], &[("PATH", &path)]);
+    assert_eq!(run.code(), 3, "{}", run.out());
+    assert!(
+        run.lines()
+            .iter()
+            .any(|l| l == "unresolved: godot 4.3 pinned, 4.2 installed"),
+        "{}",
+        run.out()
+    );
+    let path = engine(&repo, "4.3.stable.official.77dcf97d8");
+    let run = repo.run(&["godot", "toolchain"], &[("PATH", &path)]);
+    assert_eq!(run.code(), 0, "{}", run.out());
+    assert!(
+        run.lines()
+            .iter()
+            .any(|l| l == "toolchain: godot 4.3, pinned in project.godot and installed"),
+        "{}",
+        run.out()
+    );
+}
