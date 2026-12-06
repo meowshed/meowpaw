@@ -69,7 +69,7 @@ it first.
   reaches the network and can fail for a reason the author didn't cause,
   while `lint` reads the file alone.
 - M6. Name the versions the pack was observed against, lychee 0.24.2,
-  markdownlint-cli2 0.23.2 and markdownlint-cli 0.49.1 (RES-0294), and where
+  markdownlint-cli2 0.23.2 and markdownlint-cli 0.49.1 (SPC-1195), and where
   the installed tool is newer, say an observation may be stale, because a
   tool that moved on can change what its output means.
 </rules>

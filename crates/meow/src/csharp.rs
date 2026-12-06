@@ -194,7 +194,7 @@ fn sdk_version(text: &str) -> Option<(u32, u32, u32, u32)> {
 }
 
 /// Whether `installed` satisfies the pin under `roll`, as the muxer's
-/// matching rules state (RES-0360).
+/// matching rules state (SPC-1360).
 fn satisfies(pin: (u32, u32, u32, u32), roll: &str, installed: (u32, u32, u32, u32)) -> bool {
     let (major, minor, band, _) = pin;
     match roll {

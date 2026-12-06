@@ -21,7 +21,7 @@ const FOUND: u8 = 1;
 const USAGE: &str = "usage: meow-rust status | bind | check | toolchain";
 
 /// The groups clippy turns on when nothing configures it, and the ones it
-/// leaves off (RES-0361).
+/// leaves off (SPC-1310).
 const DEFAULT_GROUPS: [&str; 5] = ["correctness", "suspicious", "style", "complexity", "perf"];
 const OPT_IN_GROUPS: [&str; 4] = ["pedantic", "restriction", "nursery", "cargo"];
 
@@ -279,7 +279,7 @@ fn level(value: &toml::Value) -> Option<&str> {
 
 /// The clippy groups a run of the top manifest's `lint` stage enables: the
 /// five clippy turns on by default, less each the manifest sets to `allow`,
-/// plus each other group it raises (REQ-2432, RES-0361).
+/// plus each other group it raises (REQ-2432, SPC-1310).
 fn clippy_groups(top: &Manifest) -> Vec<String> {
     let inherited = table_of(&top.table, "workspace")
         .and_then(|w| table_of(w, "lints"))
@@ -306,7 +306,7 @@ fn clippy_groups(top: &Manifest) -> Vec<String> {
 
 /// The toolchain file nearest `directory`, with its channel: `rust-toolchain`
 /// before `rust-toolchain.toml` in one directory, and the nearer directory
-/// first (RES-0361).
+/// first (SPC-1310).
 fn pinned(repo: &Repo, directory: &str) -> Option<(String, Option<String>)> {
     let mut dir = directory.to_string();
     loop {
@@ -433,7 +433,7 @@ fn bindings(repo: &Repo, ws: &Workspace<'_>) -> Vec<Binding> {
     let nextest_file = in_dir(&ws.top.directory, ".config/nextest.toml");
     let nextest = repo.tracked.contains(&nextest_file);
     // cargo-nextest runs no doctests, so with a library it is followed by
-    // `cargo test --doc`; without one there are no doctests to run (RES-0361).
+    // `cargo test --doc`; without one there are no doctests to run (SPC-1310).
     let nextest_command = if ws.has_library(repo) {
         format!("cargo nextest run{scope} && cargo test --doc{scope}")
     } else {

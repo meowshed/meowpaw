@@ -434,7 +434,7 @@ fn bind() -> u8 {
 }
 
 /// What a Neovim plugin lacks: a declared runtime and a help file
-/// (RES-0107). It exits 1 on any finding.
+/// (SPC-1370). It exits 1 on any finding.
 fn check() -> u8 {
     println!("{UNIT} check");
     let tree = Tree::read();

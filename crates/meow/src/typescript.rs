@@ -130,7 +130,7 @@ impl Manager {
     }
 }
 
-/// The words that run an installed tool through a manager (RES-0362).
+/// The words that run an installed tool through a manager (SPC-1320).
 fn prefix(manager: &str) -> &'static str {
     match manager {
         "npm" => "npm exec --",

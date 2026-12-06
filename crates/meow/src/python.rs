@@ -23,7 +23,7 @@ const USAGE: &str =
 const NOT_DETECTED: &str = "not a Python repository";
 
 /// Each environment tool, the lockfile it writes and the table it owns in
-/// `pyproject.toml` (RES-0363).
+/// `pyproject.toml` (SPC-1330).
 const ENVIRONMENTS: [(&str, &str, &str); 3] = [
     ("uv", "uv.lock", "uv"),
     ("poetry", "poetry.lock", "poetry"),
@@ -94,7 +94,7 @@ pub fn main(args: &[String]) -> u8 {
 
 /// Each tracked `pyproject.toml` marks its directory (REQ-2336, REQ-3048). A
 /// `setup.py` or a `requirements.txt` alone marks nothing, because it
-/// predates the convention (RES-0103). It reads paths alone, so no tool
+/// predates the convention (SPC-1330). It reads paths alone, so no tool
 /// starts.
 pub(crate) fn markers(tracked: &BTreeSet<String>) -> Vec<Marker> {
     detect::by_name(tracked, &["pyproject.toml"])

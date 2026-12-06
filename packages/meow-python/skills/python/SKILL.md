@@ -86,7 +86,7 @@ is, so you read the repository's choices and never make one.
 - M10. Write the profile only when the person asks, because the profile is the
   repository's declaration.
 - M11. Name the versions the pack is current as of, Ruff 0.17.0, mypy 2.4.0,
-  pyright 1.1.414, pyrefly 1.3.2, ty 0.0.86 and pytest 9.1.1 (RES-0363), and
+  pyright 1.1.414, pyrefly 1.3.2, ty 0.0.86 and pytest 9.1.1 (SPC-1330), and
   where the installed tool is newer, say an observation may be stale, because
   a tool that moved on can change what its output means.
 </rules>

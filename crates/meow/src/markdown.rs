@@ -200,7 +200,7 @@ impl Corpus {
     }
 
     /// Each `.markdownlintrc`, which markdownlint-cli alone reads, and only
-    /// in the directory it runs from (RES-0295).
+    /// in the directory it runs from (SPC-1195).
     fn markdownlintrc(&self) -> Vec<&str> {
         self.named(|n| n == ".markdownlintrc")
     }
@@ -899,7 +899,7 @@ fn link_settings(corpus: &Corpus) -> Vec<String> {
     found
 }
 
-/// What a `lychee` command's own flags declare (RES-0294): `--offline`,
+/// What a `lychee` command's own flags declare (SPC-1195): `--offline`,
 /// `--max-retries` and `--cache`, the last two with an optional value, and
 /// the settings file `--config` names.
 #[derive(Default)]
@@ -962,7 +962,7 @@ fn ignored(root: &std::path::Path, path: &str) -> bool {
 
 /// The maps `links` reads from lychee's JSON, and the ones it knows and passes
 /// over: a success, a redirect that resolved, and a suggestion for an address
-/// already in `error_map` (RES-0294).
+/// already in `error_map` (SPC-1195).
 const READ_MAPS: [&str; 3] = ["error_map", "timeout_map", "excluded_map"];
 const KNOWN_MAPS: [&str; 6] = [
     "success_map",
@@ -995,7 +995,7 @@ impl Class {
 
 /// Runs lychee from the root and classifies each result from its JSON, never
 /// from its exit status, because lychee exits 2 for a timeout as for a broken
-/// link (RES-0294, REQ-2438). It exits 1 on any finding, 3 where none is and
+/// link (SPC-1195, REQ-2438). It exits 1 on any finding, 3 where none is and
 /// anything is unreachable, unresolved, absent or broken, and 0 otherwise.
 fn links(inputs: &[&str]) -> u8 {
     println!("meow-markdown links");
@@ -1178,7 +1178,7 @@ fn programs(command: &str) -> Vec<&str> {
 
 /// A word as the program it names: its last path component without an
 /// `@<version>` suffix, since `npx markdownlint-cli2@0.23.2` runs
-/// markdownlint-cli2 (RES-0295).
+/// markdownlint-cli2 (SPC-1195).
 fn program(word: &str) -> &str {
     let name = file_name(word);
     match name.split_once('@') {
@@ -1188,14 +1188,14 @@ fn program(word: &str) -> &str {
 }
 
 /// Whether a `--config` word is followed by the file it names. markdownlint-cli2
-/// reads `--config=<path>` as a glob, so that form names nothing (RES-0295).
+/// reads `--config=<path>` as a glob, so that form names nothing (SPC-1195).
 fn names_a_config(words: &[&str]) -> bool {
     words.windows(2).any(|pair| pair[0] == "--config")
 }
 
 /// Whether markdownlint-cli's command names its configuration: `-c <path>`,
 /// `--config <path>` or `--config=<path>`. It reads `-c=<path>` as a file
-/// whose name starts with `=`, so that form names none (RES-0296).
+/// whose name starts with `=`, so that form names none (SPC-1195).
 fn names_a_cli_config(words: &[&str]) -> bool {
     words
         .windows(2)
@@ -1209,7 +1209,7 @@ fn names_a_cli_config(words: &[&str]) -> bool {
 /// `|`, `(` and `)`, with their quotes removed. The words `mise exec` or
 /// `mise x` takes before its command, up to and including `--`, `-c` or
 /// `--command`, are left out, because they name tools mise loads onto `PATH`
-/// and runs none of (RES-0297).
+/// and runs none of (SPC-1195).
 fn words(command: &str) -> Vec<&str> {
     let all: Vec<&str> = command
         .split(|c: char| c.is_whitespace() || ";&|()".contains(c))

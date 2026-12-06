@@ -112,7 +112,7 @@ impl Project {
 
 /// The engine's major version, and its minor where the entry names one, from
 /// the first entry of `config/features`; `config_version` names the file's
-/// format and is never read as the engine's (RES-0360).
+/// format and is never read as the engine's (SPC-1380).
 fn engine(text: &str) -> Option<(u32, Option<u32>)> {
     let line = text
         .lines()

@@ -89,7 +89,7 @@ first and never make one.
   repository's declaration.
 - M11. Name the versions the pack is current as of, TypeScript 7.0.2, ESLint
   10.12.0, Prettier 3.9.10, Biome 2.5.15, oxlint 1.88.0, Vitest 5.0.4 and Jest
-  30.5.2 (RES-0362), and where the installed tool is newer, say an observation
+  30.5.2 (SPC-1320), and where the installed tool is newer, say an observation
   may be stale, because a tool that moved on can change what its output means.
 </rules>
 
