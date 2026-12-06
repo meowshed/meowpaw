@@ -50,9 +50,15 @@ def ships_binary(root, name):
     return bool((git(root, "ls-files", "-z", "--", f"plugins/{name}/bin") or "").strip("\0"))
 
 
+def unit_paths(root, name):
+    """What the unit's archive ships: its own files and, where it ships the native tool, the crate without its tests."""
+    crate = ["crates/meow", ":(exclude)crates/meow/tests"] if ships_binary(root, name) else []
+    return [f"plugins/{name}", *crate]
+
+
 def breaking_commits(root, name, since):
     """Each commit since the tag that belongs to the unit and is marked breaking."""
-    paths = [f"plugins/{name}"] + (["crates/meow"] if ships_binary(root, name) else [])
+    paths = unit_paths(root, name)
     tag = f"{name}-v{'.'.join(map(str, since))}"
     log = git(root, "log", "--format=%h %B" + SEPARATOR, f"{tag}..HEAD", "--", *paths) or ""
     found = []
@@ -69,7 +75,7 @@ def breaking_commits(root, name, since):
 def changed_since(root, name, since):
     """Whether any tracked file of the unit changed since its release tag."""
     tag = f"{name}-v{'.'.join(map(str, since))}"
-    paths = [f"plugins/{name}"] + (["crates/meow"] if ships_binary(root, name) else [])
+    paths = unit_paths(root, name)
     log = git(root, "log", "--oneline", f"{tag}..HEAD", "--", *paths)
     return bool(log and log.strip())
 
