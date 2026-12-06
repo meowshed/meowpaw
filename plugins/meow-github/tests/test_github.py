@@ -1557,7 +1557,7 @@ class Retire(Layered, unittest.TestCase):
         for number, ident in ((1, "ADR-0002"), (2, "BUG-0002")):
             issue = self.issue(root, number)
             self.assertEqual((issue["state"], issue["state_reason"]), ("closed", "not_planned"))
-            self.assertTrue(issue["body"].startswith(f"{ident} was deleted from the record (ADR-4950)."), issue["body"])
+            self.assertTrue(issue["body"].startswith(f"{ident} was deleted from the record.\n\n"), issue["body"])
             self.assertTrue(issue["body"].endswith("The old body."), issue["body"])
             self.assertIn(f"{ident}: closed issue #{number} as not_planned", done.stdout)
         self.assertEqual(len(self.writes(root)), 2, self.writes(root))
