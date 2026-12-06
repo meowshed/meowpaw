@@ -205,7 +205,8 @@ are a closed list, and a rule joins or leaves it only by a decision of its own
 A judgement is one run of `claude -p --safe-mode --tools "" --no-session-persistence --max-turns 1 --model sonnet --output-format json --json-schema <schema>`,
 so the judge loads no hook, plugin, skill, MCP server, project instruction or
 tool (REQ-3750). The prompt is `fragments/judge.md`, and the text reaches the
-judge as data inside an `<input>` tag. The schema allows only `J1`, `J2` and
+judge as data inside an `<input>` tag whose opening and closing tags carry an
+identifier the program generates for each check (REQ-1132). The schema allows only `J1`, `J2` and
 `J3` as the rule, and the program rejects an answer outside it.
 
 The program keeps a judged finding only where its span is a slice of the

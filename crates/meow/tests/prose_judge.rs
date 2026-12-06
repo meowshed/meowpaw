@@ -35,8 +35,9 @@ impl Drop for Dir {
     }
 }
 
-/// A stub judge that appends each prompt it reads to `record`, followed by a
-/// line holding `---`, and finds nothing.
+/// A stub judge that writes the prompt each call reads to `record`, a
+/// directory, as a file named for the call, and finds nothing. The two calls
+/// run at once, so each writes a file of its own.
 #[cfg(unix)]
 fn stub(dir: &Path, record: &Path) -> PathBuf {
     use std::os::unix::fs::PermissionsExt;
@@ -44,8 +45,7 @@ fn stub(dir: &Path, record: &Path) -> PathBuf {
     std::fs::write(
         &path,
         format!(
-            "#!/bin/sh\ncat >> '{}'\nprintf '\\n---\\n' >> '{}'\nprintf '%s\\n' '{{\"type\":\"result\",\"structured_output\":{{\"findings\":[]}}}}'\n",
-            record.display(),
+            "#!/bin/sh\ncat > '{}'/\"$MEOW_PROSE_GATE_CALL\"\nprintf '%s\\n' '{{\"type\":\"result\",\"structured_output\":{{\"findings\":[]}}}}'\n",
             record.display()
         ),
     )
@@ -60,6 +60,7 @@ fn stub(dir: &Path, record: &Path) -> PathBuf {
 fn prompts(name: &str, message: &str) -> Vec<String> {
     let dir = Dir::new(name);
     let record = dir.0.join("record");
+    std::fs::create_dir_all(&record).unwrap();
     let judge = stub(&dir.0, &record);
     let unit = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins/meow-prose-gate");
     let command = format!("git commit -m \"{message}\"");
@@ -90,21 +91,21 @@ fn prompts(name: &str, message: &str) -> Vec<String> {
         "{}",
         String::from_utf8_lossy(&done.stderr)
     );
-    let text = std::fs::read_to_string(&record).unwrap();
-    text.split("\n---\n")
-        .filter(|call| !call.is_empty())
-        .map(str::to_string)
+    ["1", "2"]
+        .iter()
+        .filter_map(|call| std::fs::read_to_string(record.join(call)).ok())
         .collect()
 }
 
 /// The identifier the opening `<input>` tag of `prompt` carries, after
 /// checking the closing tag carries the same one and the text sits between.
+/// The tag opens a line, where the instructions only quote it in code font.
 #[cfg(unix)]
 fn identifier(prompt: &str, text: &str) -> String {
     let open = prompt
-        .find("<input id=\"")
+        .find("\n<input id=\"")
         .unwrap_or_else(|| panic!("no <input id=\"...\"> in:\n{prompt}"));
-    let rest = &prompt[open + "<input id=\"".len()..];
+    let rest = &prompt[open + "\n<input id=\"".len()..];
     let id = &rest[..rest.find('"').unwrap()];
     assert_eq!(id.len(), 16, "identifier {id:?} isn't 16 characters");
     assert!(
