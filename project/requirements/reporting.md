@@ -157,8 +157,10 @@ A subordinate agent's prompt MUST carry the reply shape itself, because a shape 
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1090
 
-The harness MUST keep its not-working states distinct and named, as unresolved, tool absent, tool broken, untrusted, skipped and unreachable, because each calls for a different action.
+The harness MUST keep its not-working states distinct and named, as failed, interrupted, unresolved with its kind, such as untrusted, and in a pack's report tool absent, tool broken, unreachable and skipped, because each calls for a different action.
+
+Amended by ADR-4990: names the states the specifications use, a stage's failed, interrupted and unresolved with a kind, and a pack's tool absent, tool broken, unreachable and skipped, with untrusted as a kind of unresolved.
