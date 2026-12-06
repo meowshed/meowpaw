@@ -2,9 +2,10 @@
 id: SPC-1320
 artifact: spec
 status: live
-revised: 2026-12-01
+revised: 2026-12-06
 states:
   [
+    REQ-0078,
     REQ-0083,
     REQ-0085,
     REQ-0133,
@@ -16,72 +17,61 @@ states:
     REQ-2434,
     REQ-2442,
     REQ-2450,
-    REQ-0078,
   ]
 ---
-
-<!-- Written to the writing standard meow-prose ships: lead with the answer, give each rule its reason in the same sentence, and show the failing case. -->
 
 # The TypeScript and JavaScript pack
 
 ## Scope
 
 This covers `meow-typescript`, the language pack for TypeScript and
-JavaScript. It states what `status` detects and lists, which package manager
-each package runs its tools through, what `bind` prints and what `check`
-finds, and what the skill and `reviewing.md` carry.
-
-Every rule SPC-1190 states for a language pack holds here, and this document
-states only what is TypeScript's and JavaScript's. It leaves the publishing
-checks, the monorepo orchestrators' tasks, coverage and the browser test
-runners unbound. Running a stage is SPC-1040's.
-
-ADR-2660 orders the packs.
+JavaScript: `status`, `bind [<directory>]` and `check [<directory>]`. SPC-1190
+states what every language pack keeps, and this document states only what is
+TypeScript's and JavaScript's. The pack leaves the publishing checks, the
+monorepo orchestrators' tasks, coverage and the browser test runners unbound,
+because none of them is one of the five stages.
 
 ## Boundary
 
-| Surface                                                  | What it is                                                            |
-| -------------------------------------------------------- | --------------------------------------------------------------------- |
-| `plugins/meow-typescript/bin/meow-typescript`            | The program: `status`, `bind [<directory>]` and `check [<directory>]` |
-| `plugins/meow-typescript/skills/typescript/SKILL.md`     | The skill                                                             |
-| `plugins/meow-typescript/skills/typescript/reviewing.md` | What a reviewer of TypeScript needs beyond the commands               |
-| `plugins/meow-typescript/README.md`                      | The unit's page                                                       |
-| `.meowpaw/profile.toml`, `[stages]`                      | What `check` reads                                                    |
+| Surface                                                                          | What it is                                                            |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `plugins/meow-typescript/bin/meow-typescript`                                    | The program: `status`, `bind [<directory>]` and `check [<directory>]` |
+| Each tracked `package.json`                                                      | The marker, and its `packageManager` field, scripts and dependencies  |
+| `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock`, `bun.lockb`      | The lockfiles, each naming its package manager                        |
+| Prettier, Biome, oxlint, ESLint, Vitest and Jest configurations, `tsconfig.json` | The tool configurations `bind` binds from and `check` reads           |
+| `.nvmrc`, `.node-version`                                                        | The Node version a package pins                                       |
+| `turbo.json`, `nx.json` at the root                                              | The monorepo orchestrator, named and never bound                      |
 
-The program is the `typescript` feature of `crates/meow`. `status`, `bind`
-and `check` read the files git tracks and run git alone, as SPC-1190 states,
-so none of them starts Node, a package manager or a tool it names. The pack
-reads no settings table of its own, so the profile holds no `[typescript]`
-table.
-
-The pack is current as of TypeScript 7.0.2, ESLint 10.12.0, Prettier 3.9.10,
-Biome 2.5.15, oxlint 1.88.0, Vitest 5.0.4, Jest 30.5.2, pnpm 12.11.2, npm
-12.2.0 and yarn 1.22.22, and its README names them (REQ-0085, RES-0362).
+The pack declares no table of its own in the profile. Its README and skill
+name the versions it is current as of: TypeScript 7.0.2, ESLint 10.12.0,
+Prettier 3.9.10, Biome 2.5.15, oxlint 1.88.0, Vitest 5.0.4 and Jest 30.5.2, and
+the README adds pnpm 12.11.2, npm 12.2.0 and yarn 1.22.22 (REQ-0085).
 
 ## Behaviour
 
 ### Detection
 
-Each `package.json` git tracks marks its directory as a package, and the pack
-reports for each such directory (REQ-2338, REQ-0133, REQ-0078, RES-0104). A
-tool's configuration counts for a package where it sits in the package's
-directory or in a directory above it, up to the root, because ESLint,
-Prettier and Biome search upwards for theirs (RES-0362).
+Each `package.json` git tracks outside `node_modules/` marks its directory as
+a package, and the pack reports for each such directory (REQ-2338, REQ-0133,
+REQ-0078). A tool's configuration counts for a package where it sits in the
+package's directory or in a directory above it, up to the root, because
+ESLint, Prettier and Biome search upwards for theirs; `tsconfig.json`, `.nvmrc`
+and `.node-version` count only in the package's own directory.
 
 ### The package manager
 
 Each package runs its tools through one package manager, read from what the
-repository commits and never from what is installed (REQ-2426, RES-0104):
+repository commits (REQ-2426):
 
 1. The `packageManager` field of the package's `package.json`, or of the
    nearest `package.json` above it that has one, names it as
    `<name>@<version>`, where the name is `npm`, `pnpm`, `yarn` or `bun`.
-2. The lockfile in the package's directory, or in the nearest directory above
-   it holding one, names it: `package-lock.json` npm, `pnpm-lock.yaml` pnpm,
+2. The lockfiles in the package's directory, or in the nearest directory above
+   it holding any, name it: `package-lock.json` npm, `pnpm-lock.yaml` pnpm,
    `yarn.lock` yarn, and `bun.lock` or `bun.lockb` bun.
 
-The field decides where it names a manager one of the lockfiles locks, or
-where no lockfile exists, and a lone lockfile decides where the field is
+The field decides where no lockfile applies or where one of the lockfiles
+locks the manager it names, and a single lockfile decides where the field is
 absent. Every other case leaves the manager unresolved, and `bind` then prints
 every stage unresolved with the reason:
 
@@ -93,39 +83,43 @@ every stage unresolved with the reason:
 | Two or more lockfiles and no field   | `<lockfile> and <lockfile> both lock this package; declare packageManager` |
 
 A tool runs through the manager as `npm exec -- <tool>`, `pnpm exec <tool>`,
-`yarn run <tool>` or `bun x <tool>`, and a script as `<manager> run <script>`
-(RES-0362).
+`yarn run <tool>` or `bun x <tool>`, and a script as `<manager> run <script>`.
 
 ### What `status` reports
 
-Its first line is `meow-typescript status`, followed by the profile's state as
-SPC-1080 states. Then, for each package, in the order of its directory:
+For each package, in the order of its directory:
 
-1. `scope: <directory>`, or `scope: <part> <directory>` where a declared part
-   holds it (REQ-0078).
+1. The `scope:` line (REQ-0078).
 2. `marker: <path>`, naming its `package.json`.
 3. `package manager: <name>, declared by <file>`, or `package manager:
 unresolved, <reason>`.
 4. `pinned: <name> <version> in <file>` for the version the `packageManager`
-   field pins, and for a `.nvmrc` or `.node-version` in the package's
-   directory, which pins Node.
+   field pins, and `pinned: node <version> in <file>` for a `.nvmrc` or
+   `.node-version`.
 5. `configured: <file>: <tool>` for each configuration it recognises:
    Prettier, Biome, oxlint, ESLint, an `.eslintrc*` named as read by ESLint 9
    alone, `tsconfig.json`, Vitest, Jest, `turbo.json` and `nx.json`.
 
-`status` compares no pinned version with an installed one, because it runs no
-tool; corepack runs the version the `packageManager` field pins where it is
-enabled (REQ-2428, RES-0104). With no `package.json` tracked, it prints
-`unresolved: not a TypeScript and JavaScript repository` and exits 3.
+`status` names each pinned version and compares none with an installed one,
+because it runs no tool; corepack, where it is enabled, runs the version the
+`packageManager` field pins (REQ-2428). A `package.json` that doesn't parse
+makes its directory `unresolved: <file> doesn't parse as JSON: <message>`, and
+`status` goes on to the next directory and exits 3. `status` needs no profile,
+and reports one that doesn't parse without stopping.
 
 ### What `bind` prints
 
 `bind [<directory>]` binds the package in `<directory>`, the root where none
-is given. The root's package is bound into `.meowpaw/profile.toml`, and a
-declared part's package into the part's own profile, which the first line
-names. Each stage takes the first row that applies, and each tool's command
-runs through the package manager, except `node --test`, because `node` is the
-runtime and no package (REQ-2338, REQ-2420, REQ-2426, RES-0362):
+is given. Its first line names the profile to paste into: the root's
+`.meowpaw/profile.toml`, or the profile of the declared part that holds the
+directory. A missing profile is read as empty, and one that doesn't parse
+makes `bind` print `unresolved: the profile doesn't parse: <message>` and
+exit 3.
+
+Each stage takes the first row that applies, and each tool's command runs
+through the package manager, except `node --test`, because `node` is the
+runtime and no package, and `build`, which is the manager's own `run`
+(REQ-2338, REQ-2420, REQ-2426):
 
 | Stage    | Printed as                                                                                 | When                                                                                         |
 | -------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
@@ -143,45 +137,53 @@ runtime and no package (REQ-2338, REQ-2420, REQ-2426, RES-0362):
 | any      | `# <stage>: unbound, looked for <files>`                                                   | No row above applies                                                                         |
 
 A dependency is a key of `dependencies` or `devDependencies`. oxlint and
-ESLint both bind where both are configured, because oxlint is meant to run
-beside ESLint (RES-0104); with any other two configured for one stage, the
-first binds and a comment names the other, as SPC-1190 states. An `.eslintrc*`
-configures nothing, and a comment under `lint` says ESLint 9 alone reads it.
-Where the manager is npm or bun, a comment under the table's first line says
-the manager fetches a tool the project never installed (RES-0362). Where the
-root holds a `turbo.json` or an `nx.json`, a comment under `build` names it as
-the orchestrator that runs a task across the workspace's packages, which the
-pack doesn't bind. A `mise.toml`, `.mise.toml`, `Taskfile.yml` or
-`Taskfile.yaml` at the root is named with the runner's pack. A stage the
-profile already declares is left out, and `bind` exits 0 once it prints the
-table.
+ESLint bind together where both are configured, because oxlint is meant to run
+beside ESLint; any other two configured for one stage follow SPC-1190's rule
+for the first the table lists. An `.eslintrc*` binds nothing, and a comment
+under `lint` says ESLint 9 alone reads it. The table carries these comments
+too:
+
+- Where the manager is npm or bun, a comment under `[stages]` says the manager
+  fetches a tool the project never installed, so a tool missing from its
+  dependencies runs a version nobody pinned.
+- Where the root holds a `turbo.json` or an `nx.json`, a comment under `build`
+  names it as the orchestrator that runs a task across the workspace's
+  packages, which the pack doesn't bind.
+- A `mise.toml`, `.mise.toml`, `Taskfile.yml` or `Taskfile.yaml` at the root
+  is named with the runner's pack, `meow-mise` or `meow-gotask`.
+
+`bind` exits 0 once it prints the table, unresolved stages included.
 
 ### What `check` finds
 
 `check [<directory>]` reads the stages of the profile that governs the package
-in `<directory>`, the root where none is given, and exits 1 on any finding,
-each on a line of its own:
+in `<directory>`, the root where none is given, and prints each finding on a
+line of its own:
 
-| Finding                                                            | When                                                                                                                                                 |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `<stage> runs <tool> outside <manager>: write <prefix> <tool>`     | A stage's command runs Prettier, ESLint, oxlint, Biome, `tsc`, Vitest or Jest by its bare name (REQ-2426)                                            |
-| `<stage> runs <runner>, and <file> declares <manager>`             | A stage's command runs `npm`, `npx`, `pnpm`, `yarn`, `bun` or `bunx` of another manager (REQ-2426)                                                   |
-| `<lockfile> and <lockfile> both lock this package`                 | Two or more lockfiles apply to the package (REQ-2426)                                                                                                |
-| `eslint reads no configuration: ESLint 10 ignores <file>`          | A stage runs ESLint, an `.eslintrc*` applies and no `eslint.config.*` does (REQ-2434, RES-0104)                                                      |
-| `eslint ignores <file>: ESLint 10 reads <config> alone`            | A stage runs ESLint, and both an `.eslintrc*` and an `eslint.config.*` apply (REQ-2434)                                                              |
-| `eslint exits 0 on warnings: pass --max-warnings 0`                | A stage runs ESLint with no `--max-warnings` word (REQ-2434, RES-0104)                                                                               |
-| `oxlint exits 0 on warnings: pass --deny-warnings`                 | A stage runs oxlint with neither `--deny-warnings` nor `--max-warnings` (REQ-2434, RES-0362)                                                         |
-| `tsc writes JavaScript into the tree: pass --noEmit`               | The `format`, `lint`, `check` or `test` stage runs `tsc` with no `--noEmit`, and the package's `tsconfig.json` sets no `noEmit` (REQ-2442, RES-0362) |
-| `<stage> runs tsgo, the TypeScript 7 preview; the compiler is tsc` | A stage's command runs `tsgo` (RES-0104)                                                                                                             |
+| Finding                                                            | When                                                                                                                                       |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `<stage> runs <tool> outside <manager>: write <prefix> <tool>`     | The manager resolves, and a stage's command runs Prettier, ESLint, oxlint, Biome, `tsc`, Vitest or Jest by its bare name (REQ-2426)        |
+| `<stage> runs <runner>, and <file> declares <manager>`             | The manager resolves, and a stage's command runs `npm`, `npx`, `pnpm`, `yarn`, `bun` or `bunx` of another manager (REQ-2426)               |
+| `<lockfile> and <lockfile> both lock this package`                 | Two or more lockfiles apply to the package (REQ-2426)                                                                                      |
+| `eslint reads no configuration: ESLint 10 ignores <file>`          | A stage runs ESLint, an `.eslintrc*` applies and no `eslint.config.*` does (REQ-2434)                                                      |
+| `eslint ignores <file>: ESLint 10 reads <config> alone`            | A stage runs ESLint, and both an `.eslintrc*` and an `eslint.config.*` apply (REQ-2434)                                                    |
+| `eslint exits 0 on warnings: pass --max-warnings 0`                | A stage runs ESLint with no `--max-warnings` (REQ-2434)                                                                                    |
+| `oxlint exits 0 on warnings: pass --deny-warnings`                 | A stage runs oxlint with neither `--deny-warnings` nor `--max-warnings` (REQ-2434)                                                         |
+| `tsc writes JavaScript into the tree: pass --noEmit`               | The `format`, `lint`, `check` or `test` stage runs `tsc` with no `--noEmit`, and the package's `tsconfig.json` sets no `noEmit` (REQ-2442) |
+| `<stage> runs tsgo, the TypeScript 7 preview; the compiler is tsc` | A stage's command runs `tsgo`                                                                                                              |
 
-A command runs a tool where a word at the start of the command, or after
-`&&`, `||`, `;` or `|`, is the tool's name. A word after a manager's `exec`,
-`run` or `x`, or after `npx` or `bunx`, runs that tool through the manager. A
-command that runs a tool through a runner's task isn't read. `build` stays out
-of the `tsc` finding, because its output is the point of the stage. With no
-finding, `check` prints `no findings; rule groups enabled: the package
-manager, the linter's settings, the compiler's output` and exits 0
-(REQ-2432).
+A command runs a tool where the first word of a simple command, split at `&&`,
+`||`, `;`, `|` and parentheses, names it, with any directory and `@<version>` taken off. A
+word after npm's or pnpm's `exec`, yarn's `run` or bun's `x`, or after `npx` or
+`bunx`, runs that tool through the manager, and a tool named by a path, such as
+`./node_modules/.bin/eslint`, isn't run by its bare name. A command that runs a
+tool through a runner's task isn't read. `build` stays out of the `tsc`
+finding, because its output is the point of the stage.
+
+Where the manager is unresolved for a reason other than two lockfiles, `check`
+prints the reason as `unresolved: <reason>` after any finding. With no finding
+and nothing unresolved, it prints `no findings; rule groups enabled: the
+package manager, the linter's settings, the compiler's output` (REQ-2432).
 
 ### Generated files
 
@@ -192,32 +194,29 @@ directory, `coverage/`, `*.tsbuildinfo` and `.eslintcache` as cache to ignore
 
 ### What the skill carries
 
-The skill's body gives, in order: detection with the lockfile first, the rule
-that every tool runs through the project's package manager, the stages bound
-by detection with no linter preferred, what to read before reporting a pass,
-and the prohibitions (RES-0104). It forbids running a package manager the
-project doesn't declare, resolving `check` to `tsgo`, writing an `.eslintrc`
-file, turning on a strictness flag unasked, and reporting provenance as a
-guarantee about the code. It names the versions the pack is current as of.
+The skill tells the model to read the lockfile first, to run every tool
+through the declared manager, to read the orchestrator `status` names before
+resolving a task in a monorepo, and never to prefer one linter. It forbids
+running a package manager the project doesn't declare, resolving `check` to
+`tsgo`, writing or translating an `.eslintrc` file, turning on a strictness
+flag unasked, and reporting provenance as a guarantee about the code.
 
 `reviewing.md` carries what a reviewer of TypeScript checks that no command
-reports (REQ-0083, RES-0104): the strictness flags left off and
-`noUncheckedIndexedAccess`, `any` and unchecked casts, the `exports` map and
-the module format, floating promises, the targeted runtime, and the coverage
-provider.
+reports (REQ-0083): the strictness flags left off, `noUncheckedIndexedAccess`
+first; `any`, `as` casts and `@ts-ignore`; the `exports` map and the module
+format; floating promises; the targeted runtime; the coverage provider; the
+publishing checks `publint`, `arethetypeswrong` and `knip`; and whether an
+architecture check such as `dependency-cruiser` or `madge` is configured.
 
 ## Failure paths
 
-Each is printed as SPC-1190 states, by every command it applies to:
+SPC-1190 lists the failures every pack shares.
 
-| State                                          | Reported as                                                       | Exit |
-| ---------------------------------------------- | ----------------------------------------------------------------- | ---- |
-| No tracked `package.json`                      | `unresolved: not a TypeScript and JavaScript repository`          | 3    |
-| `<directory>` holds no tracked `package.json`  | `unresolved: <directory> holds no package.json; one is in <dirs>` | 3    |
-| `bind`: the profile doesn't parse              | `unresolved: the profile doesn't parse: <message>`                | 3    |
-| `check`: no profile, or one that doesn't parse | `unresolved: <what is wrong with the profile>`                    | 3    |
-| A `package.json` that doesn't parse            | `unresolved: <file> doesn't parse as JSON: <message>`             | 3    |
-| An unknown argument                            | the usage line                                                    | 2    |
+| State                                         | Reported as                                                       | Exit                   |
+| --------------------------------------------- | ----------------------------------------------------------------- | ---------------------- |
+| `<directory>` holds no tracked `package.json` | `unresolved: <directory> holds no package.json; one is in <dirs>` | 3                      |
+| A `package.json` that doesn't parse           | `unresolved: <file> doesn't parse as JSON: <message>`             | 3                      |
+| `check`: the package manager is unresolved    | `unresolved: <reason>`, after any finding                         | 3, or 1 with a finding |
 
 ## Questions
 
@@ -239,7 +238,7 @@ No unit lists `meow-typescript` in its `requires.toml`.
 
 ### Where its data lives
 
-It holds none of its own: it reads the files git tracks and the profile, and SPC-1190 states that a pack's program writes no file.
+It holds none of its own: it reads the files git tracks and the profile, and SPC-1190 states that `status`, `bind` and `check` write no file.
 
 ### What crosses a trust boundary
 

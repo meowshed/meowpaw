@@ -2,7 +2,7 @@
 id: SPC-1120
 artifact: spec
 status: live
-revised: 2026-12-01
+revised: 2026-12-06
 states:
   [
     REQ-1008,
@@ -32,8 +32,6 @@ reads.
 It leaves the attribution ban to SPC-1050, which `meow-scm` implements, and
 states only that a copyright line passes it. It leaves build provenance to the
 release.
-
-ADR-1400 decides this part.
 
 ## Boundary
 
@@ -71,11 +69,13 @@ file's first 20 lines, a limit I chose because a header sits at a file's top,
 after at most an interpreter line and a short preamble, in whatever comment
 form the file's format permits. A file that can't carry a comment is covered by
 an annotation, or by a file beside it named `<file>.license` that carries the
-header. A licence text, in `LICENSES/` or in a file named `LICENSE`, `LICENCE`
-or `COPYING` with no extension or a text format's, is the licence itself and
-needs no declaration, a choice I made because a licence text declaring its own
-licence tells a reader nothing. `REUSE.toml` and a `.license` file are
-declarations themselves, and need none either. Prose can be declared in bulk,
+header. A licence text is the licence itself and needs no declaration, a
+choice I made because a licence text declaring its own licence tells a reader
+nothing. A licence text is any file in `LICENSES/`, and any file named
+`LICENSE`, `LICENCE` or `COPYING`, in any case and optionally followed by `-`
+and a suffix, with no extension or one of `txt`, `md`, `rst` or `html`.
+`REUSE.toml` and a `.license` file are declarations themselves, and need none
+either. Prose can be declared in bulk,
 and the declaration states its cost beside it: a document lifted out of the
 repository carries no licensing (REQ-3060).
 
@@ -84,12 +84,14 @@ repository carries no licensing (REQ-3060).
 `meow-licence:header` loads before Claude Code creates a file in a repository
 that declares licensing. It adds the declared header to the new file in the
 comment form the file's format permits, a document included (REQ-1008,
-REQ-1008, REQ-1020). It writes the lines `[licence]` declares, and where the
-profile declares none, it copies the header the repository's own files carry
-(REQ-3066). It skips a file an annotation already covers. It never rewrites,
+REQ-1020). For a file that can't carry a comment, it writes the header to a
+`<file>.license` beside it. It writes the lines `[licence]` declares, and
+where the profile declares none, it copies the header the repository's own
+files carry (REQ-3066). It skips a file an annotation already covers. It never rewrites,
 reflows or moves a header a file already carries (REQ-3068). Where the
 repository declares nothing, it writes nothing, says so, and never chooses a
-licence (REQ-3066).
+licence (REQ-3066). After creating files, it runs `meow-licence check` and
+reports what the check printed.
 
 ### The check
 
@@ -105,15 +107,13 @@ prints one line per finding, then a count. A finding is one of:
   directory (REQ-3062).
 
 It exits 0 when it finds nothing and 1 on a finding. It exits 3 when the
-repository declares no licensing, reported as undeclared, or when it can't run,
-reported as unchecked, and never reports either as covered. It reports
-licensing alone, and never states who wrote a file or where an artifact was
+repository declares no licensing, reported as undeclared, or when it can't
+read what it needs, reported as unchecked, and never reports either as
+covered. It reports licensing alone, and never states who wrote a file or where an artifact was
 built, because those are claims a licence declaration can't make (REQ-3064).
 
-### The attribution ban
-
-`meow-scm`'s attribution ban reaches only lines crediting a tool, so a
-copyright line passes it (REQ-3070).
+A copyright line passes `meow-scm`'s attribution ban, because that ban
+reaches only lines crediting a tool (REQ-3070).
 
 ## Failure paths
 
@@ -126,9 +126,10 @@ copyright line passes it (REQ-3070).
 | An annotation missing its identifier | `REUSE.toml: an annotation names a copyright and no licence identifier` | 1    |
 | An unused licence text               | `LICENSES/<id>.txt: no declaration uses <id>`                           | 1    |
 | A licence in use with no text        | `LICENSES/: <id> is in use and has no text`                             | 1    |
-| Nothing declared                     | `licensing is undeclared: no REUSE.toml, no [licence] and no header`    | 3    |
+| Nothing declared                     | `licensing is undeclared: no REUSE.toml, no [licence], and no header`   | 3    |
 | No git, or not a repository          | `unchecked: the tracked files can't be listed`                          | 3    |
-| No binary for the machine            | `unchecked: no paw executable was found for this machine`               | 3    |
+| `REUSE.toml` can't be read           | `unchecked: REUSE.toml can't be read (<reason>)`                        | 3    |
+| No binary for the machine            | `unchecked: no paw executable was found for this machine, <system>...`  | 3    |
 
 ## Questions
 

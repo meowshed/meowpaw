@@ -2,7 +2,7 @@
 id: SPC-1130
 artifact: spec
 status: live
-revised: 2026-12-01
+revised: 2026-12-06
 states:
   [
     REQ-0090,
@@ -50,27 +50,25 @@ states:
 
 This covers `meow-code`, the practice-layer unit that carries how the harness
 changes code, writes a check and debugs a defect. It leaves which tool serves
-which language to packs, and running the checks to `meow-checks`.
-
-ADR-1420 and ADR-1430 decide this part.
+which language to packs, and running the checks to `meow-checks`, which
+SPC-1040 states.
 
 ## Boundary
 
-| Surface                                    | What it is                                               |
-| ------------------------------------------ | -------------------------------------------------------- |
-| `plugins/meow-code/skills/change/SKILL.md` | The skill, loaded before code is changed                 |
-| `plugins/meow-code/skills/debug/SKILL.md`  | The skill, loaded before the cause of a defect is sought |
-| `plugins/meow-code/README.md`              | The unit's page                                          |
+| Surface                                    | What it is                                                  |
+| ------------------------------------------ | ----------------------------------------------------------- |
+| `plugins/meow-code/skills/change/SKILL.md` | The skill, loaded before code is changed or a check written |
+| `plugins/meow-code/skills/debug/SKILL.md`  | The skill, loaded before the cause of a defect is sought    |
+| `plugins/meow-code/README.md`              | The unit's page                                             |
 
 ## Behaviour
 
 ### When the skills load
 
-`meow-code:change` loads before the model changes code, by a description
-stating that the skill must load before any code changes.
-`meow-code:debug` loads before the model looks for the cause of a defect, by a
-description stating that. Neither skill names a language, a tool or a file
-extension.
+`meow-code:change` loads before the model edits, writes, refactors or deletes
+code and before it writes a test or other check, and `meow-code:debug` loads
+before the model looks for the cause of a defect, each by a description that
+says so. Neither skill names a language, a tool or a file extension.
 
 ### How code is changed
 
@@ -81,10 +79,10 @@ session offers one, and an answer from a text search states what the search
 can't cover (REQ-0094, REQ-0096). The model prefers a semantic edit for a
 symbol, a structural edit for a mechanical rewrite and a textual edit only for
 a literal, and makes a change one structural edit can express as that one edit
-(REQ-2010). Reads and edits that don't depend on each other are
-batched (REQ-2014). After an edit the model reads the file's diagnostics before
-claiming anything about it, and its evidence comes from the verification stages,
-never from diagnostics (REQ-2016, REQ-2018). Every publicly reachable
+(REQ-2010). It batches reads and edits that don't depend on each other
+(REQ-2014). After an edit the model reads the file's diagnostics before
+claiming anything about it, and its evidence comes from the verification
+stages, never from diagnostics (REQ-2016, REQ-2018). Every publicly reachable
 declaration carries documentation, and an example the language runs as a check
 is preferred where it runs them (REQ-1010, REQ-1015).
 
@@ -103,8 +101,7 @@ nothing in its place (REQ-2074).
 
 ### How a defect is debugged
 
-`meow-code:debug` loads before the model looks for the cause of a defect. The
-model reproduces the defect first, as small as it can make it, and keeps the
+The model reproduces the defect first, as small as it can make it, and keeps the
 reproduction (REQ-1890). It records what the system actually does before it
 offers a cause (REQ-1892). It holds one falsifiable hypothesis at a time and
 tests it by trying to refute it (REQ-1894), and bisects once the hypotheses run

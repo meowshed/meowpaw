@@ -2,7 +2,7 @@
 id: SPC-1050
 artifact: spec
 status: live
-revised: 2026-12-01
+revised: 2026-12-06
 states:
   [
     REQ-1290,
@@ -27,15 +27,11 @@ states:
 ## Scope
 
 This covers the commit message: the convention a repository declares for it,
-the unit that checks a message against that convention and against the
-attribution ban, `meow-scm`, and the skill that holds what no check can decide.
+`meow-scm`, the unit that checks a message against that convention and against
+the attribution ban, and the skill that holds what no check can decide.
 
 It leaves the commands that make a commit, signing, branches and working trees
-to a pack, which ADR-1080 names, and how the skill is written to SPC-1030.
-
-ADR-1080 decides it, and `meow-scm` implements it, verified under issue 130.
-ADR-2530 adds the sign-off route, the trailers that name a person and the
-breaking mark.
+to `meow-git`, the git pack, and how the skill is written to SPC-1030.
 
 ## Boundary
 
@@ -69,15 +65,16 @@ one of `major`, `minor`, `patch` or `none` (REQ-1318). `subject_limit` is the
 subject's length in characters, 72 where it isn't declared (REQ-1302).
 `trailers` names each trailer every message carries (REQ-1308). `may_name`
 lists each person, as `Name <address>`, who agreed to be named in a trailer, so
-a trailer naming them passes (REQ-2208). The key joins the profile's table of
-keys SPC-1080 states. A key no unit reads is named as an unknown key, from
-that table.
+a trailer naming them passes (REQ-2208). The four keys belong to the
+profile's table of keys SPC-1080 states, and a key no unit reads is named as
+an unknown key.
 
 ### What `convention` reports
 
 `meow-scm convention` prints the declared types with their release meaning,
-the limit, the trailers and the people `may_name` lists. Where the profile has no `[commits]` table, or no
-profile exists, it says the convention is undeclared.
+the limit, the trailers and the people `may_name` lists. Where the profile has
+no `[commits]` table, or no profile exists, it says the convention is
+undeclared and exits 3.
 
 ### What `check-message` checks
 
@@ -99,9 +96,9 @@ naming the rule and the line:
 | breaking mark  | The subject carries `!`, or its type means `major`, and no `BREAKING CHANGE:` trailer says what breaks (REQ-2212)    |
 
 The attribution check matches a co-author trailer naming a model or its
-vendor, a "Generated with" footer, and a vendor's no-reply address. It holds
+vendor, a "Generated with" footer and a vendor's no-reply address. It holds
 whatever the profile says and can't be turned off. It matches the attribution
-pattern and not a bare name, so a path such as `plugins/meow-core/` or the
+pattern and never a bare name, so a path such as `plugins/meow-core/` or the
 name of the product a harness targets doesn't trip it.
 
 The sign-off chain records the route a change took and approves nothing: its
@@ -112,7 +109,7 @@ the form `Name <address>`, such as `Co-authored-by`, `Reviewed-by` or
 `Acked-by`. Three trailers record where something came from and are exempt:
 `Signed-off-by` naming the author, `Cherry-picked-from` and `Fixes` (REQ-2208).
 The check can't know whether a person agreed, so `may_name` is the
-repository's own statement of it.
+repository's own statement that they did.
 
 Where no convention is declared, only the attribution check runs, and the
 report says the convention is undeclared: a message is never reported as
@@ -137,8 +134,8 @@ agreement.
 
 The program is the `scm` subcommand of the native tool SPC-1080 states,
 shipped as a binary inside the unit. Where the unit carries no binary for the
-machine, `check-message` says it couldn't check the message and exits 3, and
-never reports a pass.
+machine, `check-message` reports the message as unchecked and `convention`
+reports the convention as unknown, both exit 3, and neither reports a pass.
 
 ## Failure paths
 
@@ -150,7 +147,7 @@ never reports a pass.
 | The message is empty                           | Reported as an empty message, exit 1                                            |
 | git reports no author identity                 | The sign-off route is reported as not compared, and nothing else changes        |
 | `may_name` isn't a list of strings             | The declaration is reported as malformed, and every named trailer fails         |
-| No binary for the machine's target             | Reported as unchecked, exit 3                                                   |
+| No binary for the machine's target             | The message is reported as unchecked, exit 3                                    |
 
 ## Questions
 
@@ -168,7 +165,7 @@ Checks a commit message against the repository's declared convention and against
 
 ### What depends on it
 
-`meow-git` list `meow-scm` in their `requires.toml`.
+`meow-git` lists `meow-scm` in its `requires.toml`.
 
 ### Where its data lives
 

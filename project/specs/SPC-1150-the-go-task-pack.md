@@ -2,8 +2,8 @@
 id: SPC-1150
 artifact: spec
 status: live
-revised: 2026-12-01
-states: [REQ-2480, REQ-2486, REQ-2487, REQ-2508, REQ-2510]
+revised: 2026-12-06
+states: [REQ-0133, REQ-2480, REQ-2486, REQ-2487, REQ-2508, REQ-2510]
 ---
 
 # The go-task pack
@@ -11,16 +11,11 @@ states: [REQ-2480, REQ-2486, REQ-2487, REQ-2508, REQ-2510]
 ## Scope
 
 This covers `meow-gotask`, the pack that reads what Task resolves in a work
-tree and binds the five stages to the tasks a repository declares. It states
-what `status` reports, what `bind` prints, what `check` finds, and how each
-unresolved state reads.
-
-Every rule SPC-1140 states for `meow-mise` holds here with Task in mise's
-place, and this document states only where the two differ: detection, the
-listing, where each block comes from, remote includes and secret variables.
-Running a stage is SPC-1040's.
-
-ADR-1590 decides this part, and `meow-gotask` implements it, checked at #587.
+tree and binds the five stages to the tasks a repository declares. Every rule
+SPC-1140 states for `meow-mise` holds here with Task in mise's place, and this
+document states only where the two differ: detection, the listing, where each
+block comes from, remote includes and secret variables. Running a stage is
+SPC-1040's.
 
 ## Boundary
 
@@ -31,39 +26,41 @@ ADR-1590 decides this part, and `meow-gotask` implements it, checked at #587.
 | `plugins/meow-gotask/README.md`              | The unit's page                                                |
 | `.meowpaw/profile.toml`, `[stages]`          | What `check` reads; the pack never writes it                   |
 
+## Behaviour
+
+### What the program runs and writes
+
 The program writes nothing into the repository. It runs `task --version` and
 `task --list-all --json`, the second with `TASK_TEMP_DIR` set to a directory it
-creates in the system's temporary directory and removes before it exits. It
-never runs a task and never passes `--yes`, `--trusted-hosts`, `--download`,
-`--insecure` or `--force` to a listing.
-
-The pack was tested on Task 3.53.1, and that version is the line between an
-environment failure and a defect in the pack. Exit status is as SPC-1140
-states: 0, 1 for a `check` finding, 3 for an unresolved state and 2 for a
-usage error.
-
-## Behaviour
+creates in the system's temporary directory and removes before it exits,
+because a listing that writes its checksums into the repository makes the
+next run skip a task that never ran. It never runs a task and never passes
+`--yes`, `--trusted-hosts`, `--download`, `--insecure` or `--force` to a
+listing. Its exit statuses are those SPC-1140 states.
 
 ### Detection
 
-A work tree is a Task repository when its root holds `Taskfile.yml`,
-`taskfile.yml`, `Taskfile.yaml`, `taskfile.yaml` or the `.dist` form of any of
-the four, and the program runs no `task` command otherwise.
+A directory is one Task runs in when git tracks a Taskfile in it, under any
+name Task accepts: `Taskfile.yml`, `taskfile.yml`, `Taskfile.yaml`,
+`taskfile.yaml` or the `.dist` form of any of the four (REQ-0133). The program
+starts no `task` where git tracks none, and `status` reports once for each
+such directory, opened by its `scope:` and `marker:` lines as SPC-1140 states.
 
 ### Remote includes
 
-Before it lists anything, `status` reads each committed Taskfile at the root
-and each local Taskfile it includes, following local includes to any depth. An
-include whose `taskfile` names a URL, `http://` or `https://`, or a `git::`
-source is remote, and each is reported as `remote include <namespace>:
-<source> (<file>)` (REQ-2486). Where there is one, the program lists nothing
-and reports `unresolved: remote include`, exit status 3.
+Before it lists anything, `status` reads the committed Taskfile and each local
+Taskfile it includes, following local includes to any depth. An include whose
+`taskfile` holds `://` or starts `git::` is remote, and each is reported as
+`remote include <namespace>: <source> (<file>)` (REQ-2486). Where there is
+one, the program lists nothing and reports `unresolved: remote include`, exit
+status 3.
 
 ### What `status` reports
 
-In this order: Task's version, each remote include, the tasks under `tasks
-resolved in this work tree, which may differ from what the repository
-declares:`, and the secret variables.
+In this order: Task's version as `task: <version>`, each remote include, a
+line saying the listing ran with its temporary directory outside the
+repository, the tasks under `tasks resolved in this work tree, which may
+differ from what the repository declares:`, and the secret variables.
 
 Each task carries its origin and source as SPC-1140 states, from the listing's
 `location.taskfile`. Its other facts come from its definition in that file,
@@ -87,10 +84,10 @@ the calling task's namespace first, then as written.
 
 A task that ignores errors also carries `a stage bound to it can't report the
 failure it ignores` (REQ-2480). A task with `status`, or with `sources` under a
-`method` other than `none`, carries `can skip as up to date`, with what decides it: `decided by its status commands`
-where it sets `status`, and otherwise `decided by the <method> of its
-sources`, where `<method>` is the task's `method`, the Taskfile's, or
-`checksum`.
+`method` other than `none`, carries `can skip as up to date`, with what
+decides it: `decided by its status commands` where it sets `status`, and
+otherwise `decided by the <method> of its sources`, where `<method>` is the
+task's `method`, the Taskfile's, or `checksum`.
 
 Under `secret variables:` it names each variable a committed Taskfile marks
 `secret: true`, globally or in a task, as `<name> (<file>): masked in Task's
@@ -107,8 +104,9 @@ listing leaves out, is printed as `# <stage>: task <name> is internal`.
 As SPC-1140 states, where a part of a stage's command that starts `task` names
 the first word after its flags as the task, and `--force` or `-f` among those
 flags forces it. Each remote include in a committed Taskfile is a finding,
-`remote include <namespace>: <source>`, whether or not a stage runs a task from
-it (REQ-2487). A task a committed Taskfile declares `internal` is the finding
+`remote include <namespace>: <source> (<file>)`, whether or not a stage runs a
+task from it, and `check` then lists nothing and exits 1 (REQ-2487). A stage that runs a
+task a committed Taskfile declares `internal` gets the finding
 `task <name> is internal`.
 
 ## Failure paths
@@ -128,6 +126,10 @@ Each is reported as unresolved, with exit status 3, by all three commands:
 
 A listing is recognised as an object whose `tasks` is an array of objects each
 holding a string `name` and a `location` object holding a string `taskfile`.
+
+The pack was tested on Task 3.53.1, so a flag Task rejects below that version
+is the environment's failure, and one it rejects at or above it is a defect in
+the pack.
 
 ## Questions
 

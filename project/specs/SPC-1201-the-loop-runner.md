@@ -14,12 +14,13 @@ states:
     REQ-0890,
     REQ-0892,
     REQ-0894,
-    REQ-1240,
     REQ-2654,
     REQ-2656,
     REQ-2658,
     REQ-2660,
     REQ-2962,
+    REQ-3004,
+    REQ-3072,
     REQ-3700,
     REQ-3702,
     REQ-3712,
@@ -36,34 +37,29 @@ states:
 
 This covers `meow-loop`, the method-layer unit that runs the chain inside the
 Claude Code session where a person starts it (REQ-3700, REQ-0870). A program in
-three command hooks holds the run. It starts the run from the person's prompt,
+three command hooks holds the run: it starts the run from the person's prompt,
 decides after every turn whether the next iteration starts, and denies the
 edits and commands that would let the model change or end its own run. Each
 iteration is one `/meow-flow:run`, and the run repeats until the record holds
 no open work, a bound is reached, the run is stuck or the person cancels it.
-This states the start command, the run's files, the order of the checks, the
-five endings, the guards, and each state the unit refuses (REQ-1240).
 
-It doesn't cover what an unattended run may decide, merge and release, which
-SPC-1200 states as the posture, nor the steps an iteration runs, which
-the chain's specification states. A run that outlives its session, a sandbox and a network
-allowlist have no decision yet, because ADR-2380 postpones the isolation
-requirements, so no specification states them.
-
-ADR-2380 decides this part.
+It leaves what an unattended run may decide, merge and release to SPC-1200,
+and the steps an iteration runs to the chain's specification. A run that outlives its session,
+a sandbox and a network allowlist are not built, as SPC-1200 lists.
 
 ## Boundary
 
-| Surface                                          | What it is                                                            |
-| ------------------------------------------------ | --------------------------------------------------------------------- |
-| `plugins/meow-loop/skills/run/SKILL.md`          | `/meow-loop:run`, the start command, which only a person can invoke   |
-| `plugins/meow-loop/hooks/hooks.json`             | The `UserPromptSubmit`, `Stop` and `PreToolUse` command hooks         |
-| `plugins/meow-loop/bin/meow-loop`                | The unit's program, which each hook runs with its subcommand          |
-| `plugins/meow-loop/README.md`                    | The unit's page                                                       |
-| `plugins/meow-loop/.claude-plugin/plugin.json`   | The unit's manifest                                                   |
-| `plugins/meow-loop/requires.toml`                | The Claude Code version the unit needs                                |
-| `crates/meow`, feature `loop`                    | The unit's program, which compiles in the `record` and `profile` code |
-| `<state>/meowpaw/runs/<work tree key>/<run id>/` | One run's directory, outside the work tree                            |
+| Surface                                          | What it is                                                              |
+| ------------------------------------------------ | ----------------------------------------------------------------------- |
+| `plugins/meow-loop/skills/run/SKILL.md`          | `/meow-loop:run`, the start command, which only a person can invoke     |
+| `plugins/meow-loop/hooks/hooks.json`             | The `UserPromptSubmit`, `Stop` and `PreToolUse` command hooks           |
+| `plugins/meow-loop/bin/meow-loop`                | The unit's program: `prompt`, `stop`, `guard`, `purge` and `start`      |
+| `plugins/meow-loop/skills/loop/SKILL.md`         | `/meow-loop:loop`, which prepares a deprecated `meow-loop start` run    |
+| `plugins/meow-loop/README.md`                    | The unit's page                                                         |
+| `plugins/meow-loop/.claude-plugin/plugin.json`   | The unit's manifest                                                     |
+| `plugins/meow-loop/requires.toml`                | The Claude Code version, the layer and the units the unit needs         |
+| `crates/meow`, feature `loop`                    | The program, which compiles in the `record`, `profile` and posture code |
+| `<state>/meowpaw/runs/<work tree key>/<run id>/` | One run's directory, outside the work tree                              |
 
 `build-units` builds the program as SPC-1080 states. The unit finds the state
 directory as the evidence ledger does, as SPC-1040 states, and writes nothing
@@ -94,47 +90,49 @@ A run has two bounds, and a command that omits one runs with its default
 | `--iterations` | The most iterations it may run | An integer of 1 or more, in digits | 10      |
 | `--hours`      | The longest it may run         | A number above 0, in digits        | 4       |
 
-The start context names the bounds the run runs under, defaults included, so
-no bound is in force that the person wasn't told (REQ-3728). The completion
+The start context names the bounds the run runs under, marking each default,
+so no bound is in force that the person wasn't told (REQ-3728). The completion
 condition isn't a flag, because it's fixed: no requirement and no defect open
 in the record (REQ-0870).
 
-A command that names `--tokens` starts the run all the same, and the start
-context says that no token bound exists and that the flag is
-dropped in the release after this one (REQ-3730). The run holds no token bound,
-because the only total the hook can make from the transcript counts each cache
-read again (REQ-0870).
+The run holds no token bound and never ends on a count of tokens, because the
+only total the hook can make from the transcript counts each cache read again
+(REQ-3732). A command that names `--tokens` starts the run all the same, and
+the start context says that no token bound exists and that the flag is
+dropped in the release after this one (REQ-3730).
 
 The skill sets `disable-model-invocation: true`, so neither the model nor a
 scheduled task can invoke it (REQ-0894). The `UserPromptSubmit` hook,
 `meow-loop prompt`, starts the run. When the prompt submitted is the start
 command, the hook:
 
-1. refuses a start where a run is already active in this work tree, or where
-   the posture SPC-1200 states is unresolved, reporting each as `unresolved`;
+1. refuses a start where this session already holds an active run in this work
+   tree, or where the posture SPC-1200 states is unresolved, reporting each as
+   `unresolved`;
 2. computes the open counts with the `record` code `paw status` uses, and reads
    the tree id with `ledger::tree_id`;
 3. writes the run's directory and returns `additionalContext` naming the run's
    id, its bounds, its progress file and the first iteration's prompt.
 
 The model can't start a run, because the start is the hook reading what the
-person typed, and the `PreToolUse` hook denies any command that runs
-`meow-loop` itself.
+person typed, and the `PreToolUse` hook denies any Bash command that starts
+one.
 
 ### A run's files
 
-| File                   | Holds                                                                                                                             |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `run.toml`             | The session id, the two bounds, who started the run and when, the start's open counts and tree id, and the ending once it has one |
-| `progress/progress.md` | The file each iteration reads and writes to carry what it has done, empty at start (REQ-0882)                                     |
-| `log.jsonl`            | One line per iteration                                                                                                            |
-| `report.md`            | What the run decided, merged, released and couldn't do, which SPC-1200 states                                                     |
+| File                   | Holds                                                                                                                                          |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `run.toml`             | The session id, the two bounds, the posture, who started the run and when, the start's open counts and tree id, and the ending once it has one |
+| `progress/progress.md` | The file each iteration reads and writes to carry what it has done, empty at start (REQ-0882)                                                  |
+| `log.jsonl`            | One line per iteration                                                                                                                         |
+| `report.md`            | What the run decided, merged, released and couldn't do, as SPC-1200 states, empty at start                                                     |
 
 Each line of `log.jsonl` holds the iteration number, the tree id before and
-after it, the open counts after it, whether `progress.md` changed, so every iteration ends in a recorded state (REQ-2654,
-REQ-0892). The unit keeps the newest 20 run directories of a work tree and
-removes older ones when a run starts, and `meow-loop purge` removes them all
-(REQ-2962).
+after it, the open counts after it, whether `progress.md` changed and whether
+the iteration changed nothing, so every iteration ends in a recorded state
+(REQ-2654, REQ-0892). When a run starts, the unit keeps the newest 20 run
+directories of the work tree and removes older ones, and `meow-loop purge`
+removes them all (REQ-2962).
 
 ### Each iteration
 
@@ -148,8 +146,7 @@ order, and the first check that holds ends the run with its ending:
 2. The iterations done reached `--iterations`: `ceiling` (REQ-0876).
 3. The time since start reached `--hours`: `time`.
 4. This iteration and the one before it both left the tree id, the open counts
-   and `progress.md` unchanged: `stuck`, naming the counts (REQ-0886,
-   REQ-0886).
+   and `progress.md` unchanged: `stuck`, naming the counts (REQ-0886).
 
 `finished` comes first because a run whose work is done has met its condition
 whichever bound it also reached. When no check holds, the hook blocks the stop
@@ -162,43 +159,46 @@ stop. Read <progress file> first and update it before you finish. The record
 decides when this run ends; you don't.
 ```
 
-A program decides every ending from the record, and nothing
-the model printed changes it (REQ-0884, REQ-0876). The platform overrides a
-`Stop` hook that blocks eight times in a row without the model calling a tool
-(RES-0320, conclusion 9). An iteration that runs `/meow-flow:run` calls tools,
-so a working run never meets that limit.
+The program decides every ending from the record, and nothing the model printed
+changes it (REQ-0884, REQ-0876). The platform overrides a `Stop` hook that
+blocks eight times in a row without the model calling a tool. An iteration
+that runs `/meow-flow:run` calls tools, so a working run never meets that limit.
 
 ### Cancelling
 
-A `Stop` hook doesn't fire when the person presses `Esc` (RES-0320,
-conclusion 7). So the `UserPromptSubmit` hook ends an active run as
-`cancelled` when the person submits any prompt other than the start command.
-It records `cancelled_by = "person"` and the time in `run.toml`, and lets the
-prompt through (REQ-3712, REQ-0890). Cancelling reverts nothing: the work an
+A `Stop` hook doesn't fire when the person presses `Esc`, so the
+`UserPromptSubmit` hook ends the session's active run as `cancelled` when the
+person submits any prompt other than the start command. It records
+`cancelled_by = "person"` and the time in `run.toml`, and lets the prompt
+through (REQ-3712, REQ-0890). Cancelling reverts nothing: the work an
 iteration merged stays merged, and a branch it left open stays open
 (REQ-2656).
 
 ### The guards
 
-While a run is active, the `PreToolUse` hook, `meow-loop guard`, denies:
+The `PreToolUse` hook, `meow-loop guard`, runs on every Bash, Edit and Write
+call. It denies at any time a Bash command whose text starts a run: a word
+ending in `meow-loop` followed by `start`, or a word ending in `paw` or `meow`
+followed by `loop start` (REQ-0894). While a run is active, it also denies:
 
 - an Edit or a Write of any path under `<state>/meowpaw/runs/` other than the
   run's `progress/progress.md` and `report.md`, so the model can't change its
   bounds or its ending (REQ-0874);
 - the deny rules SPC-1200 derives from the posture;
-- a Bash command whose text holds a word ending in `meow-loop`, or `meow`
-  followed by `loop`, so the harness can't start, cancel or extend its own run
-  (REQ-2660).
+- a Bash command whose text holds a word ending in `meow-loop`, or a word
+  ending in `paw` or `meow` followed by `loop`, so the harness can't start,
+  cancel or extend its own run (REQ-2660).
 
-A deny holds in every permission mode (RES-0320, conclusion 8). The command
-match reads the text and not what it expands to, so a name hidden in a script
-file passes it. The `Stop` hook still decides the ending from the record, so a
-hidden command can't make a run finish.
+A deny holds in every permission mode. The command match reads the text and
+not what it expands to, so a name hidden in a script file passes it. The
+`Stop` hook still decides the ending from the record, so a hidden command
+can't make a run finish.
 
 ### Endings
 
 Every run ends in exactly one of five endings, written into `run.toml` and
-printed in the hook's `systemMessage` (REQ-2658):
+printed in the hook's `systemMessage` as `meow-loop run <id> ended: <ending>`
+(REQ-2658):
 
 | Ending      | When                                                   |
 | ----------- | ------------------------------------------------------ |
@@ -209,37 +209,43 @@ printed in the hook's `systemMessage` (REQ-2658):
 | `cancelled` | The person submitted a prompt while the run was active |
 
 A session that ends while a run is active leaves a run with no ending, which
-reads as interrupted. The next start in that work tree replaces it, because
-its session id doesn't match the session.
+reads as interrupted. A run is active only for the session whose id it holds,
+so a later session starts a run of its own beside it, and the retention of 20
+runs removes it in time.
 
 ### `meow-loop start`
 
-`meow-loop start`, the runner a person ran from a terminal outside Claude
-Code, keeps working for one release. It first prints
+`meow-loop start`, the runner a person runs from a terminal outside Claude
+Code, keeps working for one release and the release after removes it. It
+first prints
 `meow-loop start is deprecated: a run now lives in the session, so type /meow-loop:run there`,
-because REQ-3004 announces a removal one release before it lands. The release
-after removes it.
+because a removal is announced one release before it lands (REQ-3004).
+`/meow-loop:loop` helps a person write that runner's prompt file and prints
+its start command, and runs nothing.
 
 ## Failure paths
 
 Each refused start reports `unresolved: <what>` in the hook's `systemMessage`,
 writes no run directory and lets the prompt through as an ordinary prompt:
 
-| State                                          | Reported as                                                                     |
-| ---------------------------------------------- | ------------------------------------------------------------------------------- |
-| A bound isn't a number above 0 in digits       | `unresolved: --<bound> <value> is not a number above 0`                         |
-| A run is already active in this work tree      | `unresolved: a run already holds this work tree`                                |
-| The posture is unresolved                      | each line SPC-1200 gives                                                        |
-| The record can't be read                       | `unresolved: the record can't be read: <reason>`                                |
-| The current directory isn't in a git work tree | `unresolved: not a git work tree`                                               |
-| `MEOWPAW_STATE=off`                            | `unresolved: state writing is off, and a run needs state`                       |
-| No state directory can be named                | `unresolved: no state directory: set XDG_STATE_HOME, MEOWPAW_STATE_DIR or HOME` |
-| The run's directory can't be written           | `unresolved: can't create a run in <directory>: <error>`                        |
+| State                                           | Reported as                                                                     |
+| ----------------------------------------------- | ------------------------------------------------------------------------------- |
+| A flag other than the two bounds and `--tokens` | `unresolved: /meow-loop:run doesn't take <flag>`                                |
+| A bound isn't a number above 0 in digits        | `unresolved: --<bound> <value> is not a number above 0`                         |
+| The hook input names no session                 | `unresolved: the hook input names no session`                                   |
+| The current directory isn't in a git work tree  | `unresolved: not a git work tree`                                               |
+| `MEOWPAW_STATE=off`                             | `unresolved: state writing is off, and a run needs state`                       |
+| No state directory can be named                 | `unresolved: no state directory: set XDG_STATE_HOME, MEOWPAW_STATE_DIR or HOME` |
+| The session already holds an active run         | `unresolved: a run already holds this work tree`                                |
+| The posture is unresolved                       | each line SPC-1200 gives                                                        |
+| The record can't be read                        | `unresolved: the record can't be read: <reason>`                                |
+| The run's directory can't be written            | `unresolved: can't create a run in <directory>: <error>`                        |
 
-During a run, a `Stop` hook that can't read `run.toml` or the record
-allows the stop, writes no ending and reports `unresolved: <what>`.
-The run then reads as interrupted and never continues past a bound it couldn't
-check. A `log.jsonl` line the hook can't write is reported the same way.
+During a run, a `Stop` hook that can't read `run.toml`, finds no bounds in it
+or can't read the record allows the stop, writes no ending and reports
+`unresolved: <what>`. The run then reads as interrupted and never continues
+past a bound it couldn't check. A `log.jsonl` line the hook can't write is
+reported the same way.
 
 ## Questions
 

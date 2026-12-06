@@ -29,15 +29,17 @@ states:
 How a repository declares, in `.meowpaw/profile.toml`, which record kinds it
 keeps, where each kind's artifacts come from, where its files sit and where it
 is mirrored, and how `paw` resolves, validates and reports that declaration.
-Reading from or writing to a source other than this repository's files is
-outside it.
+Reading from or writing to a source other than this repository's files isn't
+built, and `Not built yet` under "Behaviour" lists what each part waits on.
+Where the record's root lies belongs to the specification of checking the
+record.
 
 ## Boundary
 
 `paw` alone reads the declaration. Every step, check and skill asks `paw
 record` or another `paw` subcommand, and none reads the profile's record
-tables itself, so a skill on Claude Code and its copy on Pi get one answer, and
-a test covers each refusal where a prompt couldn't. The layout,
+tables itself (REQ-5730), so a skill on Claude Code and its copy on Pi get one
+answer (REQ-4614), and a test covers each refusal where a prompt couldn't. The layout,
 `lib/layout.toml`, supplies each kind's default directory and index, and the
 declaration overrides them. The declaration names connections; it holds no
 credential.
@@ -49,8 +51,12 @@ credential.
 `[sources.<name>]` names one place a record can live, with a `kind` of
 `repository`, `jira`, `confluence` or `github` and the keys that kind needs:
 `url` and `revision` for a repository, `site` for Jira, `site` and `space`
-for Confluence, and `repository` for GitHub. Several kinds may name one
-connection, and a repository may declare several connections of one kind.
+for Confluence, and `repository` for GitHub. `paw` refuses a connection that
+declares no `kind` or one outside those four, and reports a key outside
+`kind`, `url`, `revision`, `site`, `space` and `repository` as unknown. Several
+kinds may name one connection, and a repository may declare several
+connections of one kind.
+
 Connections sit apart from the kinds so that two kinds on one site name it
 once, and moving a kind to another site is a one-line change; a key per kind
 holding the site would repeat it in every kind and need every kind edited.
@@ -62,21 +68,22 @@ Each of `[record.research]`, `[record.requirement]`, `[record.decision]`,
 
 | Key                   | Default                | Meaning                                                                                                        |
 | --------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `enabled`             | `true`                 | Whether the kind is in use                                                                                     |
-| `source`              | `files`                | `files` for this repository's record root, or a connection's name                                              |
-| `dir`                 | the layout's directory | Where the kind's files sit under the record root                                                               |
-| `areas`               | none                   | Area folders inside `dir`, each holding artifacts of this kind only                                            |
+| `enabled`             | `true`                 | Whether the kind is in use (REQ-5700)                                                                          |
+| `source`              | `files`                | `files` for this repository's record root, or a connection's name (REQ-5702)                                   |
+| `dir`                 | the layout's directory | Where the kind's files sit under the record root (REQ-5726)                                                    |
+| `areas`               | none                   | Area folders inside `dir`, each holding artifacts of this kind only (REQ-5724)                                 |
 | `select`              | none                   | For a tracker source: the issue `type`, `project` or `space`, `filter`, and for requirements the `topic` field |
 | `mirror.<connection>` | none                   | A tracker the kind is mirrored to, with the issue `type` or page `template` it uses there                      |
 
-Each kind's keys are independent of every other kind's, because a team whose
-mix of kinds and sources matches no named preset would otherwise have no way to
-declare it. A profile with no `[sources]` and no `[record.<kind>]` table
-resolves to the record the layout describes, unchanged.
+Each kind's keys are independent of every other kind's (REQ-5754), because a
+team whose mix of kinds and sources matches no named preset would otherwise
+have no way to declare it. A profile with no `[sources]` and no
+`[record.<kind>]` table resolves to the record the layout describes, unchanged
+(REQ-5704).
 
 `source` and `mirror` are separate keys because keeping a kind's source in this
 repository's files and mirroring it to a tracker is the one arrangement that
-keeps the repository the system of record (`the-forge.md`) while the team works
+keeps the repository the system of record (`tracker.md`) while the team works
 in the tracker.
 
 An area folder sits inside its kind's directory, because the record is divided
@@ -87,8 +94,10 @@ identifier.
 
 ### What `paw record` prints
 
-One block per kind: whether it is in use, its source, its directory, its
-areas and its mirrors, each value marked `declared` or `default`. Which of the
+One line per connection, then one block per kind: whether it is in use, its
+source, its directory, its areas, its `select` keys where it declares any, and
+its mirrors, each value marked `declared` or `default`, then each refusal.
+`paw record` exits 0, or 1 where it refuses the declaration. Which of the
 method's guarantees hold now depends on the profile, so a skill and a person
 read them from `paw record` and get the same answer.
 
@@ -96,21 +105,30 @@ read them from `paw record` and get the same answer.
 
 `paw` refuses the profile, naming the key and the reason, where:
 
-- the decision kind is out of use while design or a later step is in use;
+- the decision kind is out of use while design or a later step is in use
+  (REQ-5710);
 - a kind the method writes, research, decision or defect, names a source
   that can't create an artifact, update it, keep its metadata and name each
-  of its versions;
+  of its versions (REQ-5734);
 - an area sits outside its kind's directory;
-- a `source` or a `mirror` names no connection.
+- a `source` or a `mirror` names no connection;
+- a connection declares no kind, or a kind outside the four;
+- `enabled` isn't true or false, `source` or `dir` isn't a string, or `areas`
+  isn't a list of folders.
+
+Every subcommand that reads the record then prints each refusal and exits 1,
+and no step runs.
 
 ### Steps and checks
 
 A step whose input kind is out of use refuses and names the key that would
-enable it. A check that can't run because a kind is out of use, or is sourced
-anywhere but this repository's files, reports itself as unavailable, never as
-passed, and the subcommand exits 3 where it found nothing else. Artifacts in
-`dir` and in every area folder are found, indexed and given identifiers unique
-across the areas.
+enable it (REQ-5706). A check that can't run because a kind is out of use, or
+is sourced anywhere but this repository's files, reports itself as unavailable,
+never as passed, and the subcommand exits 3 where it found nothing else
+(REQ-5708), because a repository with a valid-looking profile whose coverage
+check is silently skipped is the failure this declaration most risks. `paw ready` reports an input sourced elsewhere as unavailable, and
+`paw show` an identifier of such a kind. Artifacts in `dir` and in every area
+folder are found, indexed and given identifiers unique across the areas.
 
 Taking a kind out of use costs the chain what its gates read from that kind:
 
@@ -124,12 +142,8 @@ Taking a kind out of use costs the chain what its gates read from that kind:
   requirement can be read as not built yet.
 - Decisions: design, spec and implement each need an approved decision, and
   the plan lives in it, which is why `paw` refuses this declaration.
-- Defects: the defect path has nowhere to write, and `paw ready` reports a
-  defect it is given as unavailable.
-
-A disabled check reports itself as unavailable, and never passes quietly,
-because a repository with a valid-looking profile whose coverage check is
-silently skipped is the failure this declaration most risks.
+- Defects: the defect path has nowhere to write, and `paw ready` refuses a
+  defect it is given, naming the key.
 
 No profile key takes design or a step after it out of use, so the decision
 kind stays in use wherever a record is declared. Each of the four kinds of
@@ -193,8 +207,8 @@ is a promise and not a defect.
   source in the spelling, for example `jira:PROJ-123`, `gh:owner/repo#456` or
   `confluence:<page id>`, and the first decision that builds a source fixes it.
 - How a repository moves its record from one source to another (REQ-5732),
-  which the record's own reset shows can be done by expand, migrate and
-  contract with a mapping naming each artifact's outcome.
+  which can run as expand, migrate and contract with a mapping naming each
+  artifact's outcome, as a reset's mapping does.
 - Whether `[tracker]` stays once `mirror` tables are read. It keeps mirroring
   each decision and defect to one GitHub issue until a later decision replaces
   it.
@@ -203,7 +217,7 @@ is a promise and not a defect.
   one obligation, a verification kind and a ground, so it can stand in as an
   input, as a person's instruction already can, and never as a checked
   requirement. Taking either kind from a tracker needs a decision that
-  withdraws or narrows the rules in `the-forge.md` and `artifacts.md` that make
+  withdraws or narrows the rules in `tracker.md` and `artifacts.md` that make
   the repository the system of record. The design that keeps the offline gate
   commits a snapshot of each tracker artifact a decision relies on beside the
   decision, with its revision and a fingerprint, and the gate and the frozen

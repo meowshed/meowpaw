@@ -2,100 +2,136 @@
 id: SPC-1360
 artifact: spec
 status: live
-revised: 2026-12-01
-states: [REQ-2340, REQ-2422, REQ-2428, REQ-2442, REQ-2432, REQ-2448, REQ-0078]
+revised: 2026-12-06
+states:
+  [
+    REQ-0078,
+    REQ-2340,
+    REQ-2416,
+    REQ-2420,
+    REQ-2422,
+    REQ-2428,
+    REQ-2432,
+    REQ-2434,
+    REQ-2442,
+    REQ-2448,
+    REQ-2450,
+  ]
 ---
-
-<!-- Written to the writing standard meow-prose ships: lead with the answer, give each rule its reason in the same sentence, and show the failing case. -->
 
 # The C# pack
 
 ## Scope
 
-This covers `meow-csharp`, the language pack for C# on .NET. It states what
-`status` detects, what `bind` prints and what `check` finds. Every rule
-SPC-1190 states for a language pack holds here, and this document states only
-what is C#'s. It leaves the supply-chain audit, a preview opt-in and the
-solution format's migration to the skill, because no command reports them.
-
-ADR-2660 decides this pack.
+This covers `meow-csharp`, the language pack for C# on .NET: what `status`,
+`bind` and `check` do. SPC-1190 states what every language pack keeps, and
+this document states only what is C#'s. The supply-chain audit, a preview
+opt-in and migrating a solution to `.slnx` are left to the skill, because no
+command reports them.
 
 ## Boundary
 
-| Surface                                                | What it is                                                      |
-| ------------------------------------------------------ | --------------------------------------------------------------- |
-| `plugins/meow-csharp/bin/meow-csharp`                  | The program: `status`, `bind` and `check`                       |
-| `plugins/meow-csharp/skills/csharp/SKILL.md`           | The skill                                                       |
-| `plugins/meow-csharp/skills/csharp/reviewing.md`       | What a reviewer of C# needs beyond the commands                 |
-| `plugins/meow-csharp/README.md`                        | The unit's page, with the toolchain versions it's current as of |
-| `global.json`, `Directory.Build.props`, each `.csproj` | What the pack reads to bind and to check                        |
+| Surface                                                        | What it is                                            |
+| -------------------------------------------------------------- | ----------------------------------------------------- |
+| `plugins/meow-csharp/bin/meow-csharp`                          | The program: `status`, `bind` and `check`             |
+| Each tracked `*.sln`, `*.slnx`, `*.slnf` and `*.csproj`        | The markers, and the target each stage builds         |
+| `global.json`                                                  | The pinned SDK, its `rollForward` and the test runner |
+| `Directory.Build.props`, each `.csproj`                        | The settings `bind` and `check` read                  |
+| `.csharpierrc*`, `csharpier.yaml`, `.config/dotnet-tools.json` | What shows the repository configured CSharpier        |
 
-The program is the `csharp` feature of `crates/meow`. It runs git alone, and
-reads the SDKs installed under the `dotnet` root from the directory listing,
-starting no .NET tool (SPC-1190).
+Besides git, the program lists the SDK directories under the `dotnet` root to
+compare them with the pin, and starts no .NET tool. The README and the skill
+say the pack is current as of the .NET 10 SDK and CSharpier's `check`
+command, read from their documentation and not observed running.
 
 ## Behaviour
 
 ### Detection
 
-A directory activates the pack where git tracks a `*.sln`, `*.slnx`,
-`*.slnf` or `*.csproj` file in it (REQ-2340, RES-0105). A directory holding a
-project and lying under a directory that holds a solution is covered by that
-solution and doesn't activate on its own (REQ-0078). Each report names the
-directory and the marker files it found there.
+A directory activates the pack where git tracks a `*.sln`, `*.slnx`, `*.slnf`
+or `*.csproj` file in it (REQ-2340). A project in a directory that holds a
+solution, or below one, is covered by that solution and activates nothing of
+its own (REQ-0078).
 
 A directory's target is its one `*.slnx` or `*.sln`, then its one `*.slnf`,
-then its one `*.csproj`. A directory holding two candidates at the first level
-that has any binds no stage, and each stage names both files, because the pack
-never picks between two solutions.
+then its one `*.csproj`. Where the first of these levels that holds any file
+holds two, the directory has no target, and `bind` leaves every stage that
+builds unbound, naming both files, because the pack never picks between them
+(REQ-2420).
 
 ### The pinned SDK
 
-Where `global.json` sets `sdk.version` in the directory or an ancestor up to
-the root, `status` prints the pin, its `rollForward` and the SDKs installed
-under the `dotnet` root: `$DOTNET_ROOT`, or the directory holding the
-`dotnet` that `PATH` finds, with links resolved (REQ-2428, RES-0360). The pin
-is met where an installed SDK satisfies the `rollForward` policy, `patch`
-where none is set. An unmet pin prints `unresolved: dotnet <pin> pinned,
-<installed> installed`, and `status` and `bind` exit 3. Every bound command
-runs through `dotnet`, which applies the pin itself.
+Where `global.json`, in the directory or the nearest directory above it, sets
+`sdk.version`, the pack compares the pin with the SDKs installed under the
+`dotnet` root: `$DOTNET_ROOT`, or the directory holding the `dotnet` that
+`PATH` finds, with links resolved (REQ-2428). The pin is met where an
+installed SDK satisfies the `rollForward` policy, `patch` where none is set.
+An unmet pin prints `unresolved: dotnet <pin> pinned, <installed> installed`,
+naming every installed SDK or `none`. `status` and `bind` then exit 3, and
+`bind` still prints its table with the pin's line above it, because every
+bound command runs through `dotnet`, which applies the pin itself, so the
+commands stand once the SDK is installed.
+
+### What `status` reports
+
+For each directory, after its scope and marker lines:
+
+1. `sdk: <pin> pinned in <file>, rollForward <policy>, installed: <versions>`,
+   or `sdk: not pinned, dotnet runs the newest SDK installed`.
+2. `test runner: <runner>`, the one `global.json` selects in `test.runner`, or
+   `VSTest`.
+3. `formatter: CSharpier, configured in <file>`, or `formatter: none
+configured`.
+4. `analysis level: <level>`, or `analysis level: not set, the SDK's default
+applies`.
+5. `target: <file>`, or `target: none, <a> and <b> both qualify`.
+6. `unresolved: <reason>` where the pin isn't met.
+
+`status` and `bind` need no profile: with none, or one that doesn't parse,
+they print its state and go on as if it declared no stage.
 
 ### What `bind` prints
 
 Every bound command restores explicitly and passes `--no-restore` after it,
 because each later command otherwise restores again (REQ-2448). Every bound
-command passes one `--artifacts-path` outside the working tree,
-`${TMPDIR:-/tmp}/meow-csharp/<repository>/<directory>`, so `bin` and `obj`
-never land beside a project (REQ-2442, RES-0360). `<restore>` below stands for
-`dotnet restore <target> --artifacts-path <out> &&`.
+command passes one `--artifacts-path`,
+`"${TMPDIR:-/tmp}/meow-csharp/<repository>/<directory>"`, so `bin` and `obj`
+never land beside a project (REQ-2442). `<repository>` is the name of the
+work tree's directory and `<directory>` is `root` or the directory's path,
+each with `/` and other punctuation turned into `-`. Below, `<restore>` stands
+for `dotnet restore <target> --artifacts-path <out> &&`.
 
 | Stage    | Printed as                                                                       | When                                                                                           |
 | -------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `format` | `dotnet csharpier check .`                                                       | A `.csharpierrc*` or `csharpier.yaml`, or `csharpier` in `.config/dotnet-tools.json`           |
+| `format` | `dotnet csharpier check .`                                                       | CSharpier's configuration is in the directory, under it or above it                            |
 | `format` | `# format: unbound, ...`                                                         | Otherwise, naming that `dotnet format` restores into `obj/` beside each project                |
-| `lint`   | `<restore> dotnet build <target> --no-restore --artifacts-path <out>`            | `TreatWarningsAsErrors` is `true` in `Directory.Build.props` or a project                      |
+| `lint`   | `<restore> dotnet build <target> --no-restore --artifacts-path <out>`            | `TreatWarningsAsErrors` is `true` in a `Directory.Build.props` or a project                    |
 | `lint`   | `# lint: unbound, ...`                                                           | Otherwise, because the compiler then fails on no analyser finding (REQ-2422)                   |
 | `check`  | `<restore> dotnet build <target> --no-restore --artifacts-path <out>`            | Always                                                                                         |
 | `test`   | `<restore> dotnet test <target> --no-restore --artifacts-path <out> <trx>`       | A project references `Microsoft.NET.Test.Sdk`, xunit, NUnit or MSTest, or sets `IsTestProject` |
+| `test`   | `# test: unbound, ...`                                                           | Otherwise                                                                                      |
 | `build`  | `<restore> dotnet build <target> --no-restore -c Release --artifacts-path <out>` | Always                                                                                         |
 
-`<trx>` is `--logger trx --results-directory <out>/test` under VSTest. Where
-`global.json` sets `test.runner` to `Microsoft.Testing.Platform`, `test` names
-its target with `--solution` or `--project` and ends with
-`--results-directory <out>/test -- --report-trx`, and a comment says that mode
-takes `--artifacts-path` from .NET 11 and `--report-trx` needs
-`Microsoft.Testing.Extensions.TrxReport` (RES-0105, RES-0360). The pack turns on
-no warning as an error, no analysis level and no nullable context the
-repository didn't set (REQ-2422). Under `lint` and `check`, a comment names
-the `AnalysisLevel` the compiler runs at, or that the SDK's default applies
-where none is set (REQ-2432). `build` uses the `Release` configuration, a
-choice this pack makes because `dotnet publish` defaults to it.
+Under VSTest, `<trx>` is `--logger trx --results-directory <out>/test`, so the
+test result is a TRX report outside the tree (REQ-2416). Where `global.json`
+sets `test.runner` to `Microsoft.Testing.Platform`, `test` names its target
+with `--solution` or `--project` and ends with `--results-directory
+<out>/test -- --report-trx`, and a comment says that mode takes
+`--artifacts-path` from .NET 11 and `--report-trx` needs
+`Microsoft.Testing.Extensions.TrxReport`. Under `check`, a comment names the
+`AnalysisLevel` lint and check run at, or says the SDK's default applies
+(REQ-2432). `build` uses the `Release` configuration, as `dotnet publish`
+does by default.
+
+Where several directories activate, each stage joins each directory's command
+with `&&`, each in a subshell that changes to its directory, and a directory
+that leaves the stage unbound is a comment naming it.
 
 ### What `check` finds
 
-`check` reads `Directory.Build.props` in the directory and its ancestors and
-every project under the directory, and prints a finding for each of these
-settings that no file sets (REQ-2432, RES-0105):
+`check` reads each `Directory.Build.props` from the directory up to the root
+and every project under the directory, and prints a finding for each setting
+none of them sets (REQ-2434):
 
 | Finding                                                     | When                                       |
 | ----------------------------------------------------------- | ------------------------------------------ |
@@ -103,21 +139,40 @@ settings that no file sets (REQ-2432, RES-0105):
 | `<dir>: TreatWarningsAsErrors isn't set`                    | No file sets it to `true`                  |
 | `<dir>: AnalysisLevel isn't set, the SDK's default applies` | No file sets `<AnalysisLevel>`             |
 
-`check` exits 1 on any finding, and prints `no findings` and exits 0 when there
-is none.
+An unmet pin prints `unresolved: <reason> in <dir>`, and exits 3 where nothing
+else is a finding. With no finding, `check` names the three settings it read
+(REQ-2432).
+
+### Generated files
+
+The solution and project files, `global.json`, `Directory.Build.props` and
+`.config/dotnet-tools.json` are project state to commit. `bin/` and `obj/`,
+which `dotnet build` and `dotnet restore` write beside each project when no
+artifacts path is passed, are cache to ignore (REQ-2450). The README states
+both.
+
+### What the skill carries
+
+The skill forbids running `dotnet format` where the repository configured
+CSharpier or CSharpier where it didn't, turning on `-warnaserror`, an analysis
+level or a nullable context the repository didn't set, reporting NU1900 or
+NU1905 as a vulnerability, and reporting `dotnet list package --vulnerable`
+without `--include-transitive`.
+
+`reviewing.md` carries what a C# reviewer checks that no command reports:
+nullable warnings left as suggestions, `async` and `ConfigureAwait` at a
+library boundary, the scope of each `using`, what `==` means on a record,
+where package versions live, the test framework's conventions, a preview
+opt-in, and a solution not yet migrated to `.slnx`.
 
 ## Failure paths
 
-| State                                               | Reported as                                              | Exit |
-| --------------------------------------------------- | -------------------------------------------------------- | ---- |
-| No marker is tracked                                | `unresolved: not a C# repository`                        | 3    |
-| The pinned SDK isn't installed                      | `unresolved: dotnet <pin> pinned, <installed> installed` | 3    |
-| `check` finds no profile, or one that doesn't parse | `unresolved: <what is wrong with the file>`              | 3    |
-| An unknown argument                                 | the usage line                                           | 2    |
+SPC-1190 lists the failures every pack shares.
 
-`bind` prints its table where the pin isn't met, with a comment naming the
-state, because `dotnet` applies the pin itself and the commands stand once the
-SDK is installed.
+| State                                  | Reported as                                                                | Exit                                 |
+| -------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------ |
+| No installed SDK meets the pin         | `unresolved: dotnet <pin> pinned, <installed> installed`                   | 3, or 1 from a `check` with findings |
+| Two candidate targets in one directory | each stage that builds `# <stage>: unbound, <a> and <b> both qualify, ...` | 0                                    |
 
 ## Questions
 
@@ -127,7 +182,7 @@ reads as covered.
 
 ### What the part is for
 
-Detects C# on .NET, binds its stages and checks its configuration.
+Detects C# on .NET, compares the pinned SDK with the installed ones, binds its stages and checks its configuration.
 
 ### What it depends on
 
@@ -139,7 +194,7 @@ No unit lists `meow-csharp` in its `requires.toml`.
 
 ### Where its data lives
 
-It holds none of its own: it reads the files git tracks and the profile, and SPC-1190 states that a pack's program writes no file.
+It holds none of its own: it reads the files git tracks, the profile and the SDK directories, and writes no file. The stages it binds write under `${TMPDIR:-/tmp}/meow-csharp/`.
 
 ### What crosses a trust boundary
 
