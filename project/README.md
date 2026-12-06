@@ -33,6 +33,10 @@ are generated from the tree.
 
 ## Defects
 
+[BUG-1800](bugs/BUG-1800-meow-github-reads-decisions-and-defects-from-fixed-directories.md)
+is open: `meow-github` reads decisions and defects from `adrs/` and `bugs/`
+whatever the profile declares.
+
 [BUG-1790](bugs/BUG-1790-the-release-check-holds-every-unit-for-a-change-to-the-crate-s-tests.md)
 is fixed in #1170: the release check reads the crate without its tests, so a
 change to them holds no unit.
