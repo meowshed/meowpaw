@@ -2029,7 +2029,7 @@ fn posture_denial(event: &Value) -> Option<String> {
             .any(|approved| resolved(approved) == target)
         {
             return Some(format!(
-                "meow-loop: a write of {} is denied, because its status is approved and the posture doesn't let a run amend it; write a new record that amends it (REQ-3718)",
+                "meow-loop: a write of {} is denied, because it holds an approved requirement or decision and the posture doesn't let a run amend or withdraw one; write a new record that amends it (REQ-2406)",
                 target.display()
             ));
         }

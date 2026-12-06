@@ -80,9 +80,10 @@ While a run is active, `meow-loop`'s guard denies:
   run can't change its own posture or the session's settings;
 - a `git push` whose text names the trunk or `HEAD`, or that names no branch,
   so the run lands work only through a pull request;
-- an Edit or a Write of a requirement or a decision whose stored status is
-  `approved`, where `amend_approved` is `false`, so the run changes an approved
-  record only by writing a new one that amends it.
+- an Edit or a Write of a file holding an approved requirement or decision,
+  where `amend_approved` is `false`, a requirements topic file with one
+  approved section included, so the run amends or withdraws an approved record
+  only through a new one.
 
 ## What the deny rules don't stop
 
@@ -90,7 +91,8 @@ A Bash deny matches the command's text, so a push hidden in a script passes
 it. A merge through the code host's interface needs no push, so no deny rule
 stops it, and the checks the run makes before a merge hold it. A new record
 whose front matter supersedes or withdraws an approved one retires it without
-editing its file, so no deny rule stops that either.
+editing its file, and `paw withdraw` edits a topic file from Bash, so no deny
+rule stops either of those.
 
 ## What it reports instead of a plan
 

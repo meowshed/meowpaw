@@ -35,7 +35,8 @@ The deny rules have three limits:
   it. The checks the run makes before a merge hold it, and the deny rules are a
   second line.
 - A new record whose front matter supersedes or withdraws an approved one retires
-  it without editing its file, so no deny rule stops it.";
+  it without editing its file, and `paw withdraw` edits a topic file from Bash,
+  so no deny rule stops either.";
 
 /// The table as it resolved, with each default filled in.
 #[cfg_attr(not(feature = "loop"), allow(dead_code))]
@@ -55,7 +56,7 @@ pub(crate) const HELP: [crate::help::Entry; 1] = [crate::help::Entry {
     name: "plan",
     determines: "the posture and deny rules an unattended run is held to, from the profile",
     by_hand: "read the `[unattended]` table of `.meowpaw/profile.toml` and each default the specification states",
-    lines: "profile: unresolved: [unattended] permission_mode gates release amend_approved the deny Edit Bash none A The - denied, it. second it",
+    lines: "profile: unresolved: [unattended] permission_mode gates release amend_approved the deny Edit Bash none A The - denied, it. second it so",
     json: "",
 }];
 
@@ -143,7 +144,7 @@ fn plan(root: &Path) -> u8 {
         println!("  none for an approved record: amend_approved is true");
     } else {
         println!(
-            "  Edit or Write of an approved requirement or decision ({} files now), so the run amends one by writing a new record",
+            "  Edit or Write of a file holding an approved requirement or decision ({} files now), a topic file included, so the run amends or withdraws one only through a new record",
             approved(&record_root).len()
         );
     }
@@ -318,8 +319,11 @@ pub(crate) fn push_denied(command: &str, trunk: &str) -> bool {
     denied
 }
 
-/// Each requirement and decision under the record whose front matter says
-/// `status: approved`.
+/// Each file under the record that holds an approved requirement or decision:
+/// a requirement or decision whose front matter says `status: approved`, and a
+/// topic file, `artifact: requirements`, one of whose sections carries a
+/// `- status: approved` line. A write to a topic file is denied whole, because
+/// an edit there can amend or withdraw the approved requirement it holds.
 pub(crate) fn approved(record: &Path) -> Vec<PathBuf> {
     let mut files = Vec::new();
     markdown_under(record, &mut files);
@@ -334,8 +338,14 @@ pub(crate) fn approved(record: &Path) -> Vec<PathBuf> {
                     .find(|(k, _)| k == key)
                     .map(|(_, v)| v.as_str())
             };
-            matches!(field("artifact").map(bare), Some("requirement" | "adr"))
-                && field("status").map(bare) == Some("approved")
+            match field("artifact").map(bare) {
+                Some("requirement" | "adr") => field("status").map(bare) == Some("approved"),
+                Some("requirements") => text.lines().any(|line| {
+                    line.strip_prefix("- status:")
+                        .is_some_and(|status| bare(status) == "approved")
+                }),
+                _ => false,
+            }
         })
         .collect()
 }

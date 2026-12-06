@@ -134,9 +134,13 @@ While a run is active, `meow-loop guard` denies:
   branch, or carries `--all` or `--mirror`, so the run lands work only through
   a pull request (REQ-3718);
 - where `amend_approved` is `false`, an Edit or a Write of a file under the
-  record root whose front matter says `artifact: adr` or
-  `artifact: requirement` and `status: approved`, so the run changes an
-  approved decision only by writing a new record that amends it.
+  record root that holds an approved requirement or decision: one whose front
+  matter says `artifact: adr` or `artifact: requirement` and
+  `status: approved`, or a topic file, `artifact: requirements`, one of whose
+  sections carries `- status: approved`. The whole topic file is denied,
+  because an edit there can amend or withdraw the approved requirement it
+  holds, so the run changes an approved record only through a new record
+  (REQ-2406).
 
 The guard reads the posture on every call, so a record approved during the run
 is protected as soon as it is. The deny rules have three limits, which `plan`
@@ -147,7 +151,8 @@ prints and the unit's page states:
 - A merge through the code host's interface needs no push. The checks the run
   makes before a merge hold it, and the deny rules are a second line.
 - A new record whose front matter supersedes or withdraws an approved one
-  retires it without editing its file, so no deny rule stops it.
+  retires it without editing its file, and `paw withdraw` edits a topic file
+  from Bash, so no deny rule stops either.
 
 ### The report
 
@@ -179,7 +184,6 @@ the record reads it as open until this section stops listing it.
 - Credentials MUST be removed from the environment of everything an unattended run executes. (REQ-2400) It waits until: A run that compaction made lose track of the record, shown by a stuck ending whose counts a fresh session moves at once.
 - The design of an unattended run MUST NOT treat sandboxing as a complete isolation boundary. (REQ-2404) It waits until: A run that compaction made lose track of the record, shown by a stuck ending whose counts a fresh session moves at once.
 - Where no person is available, an unattended run MUST remove the tools that require a person, so they don't fail during the run. (REQ-2390) It waits until: a decision addresses it, because the run is told to ask nothing and no tool is removed.
-- An unattended run MUST NOT amend an approved requirement or withdraw an approved decision unless the repository has declared that its unattended runs may. (REQ-2406) It waits until: a decision addresses it, because the deny rule reads one record to a file and misses a requirement in a topic file, and a withdrawal by a new record passes it.
 
 ## Failure paths
 
