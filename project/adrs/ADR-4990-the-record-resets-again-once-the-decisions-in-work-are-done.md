@@ -1,7 +1,7 @@
 ---
 id: ADR-4990
 artifact: adr
-status: draft
+status: approved
 revised: 2026-12-06
 issue:
 addresses: [REQ-5500, REQ-5504, REQ-5508, REQ-5510, REQ-5522, REQ-5532]
