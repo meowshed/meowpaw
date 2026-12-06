@@ -120,12 +120,12 @@ one.
 
 ### A run's files
 
-| File                   | Holds                                                                                                                                          |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `run.toml`             | The session id, the two bounds, the posture, who started the run and when, the start's open counts and tree id, and the ending once it has one |
-| `progress/progress.md` | The file each iteration reads and writes to carry what it has done, empty at start (REQ-0882)                                                  |
-| `log.jsonl`            | One line per iteration                                                                                                                         |
-| `report.md`            | What the run decided, merged, released and couldn't do, as SPC-1200 states, empty at start                                                     |
+| File                   | Holds                                                                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `run.toml`             | The session id, the two bounds, the posture, who started the run and when, the start's open counts and tree id, and the ending once it has one   |
+| `progress/progress.md` | The file each iteration reads and writes to carry what it has done, empty at start (REQ-0882)                                                    |
+| `log.jsonl`            | One line per iteration                                                                                                                           |
+| `report.md`            | What the run decided, merged, released and couldn't do, as SPC-1200 states, empty at start, with a line from each guard denial and declined gate |
 
 Each line of `log.jsonl` holds the iteration number, the tree id before and
 after it, the open counts after it, whether `progress.md` changed and whether
@@ -189,7 +189,9 @@ followed by `loop start` (REQ-0894). While a run is active, it also denies:
   ending in `paw` or `meow` followed by `loop`, so the harness can't start,
   cancel or extend its own run (REQ-2660).
 
-A deny holds in every permission mode. The command match reads the text and
+Each denial while a run is active also adds a line to the run's `report.md`,
+and the `Stop` hook adds one for each gate the run declined, as SPC-1200
+states (REQ-2386). A deny holds in every permission mode. The command match reads the text and
 not what it expands to, so a name hidden in a script file passes it. The
 `Stop` hook still decides the ending from the record, so a hidden command
 can't make a run finish.

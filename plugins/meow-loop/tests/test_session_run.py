@@ -232,7 +232,7 @@ class Reporting(Guarding):
         self.assertEqual(self.guard("Edit", file_path=str(self.repo / ".meowpaw" / "profile.toml")), "deny")
         lines = [line for line in self.report().splitlines() if line.startswith("- couldn't: ")]
         self.assertEqual(len(lines), 2, self.report())
-        self.assertIn("git push", lines[0])
+        self.assertIn("a push that names main", lines[0])
         self.assertIn(".meowpaw/", lines[1])
 
     def test_a_denial_with_no_run_writes_no_report(self):

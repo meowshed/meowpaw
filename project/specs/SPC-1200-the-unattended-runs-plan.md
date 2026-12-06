@@ -167,6 +167,21 @@ request or the command, for:
 - each thing it couldn't do, with the reason, such as a check that failed twice
   or a permission the session denied.
 
+The runner builds the list of what the run couldn't do from two sources, so
+the list doesn't rest on the model remembering to write it. Each call
+`meow-loop guard` denies while the run is active adds a line
+`- couldn't: <the denial's reason>`, on Claude Code and on Pi. Each draft
+waiting at a gate `gates` doesn't name, a research record at `research`, a
+requirement at `requirements` or a decision at `design`, adds a line naming
+the record and the gate when the iteration ends. A line the report already
+holds isn't added again, because a declined gate is found again at every
+iteration's end.
+
+A denial the platform's own permission system makes reaches no `meow-loop`
+hook, so the iteration writes that line itself. Claude Code documents a
+`PermissionDenied` event for a call auto mode denies, which `meow-loop`
+doesn't register, and none for a call `dontAsk` or `acceptEdits` denies.
+
 ### What `plan` prints
 
 `meow-unattended plan` prints, in this order: the profile's state, the

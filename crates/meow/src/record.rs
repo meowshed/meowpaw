@@ -4225,6 +4225,32 @@ fn position(record: &Record, decision: &Doc) -> String {
 }
 
 /// The gate a draft of each kind waits at.
+/// Each draft waiting at a gate a run's posture can name, as its identifier,
+/// the gate's name in `[unattended] gates` and the gate as `paw status` says
+/// it; a draft of another kind waits at no gate the posture names.
+#[cfg(feature = "loop")]
+pub(crate) fn waiting_at_gates(repository: &Path) -> Vec<(String, &'static str, &'static str)> {
+    let (Ok(layout), Ok(root)) = (load_layout(), record_root(repository)) else {
+        return Vec::new();
+    };
+    let record = read_record(layout, repository, &root);
+    let known = known(&record);
+    known
+        .values()
+        .filter(|doc| bare(doc.value("status")) == "draft")
+        .filter_map(|doc| {
+            let kind = kind_of(&record, doc);
+            let gate = match kind {
+                "research" => "research",
+                "requirement" => "requirements",
+                "decision" => "design",
+                _ => return None,
+            };
+            Some((bare(doc.id()).to_string(), gate, gate_of(kind)))
+        })
+        .collect()
+}
+
 fn gate_of(kind: &str) -> &'static str {
     match kind {
         "research" => "the research gate",
