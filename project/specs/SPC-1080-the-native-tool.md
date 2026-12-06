@@ -116,7 +116,6 @@ states:
     REQ-2940,
     REQ-2942,
     REQ-2944,
-    REQ-2946,
     REQ-2948,
     REQ-2950,
     REQ-2990,
@@ -297,8 +296,8 @@ Every command that reads the profile prints its state on a line of its own,
 
 | State         | Means                             | What follows                                                                                                                                        |
 | ------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `absent`      | No file at the root               | Each unit does what its specification states for no profile, and `meow-checks` reports every stage unresolved as `no profile`                       |
-| `unparseable` | The file exists and doesn't parse | The report carries the parser's message and the line it gives, every stage is unresolved, and no stage falls back to anything                       |
+| `absent`      | No file at the root               | Each unit does what its specification states for no profile                                                                                         |
+| `unparseable` | The file exists and doesn't parse | The report carries the parser's message and the line it gives, and each unit does what its specification states for a profile it can't read         |
 | `parsed`      | The file parses                   | The report names each key the table of keys doesn't list, one line a key, and the command goes on with the exit status it would have had (REQ-2942) |
 
 ```text
@@ -350,14 +349,10 @@ machine. Any other table in it is an unknown key. `meow-checks local <stage>
 <command>` writes a stage to it, creating the file where there is none, and in
 the same step adds `/.meowpaw/profile.local.toml` to `.git/info/exclude` unless
 a line there already excludes it, so no file the repository keeps changes
-(REQ-2944). Every report that names a resolved stage names the file it came
-from.
+(REQ-2944).
 
-A stage in the personal profile whose command starts with `~` or with an
-absolute path outside the repository stays unresolved, of the kind
-`machine path`, and the report names the path and says to find the tool
-through the repository's toolchain declaration (REQ-2946). The same command in
-the shared profile passes this rule.
+The five verbs' specification states what a stage resolves to from either
+file, and what it reports where it can't resolve.
 
 ### Each unit is a plugin
 
@@ -946,11 +941,10 @@ the record reads it as open until this section stops listing it.
 | The platform's version can't be read                          | The launcher says so and runs the executable, because an unknown version isn't an older one                  |
 | The executable has lost its executable bit                    | The launcher sets it and runs the executable                                                                 |
 | The launcher's cached path names a missing executable         | The launcher resolves again and replaces the cache                                                           |
-| The profile doesn't parse                                     | `profile: unparseable` with the parser's message and line; every stage unresolved, nothing falls back        |
+| The profile doesn't parse                                     | `profile: unparseable` with the parser's message and line                                                    |
 | The profile carries a key the table doesn't list              | The key is named on a line of its own, and the exit status stays what it would have been                     |
 | A part's profile carries `[record]`, `[sources]` or `[parts]` | The table is reported as an unknown key, and the root's record and parts stand                               |
 | A part's profile leaves out a stage                           | That stage is unresolved in that part, and never taken from the root's profile                               |
-| A personal stage names a path on this machine                 | The stage is unresolved, of the kind `machine path`, naming the path                                         |
 | `local` outside a git working tree                            | Refused, exit 1, because nothing can exclude the personal file there                                         |
 | The committed interface page differs                          | The crate's test fails; regenerating the page with `paw interface` fixes it                                  |
 | The crate fails to build                                      | `build` and the gate fail with cargo's error                                                                 |

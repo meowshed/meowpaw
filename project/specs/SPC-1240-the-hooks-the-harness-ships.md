@@ -140,11 +140,10 @@ read (REQ-2730).
 
 ### The revision counter
 
-`meow-checks` keeps a revision counter per work tree in its run state, beside
-the ledger of the five stages. Its `revision` subcommand runs on `PostToolUse`
-and on `PostToolUseFailure` for Bash, Edit, Write and NotebookEdit, and adds
-one each time, because a tool use that failed can still have changed the tree
-(REQ-2728).
+`meow-checks revision` runs on `PostToolUse` and on `PostToolUseFailure` for
+Bash, Edit, Write and NotebookEdit, and advances the revision counter the five
+verbs' specification states each time, because a tool use that failed can
+still have changed the tree (REQ-2728).
 
 ### A hook whose program is missing
 
