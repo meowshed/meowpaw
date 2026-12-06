@@ -165,6 +165,21 @@ fn status_names_the_generated_files_and_the_test_discovery() {
 }
 
 #[test]
+fn a_key_named_only_in_a_comment_or_a_string_declares_nothing() {
+    // REQ-2424: info.rkt is read as Racket forms, so a key a comment or a
+    // string names is no declaration.
+    let info = "#lang info\n; test-omit-paths is left to the default\n(define collection \"test-include-paths\")\n";
+    let repo = Repo::new("scheme-comment", &[PROFILE, ("info.rkt", info)]);
+    let run = repo.run(&["scheme", "status"], &[]);
+    assert!(
+        run.out()
+            .contains("test discovery: info.rkt declares none, so raco test runs every file"),
+        "{}",
+        run.out()
+    );
+}
+
+#[test]
 fn check_reports_a_stage_that_writes_bytecode_into_the_tree() {
     // TSK-5115 criterion 3, REQ-2442: raco make, and raco test with --make,
     // write compiled/ beside each source.

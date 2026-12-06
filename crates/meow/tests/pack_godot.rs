@@ -330,6 +330,20 @@ fn a_major_version_alone_is_a_version() {
     assert!(bind.bound("test").is_some(), "{}", bind.out());
 }
 
+#[test]
+fn only_the_application_section_names_the_engine() {
+    // REQ-2424: project.godot is read as sections, so `config/features`
+    // outside `[application]` names no engine.
+    let text = "config_version=5\n\n[application]\n\nconfig/name=\"Shop\"\n\n[editor_plugins]\n\nconfig/features=PackedStringArray(\"4.3\")\n";
+    let repo = Repo::new("godot-section", &[PROFILE, ("project.godot", text)]);
+    let status = repo.run(&["godot", "status"], &[]);
+    assert!(
+        !status.out().contains("engine: Godot 4"),
+        "{}",
+        status.out()
+    );
+}
+
 /// A stand-in `godot` printing `said`, and the `PATH` that puts it first.
 fn engine(repo: &Repo, said: &str) -> String {
     let bin = repo.0.join(".git/bin");
