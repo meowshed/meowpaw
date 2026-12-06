@@ -283,9 +283,9 @@ A step refuses when its input is missing or not approved, because the program
 checks that before the step writes anything:
 
 ```text
-$ paw ready implement ADR-1430
+$ paw ready implement ADR-0100
 paw ready implement: not ready
-  ADR-1430 carries no plan
+  ADR-0100 carries no plan
 ```
 
 `paw ready implement` asks that of a decision or a defect: it is approved or

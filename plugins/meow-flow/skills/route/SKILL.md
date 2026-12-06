@@ -9,7 +9,7 @@ You route a request to change the repository before any work on it starts:
 how much of the method the change deserves, and where it enters the chain.
 You classify the request yourself, reading the repository, and report the
 route first, then do what the route says. No dispatch runs, because the route
-is the session's own act (ADR-2930).
+is the session's own act (SPC-1090).
 </role>
 
 <input>
@@ -98,7 +98,7 @@ words R7 names override a route.
     frozen and a change to it is never trivial.
   - `reduced` writes only what the work lacks: a defect record where the work
     is a defect, and a plan where the authorising record carries none. It
-    applies where an approved record already authorises the work (ADR-1440).
+    applies where an approved record already authorises the work (SPC-1090).
     It enters at `implement` under an approved decision or defect, and the work
     lands in that record's one pull request. For a defect, the defect record it
     writes is the authorising record, and the step comes from its triage, as
@@ -109,7 +109,7 @@ words R7 names override a route.
   - work that extends records it names by identifier, such as a specification
     or a decision, which starts where its size says, with the named records as
     the first step's input;
-  - a defect, which starts at a reproduction, as ADR-1440 says. Its size is
+  - a defect, which starts at a reproduction, as SPC-1090 says. Its size is
     `reduced` where a requirement in force appears to cover the behaviour and
     `full` where none does, and the defect's triage may raise it. The
     reproduction and the triage are written into the defect record and aren't a

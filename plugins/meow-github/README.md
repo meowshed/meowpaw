@@ -102,8 +102,8 @@ The command opens by naming the profile's state, as
 Once a decision or a defect is approved, file its one issue:
 
 ```bash
-meow-github project ADR-1310
-meow-github project BUG-1210
+meow-github project ADR-0100
+meow-github project BUG-0200
 ```
 
 The issue's title is the record's identifier and title. Its body names the
@@ -125,7 +125,7 @@ a read by number shows a created issue as it was written, the report says which
 state the record is in and the run exits 3:
 
 ```text
-partial: projected none; created, not read back ADR-1310 (issue #512, reads differently from what was written); not projected none
+partial: projected none; created, not read back ADR-0100 (issue #512, reads differently from what was written); not projected none
 ```
 
 | Group                    | Holds a record whose issue                                                |
@@ -154,7 +154,7 @@ record isn't done is reported, because `paw done` decides that state. Add
 `--check` to see the record's state without writing anything:
 
 ```bash
-meow-github project ADR-1310 --check
+meow-github project ADR-0100 --check
 ```
 
 ## Synchronise a record and its issue
@@ -166,8 +166,8 @@ issue. The mapping carries both: `projected:` for the record side and
 `tracked:` for the tracker side, which an older record gains at its next run.
 
 ```bash
-meow-github sync ADR-1310
-meow-github sync ADR-1310 --check
+meow-github sync ADR-0100
+meow-github sync ADR-0100 --check
 ```
 
 For a record that `project` has mapped, `sync` finds which side changed since
@@ -294,11 +294,11 @@ duplicating it. Write the body as the pack does: `The work of <id>.`, then
 `Names <requirements>.`, then the record's `## Plan` under that heading. Then:
 
 ```bash
-title="ADR-1310: The GitHub pack projects a record onto its issue"
+title="ADR-0100: Cache the parsed profile"
 fingerprint=$(printf '%s\n%s' "$title" "$body" | shasum -a 256 | cut -c1-12)
 gh api repos/OWNER/REPO/issues -X POST -f title="$title" -f body="$body
 
-<!-- meow-github: projected from ADR-1310 at $fingerprint -->"
+<!-- meow-github: projected from ADR-0100 at $fingerprint -->"
 ```
 
 Set the record's `issue:` to the number GitHub returns and add
@@ -366,7 +366,7 @@ the header doesn't parse as its unit, the line says the time is unknown. Add
 `--wait` to either command to sleep until that time and send the call again:
 
 ```bash
-meow-github project ADR-1310 --wait
+meow-github project ADR-0100 --wait
 ```
 
 A run sleeps an hour at most in all, because a primary limit resets within an
