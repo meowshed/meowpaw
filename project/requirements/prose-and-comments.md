@@ -70,13 +70,16 @@ A rule without one is applied literally to cases its author didn't foresee.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1010
 
-The writing standard MUST be British English.
+Where a repository declares no language, the writing standard MUST be British
+English.
 
 The model's own default is American, so this rule fails without a sign unless a review reads for it.
+
+Amended by ADR-4990: holds only where a repository declares no language, because REQ-0996 lets each repository declare its own.
 
 ## REQ-0996
 
