@@ -132,6 +132,13 @@ class Release(unittest.TestCase):
         self.assertEqual([p.split(":")[0] for p in problems], ["meow-b"], problems)
         self.assertIn("0.3.0", problems[0])
 
+    def test_a_change_to_the_crate_s_tests_holds_no_unit(self):
+        """REQ-2996: the crate's tests ship in no archive, so they change no released version."""
+        repo = self.repo()
+        repo.write("crates/meow/tests/record.rs", "#[test]\nfn reads() {}\n")
+        repo.save("fix!: rewrite a test of the native tool")
+        self.assertEqual(check_release.check(repo.root), [])
+
     def test_an_unchanged_unit_at_its_released_version_passes(self):
         """REQ-2996: a unit unchanged since its tag holds nothing to refuse."""
         self.assertEqual(check_release.check(self.repo().root), [])
