@@ -115,5 +115,27 @@ class Posture(unittest.TestCase):
             self.assertIn(f"unresolved: [unattended] {key} is not declared", said)
 
 
+class Hook(unittest.TestCase):
+    """REQ-2390, SPC-1240: the unit's hook denies a question to a person during a run, and says how to install."""
+
+    def test_the_hook_runs_the_guard_on_the_tools_that_need_a_person(self):
+        import json
+        hooks = json.loads((UNIT / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]["PreToolUse"]
+        self.assertEqual([entry["matcher"] for entry in hooks], ["AskUserQuestion"])
+        self.assertEqual([hook["command"] for hook in hooks[0]["hooks"]],
+                         ['"${CLAUDE_PLUGIN_ROOT}"/bin/meow-unattended guard'])
+
+    def test_a_missing_binary_denies_the_guard_and_says_how_to_install(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            launcher = Path(tmp) / "bin" / "meow-unattended"
+            launcher.parent.mkdir()
+            launcher.write_text(BIN.read_text(encoding="utf-8"), encoding="utf-8")
+            done = subprocess.run(["sh", str(launcher), "guard"], input="{}", cwd=tmp, capture_output=True, text=True,
+                                  env={"PATH": os.environ["PATH"], "HOME": tmp, "CLAUDE_PLUGIN_DATA": f"{tmp}/data/unit"})
+            self.assertEqual((done.returncode, done.stdout), (2, ""), done.stderr)
+            self.assertIn("meow-unattended: denied guard", done.stderr)
+            self.assertIn("claude plugin install meow-core@meowpaw", done.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
