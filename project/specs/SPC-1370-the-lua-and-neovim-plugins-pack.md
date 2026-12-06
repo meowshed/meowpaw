@@ -95,8 +95,10 @@ report, and the comment names `llscheck` as a command a repository can
 declare that reads it.
 
 Where several directories activate, each stage joins each directory's command
-with `&&`, each in a subshell that changes to its directory, and a directory
-that leaves the stage unbound or unresolved is a comment naming it. A
+with `&&`, each in a subshell that changes to its directory, and each
+directory that leaves the stage unbound or unresolved is a comment of one form,
+`# <stage>: unbound, in <dir>, <reason>`, with `unresolved` for an unresolved
+one. A
 directory whose host isn't known leaves the other directories' stages bound,
 and `bind` exits 3.
 

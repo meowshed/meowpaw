@@ -124,8 +124,10 @@ with `--solution` or `--project` and ends with `--results-directory
 does by default.
 
 Where several directories activate, each stage joins each directory's command
-with `&&`, each in a subshell that changes to its directory, and a directory
-that leaves the stage unbound is a comment naming it.
+with `&&`, each in a subshell that changes to its directory, and each
+directory that leaves the stage unbound or unresolved is a comment of one form,
+`# <stage>: unbound, in <dir>, <reason>`, with `unresolved` for an unresolved
+one.
 
 ### What `check` finds
 

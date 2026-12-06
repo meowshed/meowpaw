@@ -328,8 +328,8 @@ pub(crate) fn choose(stage: &str, candidates: &[Candidate], looked_for: &str) ->
 /// The stages of every directory a marker activates as one table, because a
 /// profile holds one `[stages]` table (REQ-3048). Each bound command runs from
 /// its own directory, the root's as it stands, and with several directories
-/// each stage another directory leaves unbound or unresolved is a comment
-/// naming that directory.
+/// each directory that leaves a stage unbound or unresolved is named in one
+/// form, `# <stage>: unbound, in <directory>, <reason>`.
 pub(crate) fn across(directories: &[(String, Vec<Binding>)]) -> Vec<Binding> {
     let several = directories.len() > 1;
     STAGES
@@ -356,17 +356,16 @@ pub(crate) fn across(directories: &[(String, Vec<Binding>)]) -> Vec<Binding> {
                     }
                 }));
             }
-            let place = |directory: &str| {
-                if several {
-                    format!(" in {directory}")
-                } else {
-                    String::new()
+            let words = |directory: &str, state: &State| {
+                let (word, reason) = match state {
+                    State::Unresolved(reason) => ("unresolved", reason.as_str()),
+                    State::Unbound(reason) => ("unbound", reason.as_str()),
+                    State::Bound { .. } => ("bound", ""),
+                };
+                match several {
+                    true => (word, format!("in {directory}, {reason}")),
+                    false => (word, reason.to_string()),
                 }
-            };
-            let words = |state: &State| match state {
-                State::Unresolved(reason) => ("unresolved", reason.clone()),
-                State::Unbound(reason) => ("unbound", reason.clone()),
-                State::Bound { .. } => ("bound", String::new()),
             };
             let mut binding = match (bound.first(), others.first().copied()) {
                 (Some((tool, _)), _) => {
@@ -374,11 +373,7 @@ pub(crate) fn across(directories: &[(String, Vec<Binding>)]) -> Vec<Binding> {
                     Binding::bound(stage, tool, &commands.join(" && "))
                 }
                 (None, Some((directory, state))) => {
-                    let (_, reason) = words(state);
-                    let reason = match several {
-                        true => format!("in {directory}, {reason}"),
-                        false => reason,
-                    };
+                    let (_, reason) = words(directory, state);
                     others.remove(0);
                     Binding::of(
                         stage,
@@ -391,8 +386,8 @@ pub(crate) fn across(directories: &[(String, Vec<Binding>)]) -> Vec<Binding> {
                 (None, None) => Binding::unbound(stage, "the pack binds nothing for it"),
             };
             for (directory, state) in others {
-                let (word, reason) = words(state);
-                binding = binding.note(&format!("{stage}: {word}{}, {reason}", place(directory)));
+                let (word, reason) = words(directory, state);
+                binding = binding.note(&format!("{stage}: {word}, {reason}"));
             }
             for note in notes {
                 binding = binding.note(&note);
