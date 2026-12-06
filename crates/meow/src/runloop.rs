@@ -2068,6 +2068,12 @@ fn posture_denial(event: &Value) -> Option<String> {
     active_run(&ledger::runs_dir(&root)?, session)?;
     let posture = unattended::posture(&root).ok()?;
     if let Some(command) = event.pointer("/tool_input/command").and_then(Value::as_str) {
+        if !posture.amend_approved && unattended::withdraws(command) {
+            return Some(
+                "meow-loop: `paw withdraw` is denied while a run is active and its posture doesn't allow amending an approved record (REQ-2406)"
+                    .to_string(),
+            );
+        }
         return unattended::push_denied(command, &posture.trunk).then(|| {
             format!(
                 "meow-loop: a push that names {}, HEAD or no branch is denied while a run is active, so the run lands work through a pull request (REQ-3718)",

@@ -304,6 +304,24 @@ fn table_text(posture: &Posture) -> String {
     )
 }
 
+/// Whether a command's text runs `paw withdraw`, which amends an approved
+/// requirement (REQ-2406). Like `push_denied`, it reads the text and not what
+/// it expands to.
+#[cfg_attr(not(feature = "loop"), allow(dead_code))]
+pub(crate) fn withdraws(command: &str) -> bool {
+    command
+        .split(['&', ';', '|', '\n'])
+        .map(|part| part.split_whitespace().collect::<Vec<_>>())
+        .any(|words| {
+            let Some(program) = words.first() else {
+                return false;
+            };
+            let rest = &words[1..];
+            (*program == "paw" || program.ends_with("/paw"))
+                && (rest.first() == Some(&"withdraw") || rest.starts_with(&["record", "withdraw"]))
+        })
+}
+
 /// Whether a command's text is a `git push` the posture forbids: one that
 /// names the trunk or `HEAD`, pushes every branch, or names no branch, so a
 /// run lands work only through a pull request (REQ-3718). It reads the text
