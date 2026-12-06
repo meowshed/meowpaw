@@ -710,3 +710,84 @@ pub fn run(layer: &mut Layer, target_id: &str, repository: Option<&str>, check: 
     }
     worst
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A record root under the system's temporary directory, holding a file
+    /// for each `(folder, name)` pair.
+    fn record_root(case: &str, files: &[(&str, &str)]) -> PathBuf {
+        let base = std::env::temp_dir().join(format!("meow-github-{case}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        for (folder, name) in files {
+            let dir = base.join(folder);
+            std::fs::create_dir_all(&dir).expect("create a folder");
+            std::fs::write(dir.join(name), "---\nstatus: approved\n---\n").expect("write a record");
+        }
+        base
+    }
+
+    fn found(base: &Path, table: &toml::Table, kind: &str, prefix: &str) -> Vec<String> {
+        records_of(base, table, kind, prefix)
+            .iter()
+            .map(|r| {
+                r.path
+                    .strip_prefix(base)
+                    .expect("a record under the root")
+                    .display()
+                    .to_string()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_kind_is_read_from_its_declared_directory_and_areas() {
+        let base = record_root(
+            "declared",
+            &[
+                ("adrs", "ADR-0001-left-behind.md"),
+                ("decisions", "ADR-0002-moved.md"),
+                ("decisions/core", "ADR-0003-in-an-area.md"),
+            ],
+        );
+        let table: toml::Table = "[record.decision]\ndir = \"decisions\"\nareas = [\"core\"]\n"
+            .parse()
+            .unwrap();
+        assert_eq!(
+            found(&base, &table, "decision", "ADR-"),
+            [
+                "decisions/ADR-0002-moved.md",
+                "decisions/core/ADR-0003-in-an-area.md"
+            ]
+        );
+        assert_eq!(
+            found(&base, &table, "decision", "ADR-0003-"),
+            ["decisions/core/ADR-0003-in-an-area.md"]
+        );
+    }
+
+    #[test]
+    fn an_undeclared_kind_is_read_from_its_usual_directory() {
+        let base = record_root(
+            "undeclared",
+            &[("adrs", "ADR-0001-a.md"), ("bugs", "BUG-0001-b.md")],
+        );
+        let table = toml::Table::new();
+        assert_eq!(
+            found(&base, &table, "decision", "ADR-"),
+            ["adrs/ADR-0001-a.md"]
+        );
+        assert_eq!(
+            found(&base, &table, "defect", "BUG-"),
+            ["bugs/BUG-0001-b.md"]
+        );
+    }
+
+    #[test]
+    fn a_kind_out_of_use_has_no_records() {
+        let base = record_root("disabled", &[("bugs", "BUG-0001-b.md")]);
+        let table: toml::Table = "[record.defect]\nenabled = false\n".parse().unwrap();
+        assert!(found(&base, &table, "defect", "BUG-").is_empty());
+    }
+}
