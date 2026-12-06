@@ -12,7 +12,9 @@ description: "Reads a GitHub repository's issues, pull requests and comments thr
 tracker. `project` creates the one issue an approved decision or defect projects
 onto, links it to the record and reads it back, and the record keeps the
 projection as a mapping in its own `issue:` field, so nothing but the repository
-holds the link. `upgrade` retires the issues of archived tasks after a record's
+holds the link. Every command finds a decision or a defect where
+`[record.<kind>]` in the profile puts it, as `paw record` shows.
+`upgrade` retires the issues of archived tasks after a record's
 upgrade has merged. `history` reads
 a GitHub repository's history: every issue and pull request, whether each
 pull request merged, and every conversation and review comment. It prints them
@@ -228,8 +230,8 @@ meow-github retire --base HEAD~1 --check
 meow-github retire --base HEAD~1
 ```
 
-`retire` closes an issue as `not_planned` where the base holds a decision under
-`adrs/` or a defect under `bugs/` that names it in `issue:`, the working tree no
+`retire` closes an issue as `not_planned` where the base holds a decision or a
+defect that names it in `issue:`, the working tree no
 longer holds a file for that identifier, and the issue is open. An open issue
 reads as work still to do, and its record no longer exists to say otherwise.
 Each close is one write that prepends

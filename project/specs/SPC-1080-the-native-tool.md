@@ -788,6 +788,10 @@ record projects onto (REQ-2358), and GitHub Issues as the tracker, projected as
 a mapping from each decision or defect to its one issue and never as an
 integration that keeps state of its own (REQ-2360) (ADR-2660). A repository
 declares its tracker as `[tracker] kind` in its profile (REQ-1351).
+`project`, `sync`, `upgrade` and `retire` find a decision or a defect in the
+directory and the areas `[record.<kind>]` declares, as `paw record` resolves
+them, and in `adrs/` and `bugs/` where no layout reaches the binary
+(REQ-5730).
 
 `meow-github project <record>` maps an approved decision or defect to one issue
 (REQ-3668, REQ-4002). The command uses the request layer. The issue's title is
