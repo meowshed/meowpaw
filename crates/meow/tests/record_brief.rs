@@ -162,6 +162,13 @@ fn a_brief_states_four_parts_and_copies_each_constraint_byte_for_byte() {
     for outcome in ["DONE", "DONE_WITH_CONCERNS", "NEEDS_CONTEXT", "BLOCKED"] {
         assert!(report.contains(outcome), "{report}");
     }
+    // The report's source is the specification that states it, and no
+    // decision the reset deleted.
+    assert!(report.contains("from the method, SPC-1090"), "{report}");
+    assert!(
+        !report.contains("ADR-1710") && !report.contains("ADR-2730"),
+        "{report}"
+    );
     // REQ-0810: the brief carries what the record says and nothing a
     // conversation could add, so it is the same on every run.
     assert_eq!(stdout(&paw(&dir.0, &["brief", "ADR-0001"])), brief);

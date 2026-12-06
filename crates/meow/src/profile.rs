@@ -1083,6 +1083,18 @@ mod tests {
         assert_eq!(unreasoned(&added), ["verbs.added"]);
     }
 
+    #[test]
+    fn no_reason_cites_a_decision() {
+        // A reason is printed to a person, who can open a specification but
+        // not a decision the reset deleted.
+        let citing: Vec<&str> = KEYS
+            .iter()
+            .filter(|key| key.reason.contains("ADR-"))
+            .map(|key| key.path)
+            .collect();
+        assert_eq!(citing, Vec::<&str>::new());
+    }
+
     /// TSK-4970 criteria 3 and 4, REQ-0670: `record.kinds` and the four keys
     /// of a declared kind are known, and any other key under a kind is not.
     #[test]
