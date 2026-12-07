@@ -15,10 +15,10 @@ git history holds every decision before it, and `paw show` says where.
 
 <!-- meow-flow index -->
 
-1 decision in all: 1 approved.
+1 decision in all: 1 done.
 
-| Identifier                                                                          | What it concluded                                           | Status   |
-| ----------------------------------------------------------------------------------- | ----------------------------------------------------------- | -------- |
-| [ADR-4990](ADR-4990-the-record-resets-again-once-the-decisions-in-work-are-done.md) | The record resets again once the decisions in work are done | approved |
+| Identifier                                                                          | What it concluded                                           | Status |
+| ----------------------------------------------------------------------------------- | ----------------------------------------------------------- | ------ |
+| [ADR-4990](ADR-4990-the-record-resets-again-once-the-decisions-in-work-are-done.md) | The record resets again once the decisions in work are done | done   |
 
 <!-- /meow-flow index -->
