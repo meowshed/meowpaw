@@ -63,7 +63,8 @@ two obligations isn't.
     first, name it, and stop. Where `meow-github` exists and the repository
     declares a GitHub tracker, say that `meow-github retire --base <the
     mapping's base>` closes the deleted records' open issues once the pull
-    request merges.
+    request merges. Say that `reset.md` is deleted in a pull request of its
+    own once this one merges, because git history keeps it.
 </steps>
 
 <rules name="reset">
