@@ -2,15 +2,17 @@
 id: SPC-1230
 artifact: spec
 status: live
-revised: 2026-12-01
+revised: 2026-12-06
 states:
   [
     REQ-0611,
     REQ-0614,
+    REQ-0672,
     REQ-0616,
     REQ-0618,
     REQ-0620,
     REQ-0624,
+    REQ-0674,
     REQ-2850,
     REQ-2852,
     REQ-2854,
@@ -32,27 +34,24 @@ step asks of a decision that touches it.
 It leaves the record's other kinds and the rules every living document shares
 to SPC-1070, and the constitution to its own specification.
 
-ADR-2580 decides it.
-
 ## Boundary
 
-| Surface                                           | What it is                                                   |
-| ------------------------------------------------- | ------------------------------------------------------------ |
-| `<record root>/vision.md`                         | The project's one vision                                     |
-| `plugins/meow-flow/templates/vision.md`           | The template `paw template vision` names                     |
-| `paw check`                                       | Reports a missing section, a date, a requirement or a length |
-| `plugins/meow-flow/skills/method/steps/design.md` | Asks a decision whether its vision claims hold               |
+| Surface                                           | What it is                                                    |
+| ------------------------------------------------- | ------------------------------------------------------------- |
+| `<record root>/vision.md`                         | The project's one vision                                      |
+| `plugins/meow-flow/templates/vision.md`           | The template `paw template vision` names                      |
+| `paw check`                                       | Reports a missing section, a date, a requirement or a length  |
+| `plugins/meow-flow/skills/method/steps/design.md` | Rules D26 and D27, which a decision touching the vision meets |
 
 ## Behaviour
 
 ### One vision, with its sections
 
 A project has one vision, at the record's root, and a decision that changes it
-edits that file and keeps no copy (REQ-0614), so `paw check`'s `identifiers`
-check reports a second file carrying `id: vision` as the identifier used
-twice. The template carries a section
-for each thing a vision states, and `paw check`'s `shape` check reports a
-vision missing one of them:
+edits that file and keeps no copy (REQ-0614, REQ-0672). `paw check`'s `identifiers`
+check reports a second file carrying `id: vision`, wherever it sits. The
+template carries a section for each thing a vision states, and `paw check`'s
+`shape` check reports a vision missing one of the four it requires:
 
 | Section             | What it states                                                                        |
 | ------------------- | ------------------------------------------------------------------------------------- |
@@ -73,29 +72,29 @@ stay optional for the check.
   roadmap and no dates (REQ-2856); the `revised` field in the front matter is
   exempt;
 - a sentence that holds a requirement's identifier together with `MUST`,
-  `MUST NOT`, `SHALL` or `SHOULD`, because a vision restates no requirement
-  (REQ-2857);
+  `SHALL`, `SHOULD` or `MAY`, with or without `NOT`, because a vision restates
+  no requirement (REQ-2857);
 - a body over 2,000 words, counted without the front matter and fenced code,
   because a vision nobody reads in one sitting settles no argument (REQ-0611).
 
 ### What the design step asks
 
 Each claim in the vision is made falsifiable by a requirement or removed
-(REQ-2852). That is a judgement, so the design step asks it of every decision
-that changes the vision. Where a decision contradicts the vision, the design
-step reports that one of the two is stale, asks which and doesn't write the
-decision with both in force (REQ-0624).
+(REQ-2852). No program can tell a claim from a requirement, so the design step
+asks it of every decision that changes the vision. Where a decision
+contradicts the vision, the design step reports that one of the two is stale,
+asks which and writes no decision while both stand (REQ-0624, REQ-0674).
 
 ## Failure paths
 
-| Condition                                   | What happens                                                         |
-| ------------------------------------------- | -------------------------------------------------------------------- |
-| The vision lacks a required section         | `shape` reports it, naming the section                               |
-| A date in the vision's body                 | `rules` reports it, naming the line                                  |
-| A requirement stated as an obligation in it | `rules` reports it, naming the line and the identifier               |
-| A body over 2,000 words                     | `rules` reports it with the count                                    |
-| No `vision.md` at the record's root         | Nothing is reported for it, because a record may keep no vision      |
-| A decision contradicts the vision           | The design step reports one as stale and asks which, writing neither |
+| Condition                                   | What happens                                                            |
+| ------------------------------------------- | ----------------------------------------------------------------------- |
+| The vision lacks a required section         | `shape` reports it, naming the section                                  |
+| A date in the vision's body                 | `rules` reports it, naming the line                                     |
+| A requirement stated as an obligation in it | `rules` reports it, naming the line and the identifier                  |
+| A body over 2,000 words                     | `rules` reports it with the count                                       |
+| No `vision.md` at the record's root         | Nothing is reported for it, because a record may keep no vision         |
+| A decision contradicts the vision           | The design step reports one as stale, asks which and writes no decision |
 
 ## Questions
 
@@ -109,7 +108,7 @@ States what a project's vision carries and what `paw check` reports in it.
 
 ### What it depends on
 
-unanswered
+The vision template `meow-flow` ships, and `paw check` for its sections and rules.
 
 ### What depends on it
 

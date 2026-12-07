@@ -2,9 +2,10 @@
 id: SPC-1385
 artifact: spec
 status: live
-revised: 2026-12-01
+revised: 2026-12-06
 states:
   [
+    REQ-0078,
     REQ-2348,
     REQ-2416,
     REQ-2420,
@@ -12,129 +13,143 @@ states:
     REQ-2442,
     REQ-2446,
     REQ-2450,
-    REQ-0078,
   ]
 ---
-
-<!-- Written to the writing standard meow-prose ships: lead with the answer, give each rule its reason in the same sentence, and show the failing case. -->
 
 # The Starlark pack
 
 ## Scope
 
 This covers `meow-starlark`, the language pack for Starlark in a Bazel or Buck
-workspace. It states what `status` detects, what `bind` prints and what
-`check` finds. Every rule SPC-1190 states for a language pack holds here, and
-this document states only what is Starlark's. It leaves `buildozer`, a pinned
-Bazel version, and any Buck2 build or test unbound.
-
-ADR-2660 decides this pack.
+workspace: `status`, `bind` and `check`. SPC-1190 states what every language
+pack keeps, and this document states only what is Starlark's. It leaves
+`buildozer`, a pinned Bazel version, and any Buck2 build or test unbound,
+because Buck2 writes `buck-out` into the tree and documents no flag that moves
+it.
 
 ## Boundary
 
-| Surface                                              | What it is                                                      |
-| ---------------------------------------------------- | --------------------------------------------------------------- |
-| `plugins/meow-starlark/bin/meow-starlark`            | The program: `status`, `bind` and `check`                       |
-| `plugins/meow-starlark/skills/starlark/SKILL.md`     | The skill                                                       |
-| `plugins/meow-starlark/skills/starlark/reviewing.md` | What a reviewer of Starlark needs beyond the program            |
-| `plugins/meow-starlark/README.md`                    | The unit's page, with the toolchain versions it's current as of |
+| Surface                                                      | What it is                                                 |
+| ------------------------------------------------------------ | ---------------------------------------------------------- |
+| `plugins/meow-starlark/bin/meow-starlark`                    | The program: `status`, `bind` and `check`                  |
+| `MODULE.bazel`, `REPO.bazel`, `WORKSPACE`, `WORKSPACE.bazel` | The markers of a Bazel workspace                           |
+| `.buckconfig`                                                | The marker of a Buck project                               |
+| `.buildifier.json`                                           | buildifier's configuration, read in the marker's directory |
 
-The program is the `starlark` feature of `crates/meow`. It runs git alone, as
-`git ls-files` and `git check-ignore`, and starts no Bazel, Buck or buildifier
-process (SPC-1190). The pack reads no table of its own in the profile.
+The pack reads no table of its own in the profile. Its skill and README say it
+is current as of buildifier's README and source and Bazel's documentation as
+read on 2026-10-13, none observed running.
 
 ## Behaviour
 
 ### Detection
 
-A directory activates the pack where git tracks a `MODULE.bazel`, a
-`REPO.bazel`, a `WORKSPACE` or a `WORKSPACE.bazel` in it, which marks a Bazel
-workspace, or a `.buckconfig`, which marks a Buck project (REQ-2348, RES-0360).
-Each report opens with the directory's scope line and names the markers
-(REQ-0078).
+A directory activates the pack where git tracks a Bazel marker or a
+`.buckconfig` in it (REQ-2348, REQ-0078).
 
 ### The build system
 
 The pack decides which build system evaluates the directory's Starlark before
-it binds a stage (REQ-2446, RES-0109). A Bazel marker makes it Bazel, and a
-`.buckconfig` makes it Buck. A directory with both prints `unresolved: Bazel
-and Buck are all detected, so which one evaluates the language isn't known`,
-and `bind` prints each of its stages unresolved with that reason, because a
-file that formats cleanly may call a function its build system doesn't have.
+it binds a stage (REQ-2446). A Bazel marker makes it Bazel, and a
+`.buckconfig` makes it Buck. A directory with both leaves every stage
+unresolved with the reason `Bazel and Buck are all detected, so which one
+evaluates the language isn't known`, because a file that formats cleanly may
+call a function its build system doesn't have.
+
+### What `status` reports
+
+For each directory holding a marker, in this order:
+
+1. The scope line and `marker: <file>` for each marker.
+2. `build system: <Bazel or Buck>, from <file>`, or `unresolved: Bazel and
+Buck are all detected, ...`, which makes `status` exit 3.
+3. `build tool: <file>: buildifier` where git tracks a `.buildifier.json` in
+   the directory.
+
+After every directory, it prints the generated-file lines once, as "Generated
+files" below states. `status` and `bind` run without a profile.
 
 ### What `bind` prints
 
-Each command runs in the directory the markers activate, as `cd <directory> &&`
-where that isn't the root:
+| Stage    | Printed as                                                                   | When                                            |
+| -------- | ---------------------------------------------------------------------------- | ----------------------------------------------- |
+| `format` | `buildifier --mode=check -r .`                                               | A `.buildifier.json` in the directory           |
+| `lint`   | `buildifier --mode=check --lint=warn -r .`                                   | A `.buildifier.json` whose `lint` key is `warn` |
+| `check`  | `# check: unresolved, Starlark has no static types`                          | Always                                          |
+| `test`   | `bazel test --symlink_prefix=/ --build_event_json_file=<out>/bep.json //...` | A Bazel workspace                               |
+| `build`  | `bazel build --symlink_prefix=/ //...`                                       | A Bazel workspace                               |
+| `test`   | `# test: unbound, Buck2 writes buck-out at the project's root ...`           | A Buck project                                  |
+| `build`  | `# build: unbound, Buck2 writes buck-out at the project's root ...`          | A Buck project                                  |
+| any      | `# <stage>: unbound, looked for ...`                                         | No row above applies                            |
 
-| Stage    | Printed as                                                                   | When                                                                  |
-| -------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `format` | `buildifier --mode=check -r .`                                               | A `.buildifier.json` in the directory                                 |
-| `lint`   | `buildifier --mode=check --lint=warn -r .`                                   | A `.buildifier.json` whose `lint` key is `warn`                       |
-| `check`  | `# check: unresolved, Starlark has no static types`                          | Always                                                                |
-| `test`   | `bazel test --symlink_prefix=/ --build_event_json_file=<out>/bep.json //...` | The directory is a Bazel workspace                                    |
-| `build`  | `bazel build --symlink_prefix=/ //...`                                       | The directory is a Bazel workspace                                    |
-| `test`   | `# test: unbound, ...`                                                       | The directory is a Buck project, because `buck-out` lands in the tree |
-| `build`  | `# build: unbound, ...`                                                      | The directory is a Buck project, for the same reason                  |
-| any      | `# <stage>: unbound, looked for ...`                                         | No row above applies                                                  |
-
-The pack binds buildifier where the repository committed its configuration,
-and binds neither `buildozer` nor any tool the repository didn't configure
-(REQ-2420, RES-0109). `lint` turns on the default warnings only where
+The pack binds buildifier only where the repository committed its
+configuration, and binds neither `buildozer` nor any tool the repository
+didn't configure (REQ-2420). `lint` turns on buildifier's warnings only where
 `.buildifier.json` sets `lint` to `warn`, because the repository then asked
 for them (REQ-2422).
 
-Every buildifier command passes `--mode=check`, because its default mode
-rewrites the files it checks, and none passes `--format`, because buildifier
-exits 0 whenever it's given one, so a stage reading its exit status would pass
-whatever it found. The evidence of those two stages is captured output: exit
-4 means a file needs reformatting or a lint warning was found (REQ-2416,
-RES-0366).
+Every buildifier command passes `--mode=check`, because buildifier's default
+mode rewrites the files it checks, and none passes `--format`, because
+buildifier then exits 0 whatever it found. The evidence of `format` and `lint`
+is captured output, and a note under each says that exit 4 means a file needs
+reformatting or a lint warning was found (REQ-2416).
 
 Every Bazel command passes `--symlink_prefix=/`, because the convenience
-symlinks are the only output Bazel writes into the workspace, and `test` asks
-for the build event protocol as JSON in `<out>/bep.json`, which is the
-ecosystem's machine-readable report (REQ-2442, REQ-2416, RES-0360).
-`<out>` is
-`${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw/packs/meow-starlark/<directory>`,
-made with `mkdir -p` before the run. A workspace that defines no test target
-makes `bazel test` exit 4, which the comment under `test` says (RES-0366).
+symlinks are the only output Bazel writes into the workspace (REQ-2442).
+`test` asks for the build event protocol as JSON in `<out>/bep.json`, the
+ecosystem's machine-readable report, and a note under it says so and that a
+workspace with no test target makes `bazel test` exit 4 (REQ-2416). `<out>` is
+`${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-starlark/$(git rev-parse --show-toplevel)/<dir>`, one for each work tree,
+with the root written `root`, made with `mkdir -p` before the run.
 
-Where several directories activate, a stage joins each directory's command with
-`&&`, and a directory that leaves the stage unbound or unresolved is a comment
-naming the directory. `bind` prints nothing for a stage the profile declares,
-exits 3 where any directory's build system isn't known, and exits 0 otherwise.
-
-### Generated files
-
-`status` prints, for each directory, `commit: the workspace markers and
-.buildifier.json, which are project state` and `ignore: bazel-*, which are
-Bazel's convenience symlinks, and buck-out/, which is Buck's output`, because
-the symlinks and `buck-out` are the only output either system writes into the
-tree (REQ-2450, RES-0360).
+Where markers sit in several directories, each stage joins the bound commands
+with `&&`, each run in its own directory, and a directory whose stage is
+unbound or unresolved is a comment ending `(in <dir>)`, with the root written
+`.`. The notes of every directory that bound the stage follow the joined
+command, each note once however many directories carry it.
 
 ### What `check` finds
 
-| Finding                                                           | When                                                                       |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `<dir>: buck-out/ isn't ignored`                                  | A Buck project and `git check-ignore` finds no rule ignoring `buck-out`    |
-| `<stage> runs buildifier with --format; its exit status is 0 ...` | A stage's command runs `buildifier` with `--format`                        |
-| `<stage> runs buildifier without --mode=check, which rewrites`    | A stage's command runs `buildifier` and names no `--mode=check`            |
-| `<stage> runs bazel without --symlink_prefix=/`                   | A stage's command runs `bazel build` or `bazel test` without it            |
-| `<dir>: bazel-* symlinks aren't ignored`                          | A stage runs `bazel` without `--symlink_prefix=/` and nothing ignores them |
+| Finding                                                                         | When                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `<stage> runs buildifier with --format; its exit status is 0 whatever it finds` | A stage's command runs `buildifier` with `--format` or `-format`                                                                                                                                                         |
+| `<stage> runs buildifier without --mode=check, which rewrites the files`        | A stage's command runs `buildifier` and names no `--mode=check`                                                                                                                                                          |
+| `<stage> runs bazel without --symlink_prefix=/`                                 | A stage's command runs `bazel build` or `bazel test` without it                                                                                                                                                          |
+| `<dir>: bazel-* symlinks aren't ignored: <links>`                               | A Bazel workspace, a stage running `bazel` without the prefix, and a link among `bazel-bin`, `bazel-out`, `bazel-testlogs` and `bazel-<the workspace directory's name>` that no ignore rule covers, each such link named |
+| `<dir>: buck-out/ isn't ignored`                                                | A Buck project, and no ignore rule git reads covers `buck-out`                                                                                                                                                           |
 
-`check` exits 1 on any finding, and prints `no findings` with what it checked
-and exits 0 when there is none (REQ-2442, REQ-2416).
+With no finding, `check` prints `no findings; rule groups enabled:
+buildifier's mode and exit status, Bazel's symlinks, Buck's output directory`
+(REQ-2442, REQ-2416).
+
+### Generated files
+
+`status` prints `commit: the workspace markers and .buildifier.json, which are
+project state` and `ignore: bazel-*, which are Bazel's convenience symlinks,
+and buck-out/, which is Buck's output`, because the symlinks and `buck-out`
+are the only output either system writes into the tree (REQ-2450).
+
+### What the skill carries
+
+The skill forbids asking buildifier for `--format=json` in a stage, running
+buildifier without `--mode=check`, running Bazel without
+`--symlink_prefix=/`, treating every `.star` file as Bazel's and claiming a
+type check. It has the model change a `BUILD` file through `buildozer` and
+verify the result, and only when the person asks.
+
+`reviewing.md` carries what a reviewer of Starlark checks that no command
+reports: a module-level value mutated after load, recursion, a read of a
+clock, file system or environment, the build system that evaluates the file,
+each `load()` against that build system, whether a macro should have been a
+rule, and a Python-shaped file read as Starlark.
 
 ## Failure paths
 
+SPC-1190 lists the failures every pack shares.
+
 | State                                            | Reported as                                           | Exit |
 | ------------------------------------------------ | ----------------------------------------------------- | ---- |
-| No marker is tracked                             | `unresolved: not a Starlark repository`               | 3    |
 | A directory holds both a Bazel and a Buck marker | `unresolved: Bazel and Buck are all detected, so ...` | 3    |
-| The profile doesn't parse                        | `unresolved: the profile doesn't parse: ...`          | 3    |
-| `check` finds no profile                         | `unresolved: no profile at .meowpaw/profile.toml`     | 3    |
-| An unknown argument                              | the usage line                                        | 2    |
 
 ## Questions
 
@@ -144,7 +159,7 @@ reads as covered.
 
 ### What the part is for
 
-Detects Starlark in a Bazel or Buck workspace, binds its stages and checks its configuration.
+Detects Starlark in a Bazel or Buck workspace, binds its stages and checks the commands that would write into the tree or pass whatever they find.
 
 ### What it depends on
 
@@ -156,7 +171,7 @@ No unit lists `meow-starlark` in its `requires.toml`.
 
 ### Where its data lives
 
-It holds none of its own: it reads the files git tracks and the profile, and SPC-1190 states that a pack's program writes no file.
+It holds none of its own: it reads the files git tracks and the profile, and SPC-1190 states that `status`, `bind` and `check` write no file.
 
 ### What crosses a trust boundary
 
@@ -164,7 +179,7 @@ unanswered
 
 ### How it fails
 
-Stated under "Failure paths" in this document.
+Stated under "Failure paths" in this document and in SPC-1190.
 
 ### How it is deployed
 

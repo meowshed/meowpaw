@@ -1,6 +1,7 @@
 ---
 name: lua
 description: The stages a Lua repository or Neovim plugin binds, which host evaluates its Lua, and what a reviewer of Lua or of a Neovim plugin checks. It MUST be loaded before binding a stage in, reporting the toolchain of, or reviewing code in a repository holding a rockspec, a .luarc.json or a lua/ directory beside a plugin/ directory. It MUST NOT be used to write the profile or a tool's configuration.
+user-invocable: false
 ---
 
 <role>

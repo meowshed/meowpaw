@@ -27,15 +27,17 @@ needs, as the Claude Code marketplace does.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1300
 
 Each Claude Code hook a unit ships MUST map to a Pi event handler registered
 with `pi.on()` that has the same effect, blocking, feedback or pass-through:
-`SessionStart` to `session_start`, `PreToolUse` on Bash to `user_bash`,
-`PreToolUse` on another tool to `tool_call`, and `PostToolUse` to
-`tool_result`.
+`SessionStart` to `session_start`, `PreToolUse` on any tool the model calls,
+Bash included, to `tool_call`, `PreToolUse` on Bash also to `user_bash` for a
+command the person types with `!`, and `PostToolUse` to `tool_result`.
+
+Amended by ADR-4990: maps `PreToolUse` on the model's Bash to `tool_call`, because Pi's `user_bash` fires only for a command the person types.
 
 ## REQ-4106
 
@@ -73,15 +75,17 @@ charge the same rules to the context once for each layer installed.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1300
 
-A Pi tool that makes a nested model call MUST include the reply shape in
-that call's messages, from a copy bundled in its own package.
+A Pi tool that makes a nested model call MUST pass the reply shape as that
+call's system prompt, from a copy bundled in its own package.
 
 A nested call runs its own system prompt and never sees the session's, so
 without the shape a dispatched agent answers in whatever shape it likes.
+
+Amended by ADR-4990: carries the reply shape as the nested call's system prompt, where the Pi packages pass it, in place of the call's messages.
 
 ## REQ-4114
 
@@ -103,18 +107,20 @@ and registries, and Pi reports it as a warning.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1300
 
 Where a Pi extension must run its handler for an event before another
-extension's, its package MUST declare that order in its documentation and in
-the package's `package.json` ordering.
+extension's, its package MUST declare that order in its documentation, as the
+order of the settings' `packages` list.
 
 Pi runs handlers in extension load and registration order and offers no
 other mechanism, and a blocking handler stops the later ones, so the prose
 gate has to run before the commit guard: a message that fails the prose gate
 must not reach the convention check.
+
+Amended by ADR-4990: names the settings' `packages` list, because a `package.json` orders only its own extensions and Pi offers no key that orders another package.
 
 ## REQ-4130
 
@@ -201,16 +207,39 @@ The meow-full tag names the crate, not a unit, and runs neither release.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1080
 
 A unit's version MUST name the same content on every agent platform that
-ships the unit, with its tag cut from the marketplace release's tree at most
-once per release and no version on the npm registry ever moved.
+ships the unit.
 
 One number per unit across platforms makes a version a fact about the unit,
 not about a registry.
+
+Amended by ADR-4990: splits out cutting the unit's tag into REQ-4626, and never
+moving a version on the npm registry into REQ-4628.
+
+## REQ-4626
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1080
+
+A unit's tag MUST be cut from the marketplace release's tree, at most once per
+release.
+
+## REQ-4628
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1080
+
+A unit's release MUST NOT move a version already on the npm registry.
 
 ## REQ-4610
 
@@ -248,9 +277,10 @@ its package layout through `MEOW_LAYOUT`.
 
 - class: non-functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1080
+- replaces: [REQ-5740]
 
 A change to a unit's shared behaviour, skills, public contract or
 user-facing documentation MUST update its Claude Code plugin and its Pi
@@ -260,6 +290,8 @@ version.
 One unit tag releases both distributions, so a side that misses the change
 gives that platform's users a different unit under the same release. Adapters
 specific to one host stay on that host.
+
+Amended by ADR-4990: merges REQ-5740, which stated the same obligation.
 
 ## REQ-4616
 

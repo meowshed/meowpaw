@@ -216,8 +216,9 @@ fn published_text(command: &str) -> String {
 /// why the text couldn't be judged (REQ-3748).
 fn judged(command: &str, text: &str) -> Result<Vec<(String, String, String)>, String> {
     let program = std::env::var("MEOW_PROSE_GATE_JUDGE").unwrap_or_else(|_| "claude".into());
+    let id = identifier();
     let prompt = format!(
-        "{}\n<input>\n{}\n</input>\n",
+        "{}\n<input id=\"{id}\">\n{}\n</input id=\"{id}\">\n",
         fragment(JUDGE_PROMPT)?,
         text.replace("</input>", "&lt;/input>")
     );
@@ -251,6 +252,21 @@ fn judged(command: &str, text: &str) -> Result<Vec<(String, String, String)>, St
         }
     }
     Ok(agreed)
+}
+
+/// Sixteen hexadecimal digits generated for one check, which the `<input>`
+/// tags around the judged text carry, so a text that can't know them can't
+/// close the tag (REQ-1132). The standard library seeds each `RandomState`
+/// from the operating system's randomness.
+fn identifier() -> String {
+    use std::hash::{BuildHasher, Hasher};
+    let mut hasher = std::collections::hash_map::RandomState::new().build_hasher();
+    hasher.write_u128(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |since| since.as_nanos()),
+    );
+    format!("{:016x}", hasher.finish())
 }
 
 /// Whether the span occurs at least once outside fenced code, code spans and

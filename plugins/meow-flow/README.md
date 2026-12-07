@@ -25,7 +25,11 @@ claude plugin marketplace add https://meow.retran.me/meowpaw/marketplace.json
 claude plugin install meow-flow@meowpaw
 ```
 
-Installing this unit also enables `meow-core`, which ships the shared `paw` binary its launcher runs, and the platform keeps `meow-core` enabled while this unit is on, so you can't disable `meow-core` alone. It also enables `meow-prose`, whose writing skill the researcher agent preloads, and keeps `meow-prose` enabled while this unit is on.
+Installing this unit also enables `meow-core`, which ships the shared `paw` binary its launcher runs, and the platform keeps `meow-core` enabled while this unit is on, so you can't disable `meow-core` alone. It doesn't enable `meow-prose`, so install that unit beside this one, because the researcher agent preloads its writing skill:
+
+```bash
+claude plugin install meow-prose@meowpaw
+```
 
 Its launcher stops on a Claude Code older than the version its `requires.toml` names, printing both versions, because the unit's behaviour was never seen on an older one.
 
@@ -279,9 +283,9 @@ A step refuses when its input is missing or not approved, because the program
 checks that before the step writes anything:
 
 ```text
-$ paw ready implement ADR-1430
+$ paw ready implement ADR-0100
 paw ready implement: not ready
-  ADR-1430 carries no plan
+  ADR-0100 carries no plan
 ```
 
 `paw ready implement` asks that of a decision or a defect: it is approved or

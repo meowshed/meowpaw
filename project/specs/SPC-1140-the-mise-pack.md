@@ -2,11 +2,11 @@
 id: SPC-1140
 artifact: spec
 status: live
-revised: 2026-12-01
+revised: 2026-12-06
 states:
   [
+    REQ-0133,
     REQ-1316,
-    REQ-2354,
     REQ-2460,
     REQ-2462,
     REQ-2464,
@@ -25,6 +25,7 @@ states:
     REQ-2490,
     REQ-2492,
     REQ-2496,
+    REQ-2512,
     REQ-2500,
     REQ-2504,
     REQ-2506,
@@ -41,15 +42,13 @@ states:
 ## Scope
 
 This covers `meow-mise`, the pack that reads what mise resolves in a work tree
-and binds the five stages to the tasks a repository declares. It states what
-`status` reports, what `bind` prints, what `check` finds, and how each
-unresolved state reads.
+and binds the five stages to the tasks a repository declares. It states where
+the pack detects mise, what `status` reports, what `bind` prints, what `check`
+finds, and how each unresolved state reads.
 
 It leaves running a stage to SPC-1040, which `meow-checks` implements: a bound
-stage is a command in the profile like any other. Packs for other runners are
-not written yet.
-
-ADR-1580 decides this part, and `meow-mise` implements it, checked at #577.
+stage is a command in the profile like any other. The go-task pack shares
+this pack's reports.
 
 ## Boundary
 
@@ -60,53 +59,61 @@ ADR-1580 decides this part, and `meow-mise` implements it, checked at #577.
 | `plugins/meow-mise/README.md`            | The unit's page                                                |
 | `.meowpaw/profile.toml`, `[stages]`      | What `check` reads; the pack never writes it                   |
 
-The program writes no file, in the repository or outside it, and
-`mise.local.toml` least of all, because it is the user's and isn't committed
-(REQ-2504). It runs `mise` for the version, the trust state, the task listing,
-the configuration listing and one setting, and `mise tasks info` for a task
-that declares arguments. It never runs `mise trust`, never passes `--yes` and
-never runs a task (REQ-2466).
-
-The pack was tested on mise 2026.9.11, and that version is the line between
-an environment failure and a defect in the pack.
-
-Exit status: 0 when the command reports what it was asked; 1 when `check`
-finds a finding; 3 when the work tree is in one of the unresolved states
-below; 2 on a usage error.
-
 ## Behaviour
+
+### What the program runs and writes
+
+The program writes no file, in the repository or outside it, and
+`mise.local.toml` least of all, because that file is the user's and isn't
+committed (REQ-2504). It runs `mise` for the version, the trust state, the
+task listing, the configuration listing and one setting, and
+`mise tasks info` for a task that declares arguments. It never runs
+`mise trust`, never passes `--yes` and never runs a task (REQ-2466).
+
+It exits 0 when the command reports what it was asked, 1 when `check` finds a
+finding, 3 when a directory it reads is in one of the unresolved states under
+"Failure paths", and 2 on a usage error.
 
 ### Detection
 
-A work tree is a mise repository when its root holds one of these, and the
-program runs no `mise` command otherwise (REQ-2472):
+A directory is one mise configures when git tracks one of these in it, and the
+program starts no `mise` where git tracks none (REQ-0133, REQ-2472):
 
-- a configuration file: `mise.toml`, `.mise.toml`, `mise.local.toml`,
-  `mise/config.toml`, `.mise/config.toml`, `.config/mise/config.toml`,
-  `.config/mise.toml`, a `conf.d/*.toml` under `mise/`, `.mise/` or
-  `.config/mise/`, or an environment file `mise.<name>.toml`;
-- a file task directory: `mise-tasks/`, `.mise-tasks/`, `mise/tasks/`,
+- a configuration file: `mise.toml`, `.mise.toml`, `mise/config.toml`,
+  `.mise/config.toml`, `.config/mise/config.toml` or `.config/mise.toml`;
+- a `.toml` file directly under `mise/conf.d/`, `.mise/conf.d/` or
+  `.config/mise/conf.d/`;
+- an environment file, `mise.<name>.toml` or `.mise.<name>.toml`;
+- a file under a task directory: `mise-tasks/`, `.mise-tasks/`, `mise/tasks/`,
   `.mise/tasks/` or `.config/mise/tasks/`.
+
+The detection reads tracked paths alone, so it starts no `mise`.
 
 ### What `status` reports
 
-`meow-mise status` reports, in this order:
+`meow-mise status` reports once for each detected directory. Each report opens
+with `scope: <directory>`, or `scope: <part> <directory>` where the profile's
+`[parts]` declares a part holding it, `.` standing for the root, and a
+`marker: <file>` line for each file that matched. It then reports, in this
+order:
 
-1. mise's version, from `mise --version` (REQ-2496).
+1. mise's version, from `mise --version` (REQ-2496, REQ-2512).
 2. Each configuration directory's trust state, from `mise trust --show`.
-3. The tasks, from `mise tasks ls --json --hidden`, under the heading
-   `resolved in this work tree`, never `declared` (REQ-2460, REQ-2464). A line
-   under the heading says the listing ran mise over the configuration, and
-   names each committed configuration file whose templates call `exec`,
-   because listing a trusted file evaluates them (REQ-2473).
-4. The pinned tools each committed configuration file declares under
-   `[tools]`, as `<tool> = <version>` with the file, and whether a committed
-   `mise.lock` exists (REQ-2482).
-5. The files mise loads configuration and environment from: each path
+3. A line saying the listing ran mise over the configuration, naming each
+   committed configuration file whose templates call `exec`, because listing a
+   trusted file evaluates them (REQ-2473).
+4. The tasks, from `mise tasks ls --json --hidden`, under the heading
+   `tasks resolved in this work tree, which may differ from what the
+repository declares:`, never as what the repository declares (REQ-2460,
+   REQ-2464).
+5. The pinned tools each committed configuration file declares under
+   `[tools]`, as `<tool> = <version> (<file>)`, and whether `mise.lock` is
+   committed, present and not committed, or absent (REQ-2482).
+6. The files mise loads configuration and environment from: each path
    `mise config ls --json` lists, and each `_.file` and `_.source` a committed
    file declares under `[env]`. It prints paths only and never a value
    (REQ-2490).
-6. Each idiomatic version file at the root, `.python-version`,
+7. Each idiomatic version file at the root, `.python-version`,
    `.node-version`, `.nvmrc`, `.ruby-version`, `.go-version`,
    `.java-version` or `.terraform-version`, as `possibly inert` unless
    `mise settings get idiomatic_version_file_enable_tools` names its tool
@@ -123,9 +130,9 @@ Each task carries its source and one of three origins (REQ-2465):
 A task a committed file declares, whose listed source is another file, is
 reported as `replaced by <source>` (REQ-2500). A committed file declares a
 task through a `[tasks.<name>]` table or as a file task under one of the five
-directories.
+task directories.
 
-Each task carries every block that stops `bind` using it:
+Under `blocked:` each task carries every block that stops `bind` using it:
 
 | Block               | When                                                                                         |
 | ------------------- | -------------------------------------------------------------------------------------------- |
@@ -137,16 +144,17 @@ Each task carries every block that stops `bind` using it:
 
 A task declaring both `sources` and `outputs` carries `can skip as fresh:
 freshness decided by mise, by a method it doesn't report`, which isn't a
-block: `bind` binds it with `--force` (REQ-2470). A task outside a committed file carries
-`confirm unknown`, since the program reads only committed definitions.
+block: `bind` binds it with `--force` (REQ-2470). A task outside a committed
+file carries `confirm unknown`, because the program reads only committed
+definitions.
 
 ### What `bind` prints
 
-`meow-mise bind` prints a `[stages]` table to paste into the profile. For each
-of the five stages, `format`, `lint`, `check`, `test` and `build`, it binds the
-task whose name equals the stage, and no other: a task named `tests` or
-`unit` isn't bound to `test` (REQ-2474). It never reads a task's `run` or
-`depends` to choose (REQ-2492). It binds a task that carries no block, as:
+`meow-mise bind` prints a `[stages]` table to paste into the profile, from the
+tasks resolved at the root. For each of the five stages it binds the task
+whose name equals the stage, and no other: a task named `tests` or `unit`
+isn't bound to `test` (REQ-2474). It never reads a task's `run` or `depends`
+to choose (REQ-2492). It binds a task that carries no block, as:
 
 ```toml
 [stages]
@@ -156,19 +164,21 @@ test = "mise run --force test"
 `--force` makes mise run a task it would skip as fresh, so a bound stage that
 passes ran (REQ-2468). Every binding carries it, so a task that gains
 `sources` later stays bound correctly. Each stage it doesn't bind is printed as
-a comment with the reason: `# lint: no task named lint`, or `# test: task
-test asks for a person`. Work then goes through the repository's own tasks,
-since each bound stage's command is the task (REQ-1316, REQ-2354).
+a comment with the reason, such as `# lint: no task named lint` or
+`# test: task test is blocked: asks for a person`. Work then goes through the
+repository's own tasks, because each bound stage's command is the task
+(REQ-1316).
 
 ### What `check` finds
 
-`meow-mise check` reads the profile's `[stages]` and splits each stage's command
-on `&&`, `||` and `;`. Each part that starts `mise run` names a task: the
-first word after `mise run` and its flags. For each named task it reports
-every block `status` would give it as a finding, and `can skip as fresh` as
-a finding only where the part lacks `--force` or `-f`. A task the
-listing doesn't hold is a finding, `no task named <name>`. It exits 1 on any
-finding and 0 on none; a profile with no `mise run` in any stage reports
+`meow-mise check` reads the profile's `[stages]` and splits each stage's
+command on `&&`, `||` and `;`. Each part that starts `mise run` names a task:
+the first word after `mise run` and its flags. For each named task it reports
+every block `status` would give it as a finding, and a task that can skip as
+fresh, or that the listing can't say about, as a finding where the part lacks
+`--force` or `-f`. A task the listing doesn't hold is the finding
+`no task named <name>`. `check` ends with the count of findings and exits 1 on
+any finding and 0 on none. A profile with no `mise run` in any stage reports
 `nothing to check` and exits 0.
 
 ### Not built yet
@@ -184,22 +194,25 @@ the record reads it as open until this section stops listing it.
 
 ## Failure paths
 
-Four states would otherwise read as "no tasks", and each is reported as
-itself, unresolved, with exit status 3, by all three commands (REQ-2467,
-REQ-2496):
+Four states would otherwise read as "no tasks", and each command reports
+each as itself, unresolved, with exit status 3 (REQ-2467, REQ-2496, REQ-2512):
 
-| State                             | Reported as                                                                                                                |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| No detection marker               | `unresolved: not a mise repository`                                                                                        |
-| `mise` isn't on `PATH`            | `unresolved: mise not found`                                                                                               |
-| Standard error says `not trusted` | `unresolved: untrusted <directory>; a person runs mise trust <directory> after reading it`                                 |
-| mise rejects a flag               | `unresolved: environment: mise <version> predates <flag>`, or `unresolved: meow-mise defect: <flag>` at or above 2026.9.11 |
+| State                             | Reported as                                                                                                                                                      |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No detection marker               | `unresolved: not a mise repository`                                                                                                                              |
+| `mise` isn't on `PATH`            | `unresolved: mise not found`                                                                                                                                     |
+| Standard error says `not trusted` | `unresolved: untrusted <directory>; a person runs mise trust <directory> after reading it`, or `unresolved: untrusted: <last lines>` where no directory is named |
+| mise rejects a flag               | `unresolved: environment: mise <version> predates <flag>`, or `unresolved: meow-mise defect: <flag>` at or above 2026.9.11                                       |
 
 A listing that isn't a JSON array of objects each holding a string `name` and
 `source` is `unresolved: unrecognised shape`, with the first 200 characters
 of what mise printed (REQ-2462). Any other non-zero exit from the listing is
 `unresolved: mise failed`, with its exit status and the last lines of its
 standard error, and never an empty list.
+
+The pack was tested on mise 2026.9.11, so a flag mise rejects below that
+version is the environment's failure, and one it rejects at or above it is a
+defect in the pack.
 
 `check` with no profile, or a profile that doesn't parse, reports it as
 unresolved with exit status 3, because a check that read nothing hasn't

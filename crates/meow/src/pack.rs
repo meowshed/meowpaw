@@ -328,8 +328,8 @@ pub(crate) fn choose(stage: &str, candidates: &[Candidate], looked_for: &str) ->
 /// The stages of every directory a marker activates as one table, because a
 /// profile holds one `[stages]` table (REQ-3048). Each bound command runs from
 /// its own directory, the root's as it stands, and with several directories
-/// each stage another directory leaves unbound or unresolved is a comment
-/// naming that directory.
+/// each directory that leaves a stage unbound or unresolved is named in one
+/// form, `# <stage>: unbound, in <directory>, <reason>`.
 pub(crate) fn across(directories: &[(String, Vec<Binding>)]) -> Vec<Binding> {
     let several = directories.len() > 1;
     STAGES
@@ -356,17 +356,16 @@ pub(crate) fn across(directories: &[(String, Vec<Binding>)]) -> Vec<Binding> {
                     }
                 }));
             }
-            let place = |directory: &str| {
-                if several {
-                    format!(" in {directory}")
-                } else {
-                    String::new()
+            let words = |directory: &str, state: &State| {
+                let (word, reason) = match state {
+                    State::Unresolved(reason) => ("unresolved", reason.as_str()),
+                    State::Unbound(reason) => ("unbound", reason.as_str()),
+                    State::Bound { .. } => ("bound", ""),
+                };
+                match several {
+                    true => (word, format!("in {directory}, {reason}")),
+                    false => (word, reason.to_string()),
                 }
-            };
-            let words = |state: &State| match state {
-                State::Unresolved(reason) => ("unresolved", reason.clone()),
-                State::Unbound(reason) => ("unbound", reason.clone()),
-                State::Bound { .. } => ("bound", String::new()),
             };
             let mut binding = match (bound.first(), others.first().copied()) {
                 (Some((tool, _)), _) => {
@@ -374,11 +373,7 @@ pub(crate) fn across(directories: &[(String, Vec<Binding>)]) -> Vec<Binding> {
                     Binding::bound(stage, tool, &commands.join(" && "))
                 }
                 (None, Some((directory, state))) => {
-                    let (_, reason) = words(state);
-                    let reason = match several {
-                        true => format!("in {directory}, {reason}"),
-                        false => reason,
-                    };
+                    let (_, reason) = words(directory, state);
                     others.remove(0);
                     Binding::of(
                         stage,
@@ -391,8 +386,8 @@ pub(crate) fn across(directories: &[(String, Vec<Binding>)]) -> Vec<Binding> {
                 (None, None) => Binding::unbound(stage, "the pack binds nothing for it"),
             };
             for (directory, state) in others {
-                let (word, reason) = words(state);
-                binding = binding.note(&format!("{stage}: {word}{}, {reason}", place(directory)));
+                let (word, reason) = words(directory, state);
+                binding = binding.note(&format!("{stage}: {word}, {reason}"));
             }
             for note in notes {
                 binding = binding.note(&note);
@@ -510,6 +505,69 @@ impl Pin {
             )),
         }
     }
+
+    /// The pin compared with the version `program args`, run in `dir`,
+    /// prints on its first line, which `parse` reads and which is cut to the
+    /// pin's own number of components (REQ-2428). It returns the line to
+    /// print, the `toolchain:` line or the `unresolved:`, `tool absent:` or
+    /// `tool broken:` line, and whether the pin is met.
+    pub(crate) fn compare(
+        &self,
+        program: &str,
+        args: &[&str],
+        dir: &Path,
+        parse: Reader,
+    ) -> (String, bool) {
+        let done = std::process::Command::new(program)
+            .args(args)
+            .current_dir(dir)
+            .stdin(std::process::Stdio::null())
+            .output();
+        let done = match done {
+            Ok(done) => done,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                return (format!("tool absent: {program}"), false);
+            }
+            Err(error) => {
+                return (
+                    format!("tool broken: {program} didn't start: {error}"),
+                    false,
+                );
+            }
+        };
+        if !done.status.success() {
+            let said = String::from_utf8_lossy(&done.stderr);
+            let said = said.lines().next().unwrap_or("").trim().to_string();
+            let reason = self.against(None).unwrap_err();
+            return (format!("unresolved: {reason}: {said}"), false);
+        }
+        let stdout = String::from_utf8_lossy(&done.stdout);
+        let first = stdout.lines().next().unwrap_or("").trim();
+        let Some(version) = parse(first) else {
+            return (format!("tool broken: {program} printed {first}"), false);
+        };
+        let installed = version
+            .split('.')
+            .take(self.pinned.split('.').count())
+            .collect::<Vec<_>>()
+            .join(".");
+        match self.against(Some(&installed)) {
+            Ok(line) => (line, true),
+            Err(reason) => (format!("unresolved: {reason}"), false),
+        }
+    }
+}
+
+/// Reads a version from the first line a tool prints about itself.
+pub(crate) type Reader = fn(&str) -> Option<String>;
+
+/// Whether `version` is numbers joined by dots, such as `22` or `3.12.4`, so
+/// a pin can be compared at its own precision.
+pub(crate) fn numbered(version: &str) -> bool {
+    !version.is_empty()
+        && version
+            .split('.')
+            .all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()))
 }
 
 /// A host or implementation that can evaluate the language, with the tracked
@@ -882,6 +940,31 @@ pub(crate) fn outside(pack: &str, root: &Path) -> Result<PathBuf, String> {
     Ok(state.join("packs").join(pack).join(tree))
 }
 
+/// `outside` as the shell text a bound stage expands when it runs, for its
+/// command's `directory`, with the root written `root`. A profile is shared
+/// between machines, so the text names the work tree by
+/// `git rev-parse --show-toplevel` in place of a path that holds on one
+/// machine alone. It is written to sit inside double quotes.
+pub(crate) fn outside_text(pack: &str, directory: &str) -> String {
+    let place: String = if directory == "." {
+        "root".into()
+    } else {
+        directory
+            .chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || "._/-".contains(c) {
+                    c
+                } else {
+                    '-'
+                }
+            })
+            .collect()
+    };
+    format!(
+        "${{MEOWPAW_STATE_DIR:-${{XDG_STATE_HOME:-$HOME/.local/state}}/meowpaw}}/packs/{pack}/$(git rev-parse --show-toplevel)/{place}"
+    )
+}
+
 /// Runs the invocation from `root` and keeps the working tree as it was:
 /// output the tool writes there by default goes to a directory outside it,
 /// and each file the run left anyway is named in `left` (REQ-2442). It
@@ -1208,12 +1291,28 @@ mod tests {
             both[1].lines(),
             [
                 "lint = \"(fixlint)\"",
-                "# lint: unbound in app, looked for .fixlint"
+                "# lint: unbound, in app, looked for .fixlint"
             ]
         );
         assert_eq!(
             both[2].lines(),
             ["# check: unbound, the pack binds nothing for it"]
+        );
+    }
+
+    #[test]
+    fn every_directory_leaving_a_stage_unbound_is_named_in_one_form() {
+        // REQ-3048: the first directory naming why a stage is unbound reads
+        // as every later one does.
+        let lone = || vec![Binding::unbound("lint", "looked for .fixlint")];
+        let table = across(&[("a".to_string(), lone()), ("b".to_string(), lone())]);
+        let lint = table.iter().find(|b| b.stage == "lint").unwrap();
+        assert_eq!(
+            lint.lines(),
+            [
+                "# lint: unbound, in a, looked for .fixlint",
+                "# lint: unbound, in b, looked for .fixlint"
+            ]
         );
     }
 

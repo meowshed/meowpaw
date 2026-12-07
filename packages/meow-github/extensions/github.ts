@@ -50,10 +50,6 @@ export default async function (pi: ExtensionAPI) {
   process.env.PATH = `${binDir}:${process.env.PATH ?? ""}`;
 
   async function governance(command: string, ctx: { hasUI: boolean; ui: { confirm(q: string): Promise<boolean> } }): Promise<string | undefined> {
-    if (!/\bgh\s/.test(command) || /\bgh\s+(?:api|auth|help|version)\b/.test(command)) {
-      return undefined;
-    }
-
     const { stdout } = await runGuard(
       join(binDir, "meow-github"), ["governance-guard"],
       { tool_name: "Bash", tool_input: { command } }, 10_000,

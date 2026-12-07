@@ -1,6 +1,7 @@
 ---
 name: header
 description: The licence header this repository declares for its files. It MUST be loaded before any new file is created in a repository with a REUSE.toml, a [licence] table in .meowpaw/profile.toml or licence headers in its files. It MUST NOT be used to change a header a file already carries.
+user-invocable: false
 ---
 
 <role>

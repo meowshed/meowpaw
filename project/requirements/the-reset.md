@@ -10,17 +10,20 @@ revised: 2026-12-01
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1070
 
-After the reset, the record MUST hold only the vision, the specifications, the
-requirements, the defects not done, the decision that authorised the reset,
-the reset's mapping and their indexes.
+After a reset, the record MUST hold only the vision, the specifications, the
+requirements, the defects not done, the decisions still in work, the reset's
+mapping and their indexes.
 
 Git history keeps every deleted record, and the owner ruled out an archive.
 Imposed by the owner's instruction on 2026-12-01, separately from the research
 that studied it.
+
+Amended by ADR-4990: a reset keeps no decision that authorised it, because on
+2026-12-06 the owner ruled that a reset needs none.
 
 ## REQ-5502
 
@@ -85,15 +88,21 @@ and no program can tell whether one still constrains anything.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1070
 
-The frozen check MUST pass the deletion of an approved record only where a
-decision in the same change names the deleted record.
+The frozen check MUST pass the deletion or the amendment of an approved record
+only where a decision, or the reset's mapping, in the same change authorises
+it.
 
 Without an authority every deletion would fail, and without the check none
-would be seen.
+would be seen. A reset is its own authority, because the person who runs it
+approves its pull request and its mapping names every deletion.
+
+Amended by ADR-4990: the reset's mapping authorises a deletion or an amendment
+with no decision, because on 2026-12-06 the owner ruled that a reset needs
+none.
 
 ## REQ-5512
 
@@ -149,19 +158,6 @@ Markdown.
 Today only a requirement cited outside a relation is checked, so a deleted
 decision cited in a specification passes.
 
-## REQ-5520
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: behavioural
-- elaborates: SPC-1100
-
-A deleted artifact's identifier MUST never be allocated again.
-
-A reused number would give every old citation a new meaning, and git history
-is where the deleted artifact still lives.
-
 ## REQ-5522
 
 - class: functional
@@ -189,36 +185,6 @@ records the deletion.
 The person who approves the pull request judges it, because the
 living-and-record principle allowed withdrawal and amendment and said nothing
 about deletion.
-
-## REQ-5526
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: static
-- elaborates: SPC-1070
-
-A requirement MUST name what it rests on: a research record, a specification
-or a person's instruction.
-
-The reset deletes the research every requirement elaborates, and the
-obligations it keeps rest on the specifications and the owner.
-
-## REQ-5528
-
-- class: non-functional
-- status: approved
-- revised: 2026-12-01
-- verification: judgement
-- verifier: person
-- elaborates: SPC-1090
-
-The reset and the change to how requirements are stored MUST land in one pull
-request.
-
-The person who approves the pull request judges it. Both rewrite the
-identifiers and files the checks read. Imposed by the owner's instruction on
-2026-12-01, separately from the research that studied it.
 
 ## REQ-5530
 

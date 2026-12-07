@@ -1,6 +1,7 @@
 ---
 name: mise
 description: The tasks mise resolves in this repository and what each can safely do. It MUST be loaded before running, listing or binding a mise task or a stage to one in a repository with a mise.toml or a mise task directory. It MUST NOT be used to trust a configuration.
+user-invocable: false
 ---
 
 <role>

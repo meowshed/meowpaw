@@ -12,7 +12,7 @@ broken. Code lives elsewhere, documentation lives in `docs/`, and the
 constitution is `CLAUDE.md` at the repository root, because the platform loads
 it only from there.
 
-ADR-4950 reset the record on 2026-12-01 to the vision, the specifications, the
+ADR-4990 reset the record on 2026-12-06 to the vision, the specifications, the
 requirements and the open defects, and git history holds everything it deleted.
 [`reset.md`](reset.md) gives every artifact the record held before the reset
 its outcome, and `paw show <id>` says where git history holds a deleted one.
@@ -32,18 +32,6 @@ under `requirements/`, and the indexes of requirements, decisions and research
 are generated from the tree.
 
 ## Defects
-
-[BUG-1800](bugs/BUG-1800-meow-github-reads-decisions-and-defects-from-fixed-directories.md)
-is fixed in #1175: `meow-github` finds decisions and defects where
-`[record.<kind>]` puts them, no longer only in `adrs/` and `bugs/`.
-
-[BUG-1790](bugs/BUG-1790-the-release-check-holds-every-unit-for-a-change-to-the-crate-s-tests.md)
-is fixed in #1170: the release check reads the crate without its tests, so a
-change to them holds no unit.
-
-[BUG-1780](bugs/BUG-1780-the-first-research-after-the-reset-has-no-index-it-can-have.md)
-is fixed in #1166: the research kind is indexed by `research/README.md`, so
-the first research after the reset can be indexed.
 
 [BUG-1360](bugs/BUG-1360-a-session-calls-a-tool-before-it-reports-the-route.md)
 is open: a session calls a tool before it reports the route, and its cause is

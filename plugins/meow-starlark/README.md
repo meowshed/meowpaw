@@ -75,7 +75,8 @@ The evidence of those stages is captured output: exit 4 means a file needs
 reformatting or a lint warning was found. Every Bazel command passes
 `--symlink_prefix=/`, because the convenience symlinks are the only output
 Bazel writes into your workspace, and `test` writes the build event protocol
-as JSON to `bep.json` under `$XDG_STATE_HOME/meowpaw/packs/meow-starlark/`. A
+as JSON to `bep.json` under `packs/meow-starlark/` in the harness's state
+directory, one for each work tree. A
 workspace with no test target makes `bazel test` exit 4. A Buck project binds
 no `test` or `build`, because Buck2 writes `buck-out` at the project's root and
 documents no flag that moves it. The pack binds neither `buildozer` nor a
@@ -86,13 +87,13 @@ table.
 
 `meow-starlark check` prints a finding for each of these and exits 1 on any:
 
-| Line                                                               | When                                                    |
-| ------------------------------------------------------------------ | ------------------------------------------------------- |
-| `<stage> runs buildifier with --format; its exit status is 0 ...`  | A stage runs buildifier with `--format`                 |
-| `<stage> runs buildifier without --mode=check, which rewrites ...` | A stage runs buildifier without `--mode=check`          |
-| `<stage> runs bazel without --symlink_prefix=/`                    | A stage runs `bazel build` or `bazel test` without it   |
-| `<dir>: bazel-* symlinks aren't ignored`                           | Such a stage exists and no ignore rule covers the links |
-| `<dir>: buck-out/ isn't ignored`                                   | A Buck project and no ignore rule covers `buck-out`     |
+| Line                                                               | When                                                             |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| `<stage> runs buildifier with --format; its exit status is 0 ...`  | A stage runs buildifier with `--format`                          |
+| `<stage> runs buildifier without --mode=check, which rewrites ...` | A stage runs buildifier without `--mode=check`                   |
+| `<stage> runs bazel without --symlink_prefix=/`                    | A stage runs `bazel build` or `bazel test` without it            |
+| `<dir>: bazel-* symlinks aren't ignored: <links>`                  | Such a stage exists and no ignore rule covers the links it names |
+| `<dir>: buck-out/ isn't ignored`                                   | A Buck project and no ignore rule covers `buck-out`              |
 
 With no finding it prints `no findings` and the groups it checked, and exits 0.
 

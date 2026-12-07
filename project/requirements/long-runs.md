@@ -10,11 +10,16 @@ revised: 2026-12-01
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1201
+- replaces: [REQ-3704, REQ-3724]
 
-The harness MUST support an unattended run that repeats until its completion condition holds or a stated bound is reached.
+An unattended run MUST repeat iterations of `/meow-flow:run` until `paw status` reports no requirement and no defect open, where a postponed requirement doesn't count as open, or until it reaches its iteration ceiling or its time limit.
+
+A postponed requirement waits on a stated condition, so counting it would keep a run going on work nobody may start. Both bounds are counted outside the model and mean the same in every session.
+
+Amended by ADR-4990: merges REQ-3704 and REQ-3724, which stated this rule's completion condition and its bounds.
 
 ## REQ-0874
 
@@ -30,11 +35,13 @@ A run MUST NOT extend its own completion condition or its own bounds.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1201
 
-A bound a run must not exceed, such as the iteration ceiling or the time limit, MUST be enforced by the program that invokes the model, and never requested of the model.
+A run's bounds, such as the iteration ceiling and the time limit, MUST be enforced by the program that holds the loop, and never requested of the model.
+
+Amended by ADR-4990: names the program that holds the loop, because inside the session no program invokes the model.
 
 ## REQ-0882
 
@@ -132,11 +139,23 @@ Rolling back destroys the evidence of what happened, which is what somebody stop
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1201
 
-A run MUST record whether it finished, reached a bound, was stuck or was cancelled as distinct endings, recording for a cancellation who cancelled it and when.
+A run MUST record whether it finished, reached a bound, was stuck or was cancelled as distinct endings.
+
+Amended by ADR-4990: splits out recording who cancelled a run and when into REQ-3754.
+
+## REQ-3754
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1201
+
+Where a run is cancelled, it MUST record who cancelled it and when.
 
 ## REQ-2660
 
@@ -174,18 +193,6 @@ Each iteration MUST receive the same frozen prompt and the path of the run's pro
 
 Inside one session no iteration starts from the same context, so the same stated input is what a program can still give every iteration.
 
-## REQ-3704
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: behavioural
-- elaborates: SPC-1201
-
-A run MUST repeat iterations of `/meow-flow:run` until `paw status` reports no requirement and no defect open, where a postponed requirement doesn't count as open.
-
-A postponed requirement waits on a stated condition, so counting it would keep a run going on work nobody may start.
-
 ## REQ-3712
 
 - class: functional
@@ -197,18 +204,6 @@ A postponed requirement waits on a stated condition, so counting it would keep a
 A prompt a person sends while a run is active, other than the start command, MUST end the run as cancelled.
 
 A Stop hook doesn't fire on an interrupt, so after `Esc` the run stays active and the hook would restart it at the end of the person's next turn. Ending the run on the next prompt keeps a person in control without a second command.
-
-## REQ-3724
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: behavioural
-- elaborates: SPC-1201
-
-A run MUST end when it reaches the iteration ceiling or the time limit.
-
-Both are counted outside the model and mean the same in every session.
 
 ## REQ-3726
 

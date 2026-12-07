@@ -21,7 +21,7 @@ const UNRESOLVED: u8 = 3;
 const FOUND: u8 = 1;
 const USAGE: &str = "usage: meow-go status | bind | check | toolchain";
 
-/// The names golangci-lint reads its configuration from (RES-0102).
+/// The names golangci-lint reads its configuration from (SPC-1340).
 const GOLANGCI: [&str; 4] = [
     ".golangci.yml",
     ".golangci.yaml",
@@ -30,7 +30,7 @@ const GOLANGCI: [&str; 4] = [
 ];
 
 /// What golangci-lint v2 merged into `staticcheck` or replaced with
-/// `linters.default` (RES-0102).
+/// `linters.default` (SPC-1340).
 const REMOVED: [&str; 4] = ["stylecheck", "gosimple", "disable-all", "enable-all"];
 
 /// What `check` checks, named in its clean report (REQ-2432).
@@ -469,12 +469,19 @@ fn bindings(repo: &Repo, module: &Module) -> Vec<Binding> {
     }
     let check = Binding::bound("check", "go", &format!("{prefix}go vet ./..."));
     // `go test` runs each documentation example that states its output
-    // (RES-0364).
+    // (SPC-1340).
     let test = Binding::bound("test", "go", &format!("{prefix}go test ./..."))
         .covering(&["unit tests", "documentation examples"])
         .requiring("documentation examples")
         .with_detector(&race(), repo.settings());
-    let build = Binding::bound("build", "go", &format!("{prefix}go build ./..."));
+    // `go build ./...` matching one main package writes its executable where
+    // it runs, so `-o` names a directory outside the tree (REQ-2442).
+    let out = pack::outside_text("meow-go", &module.directory);
+    let build = Binding::bound(
+        "build",
+        "go",
+        &format!("{prefix}mkdir -p \"{out}\" && go build -o \"{out}/\" ./..."),
+    );
     vec![format, lint, check, test, build]
 }
 
@@ -527,7 +534,9 @@ fn bind() -> u8 {
     }
     for (file, runner, pack) in [
         ("mise.toml", "mise", "meow-mise"),
+        (".mise.toml", "mise", "meow-mise"),
         ("Taskfile.yml", "Task", "meow-gotask"),
+        ("Taskfile.yaml", "Task", "meow-gotask"),
     ] {
         if repo.tracked.contains(file) {
             println!(
@@ -687,7 +696,7 @@ fn toolchain() -> u8 {
         declared_by: module.file.clone(),
     };
     // GOTOOLCHAIN=local keeps the go command from switching to the pin and
-    // reporting it as installed (RES-0364).
+    // reporting it as installed (SPC-1340).
     let done = std::process::Command::new("go")
         .arg("version")
         .env("GOTOOLCHAIN", "local")

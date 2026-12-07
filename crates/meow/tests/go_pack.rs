@@ -36,6 +36,8 @@ impl Drop for Dir {
 }
 
 const PROFILE: &str = "# stages are declared elsewhere\n";
+/// Where `go build` writes the executables, outside the tree (REQ-2442).
+const OUT: &str = "${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-go/$(git rev-parse --show-toplevel)";
 const MODULE: &str = "module example.com/x\n\ngo 1.26\n";
 const GOLANGCI_V2: &str = "version: \"2\"\nlinters:\n  default: standard\n";
 
@@ -185,7 +187,10 @@ fn tsk_5090_criterion_2_bind_prints_all_five_stages_bound_or_with_a_reason() {
         "{stdout}"
     );
     assert_eq!(bound(&stdout, "check").as_deref(), Some("go vet ./..."));
-    assert_eq!(bound(&stdout, "build").as_deref(), Some("go build ./..."));
+    assert_eq!(
+        bound(&stdout, "build").as_deref(),
+        Some(format!("mkdir -p \"{OUT}/root\" && go build -o \"{OUT}/root/\" ./...").as_str())
+    );
     let (dir, bin) = fixture(
         "bind-formatters",
         &[
@@ -227,7 +232,10 @@ fn tsk_5090_criterion_2_a_module_below_the_root_is_reached_with_cd() {
     let (_, stdout) = go(&dir.0, &bin.0, &["bind"]);
     assert_eq!(
         bound(&stdout, "build").as_deref(),
-        Some("cd api && go build ./...")
+        Some(
+            format!("cd api && mkdir -p \"{OUT}/api\" && go build -o \"{OUT}/api/\" ./...")
+                .as_str()
+        )
     );
     let (dir, bin) = fixture(
         "two",

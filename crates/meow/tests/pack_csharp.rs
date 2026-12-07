@@ -162,11 +162,39 @@ fn every_build_restores_explicitly_first() {
     }
 }
 
+/// The state directory a stage's output goes under, as the shell writes it.
+const STATE: &str = "\"${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-csharp/$(git rev-parse --show-toplevel)/";
+
+/// The double-quoted word following `flag` in `command`, quotes included.
+fn quoted_after(command: &str, flag: &str) -> String {
+    let (_, rest) = command
+        .split_once(&format!("{flag} \""))
+        .unwrap_or_else(|| panic!("{command} names no {flag}"));
+    let end = rest.find('"').unwrap();
+    format!("\"{}\"", &rest[..end])
+}
+
+/// `word` as the shell expands it in `repo`, with `home` as `$HOME` and no
+/// state directory set.
+fn expanded(repo: &Repo, word: &str, home: &str) -> String {
+    let done = std::process::Command::new("sh")
+        .arg("-c")
+        .arg(format!("printf %s {word}"))
+        .current_dir(&repo.0)
+        .env("HOME", home)
+        .env_remove("XDG_STATE_HOME")
+        .env_remove("MEOWPAW_STATE_DIR")
+        .output()
+        .unwrap();
+    String::from_utf8(done.stdout).unwrap()
+}
+
 #[test]
 fn output_goes_outside_the_working_tree() {
     // TSK-5095 criterion 3, REQ-2442: every dotnet command names one
-    // artifacts path outside the tree, the test results go under it, and
-    // the pack's own commands leave nothing behind.
+    // artifacts path outside the tree, under the harness's state directory
+    // and one per work tree, the test results go under it, and the pack's
+    // own commands leave nothing behind.
     let repo = configured("csharp-out");
     let before = repo.files();
     let run = repo.run(&["csharp", "bind"], &[]);
@@ -176,21 +204,25 @@ fn output_goes_outside_the_working_tree() {
     for stage in ["lint", "check", "test", "build"] {
         let command = run.bound(stage).unwrap();
         for part in command.split(" && ") {
-            let path = part
-                .split_once("--artifacts-path ")
-                .map(|(_, rest)| rest.split_whitespace().next().unwrap())
-                .unwrap_or_else(|| panic!("{stage}: {part} names no artifacts path"));
-            assert!(
-                path.starts_with("\"${TMPDIR:-/tmp}/meow-csharp/"),
-                "{stage}: {path}"
-            );
+            let path = quoted_after(part, "--artifacts-path");
+            assert_eq!(path, format!("{STATE}root\""), "{stage}: {part}");
         }
     }
     let test = run.bound("test").unwrap();
-    assert!(
-        test.contains("--logger trx --results-directory \"${TMPDIR:-/tmp}/meow-csharp/"),
-        "{test}"
+    assert_eq!(
+        quoted_after(&test, "--results-directory"),
+        format!("{STATE}root/test\"")
     );
+    let other = configured("csharp-out");
+    let path = quoted_after(&run.bound("build").unwrap(), "--artifacts-path");
+    let here = expanded(&repo, &path, "/home/x");
+    let there = expanded(&other, &path, "/home/x");
+    assert!(
+        here.starts_with("/home/x/.local/state/meowpaw/packs/meow-csharp/"),
+        "{here}"
+    );
+    assert!(!here.starts_with(&repo.0.display().to_string()), "{here}");
+    assert_ne!(here, there, "two work trees share one output directory");
 }
 
 #[test]
@@ -207,7 +239,7 @@ fn the_test_platform_global_json_selects_decides_the_report_flag() {
     let test = run.bound("test").unwrap();
     assert!(test.contains("dotnet test --solution Shop.slnx "), "{test}");
     assert!(
-        test.contains("--results-directory \"${TMPDIR:-/tmp}/meow-csharp/"),
+        test.contains(&format!("--results-directory {STATE}root/test\"")),
         "{test}"
     );
     assert!(test.ends_with(" -- --report-trx"), "{test}");
@@ -236,8 +268,8 @@ fn a_pinned_sdk_is_read_and_compared_with_the_installed_ones() {
         let run = repo.run(&["csharp", command], &[("DOTNET_ROOT", &unmet)]);
         assert_eq!(run.code(), 3, "{command}: {}", run.out());
         assert!(
-            run.out()
-                .contains("unresolved: dotnet 8.0.100 pinned, 9.0.100 installed"),
+            run.lines().iter().any(|l| l.contains("unresolved: ")
+                && l.ends_with("dotnet 8.0.100 pinned, 9.0.100 installed")),
             "{command}: {}",
             run.out()
         );
@@ -307,4 +339,149 @@ fn two_solutions_in_one_directory_bind_no_stage() {
         assert!(run.bound(stage).is_none(), "{stage}: {}", run.out());
         assert!(run.stage(stage)[0].contains("Other.sln"), "{}", run.out());
     }
+}
+
+#[test]
+fn a_profile_that_doesnt_parse_stops_every_command() {
+    // SPC-1190: status, bind and check stop at a profile that doesn't parse,
+    // as the other packs do, and bind prints no table.
+    let repo = configured("csharp-broken");
+    repo.write(".meowpaw/profile.toml", "[stages\n");
+    repo.git(&["add", "-A"]);
+    for command in ["status", "bind", "check"] {
+        let run = repo.run(&["csharp", command], &[]);
+        assert_eq!(run.code(), 3, "{command}: {}", run.out());
+        assert!(
+            run.out()
+                .contains("unresolved: the profile doesn't parse: "),
+            "{command}: {}",
+            run.out()
+        );
+        assert!(!run.out().contains("[stages]"), "{command}: {}", run.out());
+    }
+}
+
+#[test]
+fn a_project_overrides_the_props_it_imports_as_msbuild_evaluates_them() {
+    // REQ-2434: MSBuild imports Directory.Build.props before the project
+    // body, so a project setting TreatWarningsAsErrors to false overrides the
+    // props file, and a later definition in one file wins over an earlier one.
+    let project = "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>\n    <Nullable>disable</Nullable>\n    <Nullable>enable</Nullable>\n  </PropertyGroup>\n</Project>\n";
+    let repo = Repo::new(
+        "csharp-order",
+        &[
+            PROFILE,
+            ("App.csproj", project),
+            ("Directory.Build.props", POLICY),
+        ],
+    );
+    let run = repo.run(&["csharp", "check"], &[]);
+    assert_eq!(run.code(), 1, "{}", run.out());
+    assert!(
+        run.lines()
+            .iter()
+            .any(|l| l == ".: TreatWarningsAsErrors isn't set"),
+        "{}",
+        run.out()
+    );
+    assert!(
+        !run.out().contains("Nullable isn't enabled"),
+        "{}",
+        run.out()
+    );
+}
+
+#[test]
+fn only_the_nearest_props_and_the_targets_after_the_project_apply() {
+    // REQ-2434: MSBuild imports the nearest Directory.Build.props alone, and
+    // Directory.Build.targets after the project body, so a setting in a props
+    // file above the nearest one doesn't apply, and one in the targets file
+    // overrides the project.
+    let inner = "<Project>\n  <PropertyGroup>\n    <AnalysisLevel>latest</AnalysisLevel>\n  </PropertyGroup>\n</Project>\n";
+    let targets = "<Project>\n  <PropertyGroup>\n    <Nullable>enable</Nullable>\n  </PropertyGroup>\n</Project>\n";
+    let project = "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <Nullable>disable</Nullable>\n  </PropertyGroup>\n</Project>\n";
+    let repo = Repo::new(
+        "csharp-nearest",
+        &[
+            PROFILE,
+            ("src/App/App.csproj", project),
+            ("src/Directory.Build.props", inner),
+            ("Directory.Build.props", POLICY),
+            ("Directory.Build.targets", targets),
+        ],
+    );
+    let run = repo.run(&["csharp", "check"], &[]);
+    assert_eq!(run.code(), 1, "{}", run.out());
+    assert!(
+        run.lines()
+            .iter()
+            .any(|l| l == "src/App: TreatWarningsAsErrors isn't set"),
+        "{}",
+        run.out()
+    );
+    assert!(
+        !run.out().contains("Nullable isn't enabled"),
+        "{}",
+        run.out()
+    );
+}
+
+#[test]
+fn an_unmet_pin_names_its_directory_before_the_reason() {
+    // SPC-1360: the directory opens the line, so it doesn't read as part of
+    // the versions that end the reason.
+    let repo = Repo::new(
+        "csharp-where",
+        &[
+            PROFILE,
+            ("shop/App.csproj", PROJECT),
+            ("global.json", "{ \"sdk\": { \"version\": \"8.0.100\" } }\n"),
+        ],
+    );
+    let unmet = dotnet_root(&repo, &["9.0.100"]);
+    let check = repo.run(&["csharp", "check"], &[("DOTNET_ROOT", &unmet)]);
+    assert!(
+        check
+            .lines()
+            .iter()
+            .any(|l| l == "unresolved: in shop, dotnet 8.0.100 pinned, 9.0.100 installed"),
+        "{}",
+        check.out()
+    );
+    let bind = repo.run(&["csharp", "bind"], &[("DOTNET_ROOT", &unmet)]);
+    assert!(
+        bind.lines()
+            .iter()
+            .any(|l| l == "# unresolved: in shop, dotnet 8.0.100 pinned, 9.0.100 installed"),
+        "{}",
+        bind.out()
+    );
+}
+
+#[test]
+fn project_files_are_read_as_xml_and_never_as_text() {
+    // REQ-2424: a setting or a package named only in a comment sets nothing,
+    // and dotnet-tools.json configures CSharpier only by its tools key.
+    let project = "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <!-- <TreatWarningsAsErrors>true</TreatWarningsAsErrors>\n       Microsoft.NET.Test.Sdk comes later -->\n  <PropertyGroup>\n    <Nullable>enable</Nullable>\n  </PropertyGroup>\n</Project>\n";
+    let tools = "{ \"version\": 1, \"isRoot\": true, \"tools\": { \"dotnet-ef\": { \"version\": \"9.0.0\", \"commands\": [\"dotnet-ef\"] } }, \"note\": \"csharpier later\" }\n";
+    let repo = Repo::new(
+        "csharp-xml",
+        &[
+            PROFILE,
+            ("App.csproj", project),
+            (".config/dotnet-tools.json", tools),
+        ],
+    );
+    let run = repo.run(&["csharp", "bind"], &[]);
+    for stage in ["format", "lint", "test"] {
+        assert!(
+            run.stage(stage)[0].starts_with(&format!("# {stage}: unbound, ")),
+            "{stage}: {}",
+            run.out()
+        );
+    }
+    let tests = "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <ItemGroup>\n    <PackageReference Include=\"xunit.v3\" Version=\"3.1.0\" />\n  </ItemGroup>\n</Project>\n";
+    let with_tests = Repo::new("csharp-xml-tests", &[PROFILE, ("App.csproj", tests)]);
+    let run = with_tests.run(&["csharp", "bind"], &[]);
+    assert!(run.bound("test").is_some(), "{}", run.out());
 }

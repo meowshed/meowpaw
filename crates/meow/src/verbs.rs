@@ -1018,10 +1018,10 @@ fn run(root: &Path, scope: &Scope, args: &[String]) -> u8 {
 /// bound to no tree (REQ-0146, REQ-0148).
 fn evidence(root: &Path, scope: &Scope, args: &[String]) -> u8 {
     // The repository keeps no run output (REQ-3614), so the two flags that
-    // kept and listed it are refused, naming the decision, for one release.
+    // kept and listed it are refused, naming the specification that says so.
     if args.iter().any(|a| a == "--keep" || a == "--kept") {
         eprintln!(
-            "meow-checks evidence: kept evidence was removed by ADR-2300; cite the line `evidence` prints, and the pull request"
+            "meow-checks evidence: the repository keeps no run output (SPC-1040), so no evidence is kept; cite the line `evidence` prints, and the pull request"
         );
         return USAGE;
     }

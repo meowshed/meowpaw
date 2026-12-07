@@ -49,7 +49,8 @@ const CHECKS: [&str; 7] = [
     "rules",
 ];
 /// What every command says of a record in the form ADR-3090 retired.
-const OLD_FORM: &str = "the record holds epics or tasks, a form ADR-3090 retired; run paw upgrade";
+const OLD_FORM: &str =
+    "the record holds epics or tasks, a form SPC-1070 states is retired; run paw upgrade";
 
 const CLEAN: u8 = 0;
 const FOUND: u8 = 1;
@@ -737,8 +738,12 @@ fn check_frozen(rest: &[String]) -> u8 {
         Ok(opened) => opened,
         Err(code) => return code,
     };
-    let authority =
-        Regex::new(r"(?:Amended|Corrected) by (?:ADR|BUG|EPC)-\d{4}").expect("authority pattern");
+    let authority = if resets_since(&record, &repository, &base) {
+        r"(?:Amended|Corrected) by (?:(?:ADR|BUG|EPC)-\d{4}|the reset\b)"
+    } else {
+        r"(?:Amended|Corrected) by (?:ADR|BUG|EPC)-\d{4}"
+    };
+    let authority = Regex::new(authority).expect("authority pattern");
     let mut findings = Vec::new();
     for doc in &record.docs {
         let Some(kind) = doc.kind.map(|k| &record.layout.kinds[k]) else {
@@ -856,6 +861,40 @@ fn check_frozen(rest: &[String]) -> u8 {
     if findings.is_empty() { CLEAN } else { FOUND }
 }
 
+/// Each file under `within` that differs from the base or that git doesn't
+/// track yet, as the path the record shows it by.
+fn changed_since(repository: &Path, base: &str, within: &str) -> BTreeSet<String> {
+    let mut changed = BTreeSet::new();
+    for args in [
+        vec!["diff", "--name-only", base, "--", within],
+        vec!["ls-files", "--others", "--exclude-standard", "--", within],
+    ] {
+        let listed = profile::reading_git()
+            .args(&args)
+            .current_dir(repository)
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+            .unwrap_or_default();
+        changed.extend(listed.lines().map(str::to_string));
+    }
+    changed
+}
+
+/// Whether the change since `base` writes the reset's mapping, which makes
+/// the reset the authority for what it amends and deletes (REQ-5510).
+fn resets_since(record: &Record, repository: &Path, base: &str) -> bool {
+    let Ok(within) = declared_root(repository) else {
+        return false;
+    };
+    let changed = changed_since(repository, base, &within);
+    record
+        .docs
+        .iter()
+        .any(|d| kind_of(record, d) == "mapping" && changed.contains(&d.shown))
+}
+
 /// Each record approved or done at the base whose identifier no file in the
 /// working tree carries, because deleting an approved record is the largest
 /// change to it (BUG-1760, REQ-0398). A record that moved keeps its identifier,
@@ -886,20 +925,8 @@ fn deleted_since(record: &Record, repository: &Path, base: &str) -> Vec<String> 
         .map(|d| d.shown.split('#').next().unwrap_or(&d.shown))
         .collect();
     // A deletion a decision or the reset's mapping names in the same change has
-    // its authority, so it passes (ADR-4950).
-    let mut changed: BTreeSet<String> = BTreeSet::new();
-    for args in [
-        vec!["diff", "--name-only", base, "--", within.as_str()],
-        vec![
-            "ls-files",
-            "--others",
-            "--exclude-standard",
-            "--",
-            within.as_str(),
-        ],
-    ] {
-        changed.extend(git(&args).unwrap_or_default().lines().map(str::to_string));
-    }
+    // its authority, so it passes (REQ-5510).
+    let changed = changed_since(repository, base, &within);
     let authorised: BTreeSet<String> = record
         .docs
         .iter()
@@ -4198,6 +4225,32 @@ fn position(record: &Record, decision: &Doc) -> String {
 }
 
 /// The gate a draft of each kind waits at.
+/// Each draft waiting at a gate a run's posture can name, as its identifier,
+/// the gate's name in `[unattended] gates` and the gate as `paw status` says
+/// it; a draft of another kind waits at no gate the posture names.
+#[cfg(feature = "loop")]
+pub(crate) fn waiting_at_gates(repository: &Path) -> Vec<(String, &'static str, &'static str)> {
+    let (Ok(layout), Ok(root)) = (load_layout(), record_root(repository)) else {
+        return Vec::new();
+    };
+    let record = read_record(layout, repository, &root);
+    let known = known(&record);
+    known
+        .values()
+        .filter(|doc| bare(doc.value("status")) == "draft")
+        .filter_map(|doc| {
+            let kind = kind_of(&record, doc);
+            let gate = match kind {
+                "research" => "research",
+                "requirement" => "requirements",
+                "decision" => "design",
+                _ => return None,
+            };
+            Some((bare(doc.id()).to_string(), gate, gate_of(kind)))
+        })
+        .collect()
+}
+
 fn gate_of(kind: &str) -> &'static str {
     match kind {
         "research" => "the research gate",
@@ -4992,7 +5045,7 @@ fn brief(rest: &[String]) -> u8 {
     say!("# Report back");
     say!();
     quote(
-        "the method, ADR-1710 and ADR-2730",
+        "the method, SPC-1090 \"Delegated work\"",
         &BRIEF_REPORT.replace("RECORD", id),
     );
     CLEAN
@@ -5329,7 +5382,7 @@ fn new_identifier(rest: &[String]) -> u8 {
         Err(code) => return code,
     };
     if kind_named(&record, word).is_some_and(|k| record.layout.kinds[k].archived) {
-        say!("paw new: the {word} is retired (ADR-3090); a decision or a defect carries its plan");
+        say!("paw new: the {word} is retired (SPC-1070); a decision or a defect carries its plan");
         return FOUND;
     }
     let Some(k) = kind_named(&record, word).filter(|&k| record.layout.kinds[k].prefix.is_some())

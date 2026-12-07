@@ -76,12 +76,12 @@ With no finding it prints `no findings` and exits 0.
 
 ## What it reports instead of a table
 
-| Line                                                  | Means                                         |
-| ----------------------------------------------------- | --------------------------------------------- |
-| `unresolved: not a Lua and Neovim plugins repository` | Git tracks no marker                          |
-| `unresolved: Lua runtime not detected: ...`           | Nothing names the runtime for a directory     |
-| `unresolved: no profile at .meowpaw/profile.toml`     | `check` found no profile                      |
-| `unresolved: the profile doesn't parse: ...`          | `check` found a profile that isn't valid TOML |
+| Line                                                  | Means                                           |
+| ----------------------------------------------------- | ----------------------------------------------- |
+| `unresolved: not a Lua and Neovim plugins repository` | Git tracks no marker                            |
+| `unresolved: Lua runtime not detected: ...`           | Nothing names the runtime for a directory       |
+| `unresolved: no profile at .meowpaw/profile.toml`     | `check` found no profile                        |
+| `unresolved: the profile doesn't parse: ...`          | A command found a profile that isn't valid TOML |
 
 Each exits 3.
 

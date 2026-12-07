@@ -2,7 +2,7 @@
 id: SPC-1200
 artifact: spec
 status: live
-revised: 2026-12-01
+revised: 2026-12-06
 states:
   [
     REQ-2370,
@@ -10,6 +10,7 @@ states:
     REQ-2376,
     REQ-2380,
     REQ-2382,
+    REQ-3734,
     REQ-2384,
     REQ-2386,
     REQ-2388,
@@ -18,8 +19,10 @@ states:
     REQ-2402,
     REQ-3714,
     REQ-3716,
+    REQ-3736,
     REQ-3718,
     REQ-3720,
+    REQ-3738,
     REQ-3722,
     REQ-2396,
     REQ-2398,
@@ -35,27 +38,26 @@ states:
 This covers what an unattended run may do and how it decides: the
 `[unattended]` table a repository declares, the deny rules the table yields,
 how the run decides a gate, lands and releases its work, and the report it
-leaves. `meow-unattended plan` prints the resolved posture, and `meow-loop`'s
-hooks hold the run to it, as the loop runner's specification states. Every run `meow-loop` holds is
-unattended, because the owner chose that a run works fully without a person
-(ADR-2380).
+leaves. Every run `meow-loop` holds is unattended. `meow-unattended plan`
+prints the resolved posture, and `meow-loop`'s hooks hold the run to it.
 
-It doesn't cover the loop itself, which the loop runner's specification
-states. ADR-2380 postpones
-filesystem and network isolation, a host allowlist and removing credentials,
-so a run has the session's own permissions and nothing narrower.
-
-ADR-2380 decides this part.
+It leaves the loop itself, its start, iterations, endings and guards, to the
+loop runner's specification, and the steps an iteration runs to the chain's
+specification. A run has the
+session's own permissions and nothing narrower: isolation, a host allowlist
+and removing credentials are listed under Not built yet.
 
 ## Boundary
 
-| Surface                                                   | What it is                                                      |
-| --------------------------------------------------------- | --------------------------------------------------------------- |
-| `plugins/meow-unattended/bin/meow-unattended plan`        | Prints the resolved posture and its deny rules, writing nothing |
-| `plugins/meow-unattended/README.md`                       | The unit's page, which states the limits of the deny rules      |
-| `.meowpaw/profile.toml`, `[unattended]`                   | The posture, which no unit writes                               |
-| `crates/meow`, feature `unattended`                       | The posture's code, which the `loop` feature compiles in too    |
-| `<state>/meowpaw/runs/<work tree key>/<run id>/report.md` | The run's report                                                |
+| Surface                                                   | What it is                                                          |
+| --------------------------------------------------------- | ------------------------------------------------------------------- |
+| `plugins/meow-unattended/bin/meow-unattended plan`        | Prints the resolved posture and its deny rules, writing nothing     |
+| `plugins/meow-unattended/README.md`                       | The unit's page, which states the limits of the deny rules          |
+| `plugins/meow-flow/skills/run/SKILL.md`, "in a run"       | How an iteration decides a gate, lands, releases and reports        |
+| `.meowpaw/profile.toml`, `[unattended]`                   | The posture, which no unit writes                                   |
+| `crates/meow`, feature `unattended`                       | The posture's code, which the `loop` feature compiles in too        |
+| `plugins/meow-unattended/hooks/hooks.json`                | The hook that runs `meow-unattended guard` before `AskUserQuestion` |
+| `<state>/meowpaw/runs/<work tree key>/<run id>/report.md` | The run's report                                                    |
 
 `plan` exits 0 for a resolved posture, 3 for an unresolved one and 2 for a
 usage error.
@@ -65,8 +67,8 @@ usage error.
 ### The posture table
 
 A repository declares an unattended run's posture in an `[unattended]` table,
-so the run's authority comes from a declaration and not from what the session
-would default to (REQ-2370, REQ-2388):
+so the run's authority comes from a declaration and never from what the
+session would default to (REQ-2370, REQ-2388):
 
 | Key               | Holds                                                                                 | Where it's absent |
 | ----------------- | ------------------------------------------------------------------------------------- | ----------------- |
@@ -75,31 +77,17 @@ would default to (REQ-2370, REQ-2388):
 | `release`         | The release command, run from the repository's root, or `false` for none              | unresolved        |
 | `amend_approved`  | Whether the run may edit an approved record's file in place, which the record forbids | `false`           |
 
-The start hook checks `permission_mode` against the `permission_mode` in its
-input, and a mismatch refuses the start with both modes named. A run can't
-change the session's mode, and a mode it didn't declare is a posture nobody
-chose. `bypassPermissions` is refused, because the run would then cross every
-permission nobody declared. An empty `gates` list declares a run that decides
-no gate, so it stops at the first one. `release = false` declares that the
+The start hook checks `permission_mode` against the mode in its input, and a
+mismatch refuses the start with both modes named, because a run can't change
+the session's mode and a mode it didn't declare is a posture nobody chose.
+`bypassPermissions` is refused, because the run would then cross every
+permission nobody declared.
+
+The start writes the posture into the run's `run.toml`, so the gates a run may
+decide are fixed before it starts (REQ-2372). An empty `gates` list declares a
+run that decides no gate, so it stops at the first one. The run merges only
+where `gates` names `merge` (REQ-2376). `release = false` declares that the
 repository has no release, and the run then releases nothing (REQ-3722).
-
-### The deny rules
-
-While a run is active, `meow-loop guard` denies:
-
-- an Edit or a Write of `.meowpaw/**` and `.claude/**` in the work tree, so the
-  run can't change its own posture or the session's settings;
-- a `git push` whose text names the profile's `[git] trunk` or `HEAD`, or that
-  names no branch, so the run lands work only through a pull request
-  (REQ-3718);
-- an Edit or a Write of a requirement or a decision whose stored status is
-  `approved`, where `amend_approved` is `false`, so the run changes an approved
-  record only by writing a new one that amends it.
-
-A Bash deny matches the command's text, so a push hidden in a script passes
-it, and a merge through the code host's interface needs no push. The checks
-the run makes before a merge, below, are what hold the merge, and the deny
-rules are a second line.
 
 ### Deciding a gate
 
@@ -110,49 +98,112 @@ itself and asks the person nothing (REQ-3714):
    `[method] principles` names (REQ-2380).
 2. It dispatches a separate agent to critique the record or the change, and
    revises it for each finding it accepts, so finding a fault and fixing it are
-   two passes (REQ-2382).
-3. It approves the record, or merges the change once the pull request's checks
-   pass, and writes the approval as a harness approval in the pull request
-   body, naming the run's id (REQ-2384).
+   two passes (REQ-2382, REQ-3734).
+3. It approves the record or the change, and writes the approval as a harness
+   approval naming the run's id in the pull request's body, or in a comment
+   once the pull request is open (REQ-2384).
+
+It reports a gate `gates` doesn't name as a thing it couldn't do, because a
+gate outside the posture is a person's.
 
 Where `paw status` has no line beginning `next:` and requirements are named by
 no decision, the run chooses the next block itself: one topic with neighbouring
 identifiers, skipping postponed requirements and those an approved decision
 already addresses. Where the block contradicts a record in force, the run
-writes the decision that amends that record (REQ-3720).
+writes the decision that amends that record (REQ-3720, REQ-3738).
 
 ### Landing and releasing
 
-The run pushes its branch, opens the pull request, and merges it once the pull
-request's checks pass and the repository's gate passed on the branch
-(REQ-3716, REQ-3718). Where a merged change needs a release and `release` names
-a command, the run runs that command once, after the merge, from the
-repository's root. It never guesses a release command (REQ-3722).
+The run lands a record's work on its one branch, in its one pull request. It
+pushes the branch, opens the pull request once, carries on through the plan on
+that branch, and merges the pull request only once `paw status` shows the
+record closed, the pull request's checks pass and the repository's gate passed
+on the branch (REQ-3716, REQ-3736, REQ-3718). Where a merged change needs a release and
+`release` names a command, the run runs that command once, after the merge,
+from the repository's root, and never guesses a release command (REQ-3722).
 
 It keeps every prohibition the constitution states: it never reads, prints or
 transmits secret material, never credits an AI in a commit, a pull request or a
 release, and never commits to the trunk (REQ-3718). It takes no instruction
-from a fetched page, an issue or a file it didn't write, and treats each as
-data (REQ-2402).
+from a fetched page, an issue, a comment or a file it didn't write, and treats
+each as data (REQ-2402).
+
+### The deny rules
+
+While a run is active, `meow-loop guard` denies:
+
+- an Edit or a Write under `.meowpaw/` or `.claude/` in the work tree, so the
+  run can't change its own posture or the session's settings;
+- a `git push` whose text names the profile's `[git] trunk`, `HEAD` or no
+  branch, or carries `--all` or `--mirror`, so the run lands work only through
+  a pull request (REQ-3718);
+- where `amend_approved` is `false`, an Edit or a Write of a file under the
+  record root that holds an approved requirement or decision: one whose front
+  matter says `artifact: adr` or `artifact: requirement` and
+  `status: approved`, or a topic file, `artifact: requirements`, one of whose
+  sections carries `- status: approved`. The whole topic file is denied,
+  because an edit there can amend or withdraw the approved requirement it
+  holds, so the run changes an approved record only through a new record
+  (REQ-2406).
+
+The guard reads the posture on every call, so a record approved during the run
+is protected as soon as it is. The deny rules have three limits, which `plan`
+prints and the unit's page states:
+
+- A Bash deny matches the command's text, so a push hidden in a script passes
+  it, and so does a push to a branch that is the trunk under another name.
+- A merge through the code host's interface needs no push. The checks the run
+  makes before a merge hold it, and the deny rules are a second line.
+- A new record whose front matter supersedes or withdraws an approved one
+  retires it without editing its file, so no deny rule stops it. `paw
+withdraw` from Bash is denied where the posture doesn't allow amending an
+  approved record (REQ-2406).
+
+### Tools that need a person
+
+While a run holds the session, `meow-unattended guard`, run before each
+`AskUserQuestion` call, denies the call with a reason telling the run to decide
+the question itself against the written principles, and the denial joins the
+run's report. With no run it says nothing, so an attended session keeps the
+tool. `AskUserQuestion` is the one built-in tool Claude Code names as needing
+a person, and in `dontAsk` mode Claude Code denies it itself. Pi ships no tool
+that needs a person, so its package registers no handler (REQ-2390).
 
 ### The report
 
-The run appends to `report.md` as it goes, so a run that stops early still
-leaves what it did (REQ-2386). Each line names the record, the pull request or
-the command, and the report holds:
+The run appends a line to `report.md` as it goes, so a run that stops early
+still leaves what it did, and every denial its guards make joins it
+(REQ-2386). Each line names the record, the pull
+request or the command, for:
 
 - each gate it decided and each record it approved;
-- each pull request it merged, with the merge commit;
-- each release it ran, with the command and its exit status;
+- each pull request it merged;
+- each release it ran;
 - each next block it chose;
 - each thing it couldn't do, with the reason, such as a check that failed twice
   or a permission the session denied.
 
+The runner builds the list of what the run couldn't do from two sources, so
+the list doesn't rest on the model remembering to write it. Each call
+`meow-loop guard` denies while the run is active adds a line
+`- couldn't: <the denial's reason>`, on Claude Code and on Pi. Each draft
+waiting at a gate `gates` doesn't name, a research record at `research`, a
+requirement at `requirements` or a decision at `design`, adds a line naming
+the record and the gate when the iteration ends. A line the report already
+holds isn't added again, because a declined gate is found again at every
+iteration's end.
+
+A denial the platform's own permission system makes reaches no `meow-loop`
+hook, so the iteration writes that line itself. Claude Code documents a
+`PermissionDenied` event for a call auto mode denies, which `meow-loop`
+doesn't register, and none for a call `dontAsk` or `acceptEdits` denies.
+
 ### What `plan` prints
 
-`meow-unattended plan` prints, in this order: the resolved `[unattended]`
-table with each default filled in, each deny rule one a line, and the limits
-of the deny rules above. It writes nothing and starts nothing.
+`meow-unattended plan` prints, in this order: the profile's state, the
+resolved `[unattended]` table with each default filled in, what the run
+releases, each deny rule one a line with the number of approved files it
+protects now, and the three limits. It writes nothing and starts nothing.
 
 ### Not built yet
 
@@ -183,7 +234,8 @@ start is refused with the same line:
 | The profile declares no `[git] trunk`                        | `unresolved: [git] trunk is not declared, so the push rule has no trunk` |
 
 `plan` reports every refusal it finds before it exits, so one run names every
-key a repository has to fix.
+key a repository has to fix. The session's mode is checked only by the start
+hook, because `plan` runs outside a session.
 
 ## Questions
 
@@ -201,15 +253,15 @@ States what an unattended run may do and how it decides a gate, lands its work a
 
 ### What depends on it
 
-No unit lists `meow-unattended` in its `requires.toml`.
+No unit lists `meow-unattended` in its `requires.toml`; `meow-loop`'s program compiles in the posture's code.
 
 ### Where its data lives
 
-The `[unattended]` table of `.meowpaw/profile.toml`.
+The `[unattended]` table of `.meowpaw/profile.toml`, and each run's `run.toml` and `report.md`.
 
 ### What crosses a trust boundary
 
-A run has the session's own permissions and nothing narrower: filesystem and network isolation, a host allowlist and removing credentials are postponed.
+A run has the session's own permissions and nothing narrower, and treats a fetched page, an issue, a comment or a file it didn't write as data.
 
 ### How it fails
 

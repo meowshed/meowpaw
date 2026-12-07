@@ -35,7 +35,8 @@ The deny rules have three limits:
   it. The checks the run makes before a merge hold it, and the deny rules are a
   second line.
 - A new record whose front matter supersedes or withdraws an approved one retires
-  it without editing its file, so no deny rule stops it.";
+  it without editing its file, and `paw withdraw` edits a topic file from Bash,
+  so no deny rule stops either.";
 
 /// The table as it resolved, with each default filled in.
 #[cfg_attr(not(feature = "loop"), allow(dead_code))]
@@ -51,13 +52,27 @@ pub(crate) struct Posture {
 /// What each subcommand determines, what a person reads in its place, and its
 /// kinds of line (SPC-1080).
 #[cfg_attr(not(feature = "unattended"), allow(dead_code))]
-pub(crate) const HELP: [crate::help::Entry; 1] = [crate::help::Entry {
-    name: "plan",
-    determines: "the posture and deny rules an unattended run is held to, from the profile",
-    by_hand: "read the `[unattended]` table of `.meowpaw/profile.toml` and each default the specification states",
-    lines: "profile: unresolved: [unattended] permission_mode gates release amend_approved the deny Edit Bash none A The - denied, it. second it",
-    json: "",
-}];
+pub(crate) const HELP: [crate::help::Entry; 2] = [
+    crate::help::Entry {
+        name: "plan",
+        determines: "the posture and deny rules an unattended run is held to, from the profile",
+        by_hand: "read the `[unattended]` table of `.meowpaw/profile.toml` and each default the specification states",
+        lines: "profile: unresolved: [unattended] permission_mode gates release amend_approved the deny Edit Bash none A The - denied, it. second it so",
+        json: "",
+    },
+    crate::help::Entry {
+        name: "guard",
+        determines: "whether a call to a tool that needs a person is denied, because a run holds the session",
+        by_hand: "read whether `paw loop` holds an active run for the session the hook names",
+        lines: "<json>",
+        json: "hookSpecificOutput",
+    },
+];
+
+/// Why a run denies a tool that needs a person: nobody is there to answer, so
+/// a call would wait for nothing (REQ-2390).
+#[cfg(feature = "loop")]
+const NO_PERSON: &str = "meow-unattended: a run holds this session and no person answers it, so a question to a person is denied; decide it yourself against the written principles and record the decision in the run's report (REQ-2390)";
 
 #[cfg_attr(not(feature = "unattended"), allow(dead_code))]
 pub fn main(args: &[String]) -> u8 {
@@ -67,11 +82,28 @@ pub fn main(args: &[String]) -> u8 {
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     match args.as_slice() {
         ["plan"] => plan(&root()),
+        ["guard"] => guard(),
         _ => {
-            eprintln!("usage: meow-unattended plan");
+            eprintln!("usage: meow-unattended plan | guard");
             2
         }
     }
+}
+
+/// The `PreToolUse` hook on the tools that need a person: while the session
+/// holds an active run, it denies the call, and the denial joins the run's
+/// report. With no run, or in a build without the runner, it says nothing.
+fn guard() -> u8 {
+    let mut text = String::new();
+    let _ = std::io::Read::read_to_string(&mut std::io::stdin(), &mut text);
+    #[cfg(feature = "loop")]
+    {
+        let event: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
+        if crate::runloop::run_is_active(&event) {
+            crate::runloop::refuse(&event, NO_PERSON);
+        }
+    }
+    0
 }
 
 fn root() -> PathBuf {
@@ -143,7 +175,7 @@ fn plan(root: &Path) -> u8 {
         println!("  none for an approved record: amend_approved is true");
     } else {
         println!(
-            "  Edit or Write of an approved requirement or decision ({} files now), so the run amends one by writing a new record",
+            "  Edit or Write of a file holding an approved requirement or decision ({} files now), a topic file included, so the run amends or withdraws one only through a new record",
             approved(&record_root).len()
         );
     }
@@ -272,6 +304,24 @@ fn table_text(posture: &Posture) -> String {
     )
 }
 
+/// Whether a command's text runs `paw withdraw`, which amends an approved
+/// requirement (REQ-2406). Like `push_denied`, it reads the text and not what
+/// it expands to.
+#[cfg_attr(not(feature = "loop"), allow(dead_code))]
+pub(crate) fn withdraws(command: &str) -> bool {
+    command
+        .split(['&', ';', '|', '\n'])
+        .map(|part| part.split_whitespace().collect::<Vec<_>>())
+        .any(|words| {
+            let Some(program) = words.first() else {
+                return false;
+            };
+            let rest = &words[1..];
+            (*program == "paw" || program.ends_with("/paw"))
+                && (rest.first() == Some(&"withdraw") || rest.starts_with(&["record", "withdraw"]))
+        })
+}
+
 /// Whether a command's text is a `git push` the posture forbids: one that
 /// names the trunk or `HEAD`, pushes every branch, or names no branch, so a
 /// run lands work only through a pull request (REQ-3718). It reads the text
@@ -318,8 +368,11 @@ pub(crate) fn push_denied(command: &str, trunk: &str) -> bool {
     denied
 }
 
-/// Each requirement and decision under the record whose front matter says
-/// `status: approved`.
+/// Each file under the record that holds an approved requirement or decision:
+/// a requirement or decision whose front matter says `status: approved`, and a
+/// topic file, `artifact: requirements`, one of whose sections carries a
+/// `- status: approved` line. A write to a topic file is denied whole, because
+/// an edit there can amend or withdraw the approved requirement it holds.
 pub(crate) fn approved(record: &Path) -> Vec<PathBuf> {
     let mut files = Vec::new();
     markdown_under(record, &mut files);
@@ -334,8 +387,14 @@ pub(crate) fn approved(record: &Path) -> Vec<PathBuf> {
                     .find(|(k, _)| k == key)
                     .map(|(_, v)| v.as_str())
             };
-            matches!(field("artifact").map(bare), Some("requirement" | "adr"))
-                && field("status").map(bare) == Some("approved")
+            match field("artifact").map(bare) {
+                Some("requirement" | "adr") => field("status").map(bare) == Some("approved"),
+                Some("requirements") => text.lines().any(|line| {
+                    line.strip_prefix("- status:")
+                        .is_some_and(|status| bare(status) == "approved")
+                }),
+                _ => false,
+            }
         })
         .collect()
 }
@@ -428,6 +487,19 @@ mod tests {
     }
 
     #[test]
+    fn a_command_that_withdraws_a_record_is_recognised() {
+        // REQ-2406: `paw withdraw` amends an approved requirement, so a run
+        // that may not amend one may not run it.
+        assert!(withdraws(
+            "plugins/meow-flow/bin/paw withdraw REQ-0001 --by ADR-0002"
+        ));
+        assert!(withdraws("paw record withdraw REQ-0001 --by ADR-0002"));
+        assert!(withdraws("cd x && paw withdraw REQ-0001 --by ADR-0002"));
+        assert!(!withdraws("paw status"));
+        assert!(!withdraws("echo paw withdraw is documented"));
+    }
+
+    #[test]
     fn a_push_is_denied_unless_it_names_a_branch_that_is_not_the_trunk() {
         assert!(push_denied("git push", "main"));
         assert!(push_denied("git push origin", "main"));
@@ -438,6 +510,30 @@ mod tests {
         assert!(!push_denied("git push origin feat/x", "main"));
         assert!(!push_denied("git push -u origin feat/x", "main"));
         assert!(!push_denied("git status", "main"));
+    }
+
+    #[test]
+    fn a_topic_file_holding_an_approved_requirement_is_protected() {
+        let record = std::env::temp_dir().join(format!(
+            "meow-unattended-approved-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let topic = |status: &str| {
+            format!(
+                "---\nartifact: requirements\ntopic: t\nrevised: 2026-01-01\n---\n\n# T\n\n## REQ-0001\n\n- class: functional\n- status: draft\n\nThe run MUST stop.\n\n## REQ-0002\n\n- class: functional\n- status: {status}\n\nThe run MUST end.\n"
+            )
+        };
+        let dir = record.join("requirements");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("held.md"), topic("approved")).unwrap();
+        std::fs::write(dir.join("drafts.md"), topic("draft")).unwrap();
+        let found = approved(&record);
+        let _ = std::fs::remove_dir_all(&record);
+        assert_eq!(found, vec![dir.join("held.md")]);
     }
 
     #[test]

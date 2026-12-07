@@ -6,6 +6,20 @@ revised: 2026-12-01
 
 # How requirements are stored
 
+## REQ-4602
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: behavioural
+- elaborates: SPC-1070
+
+A command that writes a record MUST change only the lines it owns, leaving a
+result that passes `paw check` without the command's help.
+
+A hand edit stays valid, so the record can be read and written with an editor
+and without the tool.
+
 ## REQ-5400
 
 - class: functional
@@ -66,15 +80,17 @@ About 75% of each index measured on 2026-12-01 was padding to its widest cell.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1100
 
 The record MUST let one requirement replace several, naming each requirement
 it replaces.
 
-Nothing merges a requirement today, so the set only grows: Vlie added 784 in
-November 2026.
+Without a merge the set only grows: Vlie added 784 in November 2026, before
+the record could merge one.
+
+Amended by ADR-4990: states its reason without "today", because the record now merges requirements through `replaces`.
 
 ## REQ-5410
 
@@ -106,13 +122,15 @@ A repository such as Vlie holds 2,748 requirements one to a file, and no person 
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1070
 
-The ground rule MUST apply only to a draft requirement, so a requirement approved before the rule keeps the rules it was approved under.
+The rule that a requirement names what it rests on MUST apply only to a draft requirement, so a requirement approved before the rule keeps the rules it was approved under.
 
 An approved record can't be changed to meet a rule written after it, and applying the rule to every approved requirement reported 2,114 findings in Vlie.
+
+Amended by ADR-4990: names the rule it limits, because REQ-5526, which called it the ground rule, merged into REQ-2876.
 
 ## REQ-5416
 

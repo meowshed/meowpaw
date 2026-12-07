@@ -2,7 +2,7 @@
 id: SPC-1220
 artifact: spec
 status: live
-revised: 2026-12-01
+revised: 2026-12-06
 states:
   [
     REQ-2732,
@@ -11,7 +11,6 @@ states:
     REQ-2738,
     REQ-2740,
     REQ-2744,
-    REQ-2745,
     REQ-2746,
     REQ-5524,
   ]
@@ -24,15 +23,11 @@ states:
 ## Scope
 
 This covers a repository's constitution, `CLAUDE.md` at its root: what it
-carries, what it leaves out, the length `paw check` reports, how
-`/meow-flow:init` writes one and how the design step keeps it free of
-contradiction.
+carries, the length `paw check` reports, how `/meow-flow:init` writes one and
+how the design step keeps its rules from pulling against each other.
 
-It leaves the rules a unit ships to SPC-1030, which holds that none depends on
-being read last, the other living documents to SPC-1070 and SPC-1230, and the
-rest of `/meow-flow:init` to SPC-1090.
-
-ADR-2570 decides it.
+It leaves the rules a unit ships to SPC-1030, the other living documents to
+SPC-1070 and SPC-1230, and the rest of `/meow-flow:init` to SPC-1090.
 
 ## Boundary
 
@@ -41,34 +36,33 @@ ADR-2570 decides it.
 | `CLAUDE.md`                                       | The repository's constitution, at its root                     |
 | `plugins/meow-flow/templates/constitution.md`     | The template `/meow-flow:init` writes a constitution from      |
 | `paw check`                                       | Reports a constitution over its target length, failing nothing |
-| `plugins/meow-flow/skills/method/steps/design.md` | Asks whether a decision's rule pulls against one already there |
+| `plugins/meow-flow/skills/method/steps/design.md` | Rule D25: whether a decision's rule pulls against one in force |
 
 ## Behaviour
 
 ### What it carries
 
-A constitution carries what is always relevant, can't be checked and can't be
-derived (REQ-2744). It carries no procedure, no material specific to a
-language, no explanation of the method and nothing the repository already
-shows, because each of those loads on demand or is visible in the tree
-(REQ-2745). Each rule names a command, a path or a value (REQ-2736). A rule
-that must hold every time names the check that holds it, so the constitution
-is never its only carrier (REQ-2732).
+A constitution carries only what is always relevant, can't be checked and
+can't be derived: no procedure, no material specific to a language, no
+explanation of the method and nothing the repository already shows, because
+each of those loads on demand or is visible in the tree (REQ-2744). Each rule
+names a command, a path or a value (REQ-2736). A rule that must hold every
+time names the check that holds it, so the constitution is never its only
+carrier (REQ-2732).
 
-When the constitution is rewritten, each rule whose failure hasn't recurred in
-the evidence of the last ten merged pull requests is proposed for removal, with that
-count (REQ-2746).
+This repository's `CLAUDE.md` states when an approved record may be deleted
+and what records the deletion (REQ-5524). The frozen check, which the
+specification of checking the record states, holds that rule.
 
 ### Its length
 
 `paw check` counts the constitution's lines and, over 200, prints
 `CLAUDE.md: over its target of 200 lines at <n>; cut it` after the checks'
-findings (REQ-2734). The line is advice and no finding: it counts towards no
-check's findings and leaves the exit status as the checks set it, because 200
-lines is a target and a hard limit would cut rules to fit a number. Where no
-`CLAUDE.md` exists at the root, `paw check` prints nothing about it.
+findings (REQ-2734). The line is advice: it counts towards no check's findings
+and leaves the exit status as the checks set it, because 200 lines is a target
+and a hard limit would cut rules to fit a number.
 
-### The harness's instructions and a repository's
+### What `/meow-flow:init` writes
 
 The harness's own instructions, its skills, step files and output style, and a
 repository's constitution are separate documents. `/meow-flow:init` writes a
@@ -81,14 +75,15 @@ check that holds it where one exists.
 ### Rules that pull against each other
 
 For each decision that adds a rule to the constitution, the design step asks
-whether the rule pulls against one already there. Two that do become one rule
-with its exception stated, written in the same decision (REQ-2738).
+whether the rule pulls against one already there. The decision writes two that
+do as one rule with its exception stated (REQ-2738).
 
-### Deleting an approved record
+### Not built yet
 
-The constitution states when an approved record may be deleted: only where a
-decision or the reset's mapping in the same change names it, with git history
-holding what it said (REQ-5524).
+These are required and not built. Each waits on the condition it names, and
+the record reads it as open until this section stops listing it.
+
+- A rule MUST be removed from the constitution when the failure it prevents stops recurring. (REQ-2746) It waits until: a decision addresses it, because no step or check proposes a rule for removal.
 
 ## Failure paths
 
@@ -111,11 +106,11 @@ States what a repository's constitution, `CLAUDE.md`, carries and leaves out.
 
 ### What it depends on
 
-unanswered
+The constitution template `meow-flow` ships, and `paw check` for its length.
 
 ### What depends on it
 
-unanswered
+Every step of the method, which reads `CLAUDE.md` before it produces anything, as SPC-1090 states.
 
 ### Where its data lives
 

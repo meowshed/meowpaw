@@ -62,6 +62,7 @@ KEPT = re.compile(
     r"|\[verbs[\].]"  # the deprecated profile table
     r"|\"verbs\""  # the key of the tool's JSON report
     r"|\bVERBS\b"  # a constant
+    r"|uses the verb\b|names each verb\b"  # the grammatical verb of a sentence
 )
 
 

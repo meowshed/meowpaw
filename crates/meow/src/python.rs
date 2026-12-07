@@ -11,18 +11,18 @@
 //! (SPC-1190, REQ-0133).
 
 use crate::detect::{self, Marker};
-use crate::pack::{self, Binding, Candidate, Environment, State};
+use crate::pack::{self, Binding, Candidate, Environment, Pin, State};
 use crate::profile::{self, Profile};
 use crate::tree::{self, Tree, commands, file_name, program};
 use std::collections::BTreeSet;
 
 const UNRESOLVED: u8 = 3;
 const FOUND: u8 = 1;
-const USAGE: &str = "usage: meow-python status | bind [<directory>] | check [<directory>]";
+const USAGE: &str = "usage: meow-python status | bind [<directory>] | check [<directory>] | toolchain [<directory>]";
 const NOT_DETECTED: &str = "not a Python repository";
 
 /// Each environment tool, the lockfile it writes and the table it owns in
-/// `pyproject.toml` (RES-0363).
+/// `pyproject.toml` (SPC-1330).
 const ENVIRONMENTS: [(&str, &str, &str); 3] = [
     ("uv", "uv.lock", "uv"),
     ("poetry", "poetry.lock", "poetry"),
@@ -33,12 +33,10 @@ const MISE_CONFIGURATION: [&str; 2] = ["mise.toml", ".mise.toml"];
 const TASKFILES: [&str; 2] = ["Taskfile.yml", "Taskfile.yaml"];
 /// The tools whose bare name a stage must not run, by the environment's rule.
 const WATCHED: [&str; 6] = ["ruff", "mypy", "pyright", "pyrefly", "ty", "pytest"];
-/// Where Ruff's cache goes: outside the tree (REQ-2442).
-const RUFF_CACHE: &str = "--cache-dir \"${TMPDIR:-/tmp}/ruff-cache\"";
 
 /// What each subcommand determines, what a person reads in its place, and its
 /// kinds of line (SPC-1080).
-pub(crate) const HELP: [crate::help::Entry; 3] = [
+pub(crate) const HELP: [crate::help::Entry; 4] = [
     crate::help::Entry {
         name: "status",
         determines: "which projects this repository holds, the environment tool each declares and the tools each configured",
@@ -60,6 +58,13 @@ pub(crate) const HELP: [crate::help::Entry; 3] = [
         lines: "meow-python profile: unknown unresolved: format lint check test build ruff mypy pytest <path> no",
         json: "",
     },
+    crate::help::Entry {
+        name: "toolchain",
+        determines: "whether the Python version .python-version pins is the one installed",
+        by_hand: "read .python-version and compare it with the output of `python3 --version` run in the project's directory",
+        lines: "meow-python profile: unknown unresolved: toolchain: tool",
+        json: "",
+    },
 ];
 
 pub fn main(args: &[String]) -> u8 {
@@ -77,6 +82,8 @@ pub fn main(args: &[String]) -> u8 {
         ["bind", directory] => bind(Some(directory)),
         ["check"] => check(None),
         ["check", directory] => check(Some(directory)),
+        ["toolchain"] => toolchain(None),
+        ["toolchain", directory] => toolchain(Some(directory)),
         _ => {
             eprintln!("{USAGE}");
             2
@@ -86,7 +93,7 @@ pub fn main(args: &[String]) -> u8 {
 
 /// Each tracked `pyproject.toml` marks its directory (REQ-2336, REQ-3048). A
 /// `setup.py` or a `requirements.txt` alone marks nothing, because it
-/// predates the convention (RES-0103). It reads paths alone, so no tool
+/// predates the convention (SPC-1330). It reads paths alone, so no tool
 /// starts.
 pub(crate) fn markers(tracked: &BTreeSet<String>) -> Vec<Marker> {
     detect::by_name(tracked, &["pyproject.toml"])
@@ -218,9 +225,13 @@ fn configs(tree: &Tree, directory: &str, table: &toml::Table) -> Configs {
         &[&["ruff"]],
         &[],
     );
+    // An INI file configures a tool by a section header of its own line,
+    // so a name in a comment or a value configures nothing (REQ-2424).
     let setup = |name: &str, section: &str| {
-        tree.here(directory, name)
-            .filter(|path| tree.text(path).is_some_and(|text| text.contains(section)))
+        tree.here(directory, name).filter(|path| {
+            tree.text(path)
+                .is_some_and(|text| text.lines().any(|line| line.trim() == section))
+        })
     };
     order(
         &mut found.mypy,
@@ -266,7 +277,52 @@ fn addopts(tree: &Tree, table: &toml::Table, applied: Option<&String>) -> String
         .collect::<Vec<_>>()
         .join(" ");
     }
-    tree.text(file).unwrap_or_default()
+    let text = tree.text(file).unwrap_or_default();
+    match file_name(file) {
+        "pytest.toml" | ".pytest.toml" => text
+            .parse::<toml::Table>()
+            .ok()
+            .and_then(|t| t.get("pytest")?.get("addopts").map(|v| v.to_string()))
+            .unwrap_or_default(),
+        "setup.cfg" => ini_value(&text, "tool:pytest", "addopts").unwrap_or_default(),
+        _ => ini_value(&text, "pytest", "addopts").unwrap_or_default(),
+    }
+}
+
+/// The value of `key` in `[section]` of an INI file, with its continuation
+/// lines, which are indented, joined by spaces (REQ-2424).
+fn ini_value(text: &str, section: &str, key: &str) -> Option<String> {
+    let mut inside = false;
+    let mut value: Option<String> = None;
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with('[') && trimmed.ends_with(']') {
+            if value.is_some() {
+                break;
+            }
+            inside = trimmed[1..trimmed.len() - 1].trim() == section;
+            continue;
+        }
+        if !inside || trimmed.starts_with('#') || trimmed.starts_with(';') {
+            continue;
+        }
+        let indented = line.starts_with([' ', '\t']);
+        match value.as_mut() {
+            Some(found) if indented && !trimmed.is_empty() => {
+                found.push(' ');
+                found.push_str(trimmed);
+            }
+            Some(_) => break,
+            None => {
+                if let Some((name, rest)) = trimmed.split_once(['=', ':'])
+                    && name.trim() == key
+                {
+                    value = Some(rest.trim().to_string());
+                }
+            }
+        }
+    }
+    value
 }
 
 fn status() -> u8 {
@@ -412,12 +468,17 @@ fn bindings(
     env: Option<&(&'static str, String)>,
 ) -> Vec<Binding> {
     let found = configs(tree, directory, table);
+    // Ruff's cache goes outside the tree, one per work tree (REQ-2442).
+    let cache = format!(
+        "--cache-dir \"{}/ruff\"",
+        pack::outside_text("meow-python", directory)
+    );
     let first = |files: &Vec<String>| files.first().cloned().into_iter().collect::<Vec<_>>();
     let format = pack::choose(
         "format",
         &[Candidate::new(
             "ruff",
-            &format!("ruff format --check {RUFF_CACHE} ."),
+            &format!("ruff format --check {cache} ."),
             first(&found.ruff),
         )],
         ".ruff.toml, ruff.toml and a [tool.ruff] table in pyproject.toml",
@@ -426,7 +487,7 @@ fn bindings(
         "lint",
         &[Candidate::new(
             "ruff",
-            &format!("ruff check {RUFF_CACHE} ."),
+            &format!("ruff check {cache} ."),
             first(&found.ruff),
         )],
         ".ruff.toml, ruff.toml and a [tool.ruff] table in pyproject.toml",
@@ -630,6 +691,48 @@ fn check(argument: Option<&str>) -> u8 {
     }
     found.iter().for_each(|line| println!("{line}"));
     FOUND
+}
+
+/// Compares the Python version `.python-version` pins with the interpreter
+/// installed (REQ-2428). It runs `python3 --version` in the project's
+/// directory, where a version manager reads the pin, and exits 3 where the
+/// pin isn't met.
+fn toolchain(argument: Option<&str>) -> u8 {
+    println!("meow-python toolchain");
+    let tree = Tree::read();
+    let directory = match target(&tree, argument) {
+        Ok(directory) => directory,
+        Err(reason) => {
+            println!("unresolved: {reason}");
+            return UNRESOLVED;
+        }
+    };
+    for line in profile::report(&tree.profile(&directory)) {
+        println!("{line}");
+    }
+    let Some(path) = tree.here(&directory, ".python-version") else {
+        println!("toolchain: nothing pinned");
+        return 0;
+    };
+    let text = tree.text(&path).unwrap_or_default();
+    let version = text.lines().next().unwrap_or("").trim().to_string();
+    if !pack::numbered(&version) {
+        println!("toolchain: {path} pins python {version}, no version");
+        return 0;
+    }
+    let pin = Pin {
+        tool: "python".into(),
+        pinned: version,
+        declared_by: path,
+    };
+    let (line, met) = pin.compare(
+        "python3",
+        &["--version"],
+        &tree.root.join(&directory),
+        |said| said.strip_prefix("Python ").map(str::to_string),
+    );
+    println!("{line}");
+    if met { 0 } else { UNRESOLVED }
 }
 
 /// The findings in the stages and the files behind them (REQ-2426, REQ-2434,

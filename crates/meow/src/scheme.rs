@@ -159,9 +159,10 @@ fn status() -> u8 {
         if project.is_racket() {
             let info = join(&project.dir, "info.rkt");
             let text = tree.text(&info).unwrap_or_default();
+            let defined = definitions(&text);
             let declared: Vec<&str> = ["test-omit-paths", "test-include-paths"]
                 .into_iter()
-                .filter(|key| text.contains(key))
+                .filter(|key| defined.iter().any(|d| d == key))
                 .collect();
             if declared.is_empty() {
                 println!(
@@ -175,6 +176,54 @@ fn status() -> u8 {
         }
     }
     code
+}
+
+/// The names an `info.rkt` defines with `(define <name> ...)`, read as Racket
+/// tokens, so a name inside a comment or a string defines nothing (REQ-2424).
+fn definitions(text: &str) -> Vec<String> {
+    let mut tokens: Vec<String> = Vec::new();
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            ';' => {
+                for c in chars.by_ref() {
+                    if c == '\n' {
+                        break;
+                    }
+                }
+            }
+            '"' => {
+                let mut escaped = false;
+                for c in chars.by_ref() {
+                    match c {
+                        '\\' if !escaped => escaped = true,
+                        '"' if !escaped => break,
+                        _ => escaped = false,
+                    }
+                }
+                tokens.push("\"".into());
+            }
+            '(' | '[' => tokens.push("(".into()),
+            ')' | ']' => tokens.push(")".into()),
+            c if c.is_whitespace() => {}
+            c => {
+                let mut word = c.to_string();
+                while let Some(&n) = chars.peek() {
+                    if n.is_whitespace() || "()[]\";".contains(n) {
+                        break;
+                    }
+                    word.push(n);
+                    chars.next();
+                }
+                tokens.push(word);
+            }
+        }
+    }
+    tokens
+        .windows(3)
+        .filter(|w| w[0] == "(" && w[1] == "define")
+        .map(|w| w[2].clone())
+        .collect()
 }
 
 /// The five stages for one project, in the order `bind` prints them.

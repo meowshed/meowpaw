@@ -524,9 +524,8 @@ fn a_step_whose_input_kind_is_out_of_use_refuses() {
     assert!(text.contains("record.research.enabled"), "{text}");
 }
 
-/// ADR-4970 outcome 6, REQ-5708: a requirement sourced from a tracker is
-/// reported as not built yet, naming the decision that leaves it to a later
-/// one, and never as found or missing.
+/// REQ-5708: a requirement sourced from a tracker is reported as not built
+/// yet, naming the specification that says so, and never as found or missing.
 #[test]
 fn an_artifact_from_a_tracker_is_reported_as_not_built_yet() {
     let dir = without(
@@ -538,7 +537,7 @@ fn an_artifact_from_a_tracker_is_reported_as_not_built_yet() {
     let text = said(&show);
     assert_ne!(show.status.code(), Some(0), "{text}");
     assert!(
-        text.contains("not built yet") && text.contains("ADR-4970"),
+        text.contains("not built yet") && text.contains("SPC-1410") && !text.contains("ADR-4970"),
         "{text}"
     );
     assert!(!text.contains("resolves to nothing"), "{text}");

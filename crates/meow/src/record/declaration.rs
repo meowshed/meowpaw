@@ -275,7 +275,7 @@ impl Declaration {
         let source = kind.source.value.as_str();
         (source != FILES).then(|| {
             format!(
-                "record.{name}.source names {source}, and reading a {name} from a source other than this repository's files is not built yet: ADR-4970 leaves it to a later decision"
+                "record.{name}.source names {source}, and reading a {name} from a source other than this repository's files is not built yet, as SPC-1410 states"
             )
         })
     }

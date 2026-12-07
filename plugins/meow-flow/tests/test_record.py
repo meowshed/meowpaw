@@ -2703,6 +2703,41 @@ class Grouped(unittest.TestCase):
         done = repository.run("check", "frozen", "--base", "HEAD")
         self.assertEqual(done.returncode, 0, done.stdout)
 
+    def reset_in_change(self, repository):
+        """A reset's mapping written in the change under test, with no decision beside it."""
+        repository.write("reset.md", "---\nid: reset\nartifact: mapping\nstatus: live\nrevised: 2026-01-01\n"
+                                     "base: HEAD\n---\n\n# The reset\n\n- REQ-0005: dropped: gone\n")
+
+    def test_a_deletion_the_reset_names_passes_without_a_decision(self):
+        """REQ-5510: the reset's mapping in the same change authorises a deletion on its own."""
+        repository = self.repo()
+        commit(repository)
+        text = (repository.root / "requirements/b.md").read_text()
+        (repository.root / "requirements/b.md").write_text(text.split("## REQ-0005")[0])
+        self.reset_in_change(repository)
+        done = repository.run("check", "frozen", "--base", "HEAD")
+        self.assertEqual(done.returncode, 0, done.stdout)
+
+    def test_a_requirement_the_reset_amends_passes_without_a_decision(self):
+        """REQ-5510: a reset amends a kept requirement with no decision, naming the reset as its authority."""
+        repository = self.repo()
+        commit(repository)
+        repository.edit("requirements/b.md", "rotate the log daily.",
+                        "rotate the log every day.\n\nAmended by the reset: plainer wording.")
+        self.reset_in_change(repository)
+        done = repository.run("check", "frozen", "--base", "HEAD")
+        self.assertEqual(done.returncode, 0, done.stdout)
+
+    def test_an_amendment_by_the_reset_outside_a_reset_is_reported(self):
+        """REQ-5510: naming the reset authorises nothing in a change that runs no reset."""
+        repository = self.repo()
+        commit(repository)
+        repository.edit("requirements/b.md", "rotate the log daily.",
+                        "rotate the log every day.\n\nAmended by the reset: plainer wording.")
+        done = repository.run("check", "frozen", "--base", "HEAD")
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("b.md#REQ-0005: approved at HEAD, and changed since", done.stdout)
+
     def test_approve_sets_the_status_of_a_draft_part(self):
         repository = self.repo([("REQ-0003", "approved", "The system MUST keep a log."),
                                 ("REQ-0005", "draft", "The system MUST rotate the log daily.")])

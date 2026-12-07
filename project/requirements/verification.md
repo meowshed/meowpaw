@@ -215,11 +215,23 @@ The harness MUST be able to report, for every stage, whether it resolves, to wha
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1090
 
-A judge MUST NOT be told which candidate it produced, and where that can't be arranged the result is reported as self-assessed and not as a judgement.
+A judge MUST NOT be told which candidate it produced.
+
+Amended by ADR-4990: splits out reporting the result as self-assessed where that can't be arranged into REQ-4302.
+
+## REQ-4302
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1090
+
+Where a judge can't be kept from knowing which candidate it produced, the result MUST be reported as self-assessed and not as a judgement.
 
 ## REQ-0154
 
@@ -291,3 +303,51 @@ A rule without its reason can't be applied to a case nobody foresaw.
 A check this repository runs against its own tree MUST run the binary that tree builds, never an installed release of the harness.
 
 Where the launcher prefers the install, a result attributed to the tree describes the installed binary, which once produced two false defect records in one day. A suite that runs a unit's launcher pins the launcher's data directory, so the fallback build beside the unit is what runs.
+
+## REQ-4200
+
+- class: non-functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1040
+
+Living and shipped text MUST call `format`, `lint`, `check`, `test` and `build` stages, with each page that introduces the word defining them as independent.
+
+A reader from a continuous integration tool would otherwise take them for a sequence in which a failure stops the next. A frozen record keeps the word it was written with.
+
+## REQ-4202
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: behavioural
+- elaborates: SPC-1040
+
+A repository's profile MUST declare the five stages under a `[stages]` table.
+
+## REQ-4204
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1040
+
+A profile that declares the five stages under a `[verbs]` table MUST still resolve them, with a report naming `[stages]` as the table to use.
+
+A repository's profile is a file the harness doesn't own, so a release that stopped reading `[verbs]` would report every stage unresolved on a repository that changed nothing.
+
+Amended by ADR-4990: drops its sunset, which passed with meow-checks 0.13.0, the second release after 0.11.0 added `[stages]`, because `paw` still reads `[verbs]` and reports it as deprecated.
+
+## REQ-4300
+
+- class: non-functional
+- status: approved
+- revised: 2026-12-01
+- verification: behavioural
+- elaborates: SPC-1080
+
+The `test` stage MUST finish within 300 seconds on the owner's machine, with the units' binaries already built.
+
+The bound sits above the slowest suite, 162 seconds, and below every duration measured on 2026-10-09 and 2026-10-10.

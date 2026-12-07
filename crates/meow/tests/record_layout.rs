@@ -35,6 +35,32 @@ impl Drop for Dir {
     }
 }
 
+/// Every decision a copy of the layout cites, in a comment or in a message it
+/// gives `paw`, is one the record holds, because a reader can't open a
+/// deleted one.
+#[test]
+fn the_layout_cites_no_decision_the_record_lacks() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let held: Vec<String> = std::fs::read_dir(root.join("project/adrs"))
+        .unwrap()
+        .flatten()
+        .filter_map(|e| e.file_name().to_str().map(|n| n.chars().take(8).collect()))
+        .collect();
+    for copy in [
+        "plugins/meow-flow/lib/layout.toml",
+        "plugins/meow-loop/lib/layout.toml",
+        "packages/meow-flow/lib/layout.toml",
+    ] {
+        let text = std::fs::read_to_string(root.join(copy)).unwrap();
+        let cited: Vec<&str> = text
+            .match_indices("ADR-")
+            .map(|(at, _)| &text[at..(at + 8).min(text.len())])
+            .filter(|id| !held.iter().any(|h| h == id))
+            .collect();
+        assert!(cited.is_empty(), "{copy} cites {cited:?}");
+    }
+}
+
 fn layout_path() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins/meow-flow/lib/layout.toml")
 }

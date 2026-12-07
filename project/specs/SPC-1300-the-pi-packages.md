@@ -2,7 +2,7 @@
 id: SPC-1300
 artifact: spec
 status: live
-revised: 2026-12-01
+revised: 2026-12-06
 states:
   [
     REQ-4100,
@@ -11,13 +11,11 @@ states:
     REQ-4108,
     REQ-4112,
     REQ-4114,
-    REQ-3666,
+    REQ-3526,
     REQ-4126,
     REQ-4130,
     REQ-4132,
     REQ-4138,
-    REQ-4146,
-    REQ-4610,
     REQ-4612,
     REQ-4614,
     REQ-4616,
@@ -29,80 +27,70 @@ states:
 
 ## Scope
 
-This covers how the meowpaw harness ships as Pi packages: the package
-structure, the extension that each layer provides, how each Claude Code plugin
-component maps to its Pi analogue, and the principle that every new plugin is
-developed for both platforms. It states the mapping, the package layout, the
-event handlers, the commands, the tools, the binary dispatch and the
-dual-platform contract.
+This covers how the harness ships for Pi: one npm package per unit, what each
+package carries, how each Claude Code component maps to its Pi analogue, how a
+package finds the paw executable, and how the packages are published.
 
-It leaves the implementation of each extension to its decision, the eval runner
-design to a later decision, and per-user configuration to a later decision. A Pi package that exploits dynamic tool registration, virtual models
-or structured output has no specification yet, because no decision asks for
-one.
-
-ADR-2780 decides this part, ADR-2790 decides what a package does at
-install time and how it finds its own files, and ADR-2920 sets the shared
-executable name and parallel Claude/Pi update rule. BUG-1400 to BUG-1403 showed
-the packages working only beside a checkout of this repository.
+It leaves the native tool, its build and the Claude Code release to SPC-1080,
+and what each unit does to that unit's specification. A Pi package that uses
+dynamic tool registration, virtual models or structured output, an evaluation
+runner on Pi, and per-user configuration on Pi have no specification, because
+no requirement asks for them.
 
 ## Boundary
 
-| Surface                                                                   | What it is                                                      |
-| ------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `packages/meow-core/`                                                     | The kernel Pi package                                           |
-| `packages/meow-flow/`                                                     | The method Pi package                                           |
-| `packages/meow-code/`                                                     | The practice Pi package                                         |
-| `packages/meow-mise/`, `packages/meow-gotask/`, `packages/meow-markdown/` | The pack Pi packages                                            |
-| `packages/meow-core/extensions/kernel.ts`                                 | The kernel extension                                            |
-| `packages/meow-flow/extensions/method.ts`                                 | The method extension                                            |
-| `packages/meow-code/extensions/practice.ts`                               | The practice extension                                          |
-| `packages/<name>/prompts/`                                                | The prompt files each extension loads, bundled (REQ-4130)       |
-| `packages/meow-core/install-meow.mjs`                                     | The core installer that downloads the paw executable (REQ-4610) |
-| `plugins/<name>/`                                                         | The existing Claude Code plugins, unchanged                     |
-| `project/research/RES-0340-pi-as-a-platform.md`                           | The platform research                                           |
-| `project/research/RES-0341-mapping-each-plugin-to-pi.md`                  | The per-plugin mapping                                          |
+| Surface                               | What it is                                                                     |
+| ------------------------------------- | ------------------------------------------------------------------------------ |
+| `packages/<unit>/`                    | The unit's Pi package, published to npm as `@meowshed/<unit>`                  |
+| `packages/<unit>/package.json`        | The manifest: name, version, the `pi` key and the host packages as peers       |
+| `packages/<unit>/extensions/`         | The extension Pi loads: handlers, commands and tools, or only the launcher     |
+| `packages/<unit>/bin/`                | The unit's launcher, a committed shell script                                  |
+| `packages/<unit>/skills/`             | The unit's skills, adapted from `plugins/<unit>/skills/`                       |
+| `packages/<unit>/prompts/`, `lib/`    | The prompts and modules the extension loads, bundled in the package (REQ-4130) |
+| `packages/meow-core/install-meow.mjs` | The core installer, which downloads the paw executable                         |
+| `packages/meow-core/bin/<target>/paw` | The paw executable, placed by the release or the installer, never committed    |
+| `.github/workflows/pi-release.yml`    | The Pi release: publishes the packages to npm and archives each on GitHub      |
+| `plugins/<unit>/`                     | The unit's Claude Code plugin, which the package adapts                        |
 
 ## Behaviour
 
-### The dual-platform contract
+### One package per unit
 
-Every new plugin is developed for both Claude Code and Pi. A plugin that
-introduces a skill carries the same `SKILL.md` on both platforms. A plugin
-that introduces a hook carries both a `hooks.json` entry (for Claude Code) and
-a corresponding event handler in the Pi extension (for Pi). A plugin that
-introduces a command carries both a skill with `disable-model-invocation: true`
-(for Claude Code) and a `pi.registerCommand()` call (for Pi). A plugin that
-introduces an agent carries both an `agents/<name>.md` (for Claude Code) and
-a registered tool with a nested model call (for Pi).
+Every unit the marketplace lists ships as a Pi package named `@meowshed/<unit>`,
+carrying that unit's skills, launcher, extension and supporting files and
+declaring them under the `pi` key of its `package.json` (REQ-4100). A
+repository installs only the packages it needs, as it installs only the
+plugins it needs on Claude Code.
 
-The existing plugins are the baseline. The Pi packages adapt them; they do not
-replace them. The `plugins/` directory remains the source of truth for skills,
-agents and output styles. The `packages/` directory adds the Pi-specific
-extensions and package plumbing.
+A unit's behaviour, skills, public contract and user-facing documentation
+change on both platforms in the same pull request, and the plugin manifest and
+the package manifest carry the same version (REQ-4614). An adapter that only
+one host needs stays on that host: a hook stays in the plugin, and the event
+handler that replaces it stays in the package. `plugins/` holds the skills,
+agents and output style, and `packages/` adds the extensions and the package
+plumbing.
 
-### The package structure
-
-Each Pi package has this layout:
+A package has this layout, where a directory is present only when the unit
+has something to put in it:
 
 ```text
-packages/<name>/
-├── package.json          name, pi key, peerDependencies
-├── extensions/
-│   └── <layer>.ts        registers event handlers, commands and tools
-├── skills/               symlinked or copied from plugins/<name>/skills/
-├── bin/                  platform-specific native binaries
-└── README.md             the package's page
+packages/<unit>/
+├── package.json      name, version, the pi key, peerDependencies
+├── extensions/       the extension Pi loads
+├── bin/              the unit's launcher
+├── skills/           the unit's skills
+├── prompts/, lib/    what the extension reads at load
+└── README.md         the package's page
 ```
 
 `package.json` declares:
 
 ```json
 {
-  "name": "@meowshed/pi-<layer>",
-  "keywords": ["pi-package"],
+  "name": "@meowshed/<unit>",
+  "keywords": ["pi-package", "meowpaw"],
   "pi": {
-    "extensions": ["extensions/<layer>.ts"],
+    "extensions": ["extensions/<file>.ts"],
     "skills": ["skills"]
   },
   "peerDependencies": {
@@ -115,106 +103,150 @@ packages/<name>/
 }
 ```
 
-No host package appears in `dependencies`. The `"*"` range accepts whatever
-Pi supplies at runtime (REQ-4114).
+No host package appears in `dependencies`, and the `"*"` range accepts
+whatever Pi supplies at runtime (REQ-4114). A package with no skills, such as
+`meow-core`, leaves out the `skills` key, and `meow-code`, which runs no
+program, carries no extension.
 
-### The mapping
+### The paw executable
+
+`meow-core` alone carries the paw executable. Its extension computes the
+machine's target, exports the absolute path `bin/<target>/paw` as
+`MEOWPAW_BINARY` and puts that directory on the session's `PATH`. Every other
+package's launcher runs `bin/<target>/paw` beside itself where one exists,
+and otherwise the path `MEOWPAW_BINARY` names, and never falls back to `paw`
+on `PATH`, because `meow-flow`'s own launcher is named `paw` and would resolve
+itself (REQ-4612). `meow-flow`'s launcher also exports `MEOW_LAYOUT`, the path
+of its package's `lib/layout.toml`. Where neither path holds an executable, a
+launcher reports each check as unresolved and exits 3, and `meow-flow`'s
+launcher answers `paw status --waiting` with nothing, so a session start shows
+no failure nobody asked about.
+
+`meow-core`'s npm tarball carries the executable for each of the six targets
+SPC-1080 names, placed in `bin/<target>/` by the release before it packs, so
+an npm install copies the whole package and makes no request at install or
+load time. Its `postinstall` runs `install-meow.mjs`, which exits 0 at once
+where the executable is already in place. For a git-source install, where the
+clone obeys `.gitignore` and the platform directories are absent, the script
+downloads the `meow-full` release archive, extracts the binary for the machine
+it runs on into `bin/<target>/paw`, keeping the name `paw` the specification of
+the native tool gives it on every target, signs it
+ad hoc with `codesign` on macOS and removes the archive. It exits 0 on any
+failure, so a failed download breaks no install and the launchers report each
+check as unresolved. The repository ignores `packages/*/bin/*-*-*/`, so no
+executable is ever committed (REQ-4138).
+
+A local path is the development install: Pi loads the package in place from a
+checkout, runs no lifecycle script and tracks that checkout. The person
+installing `meow-core` that way runs `node install-meow.mjs` by hand, because
+the checkout ignores the platform directories the script fills.
+
+### Bundled files
+
+Every prompt, fragment, template and supporting file an extension or skill
+loads sits inside the package that loads it, and no path leaves a package
+root (REQ-4130). `meow-git`'s extension finds the `meow-scm` launcher through
+the installed `@meowshed/meow-scm` package, resolving its `package.json` the
+way Node resolves a package, and sets `MEOW_SCM` to that package's
+`bin/meow-scm`, because the git binary runs the commit convention's check
+through it. Where that package isn't installed, it sets nothing. Where a
+file is missing, the extension reports it and keeps the behaviour it can hold. `meow-flow` carries the record templates
+at `templates/` and the layout at `lib/layout.toml`, the paths it uses in the
+Claude Code plugin, so `paw template <kind>` reads them the same way on both
+hosts. `meow-prose-gate` carries the judge's fragments at `fragments/`, where
+the binary resolves them from its unit root.
 
 ### Skills
 
-Each `plugins/<name>/skills/<skill>/SKILL.md` is carried in the Pi package
-as `skills/<skill>/SKILL.md`, adapted in one phrasing alone: a binary is
-named by its plain command and a supporting file by its path relative to
-the skill's own directory, never through `${CLAUDE_SKILL_DIR}` or
-`${CLAUDE_PLUGIN_ROOT}`, which Pi never sets (REQ-4132). The
-package's extension puts its `bin/` directory on the session's PATH at
-load, so the plain command resolves the wrapper, which resolves the
-platform paw executable. Claude Code puts a plugin's `bin/` on PATH natively,
-so the same phrasing serves both platforms once the plugins adopt it.
+Each `plugins/<unit>/skills/<skill>/SKILL.md` is carried in the package as
+`skills/<skill>/SKILL.md`, adapted in one phrasing: the package's copy names
+a binary by its plain command and a supporting file by its path relative to
+the skill's own directory, where the plugin's copy writes
+`${CLAUDE_SKILL_DIR}/../../bin/<command>`, because Pi never sets
+`${CLAUDE_SKILL_DIR}` (REQ-4132). Each extension puts its package's `bin/` on
+the session's `PATH` at load, so the plain command resolves the launcher.
 
-A skill's name is unique across the units, and it names the tool or the
-capability it teaches, never a kind of record the method already claims:
-Pi loads every unit's skills into one flat namespace, where two units
-claiming one name silently keep the first and drop the rest, and a name
-the record tree already uses misnames the skill against it (BUG-1412).
+A skill's name is unique across the units and names the tool or the
+capability it teaches, never a kind of record the method already claims. Pi
+loads every unit's skills into one namespace, where two units claiming one
+name keep the first and drop the rest, and a name the record tree already
+uses misnames the skill against it.
 
-Pi discovers each skill by the same progressive-disclosure mechanism: the
-description appears in the system prompt, and the full instructions load on
-invocation.
-
-Where a skill uses Claude Code–specific frontmatter (`model`, `effort`,
-`arguments`, `argument-hint`, `user-invocable`), the Pi extension provides the
-equivalent at runtime:
-
-| Claude Code field            | Pi equivalent                                  |
-| ---------------------------- | ---------------------------------------------- |
-| `model`, `effort`            | Session control before invocation              |
-| `arguments`, `argument-hint` | A `pi.registerCommand()` that parses arguments |
-| `user-invocable: false`      | The command is not registered                  |
+Pi discloses each skill progressively, as Claude Code does: the description
+sits in the system prompt, and the full instructions load on invocation.
 
 ### Hooks
 
-Each `hooks.json` entry maps to an event handler registered with `pi.on()`
-(REQ-4104):
+Each Claude Code hook a unit ships maps to an event handler registered with
+`pi.on()` (REQ-4104):
 
-| Claude Code event     | Pi event              | Handler returns                          |
-| --------------------- | --------------------- | ---------------------------------------- |
-| `SessionStart`        | `session_start`       | nothing (side effect only)               |
-| `UserPromptSubmit`    | `input`               | `{ action: "continue" }`                 |
-| `Stop`                | `agent_before_settle` | one continued request, or nothing        |
-| `PreToolUse` on Bash  | `user_bash`           | `{ block: true, reason }` or `undefined` |
-| `PreToolUse` on tools | `tool_call`           | `{ block: true, reason }` or `undefined` |
-| `PostToolUse`         | `tool_result`         | modified result or `undefined`           |
+| Claude Code hook                    | Pi event              | Handler returns                                         |
+| ----------------------------------- | --------------------- | ------------------------------------------------------- |
+| `SessionStart`                      | `session_start`       | nothing; a notification where there is something to say |
+| `UserPromptSubmit`                  | `input`               | `{ action: "continue" }`                                |
+| `Stop`                              | `agent_before_settle` | one continued request, or nothing                       |
+| `PreToolUse` on the model's Bash    | `tool_call`           | `{ block: true, reason }` or nothing                    |
+| `PreToolUse` on Edit or Write       | `tool_call`           | `{ block: true, reason }` or nothing                    |
+| `PreToolUse` on Bash, typed `!`     | `user_bash`           | a result with exit 126 and the reason, or nothing       |
+| `PostToolUse`, `PostToolUseFailure` | `tool_result`         | nothing, and the result unchanged                       |
 
-The handler shells out to the same native binary the Claude Code hook runs
-(REQ-4106). It invokes the binary with `child_process.execFile`, interprets
-the exit code: 0 is pass-through, 2 is feedback to the model, and non-zero
-with output is a block.
+The handler runs the same launcher and subcommand the Claude Code hook runs,
+with the hook's JSON on standard input, through `child_process.execFile`
+(REQ-4106). Exit 0 passes the command through, and any other exit blocks it,
+with the binary's standard error, or else its standard output, as the reason
+the model reads. A guard that answers `ask` or `deny` prints the permission
+decision as JSON, and the handler reads it: on `ask` it asks the person
+through `ctx.ui.confirm`, and on `deny` it blocks. No handler re-implements a
+guard's judgement, so an extension can't weaken what the tested binary holds.
+`meow-prose-gate`'s handlers run `meow-prose-gate check`, `meow-git`'s run
+`commit-guard`, `push-guard` and `irreversible-guard`, and `meow-github`'s run
+`governance-guard` on every bash call, as the Claude Code hook does, and
+`irreversible-guard`. `meow-checks`' `tool_result` handler runs
+`meow-checks revision` after each bash, edit or write call, whether it passed
+or failed, because Pi runs `tool_result` for both and a failed call can still
+have changed the tree.
 
-Where two extensions intercept the same event, the extension that must run
-first loads first (REQ-4126). The load order is: kernel, then method, then
-practice, then packs. This ensures the prose gate blocks before the git
-convention check on `git commit`.
+### The reply shape
 
-### Output style
+`meow-core`'s extension, and no other package's, adds the reply shape to the
+system prompt guidelines, `event.systemPromptOptions.promptGuidelines`, on
+every `before_agent_start` (REQ-4108). It reads the shape from its bundled
+`prompts/reply-shape.md` when the extension loads, so the first request in
+print mode, which fires no `session_start`, already carries it. This replaces
+Claude Code's output style.
 
-The kernel extension reads `plugins/meow-core/output-styles/meow.md` and
-injects it into `event.systemPromptOptions.guidelines` on every
-`before_agent_start` (REQ-4108). This replaces Claude Code's
-`force-for-plugin: true`.
-
-Where a tool makes a nested model call, the extension includes the reply
-shape in the nested call's messages (REQ-4112). This enforces rule R10 by
-construction: a dispatched agent receives the reply shape even though it runs
-its own system prompt.
+A tool that makes a nested model call passes its package's own bundled copy of
+the reply shape as that call's system prompt, because a nested call runs its
+own prompt and never sees the session's (REQ-4112).
 
 ### Agents
 
-An agent definition maps to a registered tool where the platform has no
-subagent to dispatch (REQ-4618, REQ-3526). The prose reviewer maps to
-`meow-prose-review`, registered by the `meow-prose` extension, and the
-researcher to `meow-research`, registered by the method extension. Both are
-nested model calls that carry the reply shape and run on the cheap tier:
-haiku 5.5 on Claude Code, and glm 5.3 flash on Pi, where a model the
-`MEOW_NESTED_MODEL` environment variable names goes first. The nested call
-reads no file and holds no skill, so each call inlines what it reviews or
-drafts against, read from the package's own bundled files at load. ADR-2930
-deletes the router agent and maps nothing in its place.
+An agent definition maps to a registered tool whose nested model call stands
+in for the subagent. The prose reviewer maps to `meow-prose-review`, which
+`meow-prose` registers, and inlines the writing standard and its English
+patterns, read at load from the package's own `skills/writing/` (REQ-4618).
+The researcher maps to `meow-research`, which `meow-flow` registers, and
+drafts a research record's body from the question and the material the step
+passes, with the record template read at load from `templates/research.md`
+(REQ-3526). The session then writes the artifact, checks it and stops at the
+gate, as the specification of the chain states for the research step. A nested
+call reads no file and holds no skill, so what it reviews or drafts against
+travels in its messages.
 
-### The two-judge prose gate
+Both run on the cheap tier: haiku on Claude Code, and on Pi the model the
+`MEOW_NESTED_MODEL` environment variable names, or else glm 5.3 flash. Where
+that model fails, the call tries the Claude models next, then the session's
+model, then the rest, and skips each model that fails.
 
-The gate binary holds the judge itself, as it does for the Claude Code
-hook: it spawns the judge twice with a bounded deadline, keeps only what
-both judgements agree on, and exits 2 with the agreed findings (REQ-4106).
-The extension never re-implements the judge; it pipes the hook JSON to the
-binary and relays the verdict, so an extension cannot weaken what the
-program holds.
+No router agent exists: the session routes each request under the
+`meow-flow:route` skill.
 
 ### Commands
 
-The method extension registers a command for each step and driver
-(REQ-3666). The six steps share the method skill, because the unit ships
-no skill per step:
+`meow-flow`'s extension registers a command for each of the six steps the
+specification of the chain names, and for each driver. The six steps share the
+method skill, because
+the unit ships no skill per step:
 
 | Command                   | Loads skill               |
 | ------------------------- | ------------------------- |
@@ -228,132 +260,76 @@ no skill per step:
 | `/meow-flow:init`         | `skills/init/SKILL.md`    |
 | `/meow-flow:onboard`      | `skills/onboard/SKILL.md` |
 | `/meow-flow:upgrade`      | `skills/upgrade/SKILL.md` |
+| `/meow-flow:reset`        | `skills/reset/SKILL.md`   |
 
 Each handler sends the skill file's text and the command's arguments into the
 session as a user message, because a notification reaches only the person
-and never the model.
+and never the model. `meow-flow`'s `session_start` handler runs
+`paw status --waiting` and shows what it prints as a notification.
 
 ### The loop command
 
-The `meow-loop` extension registers `meow-loop:run` (REQ-4616). The person
-typing it starts the run through the runner's `prompt` subcommand, and the
-extension sends the `additionalContext` the subcommand returns into the
-session as a user message. Every other submitted input reaches the same
-subcommand, so the person's next prompt ends an active run `cancelled` the
-way the `UserPromptSubmit` hook does on Claude Code. At the settle boundary
-the extension runs the runner's `stop` subcommand and, when it answers
-`block` with the frozen prompt, appends that prompt as one message and
-continues the session once; an answer that reports an ending or an unresolved
-state continues nothing, and a turn the person escaped continues nothing, so
-it reads as an interrupted run. The bounds stay outside the model, because
-the runner decides every ending from the record.
+`meow-loop`'s extension registers `/meow-loop:run` (REQ-4616). The command
+starts the run through the runner's `prompt` subcommand and sends the
+`additionalContext` the subcommand returns into the session as a user
+message. Every other submitted input reaches the same subcommand, so the
+person's next prompt ends an active run `cancelled`, as the
+`UserPromptSubmit` hook does on Claude Code. At the settle boundary the
+extension runs the runner's `stop` subcommand and, when it answers `block`
+with the frozen prompt, appends that prompt as one message and continues the
+session once. An answer that reports an ending or an unresolved state
+continues nothing, and a turn the person aborted continues nothing, so it
+reads as an interrupted run. The runner decides every ending from the record,
+so the bounds stay outside the model. The extension's `tool_call` and
+`user_bash` handlers run the runner's `guard` subcommand on Bash, Edit and
+Write.
 
-### Binaries and templates
+### Publishing
 
-The shell wrappers ship in the package's `bin/` directory as committed
-source; the platform paw executable is not committed. The core package's
-`install-meow.mjs` runs after install, downloads the meow-full release
-archive — the one paw executable built once with every unit's feature, because
-a unit's own release carries only its unit's feature and a package bundles
-several — extracts the binary for the machine it runs on into
-`bin/<cpu>-<system>/paw`, removes the archive and exits 0 on any failure
-(REQ-4610). A failed download breaks no install, because the
-wrappers report each check as unrun, which is the designed behaviour for a
-missing binary. The repository ignores `packages/*/bin/*-*/`, so no
-download is ever committed (REQ-4138).
+A unit's tag runs the Pi release for that unit alone, beside the Claude Code
+release, as the specification of the native tool states. The
+release takes the paw executables from the latest successful Rust Tool run on
+the trunk and never builds, places them in `meow-core`'s `bin/<target>/`, and
+publishes the unit's package to npm with provenance, skipping a version npm
+already holds. Started by hand with `publish` set, it publishes every package
+whose version npm doesn't hold yet. Each published package also gets a GitHub
+release tagged `<unit>-pi-v<version>`, holding the package's files without the
+platform directories and attested as SPC-1080 states; these archives are the
+record of what shipped, and npm is the install source.
 
-Every prompt, fragment and supporting file an extension or skill loads is
-bundled inside the package that loads it, and no resolved path walks above
-the package root (REQ-4130). Where a file is missing, the extension
-reports it and carries on with the behaviour it can hold.
+The release publishes through npm's trusted publishing, so no npm token is
+stored in the repository. npm's exit status decides each publish, with no pipe
+between it and the step.
 
-The record templates ship in the package alongside `paw`. The
-command `paw template <kind>` reads them from the same relative path it uses
-in the Claude Code plugin.
+### Handler order
 
-### The reply shape
+Pi runs handlers in the order the settings' `packages` list loads the
+packages, and a blocking handler stops the later ones. `@meowshed/meow-prose-gate`
+runs before `@meowshed/meow-git`, so a message the prose gate blocks never
+reaches the commit convention check, and both pages say to list them in that
+order (REQ-4126).
 
-The `@meowshed/meow-core` extension alone injects the reply shape into the
-system prompt guidelines on `before_agent_start` (REQ-4108, REQ-4108). No
-other package's extension injects it. A package that makes a nested model
-call — the prose reviewer and the researcher — carries its own
-bundled copy of the reply shape into that call's messages, because a nested
-call runs its own prompt and never sees the session's.
+### Not built yet
 
-### The install sources
-
-A package installs from npm, which is the distribution install:
-`pi install npm:@meowshed/<unit>`. The core tarball carries the
-all-features paw executable for every platform the build workflow builds,
-placed in the package's `bin/` before packing, so an npm install copies
-the whole package and makes no request at install or load time. The other
-packages carry no binary: their launchers use the absolute `MEOWPAW_BINARY`
-path set by the core extension, so the core package is required alongside
-them (REQ-4612). A tag named
-`<unit>-pi-v<version>` publishes that one package; the workflow run by
-hand publishes every one whose version npm does not hold yet. The
-`postinstall` runs for a git-source install of the core package, where
-the clone obeys `.gitignore` and the platform directories are absent, and
-is absent from the other packages, which download nothing.
-
-A local path is the development install: it loads the package in place
-from a checkout, runs no lifecycle script, and tracks that checkout. The
-person installing the core package that way runs `node install-meow.mjs`
-by hand, because the checkout ignores the platform directories it fills.
-The GitHub release archives stay as the record of what shipped and as the
-download source the core installer names (RES-0342).
-
-### The packages
-
-Each Pi package mirrors one unit (REQ-4146): `@meowshed/<unit>` carries
-that unit's skills, launcher and extension, and its manifest
-states the version the unit's `.claude-plugin/plugin.json` states. A tag
-named `<unit>-v<version>` releases the unit to both registries, and each
-side skips what it already holds. The guards live in the units that own
-them: the prose gate's handlers in `meow-prose-gate`, the git guards in
-`meow-git`, the governance guard in `meow-github`, the loop guard in
-`meow-loop`. The reply-shape injection stays in `meow-core`, and the
-router and the step commands in `meow-flow`.
-
-The paw executable still ships with `meow-core` alone (REQ-4612), and every
-other package's launcher invokes the `MEOWPAW_BINARY` path the core extension
-exports, reporting each check as unresolved where it is unset: a fallback to
-`paw` on PATH would find `meow-flow`'s own launcher, which is named `paw`,
-and resolve it recursively (ADR-2920). The prose gate's
-fragments sit in its package at `fragments/`, where the binary resolves
-them from its own unit root.
+These are required and not built. Each waits on the condition it names, and
+the record reads it as open until this section stops listing it.
 
 ## Failure paths
 
-Where the paw executable is missing, the shell wrappers report each check as
-unrun and let the command through, because blocking every command for a
-missing binary would punish the person for something the package cannot
-check (ADR-1600). Where a download fails, the installer exits 0 and the
-wrappers answer the same way.
-
-Where a bundled prompt file is missing, the extension reports it through a
-session notification and carries on with the behaviour it can hold, and
-never reads a neighbouring package's or a checkout's files (REQ-4130).
-
-Where the governance guard asks and no person can answer — print mode, JSON
-mode, a session with no UI — the command is denied, because a governance
-change nobody approved is the outcome the guard exists to prevent.
-
-Where the router tool is invoked with no model available, it answers that
-the router is unavailable rather than raising, because a tool that fails
-loudly on a machine with no credentials blocks the method it serves.
-
-The build runs in the Rust Tool workflow alone, started by a change to
-`crates/**`, by hand or by a `meow-full-v<version>` tag; the release
-workflows fetch its artifacts and never build (ADR-2810). A plugin
-release without a successful Rust Tool run on the trunk fails and names
-that workflow.
-
-What this specification does not cover: porting a native binary to
-TypeScript or WASM; the eval runner design; npm publication versus a git
-source; per-user configuration on Pi; Pi's dynamic tool registration,
-virtual models or structured output; language packs beyond the ten the
-marketplace ships.
+| Condition                                             | What happens                                                                                       |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| No paw executable for a launcher                      | The launcher reports each check as unresolved and exits 3, and `paw status --waiting` says nothing |
+| The installer's download fails                        | It warns and exits 0, and the launchers answer as for a missing executable                         |
+| The platform is not macOS, Linux or Windows           | The installer warns, downloads nothing and exits 0                                                 |
+| `codesign` is missing on macOS                        | The installer warns that the binary may not run                                                    |
+| A bundled prompt is missing                           | The extension notifies the session and carries on with what it can hold                            |
+| A nested call's files or model registry aren't loaded | The tool answers that the reviewer or researcher is unavailable, naming what is missing            |
+| No model answers a nested call                        | The tool answers with the last model's failure, naming the model, and raises nothing               |
+| A skill file a command loads is missing               | The command notifies the session, naming the file, and loads nothing                               |
+| The governance guard asks and no person can answer    | The command is denied, because a governance change nobody approved is what the guard prevents      |
+| No successful Rust Tool run on the trunk              | The Pi release fails, naming the workflow to run first                                             |
+| A package names no trusted publisher on npm           | The other packages still publish, and the step fails naming the command that adds the publisher    |
+| A package has never been published                    | The step fails naming it, because its first version is published by hand                           |
 
 ## Questions
 
@@ -367,7 +343,7 @@ States how the harness ships as Pi packages and how each Claude Code component m
 
 ### What it depends on
 
-unanswered
+Every package with a launcher depends on `meow-core`, which carries the paw executable, and every package depends on the host packages Pi supplies as peers.
 
 ### What depends on it
 
@@ -375,7 +351,7 @@ unanswered
 
 ### Where its data lives
 
-unanswered
+Under `packages/` in this repository; an installed package lives where Pi installs it.
 
 ### What crosses a trust boundary
 
@@ -387,4 +363,4 @@ Stated under "Failure paths" in this document.
 
 ### How it is deployed
 
-As Pi packages, one for each unit, under `packages/`.
+As npm packages, one for each unit, published from `packages/` by the Pi release.

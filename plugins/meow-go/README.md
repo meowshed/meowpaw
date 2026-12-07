@@ -76,7 +76,7 @@ lint = "golangci-lint run"
 # golangci-lint linters lists the linters this configuration enables
 check = "go vet ./..."
 test = "go test -race ./..."
-build = "go build ./..."
+build = "mkdir -p \"${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-go/$(git rev-parse --show-toplevel)/root\" && go build -o \"${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-go/$(git rev-parse --show-toplevel)/root/\" ./..."
 ```
 
 The pack binds each stage from the module and the configuration beside it, and
@@ -91,7 +91,7 @@ never from what is installed:
 | `check`  | `go vet ./...`                 | Always                                                                           |
 | `test`   | `go test -race ./...`          | `[go] race` isn't `false`                                                        |
 | `test`   | `go test ./...`                | `[go] race = false`                                                              |
-| `build`  | `go build ./...`               | Always                                                                           |
+| `build`  | `go build -o <out>/ ./...`     | Always                                                                           |
 
 `gofmt`, `go vet`, `go test` and `go build` ship with Go and are configured by
 the module. `format` checks what `gofmt -l` prints, because `gofmt` documents no
@@ -114,8 +114,10 @@ race = false
 ```
 
 `go build ./...` writes an executable into the working directory when `./...`
-matches a single main package. A stage your profile already declares is left
-out, and a `mise.toml` or a `Taskfile.yml` is named with the runner's pack.
+matches a single main package, so `build` passes `-o` a directory under
+`packs/meow-go/` in the harness's state directory, one for each work tree. A stage your profile already declares is left
+out, and a `mise.toml`, `.mise.toml`, `Taskfile.yml` or
+`Taskfile.yaml` is named with the runner's pack.
 
 ## Check your settings
 

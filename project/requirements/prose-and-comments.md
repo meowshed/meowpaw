@@ -10,11 +10,14 @@ revised: 2026-12-01
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1010
+- replaces: [REQ-5000]
 
-The harness MUST hold one writing standard on everything it produces, including artifacts, code comments, commit messages, review findings and its replies.
+The harness MUST hold one writing standard on everything it produces, including artifacts, prompts, code comments, commit messages, review findings and its replies.
+
+Amended by ADR-4990: merges REQ-5000, which held the prompts the authoring unit produces to the same standard, and names prompts in the list.
 
 ## REQ-0991
 
@@ -67,13 +70,16 @@ A rule without one is applied literally to cases its author didn't foresee.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1010
 
-The writing standard MUST be British English.
+Where a repository declares no language, the writing standard MUST be British
+English.
 
 The model's own default is American, so this rule fails without a sign unless a review reads for it.
+
+Amended by ADR-4990: holds only where a repository declares no language, because REQ-0996 lets each repository declare its own.
 
 ## REQ-0996
 
@@ -111,11 +117,25 @@ The writing standard MUST cover the shape of a document as well as its sentences
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1010
 
-A quotation MUST keep the wording and the spelling its author used, and no check applies to it.
+A quotation MUST keep the wording and the spelling its author used.
+
+What the harness quotes is not what the harness wrote.
+
+Amended by ADR-4990: splits out exempting a quotation from every check into REQ-3756.
+
+## REQ-3756
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: static
+- elaborates: SPC-1010
+
+A check of the writing standard MUST NOT apply to a quotation.
 
 What the harness quotes is not what the harness wrote.
 
@@ -131,27 +151,6 @@ What the harness quotes is not what the harness wrote.
 The writing standard MUST be replaceable per repository by a standard that replaces it whole and is never merged with the default.
 
 Two standards disagreeing about voice produce text that follows neither.
-
-## REQ-1008
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: behavioural
-- elaborates: SPC-1120
-- replaces: [REQ-1018]
-
-The harness MUST give code the licence and copyright header the repository declares, in the declared form and never in a default form of its own.
-
-## REQ-1010
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: static
-- elaborates: SPC-1130
-
-Every publicly reachable declaration MUST carry documentation.
 
 ## REQ-1012
 
@@ -175,50 +174,6 @@ The harness MUST NOT write a code comment, other than a licence header or the do
 Where a name can carry the meaning, the harness MUST improve the name in place of adding a comment, unless the name is an interface others depend on.
 
 A comment carries the meaning of an interface's name, because the name can't change without breaking its callers.
-
-## REQ-1015
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: behavioural
-- elaborates: SPC-1130
-
-Where a language runs the examples in its documentation, the harness MUST prefer an executable example.
-
-An executable example is the only form of comment a check can fail.
-
-## REQ-1016
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: static
-- elaborates: SPC-1120
-
-The form of the licence header MUST be declarable per repository.
-
-## REQ-1020
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: behavioural
-- elaborates: SPC-1120
-
-Where a repository declares licence headers, the harness MUST be able to apply them to documents as well as to code, by a means the document's format permits.
-
-## REQ-1022
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: static
-- elaborates: SPC-1120
-
-A licence declaration MUST carry both the copyright and the licence identifier.
-
-One without the other is an incomplete statement.
 
 ## REQ-1024
 
@@ -256,26 +211,52 @@ Publishing covers a commit, an issue, a pull request body, a review comment and 
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1010
 - replaces: [REQ-3746]
 
-Where the gate blocks a text, it MUST quote the span that breaks the rule, after a program has confirmed that the span occurs verbatim in the command as written, before the shell expands or unescapes it.
+Where the gate blocks a text, it MUST quote the span that breaks the rule.
 
-An author can fix or dispute a span they can find, but a block naming a span that isn't there can only be retried. The model that found a span can't be trusted to check it, because it has quoted lines the text didn't hold.
+An author can fix or dispute a span they can find.
+
+Amended by ADR-4990: splits out the program's check that the span occurs verbatim into REQ-3758.
+
+## REQ-3758
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1010
+
+Where the gate blocks a text, it MUST quote only a span that a program has confirmed occurs verbatim in the command as written, before the shell expands or unescapes it.
+
+A block naming a span that isn't there can only be retried. The model that found a span can't be trusted to check it, because it has quoted lines the text didn't hold.
 
 ## REQ-3184
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: evaluation
 - elaborates: SPC-1010
 
-The writing standard MUST be held by a model reviewing the text line by line before it is published, reporting what it found and editing nothing without a word.
+The writing standard MUST be held by a model reviewing the text line by line before it is published.
 
 A pattern reads words and the standard is mostly about shape, so a check over words passes a document that opens every paragraph in bold and buries its point. A model reading line by line is the only reader available on every text the harness produces.
+
+Amended by ADR-4990: splits out reporting every finding and every edit into REQ-3760.
+
+## REQ-3760
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: evaluation
+- elaborates: SPC-1010
+
+The model reviewing a text against the writing standard MUST report what it found and every edit it makes to the text.
 
 ## REQ-3188
 
@@ -353,10 +334,12 @@ A judge that loads plugins loads the gate's own hook again, and one that loads t
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: evaluation
 - elaborates: SPC-1010
 
-Before a release ships a judged rule, a run by hand MUST show the gate passing each of the four texts BUG-1230 records in three runs of three, and blocking one text per judged rule that breaks it in three runs of three, with no run in CI.
+Before a release ships a judged rule, a run by hand MUST show the gate passing each of the four texts it once blocked wrongly, which its tests carry, in three runs of three, and blocking one text per judged rule that breaks it in three runs of three, with no run in CI.
 
 The four texts are the cases the gate failed on, and a run in CI would call a model on every change, which the owner ruled out. Three runs show a frequent false block and not a rare one, so the result is a smoke check and is reported as one.
+
+Amended by ADR-4990: names the four texts by where they live, because the defect record that held them is gone from the record.

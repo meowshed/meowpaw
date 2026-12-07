@@ -62,11 +62,23 @@ A helper's output MUST be evidence: the command, its output and the tree revisio
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1080
 
-Where a helper's answer contradicts what is otherwise visible, the harness MUST say so, and never defer to the helper.
+Where a helper's answer contradicts what is otherwise visible, the harness MUST say so.
+
+Amended by ADR-4990: splits out not deferring to the helper into REQ-2930.
+
+## REQ-2930
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1080
+
+Where a helper's answer contradicts what is otherwise visible, the harness MUST NOT defer to the helper.
 
 ## REQ-1182
 
@@ -92,21 +104,25 @@ A helper's output MUST be structured and stable, so that a change to it is a cha
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1080
 
-Helpers MUST be covered by the same verification verbs as any other code the harness ships.
+Helpers MUST be covered by the same verification stages as any other code the harness ships.
+
+Amended by ADR-4990: calls the verification verbs stages, the term REQ-4200 requires.
 
 ## REQ-1190
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1080
 
-Where the platform can supply a helper's output before the model reads a command, the harness SHOULD use that output and spend no turns computing it.
+Where a hook can run a helper before the model reads a command, the harness MUST run the helper from the hook and spend no turns computing its output.
+
+Amended by ADR-4990: states as one MUST what it recommended with SHOULD, in the form SPC-1080 states.
 
 ## REQ-2590
 
@@ -136,11 +152,25 @@ A ranked miss says something about the ranking and nothing about the corpus.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1100
 
-Where a search returns fragments, the harness MUST cite the file and the section, and read the surrounding text before quoting.
+Where a search returns fragments, the harness MUST cite the file and the section.
+
+A boundary the tool guessed can fall between a claim and the qualification that limits it.
+
+Amended by ADR-4990: splits out reading the surrounding text before quoting into REQ-2932.
+
+## REQ-2932
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1100
+
+Where a search returns fragments, the harness MUST read the text around a fragment before quoting it.
 
 A boundary the tool guessed can fall between a claim and the qualification that limits it.
 
@@ -160,11 +190,23 @@ Fragments overlap, so one passage can be returned and counted twice.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1100
 
-The harness MUST treat a search index as a cache, refreshing it before a negative result is relied on and resolving each hit back to its file before citing it.
+The harness MUST treat a search index as a cache, refreshing it before a negative result is relied on.
+
+Amended by ADR-4990: splits out resolving each hit back to its file before citing it into REQ-2934.
+
+## REQ-2934
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1100
+
+The harness MUST resolve each hit from a search index back to its file before citing it.
 
 ## REQ-2597
 
@@ -182,11 +224,25 @@ The index doesn't travel with the repository, so what it didn't find says nothin
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1130
 
-The harness MUST leave a packer's credential check enabled, and report a repository configured to disable it without packing under that setting.
+The harness MUST leave a packer's credential check enabled, and never pack under a repository setting that disables it.
+
+The check is the only automatic protection between a repository's credentials and whoever receives the pack.
+
+Amended by ADR-4990: splits out reporting a repository configured to disable the check into REQ-2936.
+
+## REQ-2936
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1130
+
+The harness MUST report a repository configured to disable a packer's credential check.
 
 The check is the only automatic protection between a repository's credentials and whoever receives the pack.
 
@@ -206,23 +262,49 @@ The check matches patterns, and its own documentation promises no completeness.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1130
 
-Where a pack was produced in a mode that removes content, the harness MUST record the mode with every finding drawn from the pack and use the pack only for questions about structure.
+Where a pack was produced in a mode that removes content, the harness MUST record the mode with every finding drawn from the pack.
 
 A conclusion about behaviour can't come from a pack with the bodies removed, and where the boundary between kept and removed content sits changes between versions.
+
+Amended by ADR-4990: splits out using such a pack only for questions about structure into REQ-2938.
+
+## REQ-2938
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1130
+
+Where a pack was produced in a mode that removes content, the harness MUST use the pack only for questions about structure.
+
+A conclusion about behaviour can't come from a pack with the bodies removed.
 
 ## REQ-2604
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1130
 
-The harness MUST check a pack's size against the budget it will be read under, and divide a pack that would be truncated before sending it.
+The harness MUST check a pack's size against the budget it will be read under before sending it.
+
+Amended by ADR-4990: splits out dividing a pack that would be truncated into REQ-3076.
+
+## REQ-3076
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1130
+
+The harness MUST divide a pack that would be truncated under the budget it will be read under before sending it.
 
 ## REQ-2606
 
@@ -250,11 +332,23 @@ A packed repository is a description, and a quiet omission makes the description
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1060
 
-Where a helper documents no machine-readable output, the harness MUST use the helper only to perform operations, and read state from the documented output of the tool that owns that state.
+Where a helper documents no machine-readable output, the harness MUST use the helper only to perform operations.
+
+Amended by ADR-4990: splits out reading state from the tool that owns it into REQ-3078.
+
+## REQ-3078
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1060
+
+Where a helper documents no machine-readable output, the harness MUST read state from the documented output of the tool that owns that state.
 
 ## REQ-2610
 
@@ -294,11 +388,23 @@ A rebase after signing changes what was signed.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1060
 
-The harness MUST NOT cite a model-generated summary as evidence, and shows one only where a person is reading a list.
+The harness MUST NOT cite a model-generated summary as evidence.
+
+Amended by ADR-4990: splits out showing such a summary only where a person is reading a list into REQ-3082.
+
+## REQ-3082
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1060
+
+The harness MUST show a model-generated summary only where a person is reading a list.
 
 ## REQ-2618
 
@@ -316,11 +422,23 @@ A working tree that disappears while something is using it fails in a way that i
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1060
 
-Where the harness shares files between working trees, it MUST share only ignored build output, never tracked source, and report where the filesystem can't support the sharing.
+Where the harness shares files between working trees, it MUST share only ignored build output, never tracked source.
+
+Amended by ADR-4990: splits out reporting a filesystem that can't support the sharing into REQ-3088.
+
+## REQ-3088
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1060
+
+Where the harness shares files between working trees, it MUST report where the filesystem can't support the sharing.
 
 ## REQ-2840
 

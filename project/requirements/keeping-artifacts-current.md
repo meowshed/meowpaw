@@ -44,21 +44,35 @@ A correction to an approved artifact MUST go through the amendment path, which g
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1100
 
-Checking the record MUST report each artifact whose recorded state contradicts the tree, including a requirement whose status disagrees with its coverage.
+Checking the record MUST report each artifact whose recorded state contradicts the tree.
+
+Amended by ADR-4990: drops the example of a requirement whose status disagrees with its coverage, because a requirement now stores only a decided status and the program derives the rest (SPC-1100, "A requirement's state").
 
 ## REQ-0710
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1100
 
-Checking the record MUST report both a requirement with no check and a check citing a requirement that doesn't exist.
+Checking the record MUST report a requirement with no check.
+
+Amended by ADR-4990: splits out reporting a check that cites a missing requirement into REQ-3230.
+
+## REQ-3230
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1100
+
+Checking the record MUST report a check citing a requirement that doesn't exist.
 
 ## REQ-0716
 

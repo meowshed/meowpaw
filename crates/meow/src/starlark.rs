@@ -335,11 +335,31 @@ fn check() -> u8 {
                     findings.push(format!("{dir}: buck-out/ isn't ignored"));
                 }
             }
-            Ok(_) => {
-                if bazel_in_tree && !tree.ignored(&join(dir, "bazel-out")) {
-                    findings.push(format!("{dir}: bazel-* symlinks aren't ignored"));
+            Ok(_) if bazel_in_tree => {
+                // Bazel links bazel-bin, bazel-out, bazel-testlogs and
+                // bazel-<the workspace directory's name>.
+                let own = match dir {
+                    "." => tree
+                        .root
+                        .file_name()
+                        .map(|n| n.to_string_lossy().into_owned()),
+                    _ => dir.rsplit('/').next().map(str::to_string),
+                };
+                let links: Vec<String> = ["bin", "out", "testlogs"]
+                    .into_iter()
+                    .map(str::to_string)
+                    .chain(own)
+                    .map(|name| format!("bazel-{name}"))
+                    .filter(|link| !tree.ignored(&join(dir, link)))
+                    .collect();
+                if !links.is_empty() {
+                    findings.push(format!(
+                        "{dir}: bazel-* symlinks aren't ignored: {}",
+                        links.join(", ")
+                    ));
                 }
             }
+            Ok(_) => {}
         }
     }
     if !findings.is_empty() {

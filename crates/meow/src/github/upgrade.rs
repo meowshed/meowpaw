@@ -233,14 +233,8 @@ pub fn run(layer: &mut Layer, repository: Option<&str>, check: bool) -> u8 {
                 continue;
             }
             _ if remote.closed => continue,
-            Fate::Completed => (
-                "completed",
-                format!("{id} is done and archived (ADR-3090)."),
-            ),
-            Fate::Dropped => (
-                "not_planned",
-                format!("{id} was dropped and is archived (ADR-3090)."),
-            ),
+            Fate::Completed => ("completed", format!("{id} is done and archived.")),
+            Fate::Dropped => ("not_planned", format!("{id} was dropped and is archived.")),
             Fate::Folded(carrier) => {
                 let successor = issue_of(&base, &table, carrier);
                 if successor.is_empty() && !check {
@@ -257,7 +251,7 @@ pub fn run(layer: &mut Layer, repository: Option<&str>, check: bool) -> u8 {
                 };
                 (
                     "not_planned",
-                    format!("{id} is archived, and {named} carries its work (ADR-3090)."),
+                    format!("{id} is archived, and {named} carries its work."),
                 )
             }
         };

@@ -116,24 +116,30 @@ Invoked again with no approval in between, the command that drives the chain MUS
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1090
 
-Research MUST check a claim about one tool taken from a comparison a competing tool published against the tool it describes before repeating it.
+Before research repeats a claim that one tool's published comparison makes about a competing tool, it MUST check the claim against the competing tool itself.
 
 A comparison page is a primary source about its own tool and an interested, possibly stale source about every other one, and one such claim was found contradicted by the rival's own repository.
+
+Amended by ADR-4990: rewords the statement so the tool the claim is checked against is named once.
 
 ## REQ-0212
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1090
-- replaces: [REQ-0228, REQ-0240]
+- replaces: [REQ-0228, REQ-0240, REQ-3666]
 
-The method MUST order its steps so that research precedes requirements, requirements precede design and design precedes the spec step.
+The method MUST proceed through six named steps in this order: research, requirements, design, spec, implement, review.
+
+The decision carries the plan, so no step sits between the specification and the work.
+
+Amended by ADR-4990: merges REQ-3666, which stated the same order with implement and review added.
 
 ## REQ-0213
 
@@ -183,11 +189,23 @@ A research artifact MUST list its sources, each identified well enough that a re
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1070
 
-A research artifact MUST end in a conclusions section, and the requirements built from it come from that section and not from the body.
+A research artifact MUST end in a conclusions section.
+
+Amended by ADR-4990: splits out building requirements from the conclusions alone into REQ-3528.
+
+## REQ-3528
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: static
+- elaborates: SPC-1070
+
+The requirements built from a research artifact MUST come from its conclusions section and not from its body.
 
 ## REQ-0221
 
@@ -369,11 +387,23 @@ Which of the two is stale is a judgement.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1090
 
-Every statement in the specification MUST trace to a requirement in force, and every requirement in force is stated by the specification.
+Every statement in the specification MUST trace to a requirement in force.
+
+Amended by ADR-4990: splits out the specification stating every requirement in force into REQ-3530.
+
+## REQ-3530
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: static
+- elaborates: SPC-1090
+
+Every requirement in force MUST be stated by the specification.
 
 ## REQ-0245
 
@@ -519,11 +549,23 @@ An unknown MUST be recorded as an open question classified by what it blocks.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1090
 
-Implementation MUST halt when work it depends on has failed, and report without halting when work running beside it has failed.
+Implementation MUST halt when work it depends on has failed.
+
+Amended by ADR-4990: splits out reporting without halting when work beside it fails into REQ-3532.
+
+## REQ-3532
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1090
+
+Where work running beside it has failed, implementation MUST report the failure and go on without halting.
 
 ## REQ-0270
 
@@ -591,13 +633,15 @@ A contradiction between the implementation and an approved requirement MUST be r
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1090
 
-The record MUST be checked by the verification verbs on every change.
+The record MUST be checked by the verification stages on every change.
 
 The record's consistency is a property of the whole corpus, not of any one piece of work.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-0285
 
@@ -635,13 +679,25 @@ Where documentation is deliberately not updated, the reason MUST be recorded.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1090
 
-A unit of work MUST mark any condition it adds to the repository's definition of done as an addition, and never removes a condition from it.
+A unit of work MUST mark any condition it adds to the repository's definition of done as an addition.
 
 An unmarked addition can't be told apart from the shared definition, and the next piece of work copies it.
+
+Amended by ADR-4990: splits out never removing a condition into REQ-3534.
+
+## REQ-3534
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: static
+- elaborates: SPC-1090
+
+A unit of work MUST NOT remove a condition from the repository's definition of done.
 
 ## REQ-0306
 
@@ -653,27 +709,19 @@ An unmarked addition can't be told apart from the shared definition, and the nex
 
 Review MUST end in one verdict from a fixed set.
 
-## REQ-0308
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: static
-- elaborates: SPC-1090
-
-A review verdict other than finished MUST name the step the work returns to.
-
 ## REQ-0310
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1090
 
 Review MUST NOT report what a check already settles, and spends its findings on what only a reader can see.
 
-Checking the record and the verbs run on every change, so attention spent there is attention not spent where nothing else looks.
+Checking the record and the stages run on every change, so attention spent there is attention not spent where nothing else looks.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-0311
 
@@ -865,11 +913,23 @@ A reader with a question about one subject MUST find the answer in one specifica
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1090
 
-The specification MUST describe how the system is deployed only where deployment is the subject, and never uses deployment as the key it is organised by.
+The specification MUST describe how the system is deployed only where deployment is the subject.
+
+Amended by ADR-4990: splits out never organising by deployment into REQ-3536.
+
+## REQ-3536
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: static
+- elaborates: SPC-1090
+
+The specification MUST NOT use deployment as the key it is organised by.
 
 ## REQ-0341
 
@@ -894,6 +954,152 @@ The identifier is permanent once cited, and the packaging isn't.
 The repository MUST declare what its parts are, so that the harness never assumes a part is a unit of installation.
 
 Only the project knows what it is built from.
+
+## REQ-1358
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1090
+
+A plan MUST mark a step that follows another only for convenience as not
+blocking.
+
+## REQ-2130
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1090
+
+A step of the chain MUST NOT require a practice command, so each practice
+command stays optional to install.
+
+## REQ-2131
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: behavioural
+- elaborates: SPC-1090
+
+Elicitation MUST read what the repository already contains before it asks a
+question, and ask only what that reading can't answer.
+
+A question whose answer is in the repository spends the person's attention on
+something the harness could have found, which is the cost that makes people
+stop answering.
+
+## REQ-2132
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: behavioural
+- elaborates: SPC-1090
+
+Elicitation MUST present its result in sections and stop after each, because
+a design presented whole is approved whole.
+
+## REQ-2133
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: judgement
+- verifier: person
+- elaborates: SPC-1090
+
+Elicitation MUST refine an idea by asking about it, never by assuming what
+was meant.
+
+A session that fills the gaps itself produces a plausible idea that isn't the
+person's, and the person can't see the difference until the work is built.
+
+## REQ-2134
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1090
+
+Elicitation MUST NOT write an artifact.
+
+Its output feeds the requirements step or the design step, which are the
+steps that write.
+
+## REQ-2137
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1090
+
+A survey of options MUST drop an option that is better at nothing, because a
+survey padded with weak options looks like diligence and manufactures
+consent.
+
+## REQ-2138
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1090
+
+A recommendation MUST carry the condition that would reverse it, or be
+marked as a preference.
+
+## REQ-2139
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1090
+
+The verdicts an assessment may reach MUST include abandoning the idea.
+
+Where the only verdicts are proceed and clarify, an idea that shouldn't be
+built is refined when it should be dropped.
+
+## REQ-2140
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1090
+
+The adversarial pass over a draft MUST run before implementation.
+
+Amended by ADR-4990: splits out producing findings and not a rewrite into REQ-3538.
+
+## REQ-3538
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1090
+
+The adversarial pass over a draft MUST produce findings against the draft, never a rewrite of it.
+
+## REQ-2142
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1090
+
+The model MUST be able to record an insight without a person's prompt,
+because the party that did the work and holds the numbers is the one that
+can recognise the insight.
 
 ## REQ-2630
 
@@ -1004,12 +1210,27 @@ A question about a topic returns a topic, and a question about an unstated case 
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: judgement
 - verifier: agent
 - elaborates: SPC-1090
 
-A rule that has to hold every time MUST be enforced by a check or a hook and not by a paragraph, and the first question asked of any instruction is whether a program could settle it.
+A rule that has to hold every time MUST be enforced by a check or a hook and not by a paragraph.
+
+An instruction in context is usually followed, which is a different claim from always.
+
+Amended by ADR-4990: splits out asking first whether a program could settle an instruction into REQ-3540.
+
+## REQ-3540
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: judgement
+- verifier: agent
+- elaborates: SPC-1090
+
+The first question asked of any instruction MUST be whether a program could settle it.
 
 An instruction in context is usually followed, which is a different claim from always.
 
@@ -1061,14 +1282,27 @@ The kind is what tells a security hole from a design objection when both are blo
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: judgement
 - verifier: agent
 - elaborates: SPC-1090
 
-An acceptance criterion MUST state something the project itself can bring about, so that where realising a decision depends on behaviour a third party controls, the criterion states what the project ships and the dependency is recorded as a risk.
+An acceptance criterion MUST state something the project itself can bring about, so that where realising a decision depends on behaviour a third party controls, the criterion states what the project ships.
 
 A criterion that asks a platform to behave is one the project can't satisfy by working harder, and a record held open by one reports nothing about the work it contains.
+
+Amended by ADR-4990: splits out recording a third-party dependency as a risk into REQ-3542.
+
+## REQ-3542
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: judgement
+- verifier: agent
+- elaborates: SPC-1090
+
+Where realising a decision depends on behaviour a third party controls, the decision MUST record that dependency as a risk.
 
 ## REQ-3202
 
@@ -1108,10 +1342,42 @@ Left unnamed, it reads as covered when nothing covers it.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1090
 
-The research step MUST dispatch the researcher as a subagent on the cheap model tier, haiku 5.5 on Claude Code and glm 5.3 flash on Pi, with the question and the sources the person named, and write the artifact itself from `paw template research` and the draft the researcher returns, then run `paw check` and stop at the gate.
+The research step MUST dispatch the researcher as a subagent on the cheap model tier, haiku 5.5 on Claude Code and glm 5.3 flash on Pi, with the question and the sources the person named.
 
 The researcher reads the primary sources and returns only the draft. On Pi a nested call reads nothing, so the session passes it the record template, the search results and the text of the sources it read.
+
+Amended by ADR-4990: splits out writing the artifact itself into REQ-3544, running `paw check` on it into REQ-3546, and stopping at the gate into REQ-3548.
+
+## REQ-3544
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: static
+- elaborates: SPC-1090
+
+The research step MUST write the research artifact itself, from `paw template research` and the draft the researcher returns.
+
+## REQ-3546
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: static
+- elaborates: SPC-1090
+
+Once it has written the research artifact, the research step MUST run `paw check`.
+
+## REQ-3548
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: static
+- elaborates: SPC-1090
+
+Once it has run `paw check` on the research artifact, the research step MUST stop at the gate.

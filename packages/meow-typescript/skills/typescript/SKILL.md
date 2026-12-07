@@ -36,6 +36,13 @@ first and never make one.
    stop.
 </steps>
 
+<steps name="compare the toolchain">
+1. Run `meow-typescript toolchain` and show its output.
+2. If it exits 3, report each line starting `unresolved:` or `tool absent:` as
+   it stands, say the stages run under something other than the version pinned, and stop.
+3. Otherwise report each line starting `toolchain:`, and stop.
+</steps>
+
 <steps name="review TypeScript">
 1. Run `meow-typescript status` for the package
    manager and the configured tools.
@@ -82,7 +89,7 @@ first and never make one.
   repository's declaration.
 - M11. Name the versions the pack is current as of, TypeScript 7.0.2, ESLint
   10.12.0, Prettier 3.9.10, Biome 2.5.15, oxlint 1.88.0, Vitest 5.0.4 and Jest
-  30.5.2 (RES-0362), and where the installed tool is newer, say an observation
+  30.5.2 (SPC-1320), and where the installed tool is newer, say an observation
   may be stale, because a tool that moved on can change what its output means.
 </rules>
 

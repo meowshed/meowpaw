@@ -1275,16 +1275,18 @@ fn guard() -> u8 {
     let _ = std::io::Read::read_to_string(&mut std::io::stdin(), &mut text);
     let event: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
     if let Some(reason) = posture_denial(&event) {
-        deny(&reason);
+        refuse(&event, &reason);
         return FINISHED;
     }
     if let Some(command) = event.pointer("/tool_input/command").and_then(Value::as_str) {
         if starts_a_run(command) {
-            deny(
+            refuse(
+                &event,
                 "meow-loop: a run starts from the start command a person types in the session, so a Bash command that starts one is denied (REQ-0894)",
             );
         } else if names_the_runner(command) && run_is_active(&event) {
-            deny(
+            refuse(
+                &event,
                 "meow-loop: a Bash command that names the runner is denied while a run is active, so the harness can't start, cancel or extend its own run (REQ-2660)",
             );
         }
@@ -1321,10 +1323,13 @@ fn guard() -> u8 {
         .get("tool_name")
         .and_then(Value::as_str)
         .unwrap_or("A write");
-    deny(&format!(
-        "meow-loop: {tool} of {} under the runs directory is denied, because a run's files hold its terms and only the runner writes them; a call writes only its progress/progress.md (REQ-0874)",
-        inside.display()
-    ));
+    refuse(
+        &event,
+        &format!(
+            "meow-loop: {tool} of {} under the runs directory is denied, because a run's files hold its terms and only the runner writes them; a call writes only its progress/progress.md (REQ-0874)",
+            inside.display()
+        ),
+    );
     FINISHED
 }
 
@@ -1374,11 +1379,52 @@ fn status_rule(event: &Value, target: &Path) {
     };
     let root = resolved(&repository.join(declared));
     if let Some(status) = record::decided_by_edit(&root, target, before.as_deref(), &after) {
-        deny(&format!(
-            "meow-loop: {tool} of {} would set its status to {status}, a decided status, and a run never decides one; a person approves (REQ-0888)",
-            target.display()
-        ));
+        refuse(
+            event,
+            &format!(
+                "meow-loop: {tool} of {} would set its status to {status}, a decided status, and a run never decides one; a person approves (REQ-0888)",
+                target.display()
+            ),
+        );
     }
+}
+
+/// Denies the call with `reason`, and where the session holds an active
+/// run, adds the denial to the run's report as a thing it couldn't do, so
+/// the report's list is built from the denials themselves (REQ-2386).
+pub(crate) fn refuse(event: &Value, reason: &str) {
+    deny(reason);
+    if let Some(dir) = active_dir(event) {
+        report(&dir, reason);
+    }
+}
+
+/// Appends one line to a run's `report.md`, naming a thing the run couldn't
+/// do. A line the report already holds isn't written again, because a gate
+/// the run declined is found again on every iteration. A report that can't
+/// be written leaves the hook's answer as it is.
+fn report(dir: &Path, what: &str) {
+    use std::io::Write;
+    let line = format!("- couldn't: {what}\n");
+    let path = dir.join("report.md");
+    if std::fs::read_to_string(&path).is_ok_and(|text| text.contains(&line)) {
+        return;
+    }
+    let _ = std::fs::OpenOptions::new()
+        .append(true)
+        .create(true)
+        .open(&path)
+        .and_then(|mut file| file.write_all(line.as_bytes()));
+}
+
+/// The directory of the active run of the session the hook input names, in
+/// the work tree the hook runs in.
+fn active_dir(event: &Value) -> Option<PathBuf> {
+    let session = event.get("session_id")?.as_str()?;
+    if let Some(cwd) = event.get("cwd").and_then(Value::as_str) {
+        let _ = std::env::set_current_dir(cwd);
+    }
+    active_run(&ledger::runs_dir(&profile::repository_root())?, session)
 }
 
 /// Answers the hook with `deny` and `reason`.
@@ -1843,6 +1889,23 @@ fn stop() -> u8 {
     let (Some(iterations), Some(hours)) = (number("iterations"), number("hours")) else {
         return unresolved(format!("{} holds no bounds", file.display()));
     };
+    // A draft at a gate the posture doesn't name is a gate the run declined,
+    // so the report lists it whatever the iteration said (REQ-2386).
+    let gates: Vec<&str> = table
+        .get("gates")
+        .and_then(toml::Value::as_array)
+        .map(|gates| gates.iter().filter_map(toml::Value::as_str).collect())
+        .unwrap_or_default();
+    for (record, gate, at) in record::waiting_at_gates(&root) {
+        if !gates.contains(&gate) {
+            report(
+                &dir,
+                &format!(
+                    "{record} waits at {at}, which the posture's gates don't name, so a person decides it"
+                ),
+            );
+        }
+    }
     let started = table
         .get("started_at")
         .and_then(toml::Value::as_str)
@@ -2005,6 +2068,12 @@ fn posture_denial(event: &Value) -> Option<String> {
     active_run(&ledger::runs_dir(&root)?, session)?;
     let posture = unattended::posture(&root).ok()?;
     if let Some(command) = event.pointer("/tool_input/command").and_then(Value::as_str) {
+        if !posture.amend_approved && unattended::withdraws(command) {
+            return Some(
+                "meow-loop: `paw withdraw` is denied while a run is active and its posture doesn't allow amending an approved record (REQ-2406)"
+                    .to_string(),
+            );
+        }
         return unattended::push_denied(command, &posture.trunk).then(|| {
             format!(
                 "meow-loop: a push that names {}, HEAD or no branch is denied while a run is active, so the run lands work through a pull request (REQ-3718)",
@@ -2029,7 +2098,7 @@ fn posture_denial(event: &Value) -> Option<String> {
             .any(|approved| resolved(approved) == target)
         {
             return Some(format!(
-                "meow-loop: a write of {} is denied, because its status is approved and the posture doesn't let a run amend it; write a new record that amends it (REQ-3718)",
+                "meow-loop: a write of {} is denied, because it holds an approved requirement or decision and the posture doesn't let a run amend or withdraw one; write a new record that amends it (REQ-2406)",
                 target.display()
             ));
         }

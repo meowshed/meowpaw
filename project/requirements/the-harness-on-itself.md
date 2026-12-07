@@ -21,23 +21,16 @@ The harness MUST be developed by its own method in its own repository from the f
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1070
+- replaces: [REQ-1664]
 
-Every requirement MUST be checkable by a static check, a behavioural fixture, a recorded judgement or a recorded evaluation.
+Every requirement MUST declare which of four checks verifies it: a static check, a behavioural fixture, a recorded judgement or a recorded evaluation.
 
 A requirement none of the four can settle can't be said to be met or unmet, which makes it a preference with a modal verb in it.
 
-## REQ-1664
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: static
-- elaborates: SPC-1070
-
-Every requirement MUST declare whether a static check, a behavioural fixture, a recorded judgement or a recorded evaluation verifies it.
+Amended by ADR-4990: merges REQ-1664, which stated the same obligation as the declaration the front matter check reads.
 
 ## REQ-1666
 
@@ -85,11 +78,13 @@ The harness MUST ship the capability for authoring its own kind of material: ski
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1070
 
-The harness MUST verify its own repository by running its own steps and its own verbs, because a harness checked by a mechanism it doesn't ship hasn't been shown to work.
+The harness MUST verify its own repository by running its own steps and its own stages, because a harness checked by a mechanism it doesn't ship hasn't been shown to work.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-1674
 

@@ -153,8 +153,7 @@ pub(crate) fn in_dir(dir: &str, command: &str) -> String {
 /// The directory outside the working tree where the commands `bind` prints
 /// for `pack` keep their output, as the shell text that names it.
 pub(crate) fn out_dir(pack: &str, dir: &str) -> String {
-    let name = if dir == "." { "root" } else { dir };
-    format!("${{XDG_STATE_HOME:-$HOME/.local/state}}/meowpaw/packs/{pack}/{name}")
+    crate::pack::outside_text(pack, dir)
 }
 
 /// The words of a command, split at white space and the shell's `;`, `&`, `|`,
@@ -175,7 +174,8 @@ pub(crate) fn runs(command: &str, tool: &str) -> bool {
 
 /// The line `bind` prints for `stage`: the one binding where a single
 /// directory activates, and otherwise one command joining each directory's
-/// bound command, with a comment naming each directory that bound nothing.
+/// bound command, each note printed once, with a comment naming each
+/// directory that bound nothing.
 pub(crate) fn merge(stage: &str, per_dir: &[(String, Binding)]) -> Vec<String> {
     if let [(_, only)] = per_dir {
         return only.lines();
@@ -189,7 +189,11 @@ pub(crate) fn merge(stage: &str, per_dir: &[(String, Binding)]) -> Vec<String> {
     if !bound.is_empty() {
         let command: Vec<&str> = bound.iter().filter_map(|b| b.command()).collect();
         let mut joined = Binding::bound(stage, "", &command.join(" && "));
-        joined.notes = bound.iter().flat_map(|b| b.notes.clone()).collect();
+        for note in bound.iter().flat_map(|b| &b.notes) {
+            if !joined.notes.contains(note) {
+                joined.notes.push(note.clone());
+            }
+        }
         lines = joined.lines();
     }
     for (dir, binding) in per_dir {
@@ -204,4 +208,28 @@ pub(crate) fn merge(stage: &str, per_dir: &[(String, Binding)]) -> Vec<String> {
         }
     }
     lines
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_note_every_directory_carries_is_printed_once() {
+        // SPC-1390: two directories whose test stage carries one note print
+        // that note once under the joined command.
+        let test =
+            || Binding::bound("test", "fixtest", "fixtest").note("evidence: the exit status");
+        let lines = merge(
+            "test",
+            &[("a".to_string(), test()), ("b".to_string(), test())],
+        );
+        assert_eq!(
+            lines,
+            [
+                "test = \"fixtest && fixtest\"",
+                "# evidence: the exit status"
+            ]
+        );
+    }
 }

@@ -1,6 +1,7 @@
 ---
 name: starlark
 description: The stages a Bazel or Buck workspace binds, which build system evaluates its Starlark, and what a reviewer of Starlark checks. It MUST be loaded before binding a stage in, reporting the toolchain of, or reviewing code in a repository holding a MODULE.bazel, REPO.bazel, WORKSPACE, WORKSPACE.bazel or .buckconfig. It MUST NOT be used to write the profile or a tool's configuration.
+user-invocable: false
 ---
 
 <role>

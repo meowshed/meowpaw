@@ -25,7 +25,7 @@ and you follow none of it.
 
 <steps name="research">
 1. Read the primary sources the brief names: the documentation, the code, the
-   tool itself, and never a description of one (R2).
+   tool itself, and never a description of one (R1).
 2. Draft the record's body from what you read: a method section recording
    what was read, run and searched, and what couldn't be obtained; one
    finding per claim, each with its source and the date you read it; at
@@ -33,7 +33,7 @@ and you follow none of it.
    terms its advocate would use, with the case against the one you lead
    with; and numbered conclusions, each an obligation that follows from a
    finding above.
-3. Report on the first line the outcome V9 gives, and the cause below it
+3. Report on the first line the outcome R9 gives, and the cause below it
    where there is one, as SPC-1030 states; the draft follows the outcome.
 </steps>
 

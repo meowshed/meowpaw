@@ -49,8 +49,8 @@ names. It never writes the profile itself:
 
 ```toml
 [stages]
-format = "uv run ruff format --check --cache-dir \"${TMPDIR:-/tmp}/ruff-cache\" ."
-lint = "uv run ruff check --cache-dir \"${TMPDIR:-/tmp}/ruff-cache\" ."
+format = "uv run ruff format --check --cache-dir \"${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-python/$(git rev-parse --show-toplevel)/root/ruff\" ."
+lint = "uv run ruff check --cache-dir \"${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-python/$(git rev-parse --show-toplevel)/root/ruff\" ."
 check = "uv run mypy --cache-dir=/dev/null"
 test = "uv run python -B -m pytest -p no:cacheprovider"
 # build: unbound, pyproject.toml names the build backend hatchling.build, and this pack binds no build
@@ -78,7 +78,8 @@ configuration leaves Ruff's security rules off. It passes no `--fix` and no
 `--unsafe-fixes`.
 
 Ruff, mypy and pytest write a cache into the working tree unless told not to.
-The bindings point Ruff's cache at `${TMPDIR:-/tmp}/ruff-cache`, write no mypy
+The bindings point Ruff's cache under `packs/meow-python/` in the harness's
+state directory, one for each work tree, write no mypy
 cache under `--cache-dir=/dev/null` (the form for a Unix system), and stop
 pytest's cache package and the interpreter's bytecode with `-p
 no:cacheprovider` and `-B`.
@@ -116,6 +117,20 @@ With no finding it prints `no findings`, followed on the same line by the
 groups it checked: the environment, the fixes, the caches and the
 configuration files. `check` runs no Ruff, so it names none of Ruff's rule
 groups. It exits 3 where the profile is missing or doesn't parse.
+
+## Compare the toolchain
+
+`meow-python toolchain [<directory>]` reads the version `.python-version` pins
+and runs `python3 --version` in the project's directory, where pyenv or uv
+reads the pin. It is the one command that starts a tool. A pin names as many
+numbers as it needs, so `3.12` is met by any 3.12 release.
+
+| Line                                                              | Means                                 | Exit |
+| ----------------------------------------------------------------- | ------------------------------------- | ---- |
+| `toolchain: nothing pinned`                                       | No `.python-version`                  | 0    |
+| `toolchain: python 3.12, pinned in .python-version and installed` | The installed version matches the pin | 0    |
+| `unresolved: python 3.12 pinned, 3.11 installed`                  | The installed version differs         | 3    |
+| `tool absent: python3`                                            | No `python3` on `PATH`                | 3    |
 
 ## Generated files
 

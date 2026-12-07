@@ -200,7 +200,7 @@ impl Corpus {
     }
 
     /// Each `.markdownlintrc`, which markdownlint-cli alone reads, and only
-    /// in the directory it runs from (RES-0295).
+    /// in the directory it runs from (SPC-1195).
     fn markdownlintrc(&self) -> Vec<&str> {
         self.named(|n| n == ".markdownlintrc")
     }
@@ -513,7 +513,13 @@ fn check() -> u8 {
             return UNRESOLVED;
         }
     };
-    let findings = findings(&corpus);
+    let (unresolved, findings): (Vec<String>, Vec<String>) = findings(&corpus)
+        .into_iter()
+        .partition(|line| line.starts_with("unresolved: "));
+    if findings.is_empty() && !unresolved.is_empty() {
+        unresolved.iter().for_each(|line| println!("{line}"));
+        return UNRESOLVED;
+    }
     if findings.is_empty() {
         let clean = pack::Clean {
             said: "no findings".into(),
@@ -527,8 +533,8 @@ fn check() -> u8 {
         }
         return 0;
     }
-    for finding in &findings {
-        println!("{finding}");
+    for line in findings.iter().chain(&unresolved) {
+        println!("{line}");
     }
     FOUND
 }
@@ -668,11 +674,13 @@ fn diagrams(inputs: &[&str]) -> u8 {
     for finding in &findings {
         println!("{finding}");
     }
+    if let Some(line) = &broken {
+        println!("{line}");
+    }
     if !findings.is_empty() {
         return FOUND;
     }
-    if let Some(line) = broken {
-        println!("{line}");
+    if broken.is_some() {
         return UNRESOLVED;
     }
     let clean = pack::Clean {
@@ -807,14 +815,21 @@ fn findings(corpus: &Corpus) -> Vec<String> {
             .filter(|p| directory(p) == dir)
             .collect();
         let applied = here.iter().find(|p| !is_cli2(p));
-        let overridden = here
-            .iter()
-            .find(|p| is_cli2(p) && cli2_sets_rules(&corpus.root.join(p)));
-        if let (Some(a), Some(b)) = (applied, overridden) {
-            found.push(format!(
-                "{}: {a} and {b} both configure rules; markdownlint-cli2 applies {a}",
-                if dir.is_empty() { "." } else { dir }
-            ));
+        let place = if dir.is_empty() { "." } else { dir };
+        for b in here.iter().filter(|p| is_cli2(p)) {
+            let Some(a) = applied else { break };
+            match cli2_sets_rules(&corpus.root.join(b)) {
+                Some(true) => {
+                    found.push(format!(
+                        "{place}: {a} and {b} both configure rules; markdownlint-cli2 applies {a}"
+                    ));
+                    break;
+                }
+                Some(false) => {}
+                None => found.push(format!(
+                    "unresolved: {place}: {b} is code that check doesn't run, so whether it configures rules beside {a} isn't known"
+                )),
+            }
         }
     }
     for finding in link_settings(corpus) {
@@ -897,7 +912,7 @@ fn link_settings(corpus: &Corpus) -> Vec<String> {
     found
 }
 
-/// What a `lychee` command's own flags declare (RES-0294): `--offline`,
+/// What a `lychee` command's own flags declare (SPC-1195): `--offline`,
 /// `--max-retries` and `--cache`, the last two with an optional value, and
 /// the settings file `--config` names.
 #[derive(Default)]
@@ -960,7 +975,7 @@ fn ignored(root: &std::path::Path, path: &str) -> bool {
 
 /// The maps `links` reads from lychee's JSON, and the ones it knows and passes
 /// over: a success, a redirect that resolved, and a suggestion for an address
-/// already in `error_map` (RES-0294).
+/// already in `error_map` (SPC-1195).
 const READ_MAPS: [&str; 3] = ["error_map", "timeout_map", "excluded_map"];
 const KNOWN_MAPS: [&str; 6] = [
     "success_map",
@@ -993,7 +1008,7 @@ impl Class {
 
 /// Runs lychee from the root and classifies each result from its JSON, never
 /// from its exit status, because lychee exits 2 for a timeout as for a broken
-/// link (RES-0294, REQ-2438). It exits 1 on any finding, 3 where none is and
+/// link (SPC-1195, REQ-2438). It exits 1 on any finding, 3 where none is and
 /// anything is unreachable, unresolved, absent or broken, and 0 otherwise.
 fn links(inputs: &[&str]) -> u8 {
     println!("meow-markdown links");
@@ -1176,7 +1191,7 @@ fn programs(command: &str) -> Vec<&str> {
 
 /// A word as the program it names: its last path component without an
 /// `@<version>` suffix, since `npx markdownlint-cli2@0.23.2` runs
-/// markdownlint-cli2 (RES-0295).
+/// markdownlint-cli2 (SPC-1195).
 fn program(word: &str) -> &str {
     let name = file_name(word);
     match name.split_once('@') {
@@ -1186,14 +1201,14 @@ fn program(word: &str) -> &str {
 }
 
 /// Whether a `--config` word is followed by the file it names. markdownlint-cli2
-/// reads `--config=<path>` as a glob, so that form names nothing (RES-0295).
+/// reads `--config=<path>` as a glob, so that form names nothing (SPC-1195).
 fn names_a_config(words: &[&str]) -> bool {
     words.windows(2).any(|pair| pair[0] == "--config")
 }
 
 /// Whether markdownlint-cli's command names its configuration: `-c <path>`,
 /// `--config <path>` or `--config=<path>`. It reads `-c=<path>` as a file
-/// whose name starts with `=`, so that form names none (RES-0296).
+/// whose name starts with `=`, so that form names none (SPC-1195).
 fn names_a_cli_config(words: &[&str]) -> bool {
     words
         .windows(2)
@@ -1207,7 +1222,7 @@ fn names_a_cli_config(words: &[&str]) -> bool {
 /// `|`, `(` and `)`, with their quotes removed. The words `mise exec` or
 /// `mise x` takes before its command, up to and including `--`, `-c` or
 /// `--command`, are left out, because they name tools mise loads onto `PATH`
-/// and runs none of (RES-0297).
+/// and runs none of (SPC-1195).
 fn words(command: &str) -> Vec<&str> {
     let all: Vec<&str> = command
         .split(|c: char| c.is_whitespace() || ";&|()".contains(c))
@@ -1228,36 +1243,40 @@ fn words(command: &str) -> Vec<&str> {
     kept
 }
 
-/// Whether a `.markdownlint-cli2.*` file's `config` key sets any rule. A
-/// JavaScript file is code the program doesn't run, so it counts as setting
-/// rules where its text names `config`. A file that can't be read or parsed
-/// counts as setting none, since markdownlint-cli2 then fails on it itself.
-fn cli2_sets_rules(path: &std::path::Path) -> bool {
-    let Ok(text) = std::fs::read_to_string(path) else {
-        return false;
-    };
+/// Whether a `.markdownlint-cli2.*` file's `config` key sets any rule, or
+/// none where the file is JavaScript, code the program doesn't run and never
+/// reads as text (REQ-2424). A file that can't be read or parsed counts as
+/// setting none, since markdownlint-cli2 then fails on it itself.
+fn cli2_sets_rules(path: &std::path::Path) -> Option<bool> {
     let name = path.to_string_lossy();
     if name.ends_with(".cjs") || name.ends_with(".mjs") {
-        return text.contains("config");
+        return None;
     }
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return Some(false);
+    };
     if name.ends_with(".yaml") || name.ends_with(".yml") {
-        return YamlLoader::load_from_str(&text)
-            .ok()
-            .and_then(|docs| docs.into_iter().next())
-            .is_some_and(|doc| match &doc["config"] {
-                Yaml::Hash(rules) => !rules.is_empty(),
-                Yaml::BadValue | Yaml::Null => false,
-                _ => true,
-            });
+        return Some(
+            YamlLoader::load_from_str(&text)
+                .ok()
+                .and_then(|docs| docs.into_iter().next())
+                .is_some_and(|doc| match &doc["config"] {
+                    Yaml::Hash(rules) => !rules.is_empty(),
+                    Yaml::BadValue | Yaml::Null => false,
+                    _ => true,
+                }),
+        );
     }
-    serde_json::from_str::<serde_json::Value>(&pack::plain_json(&text))
-        .ok()
-        .and_then(|json| json.get("config").cloned())
-        .is_some_and(|config| match config {
-            serde_json::Value::Object(rules) => !rules.is_empty(),
-            serde_json::Value::Null => false,
-            _ => true,
-        })
+    Some(
+        serde_json::from_str::<serde_json::Value>(&pack::plain_json(&text))
+            .ok()
+            .and_then(|json| json.get("config").cloned())
+            .is_some_and(|config| match config {
+                serde_json::Value::Object(rules) => !rules.is_empty(),
+                serde_json::Value::Null => false,
+                _ => true,
+            }),
+    )
 }
 
 #[cfg(test)]

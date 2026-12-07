@@ -104,33 +104,28 @@ Installing the harness MUST NOT oblige a repository to keep the record.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1080
 
-A repository that keeps no record MUST still receive routing, the verification verbs, the gates, the evidence rules and the source-control conventions.
+A repository that keeps no record MUST still receive routing, the verification stages, the gates, the evidence rules and the source-control conventions.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-0032
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1080
+- replaces: [REQ-0034]
 
-Adoption MUST be complete at each of three levels: the kernel alone, the method with the record kept by hand, and the method with the tool that reads the record.
-
-## REQ-0034
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: behavioural
-- elaborates: SPC-1080
-
-Each adoption level MUST be usable without the one above it.
+Adoption MUST be complete at each of three levels, each usable without the one above it: the kernel alone, the method with the record kept by hand and the method with the tool that reads the record.
 
 A level that works only as a step toward the next isn't a level.
+
+Amended by ADR-4990: merges REQ-0034, which restated what a complete level means.
 
 ## REQ-0036
 
@@ -146,11 +141,13 @@ Where the harness can't do something because a unit, a tool or an artifact is ab
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1080
 
-A report of an unavailable capability or an unresolved verb MUST name what would make it available.
+A report of an unavailable capability or an unresolved stage MUST name what would make it available.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-0040
 

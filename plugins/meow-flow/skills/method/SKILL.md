@@ -1,6 +1,7 @@
 ---
 name: method
 description: The method's six steps, research, requirements, design, spec, implement and review, and the gate each checks. It MUST be loaded before any research, requirement, decision, specification or defect record is written, before a decision's or a defect's plan is implemented, and before a pull request is reviewed. It MUST NOT be skipped, however small the record looks.
+user-invocable: false
 ---
 
 <role>
@@ -138,7 +139,8 @@ don't overrule it.
   write and governance change as its own command and let the platform ask for
   it, and never ask for a standing approval or an allow rule that covers the
   next one, because an approval carried to a later action approves an action
-  nobody saw (ADR-2750). A run `meow-loop` holds keeps ADR-2380's authority.
+  nobody saw (SPC-1090). A run `meow-loop` holds keeps the authority SPC-1200
+  gives it.
 - M26. Where a step needs a capability the harness doesn't have, write a
   defect or a postponement for the gap and never work round it unrecorded,
   because a gap bridged in silence is one nobody sees, so the harness never

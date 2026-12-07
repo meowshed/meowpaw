@@ -371,6 +371,10 @@ fn status() -> u8 {
     for line in profile::report(&tree.profile) {
         println!("{line}");
     }
+    if let Profile::Unparseable(message) = &tree.profile {
+        println!("unresolved: the profile doesn't parse: {message}");
+        return UNRESOLVED;
+    }
     let parts = detect::parts(&tree.root);
     let mut code = 0;
     for (site, files) in &sites {
@@ -405,6 +409,11 @@ fn bind() -> u8 {
     for line in profile::report(&tree.profile) {
         eprintln!("{line}");
     }
+    if let Profile::Unparseable(message) = &tree.profile {
+        println!("{UNIT} bind");
+        println!("unresolved: the profile doesn't parse: {message}");
+        return UNRESOLVED;
+    }
     println!("# {UNIT} bind: paste what follows into .meowpaw/profile.toml");
     let code = if sites.iter().any(|(site, _)| site.host.is_some()) {
         UNRESOLVED
@@ -425,7 +434,7 @@ fn bind() -> u8 {
 }
 
 /// What a Neovim plugin lacks: a declared runtime and a help file
-/// (RES-0107). It exits 1 on any finding.
+/// (SPC-1370). It exits 1 on any finding.
 fn check() -> u8 {
     println!("{UNIT} check");
     let tree = Tree::read();
@@ -452,7 +461,7 @@ fn check() -> u8 {
     let mut unresolved = false;
     for (site, _) in &sites {
         if let Some(reason) = &site.host {
-            println!("unresolved: {reason} in {}", site.directory);
+            println!("unresolved: in {}, {reason}", site.directory);
             unresolved = true;
         }
         for finding in &site.findings {

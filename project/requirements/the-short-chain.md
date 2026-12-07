@@ -138,18 +138,6 @@ A record written on the one-pull-request path MUST meet every rule a draft of it
 
 The record program applies some rules to drafts alone, so a record written as approved from the start would skip them and still pass.
 
-## REQ-3666
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: static
-- elaborates: SPC-1090
-
-The method MUST proceed through six named steps in this order: research, requirements, design, spec, implement, review.
-
-The decision carries the plan, so no step sits between the specification and the work.
-
 ## REQ-3668
 
 - class: functional
@@ -192,13 +180,15 @@ A decision with no plan has crossed its gate without saying how its work gets do
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
-- elaborates: SPC-1080
+- elaborates: SPC-1070
 
 A defect whose triage enters at implement MUST carry a `## Plan` of ordered steps.
 
 The fix is then reviewed as a change, with no second record to hold it.
+
+Amended by ADR-4990: elaborates SPC-1070, which states the check, in place of SPC-1080, which never cites it.
 
 ## REQ-3676
 

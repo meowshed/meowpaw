@@ -70,6 +70,16 @@ class Terms(unittest.TestCase):
         status, out = self.run_check(root)
         self.assertEqual(status, 0, out)
 
+    def test_the_verb_of_a_sentence_is_not_reported(self):
+        """REQ-4200: a specification may name the grammatical verb, and the old term still fails beside it."""
+        root = self.tree({"project/specs/SPC-0001-a.md": "A sentence names the actor and uses the verb.\n"
+                                                        "The description names each verb a request uses.\n"})
+        status, out = self.run_check(root)
+        self.assertEqual(status, 0, out)
+        root = self.tree({"project/specs/SPC-0001-a.md": "Run the five verbs.\n"})
+        status, out = self.run_check(root)
+        self.assertEqual(status, 1, out)
+
     def test_a_tree_with_no_file_to_read_fails(self):
         """TSK-5272, REQ-4200: a check that read nothing has held nothing to the word."""
         root = self.tree({"project/adrs/ADR-9999-a.md": "A verb resolves.\n"})

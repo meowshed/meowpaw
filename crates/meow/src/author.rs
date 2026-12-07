@@ -1057,11 +1057,23 @@ fn manifest_rules(root: &Path, unit: &Path) -> Vec<String> {
     }
     let readme = unit.join("README.md");
     let read = std::fs::read_to_string(&readme).unwrap_or_default();
+    // The platform enables only the core with a unit, so the page says that
+    // of the core and tells the reader to install any other required unit.
+    let naming = |required: &str, word: &str| {
+        read.lines()
+            .any(|l| l.contains(required) && l.to_lowercase().contains(word))
+    };
     for required in units.into_iter().flatten() {
-        let says = read.contains(&required) && read.contains("enabled");
-        if !says {
+        if required == "meow-core" {
+            if !(read.contains(&required) && read.contains("enabled")) {
+                out.push(format!(
+                    "{}: requires {required} and doesn't say the platform enables it and keeps it enabled while this unit is on (REQ-3006)",
+                    shown(root, &readme)
+                ));
+            }
+        } else if read.contains(&format!("enables `{required}`")) || !naming(&required, "install") {
             out.push(format!(
-                "{}: requires {required} and doesn't say the platform enables it and keeps it enabled while this unit is on (REQ-3006)",
+                "{}: requires {required} and doesn't say to install it beside this unit, which the platform doesn't enable on its own (REQ-3006)",
                 shown(root, &readme)
             ));
         }
@@ -1327,13 +1339,13 @@ mod tests {
 
     #[test]
     fn a_unit_requiring_another_says_the_platform_enables_it() {
-        // TSK-4390 criterion 5, REQ-3006: a README that doesn't state the
-        // enabling fails, and one that does passes.
+        // REQ-3006: a README that doesn't state the core's enabling fails,
+        // and one that does passes.
         assert_eq!(
             manifest_check(
                 "requiressilent",
                 None,
-                Some("claude_code = \"2.0.0\"\nlayer = \"practice\"\nunits = [\"meow-scm\"]\n"),
+                Some("claude_code = \"2.0.0\"\nlayer = \"practice\"\nunits = [\"meow-core\"]\n"),
                 Some("# meow-demo\n"),
             ),
             FOUND
@@ -1342,9 +1354,36 @@ mod tests {
             manifest_check(
                 "requiresstated",
                 None,
+                Some("claude_code = \"2.0.0\"\nlayer = \"practice\"\nunits = [\"meow-core\"]\n"),
+                Some(
+                    "# meow-demo\n\nInstalling this unit enables `meow-core`, and the platform keeps `meow-core` enabled while this unit is on.\n"
+                ),
+            ),
+            CLEAN
+        );
+    }
+
+    #[test]
+    fn a_unit_requiring_another_beside_the_core_says_to_install_it() {
+        // REQ-3006: the platform enables only the core, so a page that calls
+        // another required unit enabled fails, and one that says to install
+        // it beside this one passes.
+        assert_eq!(
+            manifest_check(
+                "requiresclaimed",
+                None,
+                Some("claude_code = \"2.0.0\"\nlayer = \"practice\"\nunits = [\"meow-scm\"]\n"),
+                Some("# meow-demo\n\nInstalling this unit enables `meow-scm`.\n"),
+            ),
+            FOUND
+        );
+        assert_eq!(
+            manifest_check(
+                "requiresinstall",
+                None,
                 Some("claude_code = \"2.0.0\"\nlayer = \"practice\"\nunits = [\"meow-scm\"]\n"),
                 Some(
-                    "# meow-demo\n\nInstalling this unit enables `meow-scm`, and the platform keeps `meow-scm` enabled while this unit is on.\n"
+                    "# meow-demo\n\nInstall `meow-scm` beside this unit, because it runs its check.\n"
                 ),
             ),
             CLEAN

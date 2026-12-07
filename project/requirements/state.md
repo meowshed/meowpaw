@@ -68,11 +68,26 @@ which is user-owned and whose contents don't survive a restart.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1040
 
-A person MUST be able to move the state directory and to turn off writing it.
+A person MUST be able to move the state directory.
+
+A harness that can't be told to write nothing outside the repository can't be
+used where that is the rule.
+
+Amended by ADR-4990: splits out turning off writing the state directory into REQ-3156.
+
+## REQ-3156
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1040
+
+A person MUST be able to turn off writing the state directory.
 
 A harness that can't be told to write nothing outside the repository can't be
 used where that is the rule.
@@ -81,11 +96,23 @@ used where that is the rule.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1040
 
-Run state MUST have a bounded retention and be purgeable on demand.
+Run state MUST have a bounded retention.
+
+Amended by ADR-4990: splits out purging run state on demand into REQ-3158.
+
+## REQ-3158
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1040
+
+Run state MUST be purgeable on demand.
 
 ## REQ-2964
 
@@ -157,12 +184,25 @@ about the run.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1040
 
 Where state exists for several working trees, the harness MUST report the
-current one by default and offer aggregation without assuming it.
+current one by default.
+
+Amended by ADR-4990: splits out offering aggregation without assuming it into REQ-3224.
+
+## REQ-3224
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1040
+
+Where state exists for several working trees, the harness MUST offer to
+aggregate it across them without assuming that aggregation.
 
 ## REQ-3072
 

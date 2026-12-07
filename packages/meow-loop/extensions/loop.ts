@@ -148,14 +148,14 @@ export default async function (pi: ExtensionAPI) {
     return undefined;
   });
 
-  pi.on("tool_call", async (event, _ctx) => {
+  pi.on("tool_call", async (event, ctx) => {
     let reason: string | undefined;
 
     if (event.toolName === "bash") {
       const command = typeof event.input?.command === "string" ? event.input.command : "";
       const { stdout } = await runRunner(
         ["guard"],
-        { tool_name: "Bash", tool_input: { command } }, 10_000,
+        { tool_name: "Bash", tool_input: { command }, session_id: sessionId(ctx), cwd: ctx.cwd }, 10_000,
       );
       const denied = decision(stdout);
       if (denied?.decision === "deny") reason = denied.reason;
@@ -164,7 +164,13 @@ export default async function (pi: ExtensionAPI) {
       if (filePath !== undefined) {
         const { stdout } = await runRunner(
           ["guard"],
-          { tool_name: event.toolName, tool_input: { file_path: filePath } }, 10_000,
+          {
+            tool_name: event.toolName,
+            tool_input: { file_path: filePath },
+            session_id: sessionId(ctx),
+            cwd: ctx.cwd,
+          },
+          10_000,
         );
         const denied = decision(stdout);
         if (denied?.decision === "deny") reason = denied.reason;

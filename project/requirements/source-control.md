@@ -71,36 +71,73 @@ instruction.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1060
+- replaces: [REQ-2356]
 
-Where a repository uses a version control system other than the default, the
-harness MUST detect it and use its commands.
+The harness MUST detect the version control system a repository uses and work through its commands, never assuming the default one.
+
+Amended by ADR-4990: merges REQ-2356, which stated the same obligation.
 
 ## REQ-1302
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1050
 
-A commit subject MUST state what changed in the imperative, within the character
-limit the repository declares.
+A commit subject MUST state what changed in the imperative.
+
+Amended by ADR-4990: splits out the character limit into REQ-3198.
+
+## REQ-3198
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: static
+- elaborates: SPC-1050
+
+A commit subject MUST stay within the character limit the repository declares.
 
 ## REQ-1304
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: judgement
 - verifier: agent
 - elaborates: SPC-1050
 
-A commit body MUST say why the change was made, appear only where that reason
-isn't evident from the change itself, and never be a transcript of how the work
-was done.
+A commit body MUST say why the change was made.
+
+Amended by ADR-4990: splits out appearing only where the reason isn't evident
+into REQ-3218, and never being a transcript of the work into REQ-3220.
+
+## REQ-3218
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: judgement
+- verifier: agent
+- elaborates: SPC-1050
+
+A commit MUST carry a body only where the reason for the change isn't evident
+from the change itself.
+
+## REQ-3220
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: judgement
+- verifier: agent
+- elaborates: SPC-1050
+
+A commit body MUST NOT be a transcript of how the work was done.
 
 ## REQ-1306
 
@@ -170,14 +207,17 @@ this one.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1140
+- replaces: [REQ-2354]
 
 Where a repository declares its tasks through a runner, the harness MUST invoke
 work through those declared tasks and not through the underlying commands.
 
 The task list is the surface a repository grants and withholds.
+
+Amended by ADR-4990: merges REQ-2354, which stated the same obligation.
 
 ## REQ-1318
 
@@ -242,16 +282,68 @@ A branch that lives longer than the change it carries gathers divergence nobody
 sees until merging it is expensive, and an agent working on one can't notice
 that from inside it.
 
-## REQ-2520
+## REQ-2206
 
 - class: functional
 - status: approved
 - revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1050
+
+The sign-off chain MUST record the route a change actually took, with the first
+entry naming its author, and not serve as a list of people who approved.
+
+## REQ-2208
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1050
+
+The harness MUST NOT write a trailer naming a person without that person's
+explicit permission, except a trailer that records where something came from.
+
+## REQ-2212
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1050
+
+A commit that breaks an interface MUST say so in the commit itself.
+
+Left out, the break has to be remembered when the release is cut.
+
+## REQ-2520
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1060
 
 Where a tool documents one of its output formats as stable, the harness MUST
-treat only that one as a contract and MUST read any other as best effort.
+treat only that one as a contract.
+
+A format with no compatibility promise changes between versions and with the
+user's configuration, and a parser built on one fails on somebody else's machine
+for reasons the repository cannot show.
+
+Amended by ADR-4990: splits out reading any other format as best effort into
+REQ-3222.
+
+## REQ-3222
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1060
+
+Where a tool documents one of its output formats as stable, the harness MUST
+read any other format it emits as best effort.
 
 A format with no compatibility promise changes between versions and with the
 user's configuration, and a parser built on one fails on somebody else's machine
@@ -412,28 +504,21 @@ MUST state that rather than rely on it silently.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1060
+- replaces: [REQ-2548]
 
-Where the source-control tool in use does not run a repository's hooks, the
-harness MUST report that the checks those hooks carried are absent rather than
-assume the two tools are equivalent.
+Where the source-control tool in use can't do something the repository depends
+on, the harness MUST report that capability as absent, the checks a
+repository's hooks carry included, and never assume the two tools are
+equivalent.
 
-## REQ-2548
+Hooks that don't run, attribute files that have no effect, annotated tags that
+can't be made and so can't be signed, and configuration that is inert are each
+a process the repository believes it has and doesn't.
 
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: behavioural
-- elaborates: SPC-1060
-
-Where the source-control tool in use cannot perform something the repository
-depends on, the harness MUST report the capability as absent.
-
-Attribute files that have no effect, annotated tags that cannot be made and
-therefore cannot be signed, and configuration that is inert are each a process
-the repository believes it has and does not.
+Amended by ADR-4990: merges REQ-2548, of which this was the narrower case for hooks.
 
 ## REQ-2550
 
@@ -524,6 +609,18 @@ past a point the review becomes an approval.
 The harness MUST disclose a force push over a branch that has been reviewed.
 
 The force push removes the evidence of what was reviewed.
+
+## REQ-2824
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1080
+
+A proposal's description MUST state what changed in the terms of the requirement
+it serves, why, and the evidence, rather than leaving the reviewer to derive the
+intent from the difference.
 
 ## REQ-3176
 

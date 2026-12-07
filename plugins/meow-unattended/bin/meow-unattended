@@ -4,7 +4,9 @@
 
 # Runs this unit's binary of the native tool for this machine (SPC-1080).
 # Where there is none, it reports the repository as unresolved, because a
-# report nobody could make must never read as one that found nothing.
+# report nobody could make must never read as one that found nothing, and
+# its hook's guard denies every call it matches and says how to install the
+# binary.
 
 case $0 in
 */*) here=${0%/*} ;;
@@ -106,16 +108,26 @@ fi
 
 if [ -n "$core_github_source" ]; then
   reason="no paw executable was found for this machine, $(uname -s 2>/dev/null) on $(uname -m 2>/dev/null); this install carries no binary for any machine, which a marketplace added with source github ships none of; add https://meow.retran.me/meowpaw/marketplace.json instead"
+  fix="claude plugin marketplace add https://meow.retran.me/meowpaw/marketplace.json"
 else
   reason="no paw executable was found for this machine, $(uname -s 2>/dev/null) on $(uname -m 2>/dev/null); install meow-core, which ships the shared binary for macOS, Linux and Windows on arm64 and x86_64"
+  fix="claude plugin install meow-core@meowpaw"
 fi
 case "$1" in
+guard)
+  # A launcher with no binary can't tell whether a run holds the session, so
+  # the guard denies every call it matches and says how to install the binary
+  # (SPC-1240).
+  cat >/dev/null
+  echo "meow-unattended: denied $1 because $reason, with this command in a terminal outside the session: $fix" >&2
+  exit 2
+  ;;
 plan)
   echo "meow-unattended $1: unresolved: $reason"
   exit 3
   ;;
 *)
-  echo "usage: meow-unattended plan" >&2
+  echo "usage: meow-unattended plan | guard" >&2
   exit 2
   ;;
 esac

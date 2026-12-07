@@ -1,6 +1,7 @@
 ---
 name: rust
 description: The stages a Rust repository binds, what its manifests say, and what a reviewer of Rust checks. It MUST be loaded before binding a stage in, reporting the tools of, or reviewing Rust in a repository that tracks a Cargo.toml. It MUST NOT be used to write the profile, a manifest or a tool's configuration.
+user-invocable: false
 ---
 
 <role>

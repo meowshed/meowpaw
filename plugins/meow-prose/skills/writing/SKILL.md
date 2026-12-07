@@ -1,6 +1,7 @@
 ---
 name: writing
 description: The writing standard for all text. It MUST be loaded before any prose of any length is written, rewritten, reworded, edited or reviewed, including code comments, pull request and issue descriptions, commit messages, and Markdown files. It MUST NOT be skipped, however short or simple the text looks.
+user-invocable: false
 ---
 
 <role>

@@ -1,6 +1,7 @@
 ---
 name: write
 description: How a skill, agent definition, output style, command or hook prompt for Claude Code is written in this repository. It MUST be loaded before any of them is created, edited or reviewed, including a one-line change to a skill's description. It MUST NOT be skipped, however small the change looks.
+user-invocable: false
 ---
 
 <role>
@@ -23,8 +24,8 @@ procedure states where it stops.
    where the content mixes kinds (B2), with every obligation a numbered list
    item under `<rules>` and every file the material relies on named in the
    body of its own file.
-4. Before cutting or keeping material, run `/skill-doctor` and read how often
-   the material was used.
+4. Before cutting or keeping material, read how often the material was used,
+   from `/skill-doctor` where the platform offers it.
 5. Run `${CLAUDE_SKILL_DIR}/../../bin/meow-author check` on the directory you
    wrote in, fix each line it names, and stop when it passes.
 </steps>

@@ -104,12 +104,16 @@ repository and outside the installed harness files.
 
 - class: non-functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1030
 
-The harness SHOULD be portable to another agent that supports equivalent
-primitives.
+The harness MUST keep what is specific to Claude Code in the files the
+platform reads, the hook declarations, an agent definition's front matter and
+the plugin manifest, so a port to another agent that supports equivalent
+primitives rewrites those files and reuses the rest.
+
+Amended by ADR-4990: states as one MUST the portability it recommended with SHOULD, in the form SPC-1030 states and the Pi packages show.
 
 ## REQ-1492
 
@@ -150,15 +154,17 @@ writes to people's repositories.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1080
 
-The harness MUST declare its public interface: the verbs and their outcomes,
+The harness MUST declare its public interface: the stages and their outcomes,
 the artifact kinds and their front matter, the record's paths and identifier
 formats, the profile's keys, the command surface and the evidence format.
 
 Without the list, whether a change is breaking depends on who is asked.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-2994
 
@@ -241,13 +247,16 @@ the way a caller can.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1080
 
-Where the harness recommends an installation, it MUST say that a required
-unit is enabled automatically and can't be disabled while a unit that
-requires it is enabled.
+Where the harness recommends an installation, it MUST say how each unit the
+installed unit requires is enabled: the core unit by the platform, which keeps
+it enabled while the unit is on, and any other only by installing it beside
+the unit.
+
+Amended by ADR-4990: the platform enables only the core unit with another, because a unit names only the core under `dependencies` (REQ-4502), so a page tells the reader to install any other required unit.
 
 ## REQ-3160
 

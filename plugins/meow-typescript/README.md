@@ -15,7 +15,7 @@ every tool run through the manager, and checks the settings behind your
 stages. Its skill tells Claude Code what a reviewer of TypeScript checks that
 no command reports. It writes no file. `status`, `bind` and `check` read the
 files git tracks and run git alone, so they start neither Node nor a tool they
-name. It installs on its own, with no other part of the `meowpaw` harness.
+name; `toolchain` runs `node` and the package manager to compare their pins. It installs on its own, with no other part of the `meowpaw` harness.
 
 ## Install it
 
@@ -57,7 +57,7 @@ unresolved, <reason>`.
 4. `pinned: <name> <version> in <file>` for the version the `packageManager`
    field pins, and for a `.nvmrc` or `.node-version` beside the package, which
    pins Node. `status` compares it with no installed version, because it
-   starts no tool.
+   starts no tool; `toolchain` does.
 5. `configured: <file>: <tool>` for each configuration it recognises:
    Prettier, Biome, oxlint, ESLint, the `tsconfig.json`, Vitest, Jest, and a
    `turbo.json` or `nx.json` at the root. An `.eslintrc*` is named as read by
@@ -168,6 +168,22 @@ findings`, followed on the same line by the groups it checked: the package
 manager, the linter's settings and the compiler's output. It exits 3 where the
 profile is missing or doesn't parse, or where nothing is a finding and the
 package manager is unresolved.
+
+## Compare the toolchain
+
+`meow-typescript toolchain [<directory>]` reads the Node version `.nvmrc` or
+`.node-version` pins and the manager version the `packageManager` field pins,
+and runs `node --version` and `<manager> --version` in the package's directory.
+It is the one command that starts a tool. A pin names as many numbers as it
+needs, so `22` is met by any Node 22.
+
+| Line                                                 | Means                                 | Exit |
+| ---------------------------------------------------- | ------------------------------------- | ---- |
+| `toolchain: nothing pinned`                          | No pin file and no `packageManager`   | 0    |
+| `toolchain: node 22, pinned in .nvmrc and installed` | The installed version matches the pin | 0    |
+| `toolchain: .nvmrc pins node lts/*, no version`      | The pin names no version              | 0    |
+| `unresolved: node 22 pinned, 20 installed`           | The installed version differs         | 3    |
+| `tool absent: node`                                  | The tool isn't on `PATH`              | 3    |
 
 ## Generated files
 

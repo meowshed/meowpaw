@@ -94,14 +94,14 @@ fn bind_prints_every_stage_bound_from_the_fixture() {
     let test = run.bound("test").unwrap();
     assert!(test.contains("-s addons/gut/gut_cmdln.gd -gexit"), "{test}");
     assert!(
-        test.contains("-gjunit_xml_file=\"${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw/packs/meow-godot/root/junit.xml\""),
+        test.contains("-gjunit_xml_file=\"${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-godot/$(git rev-parse --show-toplevel)/root/junit.xml\""),
         "{test}"
     );
     assert!(test.contains("mkdir -p"), "{test}");
     let build = run.bound("build").unwrap();
     assert!(
-        build.contains("--export-release Linux \"${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw/packs/meow-godot/root/shop.x86_64\"")
-            || build.contains("--export-release \"Linux\" \"${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw/packs/meow-godot/root/shop.x86_64\""),
+        build.contains("--export-release Linux \"${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-godot/$(git rev-parse --show-toplevel)/root/shop.x86_64\"")
+            || build.contains("--export-release \"Linux\" \"${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-godot/$(git rev-parse --show-toplevel)/root/shop.x86_64\""),
         "{build}"
     );
     assert!(
@@ -311,4 +311,76 @@ fn the_pack_leaves_the_tree_as_it_found_it() {
         repo.run(&["godot", command], &[]);
     }
     assert_eq!(repo.files(), before);
+}
+
+#[test]
+fn a_major_version_alone_is_a_version() {
+    // REQ-2346, REQ-2446: config/features naming "4" names Godot 4, so the
+    // stages bind for Godot 4 and nothing is unresolved.
+    let repo = game("godot-major", "4");
+    let status = repo.run(&["godot", "status"], &[]);
+    assert_eq!(status.code(), 0, "{}", status.out());
+    assert!(
+        status.out().contains("engine: Godot 4, from project.godot"),
+        "{}",
+        status.out()
+    );
+    let bind = repo.run(&["godot", "bind"], &[]);
+    assert_eq!(bind.code(), 0, "{}", bind.out());
+    assert!(bind.bound("test").is_some(), "{}", bind.out());
+}
+
+#[test]
+fn only_the_application_section_names_the_engine() {
+    // REQ-2424: project.godot is read as sections, so `config/features`
+    // outside `[application]` names no engine.
+    let text = "config_version=5\n\n[application]\n\nconfig/name=\"Shop\"\n\n[editor_plugins]\n\nconfig/features=PackedStringArray(\"4.3\")\n";
+    let repo = Repo::new("godot-section", &[PROFILE, ("project.godot", text)]);
+    let status = repo.run(&["godot", "status"], &[]);
+    assert!(
+        !status.out().contains("engine: Godot 4"),
+        "{}",
+        status.out()
+    );
+}
+
+/// A stand-in `godot` printing `said`, and the `PATH` that puts it first.
+fn engine(repo: &Repo, said: &str) -> String {
+    let bin = repo.0.join(".git/bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    let path = bin.join("godot");
+    std::fs::write(&path, format!("#!/bin/sh\necho '{said}'\n")).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    format!("{}:/usr/bin:/bin", bin.display())
+}
+
+#[test]
+fn toolchain_compares_the_named_engine_with_the_installed_one() {
+    // REQ-2428: the engine config/features names is compared with the
+    // installed engine's version, and a difference is unresolved.
+    let repo = game("godot-toolchain", "4.3");
+    let path = engine(&repo, "4.2.2.stable.official.15073afe3");
+    let run = repo.run(&["godot", "toolchain"], &[("PATH", &path)]);
+    assert_eq!(run.code(), 3, "{}", run.out());
+    assert!(
+        run.lines()
+            .iter()
+            .any(|l| l == "unresolved: godot 4.3 pinned, 4.2 installed"),
+        "{}",
+        run.out()
+    );
+    let path = engine(&repo, "4.3.stable.official.77dcf97d8");
+    let run = repo.run(&["godot", "toolchain"], &[("PATH", &path)]);
+    assert_eq!(run.code(), 0, "{}", run.out());
+    assert!(
+        run.lines()
+            .iter()
+            .any(|l| l == "toolchain: godot 4.3, pinned in project.godot and installed"),
+        "{}",
+        run.out()
+    );
 }

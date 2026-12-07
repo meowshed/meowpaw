@@ -1,6 +1,7 @@
 ---
 name: typescript
 description: The stages a TypeScript or JavaScript package binds, the package manager it runs its tools through, and what a reviewer of its code checks. It MUST be loaded before binding a stage in, reporting the tools of, or reviewing code in a repository with a package.json. It MUST NOT be used to write the profile or a tool's configuration.
+user-invocable: false
 ---
 
 <role>
@@ -34,6 +35,13 @@ first and never make one.
    finding as it printed it.
 2. Report a line starting `unresolved:` as unresolved, never as a pass, and
    stop.
+</steps>
+
+<steps name="compare the toolchain">
+1. Run `${CLAUDE_SKILL_DIR}/../../bin/meow-typescript toolchain` and show its output.
+2. If it exits 3, report each line starting `unresolved:` or `tool absent:` as
+   it stands, say the stages run under something other than the version pinned, and stop.
+3. Otherwise report each line starting `toolchain:`, and stop.
 </steps>
 
 <steps name="review TypeScript">
@@ -82,7 +90,7 @@ first and never make one.
   repository's declaration.
 - M11. Name the versions the pack is current as of, TypeScript 7.0.2, ESLint
   10.12.0, Prettier 3.9.10, Biome 2.5.15, oxlint 1.88.0, Vitest 5.0.4 and Jest
-  30.5.2 (RES-0362), and where the installed tool is newer, say an observation
+  30.5.2 (SPC-1320), and where the installed tool is newer, say an observation
   may be stale, because a tool that moved on can change what its output means.
 </rules>
 

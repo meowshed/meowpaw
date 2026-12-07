@@ -7,7 +7,7 @@ Each fixture is a scratch git repository with its home isolated. The program
 runs git alone and writes nothing, so a fixture needs no Markdown tool
 installed. `MEOW_MARKDOWN_BIN` names the launcher to test. Where no launcher
 exists yet, a run reports exit 127 and prints nothing, so every check fails on
-what the program should have printed, and not on a missing file (RES-0075).
+what the program should have printed, and not on a missing file.
 """
 import json
 import os
@@ -179,7 +179,7 @@ class Status(Fixture):
 
 
 class Markdownlintrc(Fixture):
-    """TSK-3140, BUG-1320, REQ-2352: a root `.markdownlintrc` configures markdownlint-cli (RES-0295)."""
+    """TSK-3140, BUG-1320, REQ-2352: a root `.markdownlintrc` configures markdownlint-cli (SPC-1195)."""
 
     FILES = {**TWO, ".markdownlintrc": '{ "MD013": false }\n'}
 
@@ -328,6 +328,17 @@ class MarkdownlintSettings(Check):
                     if directory:
                         self.assertTrue(lines[0].startswith("docs"), lines[0])
 
+    def test_a_cli2_file_of_code_is_unresolved_and_never_read_as_text(self):
+        """REQ-2424, SPC-1195: a `.markdownlint-cli2.cjs` is code `check` doesn't run, so it is unresolved, not grepped."""
+        for text in ("module.exports = { config: { MD013: false } };\n", "module.exports = {};\n"):
+            with self.subTest(text=text):
+                done = self.check({**TWO, ".markdownlint.jsonc": JSONC, ".markdownlint-cli2.cjs": text})
+                self.assertEqual(done.returncode, 3, done.stdout + done.stderr)
+                self.assertNotIn("both configure rules", done.stdout)
+                self.assertIn("unresolved: .: .markdownlint-cli2.cjs is code that check doesn't run, "
+                              "so whether it configures rules beside .markdownlint.jsonc isn't known",
+                              done.stdout.splitlines())
+
     def test_criterion_4_a_cli2_file_setting_no_rule_is_no_finding(self):
         """TSK-3110 criterion 4, REQ-2434: a `.markdownlint-cli2.yaml` with no `config` overrides nothing."""
         done = self.check({**TWO, ".markdownlint.jsonc": JSONC, ".markdownlint-cli2.yaml": "ignores:\n  - vendor\n"})
@@ -336,7 +347,7 @@ class MarkdownlintSettings(Check):
 
 
 class LintCommand(Check):
-    """TSK-3150, BUG-1321, REQ-2434: `check` reads the lint command's program and `--config` as the tools do (RES-0295)."""
+    """TSK-3150, BUG-1321, REQ-2434: `check` reads the lint command's program and `--config` as the tools do (SPC-1195)."""
 
     def test_criterion_1_a_config_flag_names_the_configuration(self):
         """TSK-3150 criterion 1, REQ-2434: `--config <path>` is a configuration, and `--config=<path>` is a glob to cli2."""
@@ -377,7 +388,7 @@ CLI_DEFAULTS = "markdownlint runs its defaults: no configuration file"
 
 
 class MarkdownlintCliDefaults(Check):
-    """TSK-3160, BUG-1322, REQ-2434: markdownlint-cli with nothing configuring it runs its defaults (RES-0295, RES-0296)."""
+    """TSK-3160, BUG-1322, REQ-2434: markdownlint-cli with nothing configuring it runs its defaults (SPC-1195)."""
 
     def cli_defaults(self, flags, extra):
         lint = f"lint = \"markdownlint {flags}'**/*.md'\"\n"
@@ -469,9 +480,9 @@ class Adopted(unittest.TestCase):
 
 
 
-# The shape lychee 0.24.2 prints under `--format json`, as RES-0294 records it:
+# The shape lychee 0.24.2 prints under `--format json`, as SPC-1195 states it:
 # counts, then one map per outcome keyed by the input file, each entry holding
-# `url`, `status`, `span` and `duration`. The texts are RES-0294's.
+# `url`, `status`, `span` and `duration`. The texts are lychee's.
 MAPS = ("success_map", "error_map", "timeout_map", "suggestion_map", "redirect_map", "excluded_map")
 TIMEOUT = ("http://10.255.255.1/", {"text": "Timeout", "details": "Request timed out"})
 FAILED = ("https://unregistered.meowpaw-fixture.example.net/", {
@@ -520,7 +531,7 @@ def without_lychee(path):
 
 
 class Links(Fixture):
-    """`links` runs a stand-in lychee printing RES-0294's JSON, and classifies each result from it."""
+    """`links` runs a stand-in lychee printing lychee's JSON, and classifies each result from it."""
 
     def links(self, output, status, stderr="", files=None, inputs=()):
         """Run `links` with a stand-in lychee that prints `output` and exits `status`; None puts no lychee on PATH.
@@ -756,7 +767,7 @@ FORBIDS = re.compile(r"\b(never|must not|don't|do not)\b", re.IGNORECASE)
 
 
 def blocks(name):
-    """The file's paragraphs and list items, each one block; a file not written yet has none (RES-0075)."""
+    """The file's paragraphs and list items, each one block; a file not written yet has none."""
     path = SKILL_DIR / name
     text = path.read_text(encoding="utf-8") if path.exists() else ""
     return [block for block in re.split(r"\n\s*\n|\n(?=\s*(?:[-*]|\d+\.)\s)", text) if block.strip()]
@@ -770,7 +781,7 @@ class Prompt(unittest.TestCase):
 
 
 class Reviewing(Prompt):
-    """TSK-3130 criterion 1, REQ-0083: `reviewing.md` carries RES-0111's six reviewer points."""
+    """TSK-3130 criterion 1, REQ-0083: `reviewing.md` carries the six reviewer points SPC-1195 names."""
 
     POINTS = {
         "the heading outline as the argument": (r"heading", r"outline", r"argument"),
@@ -782,7 +793,7 @@ class Reviewing(Prompt):
     }
 
     def test_criterion_1_reviewing_carries_each_reviewer_point(self):
-        """TSK-3130 criterion 1, REQ-0083: each of the six points RES-0111 names is in `reviewing.md`."""
+        """TSK-3130 criterion 1, REQ-0083: each of the six points SPC-1195 names is in `reviewing.md`."""
         for point, patterns in self.POINTS.items():
             with self.subTest(point=point):
                 self.assertSaid("reviewing.md", *patterns)
@@ -812,7 +823,7 @@ class Skill(Prompt):
         self.assertSaid("SKILL.md", r"meow-prose", r"writing standard")
 
     def test_criterion_2_the_skill_names_the_versions_observed(self):
-        """TSK-3130 criterion 2, REQ-0083: the skill names the tool versions RES-0294 observed."""
+        """TSK-3130 criterion 2, REQ-0083: the skill names the tool versions SPC-1195 names."""
         for tool, version in (("lychee", "0.24.2"), ("markdownlint-cli2", "0.23.2"), ("markdownlint-cli", "0.49.1")):
             with self.subTest(tool=tool):
                 self.assertSaid("SKILL.md", rf"{re.escape(tool)}`? {re.escape(version)}")

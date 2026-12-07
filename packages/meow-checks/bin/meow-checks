@@ -50,6 +50,11 @@ status)
   fi
   exit 0
   ;;
+revision)
+  cat >/dev/null 2>&1
+  echo "meow-checks revision: not counted ($reason)"
+  exit 0
+  ;;
 run)
   shift
   if [ $# -eq 0 ]; then

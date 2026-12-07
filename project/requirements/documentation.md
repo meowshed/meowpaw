@@ -23,11 +23,13 @@ A reader who follows an example that fails blames their own environment and stop
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1090
 
-A documentation check MUST be one of the five verbs and not a mechanism of its own, so documentation fails the same way code does.
+A documentation check MUST run in one of the five verification stages and not as a mechanism of its own, so documentation fails the same way code does.
+
+Amended by ADR-4990: says "verification stages", the term SPC-1040 uses, for "verbs".
 
 ## REQ-1950
 

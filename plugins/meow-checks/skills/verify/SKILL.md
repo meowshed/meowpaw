@@ -1,6 +1,7 @@
 ---
 name: verify
 description: The five verification stages for this repository, format, lint, check, test and build. It MUST be loaded before any code is formatted, linted, type-checked, tested or built, including a single test file and a quick check before a commit. It MUST NOT be skipped, however obvious the command looks, and no command is run in its place.
+user-invocable: false
 ---
 
 <role>

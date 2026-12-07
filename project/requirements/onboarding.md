@@ -75,13 +75,15 @@ Its principles carry the defects that justify them, and nothing recoverable from
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1090
 
-Onboarding MUST report which verbs resolve before anything else.
+Onboarding MUST report which stages resolve before anything else.
 
 How a project is built and checked is computed from its files, not read from its documents.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-1556
 
@@ -139,23 +141,37 @@ The step that writes a profile MUST record the repository's existing layout and 
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1090
 
-The step that writes a profile MUST write only the files the harness owns, never creating a unit of work, running a verb, installing anything that changes what other tools do or editing a file the repository already keeps.
+The step that writes a profile MUST write only the files the harness owns, never creating a unit of work, running a stage, installing anything that changes what other tools do or editing a file the repository already keeps.
 
 A person runs it to adopt the harness, not to start work, and a change to the repository's own files at that point is one nobody asked for and nobody reviewed.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb".
 
 ## REQ-1564
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1090
 
-The step that writes a profile MUST be re-runnable, and say what changed whenever it overwrites an existing profile.
+The step that writes a profile MUST be re-runnable.
+
+Amended by ADR-4990: splits out saying what changed on an overwrite into REQ-3234.
+
+## REQ-3234
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1090
+
+Whenever the step that writes a profile overwrites an existing profile, it MUST say what changed.
 
 ## REQ-3092
 
@@ -205,11 +221,25 @@ Nothing required and nothing missing look the same to a check and opposite to a 
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1090
 
-Onboarding MUST recover as a draft requirement each obligation that the repository's documents, issues or pull requests state, citing the statement it came from, and none from code alone.
+Onboarding MUST recover as a draft requirement each obligation that the repository's documents, issues or pull requests state, citing the statement it came from.
+
+A person wrote the obligation down, so recovering it records what somebody asked for, and code states no obligation.
+
+Amended by ADR-4990: splits out recovering no requirement from code alone into REQ-3244.
+
+## REQ-3244
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1090
+
+Onboarding MUST NOT recover a requirement from code alone.
 
 A person wrote the obligation down, so recovering it records what somebody asked for, and code states no obligation.
 

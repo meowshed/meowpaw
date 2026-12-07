@@ -349,7 +349,7 @@ fn with_steps(text: &str, steps: &[String]) -> String {
         None => {
             lines.extend([String::new(), "## Plan".to_string(), String::new()]);
             lines.push(
-                "The upgrade folded these open tasks in (ADR-3090). Read each one before its step."
+                "The upgrade folded these open tasks in (SPC-1070). Read each one before its step."
                     .to_string(),
             );
             lines.push(String::new());
@@ -406,9 +406,7 @@ pub(super) fn upgrade(rest: &[String]) -> u8 {
     let new_profile = without_retired_gate(&profile_text);
     let topics = singles_by_topic(&record);
     if !old_form(&root) && new_profile.is_none() && topics.is_empty() {
-        say!(
-            "paw upgrade: nothing to upgrade; the record is in the form ADR-3090 and ADR-4960 state"
-        );
+        say!("paw upgrade: nothing to upgrade; the record is in the form SPC-1070 states");
         return CLEAN;
     }
     let dir = record

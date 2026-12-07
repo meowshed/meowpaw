@@ -132,14 +132,16 @@ A reply MUST NOT close with an offer of further help.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1000
 - replaces: [REQ-0952]
 
-The harness MUST NOT drop a verb from a verification report, a finding from a review, a question from a gap list or a hedge that carries real uncertainty, even where a rule of reply shape would delete it.
+The harness MUST NOT drop a stage from a verification report, a finding from a review, a question from a gap list or a hedge that carries real uncertainty, even where a rule of reply shape would delete it.
 
 Completeness outranks brevity, so where the two conflict the answer wins and the shape yields.
+
+Amended by ADR-4990: says "stage", the term SPC-1000 and SPC-1040 use, for "verb".
 
 ## REQ-0954
 
@@ -155,8 +157,10 @@ A subordinate agent's prompt MUST carry the reply shape itself, because a shape 
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1090
 
-The harness MUST keep its not-working states distinct and named, as unresolved, tool absent, tool broken, untrusted, skipped and unreachable, because each calls for a different action.
+The harness MUST keep its not-working states distinct and named, as failed, interrupted, unresolved with its kind, such as untrusted, and in a pack's report tool absent, tool broken, unreachable and skipped, because each calls for a different action.
+
+Amended by ADR-4990: names the states the specifications use, a stage's failed, interrupted and unresolved with a kind, and a pack's tool absent, tool broken, unreachable and skipped, with untrusted as a kind of unresolved.

@@ -59,6 +59,27 @@ Install the package.
 Bind them.
 """
 PI_DESCRIPTION = "Does a thing for Pi, writing no file. Distributed as a Pi package."
+SKILL = """---
+name: demo
+description: The demo standard. It MUST be loaded before a demo is run.
+user-invocable: false
+---
+
+<steps>
+1. Run `${CLAUDE_SKILL_DIR}/../../bin/meow-demo status`, read
+   `${CLAUDE_SKILL_DIR}/notes.md`, and stop.
+</steps>
+"""
+PI_SKILL = """---
+name: demo
+description: The demo standard. It MUST be loaded before a demo is run.
+---
+
+<steps>
+1. Run `meow-demo status`, read
+   `notes.md`, and stop.
+</steps>
+"""
 
 
 def fixture():
@@ -72,6 +93,10 @@ def fixture():
     package.mkdir(parents=True)
     (package / "package.json").write_text(json.dumps({"name": "@meowshed/meow-demo", "description": PI_DESCRIPTION}))
     (package / "README.md").write_text(PACKAGE_PAGE)
+    for host, text in ((plugin, SKILL), (package, PI_SKILL)):
+        (host / "skills" / "demo").mkdir(parents=True)
+        (host / "skills" / "demo" / "SKILL.md").write_text(text)
+        (host / "skills" / "demo" / "notes.md").write_text("Notes.\n")
     return tmp, root
 
 
@@ -126,6 +151,43 @@ class Copies(unittest.TestCase):
         (self.root / "plugins/meow-demo/README.md").write_text(PAGE + "\n## Have Claude Code do it\n\nText.\n")
         self.assertEqual(1, len(copies.check(self.root)))
         (self.root / "packages/meow-demo/README.md").write_text(PACKAGE_PAGE + "\n## Have Pi do it\n\nText.\n")
+        self.assertEqual([], copies.check(self.root))
+
+    def test_a_skill_copy_differing_only_by_host_passes(self):
+        """REQ-1492: a Pi skill differing only by the declared host differences is no finding."""
+        self.assertEqual([], copies.check(self.root))
+
+    def test_a_skill_copy_that_differs_otherwise_is_named(self):
+        """REQ-1492: a Pi skill or supporting file edited apart from its source fails naming it."""
+        cases = {
+            "packages/meow-demo/skills/demo/SKILL.md": PI_SKILL.replace("and stop", "then stop"),
+            "packages/meow-demo/skills/demo/notes.md": "Other notes.\n",
+        }
+        for named, text in cases.items():
+            with self.subTest(copy=named):
+                tmp, root = fixture()
+                self.addCleanup(tmp.cleanup)
+                (root / named).write_text(text)
+                found = copies.check(root)
+                self.assertEqual(1, len(found), found)
+                self.assertTrue(found[0].startswith(named) and "REQ-1492" in found[0], found)
+
+    def test_a_skill_file_on_one_side_alone_is_named(self):
+        """REQ-1492: a skill file the package lacks, or one it has with no source, fails naming it."""
+        (self.root / "packages/meow-demo/skills/demo/notes.md").unlink()
+        (self.root / "packages/meow-demo/skills/demo/extra.md").write_text("Extra.\n")
+        found = copies.check(self.root)
+        self.assertEqual(2, len(found), found)
+        self.assertTrue(any(line.startswith("packages/meow-demo/skills/demo/notes.md") for line in found), found)
+        self.assertTrue(any(line.startswith("packages/meow-demo/skills/demo/extra.md") for line in found), found)
+
+    def test_a_skill_the_package_registers_as_a_command_may_be_absent(self):
+        """REQ-1492: a skill the package's extension registers as a command in its place is no finding."""
+        import shutil
+        shutil.rmtree(self.root / "packages/meow-demo/skills/demo")
+        self.assertEqual(1, len([line for line in copies.check(self.root) if "skills/demo/SKILL.md" in line]))
+        (self.root / "packages/meow-demo/extensions").mkdir()
+        (self.root / "packages/meow-demo/extensions/demo.ts").write_text('pi.registerCommand("meow-demo:demo", {});\n')
         self.assertEqual([], copies.check(self.root))
 
     def test_a_run_over_no_unit_fails(self):

@@ -98,7 +98,7 @@ fn bind_prints_every_stage_bound_from_the_fixture() {
     let test = run.bound("test").unwrap();
     assert!(test.contains("bazel test --symlink_prefix=/ "), "{test}");
     assert!(
-        test.contains("--build_event_json_file=\"${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw/packs/meow-starlark/root/bep.json\""),
+        test.contains("--build_event_json_file=\"${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-starlark/$(git rev-parse --show-toplevel)/root/bep.json\""),
         "{test}"
     );
     assert!(test.ends_with(" //..."), "{test}");
@@ -324,4 +324,32 @@ fn the_pack_leaves_the_tree_as_it_found_it() {
         repo.run(&["starlark", command], &[]);
     }
     assert_eq!(repo.files(), before);
+}
+
+#[test]
+fn check_names_each_bazel_symlink_no_rule_ignores() {
+    // REQ-2442: ignoring bazel-out alone leaves bazel-bin, bazel-testlogs and
+    // the workspace's own link in the tree, and check names each of them.
+    let repo = Repo::new(
+        "starlark-out-only",
+        &[
+            (
+                ".meowpaw/profile.toml",
+                "[stages]\ntest = \"bazel test //...\"\n",
+            ),
+            ("MODULE.bazel", "module(name = \"s\")\n"),
+            (".gitignore", "bazel-out\n"),
+        ],
+    );
+    let name = repo.0.file_name().unwrap().to_string_lossy().into_owned();
+    let run = repo.run(&["starlark", "check"], &[]);
+    assert_eq!(run.code(), 1, "{}", run.out());
+    assert!(
+        run.lines().iter().any(|l| l
+            == &format!(
+                ".: bazel-* symlinks aren't ignored: bazel-bin, bazel-testlogs, bazel-{name}"
+            )),
+        "{}",
+        run.out()
+    );
 }

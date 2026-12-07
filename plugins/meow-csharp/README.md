@@ -72,10 +72,10 @@ configured, it prints:
 ```toml
 [stages]
 format = "dotnet csharpier check ."
-lint = 'dotnet restore Shop.slnx --artifacts-path "${TMPDIR:-/tmp}/meow-csharp/shop/root" && dotnet build Shop.slnx --no-restore --artifacts-path "${TMPDIR:-/tmp}/meow-csharp/shop/root"'
-check = 'dotnet restore Shop.slnx --artifacts-path "${TMPDIR:-/tmp}/meow-csharp/shop/root" && dotnet build Shop.slnx --no-restore --artifacts-path "${TMPDIR:-/tmp}/meow-csharp/shop/root"'
-test = 'dotnet restore Shop.slnx --artifacts-path "${TMPDIR:-/tmp}/meow-csharp/shop/root" && dotnet test Shop.slnx --no-restore --artifacts-path "${TMPDIR:-/tmp}/meow-csharp/shop/root" --logger trx --results-directory "${TMPDIR:-/tmp}/meow-csharp/shop/root/test"'
-build = 'dotnet restore Shop.slnx --artifacts-path "${TMPDIR:-/tmp}/meow-csharp/shop/root" && dotnet build Shop.slnx --no-restore -c Release --artifacts-path "${TMPDIR:-/tmp}/meow-csharp/shop/root"'
+lint = 'dotnet restore Shop.slnx --artifacts-path "${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-csharp/$(git rev-parse --show-toplevel)/root" && dotnet build Shop.slnx --no-restore --artifacts-path "${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-csharp/$(git rev-parse --show-toplevel)/root"'
+check = 'dotnet restore Shop.slnx --artifacts-path "${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-csharp/$(git rev-parse --show-toplevel)/root" && dotnet build Shop.slnx --no-restore --artifacts-path "${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-csharp/$(git rev-parse --show-toplevel)/root"'
+test = 'dotnet restore Shop.slnx --artifacts-path "${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-csharp/$(git rev-parse --show-toplevel)/root" && dotnet test Shop.slnx --no-restore --artifacts-path "${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-csharp/$(git rev-parse --show-toplevel)/root" --logger trx --results-directory "${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-csharp/$(git rev-parse --show-toplevel)/root/test"'
+build = 'dotnet restore Shop.slnx --artifacts-path "${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-csharp/$(git rev-parse --show-toplevel)/root" && dotnet build Shop.slnx --no-restore -c Release --artifacts-path "${MEOWPAW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/meowpaw}/packs/meow-csharp/$(git rev-parse --show-toplevel)/root"'
 # lint and check run at AnalysisLevel latest-recommended
 ```
 
@@ -87,7 +87,7 @@ directory, so `bin` and `obj` never land beside your projects.
 | Stage    | Bound to                                                   | When                                                                                           |
 | -------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `format` | `dotnet csharpier check .`                                 | A `.csharpierrc*` or `csharpier.yaml`, or `csharpier` in `.config/dotnet-tools.json`           |
-| `lint`   | restore, then `dotnet build --no-restore`                  | `TreatWarningsAsErrors` is `true` in `Directory.Build.props` or a project                      |
+| `lint`   | restore, then `dotnet build --no-restore`                  | `TreatWarningsAsErrors` evaluates to `true` for every project                                  |
 | `check`  | restore, then `dotnet build --no-restore`                  | Always                                                                                         |
 | `test`   | restore, then `dotnet test --no-restore` with a TRX report | A project references `Microsoft.NET.Test.Sdk`, xunit, NUnit or MSTest, or sets `IsTestProject` |
 | `build`  | restore, then `dotnet build --no-restore -c Release`       | Always                                                                                         |
@@ -107,9 +107,10 @@ profile already declares.
 
 ## Check your settings
 
-`meow-csharp check` reads `Directory.Build.props` in each directory and the
-ones above it, and every project under it, and prints a finding for each
-setting none of them sets:
+`meow-csharp check` reads each project as MSBuild evaluates it, the nearest
+`Directory.Build.props`, then the project, then the nearest
+`Directory.Build.targets`, with a later definition overriding an earlier one,
+and prints a finding for each setting a project doesn't get:
 
 | Line                                                        | When                                       |
 | ----------------------------------------------------------- | ------------------------------------------ |
@@ -127,7 +128,7 @@ none.
 | `unresolved: not a C# repository`                        | Git tracks no solution or project file                 |
 | `unresolved: dotnet <pin> pinned, <installed> installed` | No installed SDK meets the pin under its `rollForward` |
 | `unresolved: no profile at .meowpaw/profile.toml`        | `check` found no profile                               |
-| `unresolved: the profile doesn't parse: ...`             | `check` found a profile that isn't valid TOML          |
+| `unresolved: the profile doesn't parse: ...`             | A command found a profile that isn't valid TOML        |
 
 Each exits 3. `bind` still prints its table where the pin isn't met, because
 `dotnet` applies the pin itself and the commands stand once the SDK is
@@ -140,8 +141,8 @@ Commit your solution and project files, `global.json`,
 project state every binding reads. Ignore `bin/` and `obj/`, which
 `dotnet build` and `dotnet restore` write beside each project when no
 artifacts path is passed. The stages `bind` prints send that output and the
-TRX test results under `${TMPDIR:-/tmp}/meow-csharp/`, outside your working
-tree, so a run through them leaves neither directory behind.
+TRX test results under `packs/meow-csharp/` in the harness's state
+directory, one directory for each work tree and outside it, so a run through them leaves neither directory behind.
 
 ## Review C# code
 

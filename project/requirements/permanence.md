@@ -10,15 +10,19 @@ revised: 2026-12-01
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1100
+- replaces: [REQ-0648]
 
-The relation between a decision and a requirement MUST be authored on the
+An author MUST write only the upward relation of an artifact, so a decision
+names the requirements it addresses and a requirement never names its
 decision.
 
-Of the two, only the decision knows which requirements it set out to address,
-and the other direction is derived.
+Only the citing artifact knows what it set out to address, and the other
+direction is derived.
+
+Amended by ADR-4990: merges REQ-0648, which stated the same obligation for every artifact and not only a decision.
 
 ## REQ-0610
 
@@ -47,24 +51,41 @@ settles no argument.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1070
-- replaces: [REQ-0632]
+- replaces: [REQ-0632, REQ-0613]
 
 A living document MUST NOT carry its own history, such as a tombstone,
-superseded wording or an account of what was once intended.
+superseded wording, an account of what was once intended or a statement no
+longer true.
+
+A living document that only grows becomes a superset of every state the system
+has had, which is a change log with the wrong title.
+
+Amended by ADR-4990: merges REQ-0613, which required an update to remove what is no longer true, the same obligation stated as an edit.
 
 ## REQ-0614
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1230
 
-The vision MUST be one project-level document, of which no other artifact
-keeps a copy.
+The vision MUST be one project-level document.
+
+Amended by ADR-4990: splits out no other artifact keeping a copy of the vision into REQ-0672.
+
+## REQ-0672
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: static
+- elaborates: SPC-1230
+
+An artifact other than the vision MUST NOT keep a copy of the vision.
 
 ## REQ-0616
 
@@ -113,12 +134,25 @@ differs from a record in exactly that.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1230
 
 Where a decision contradicts the vision, the harness MUST report that one of
-the two is stale, and not proceed with both.
+the two is stale.
+
+Amended by ADR-4990: splits out not proceeding with both into REQ-0674.
+
+## REQ-0674
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1230
+
+Where a decision contradicts the vision, the harness MUST NOT proceed with
+both.
 
 ## REQ-0626
 
@@ -149,12 +183,32 @@ reasoning survives where the statement doesn't.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
+- verification: static
+- elaborates: SPC-1100
+- replaces: [REQ-5520]
+
+Every artifact MUST carry an identifier of its own, distinct from the
+identifiers of the statements inside it.
+
+A reused number would give every old citation a new meaning, and git history
+is where a deleted artifact still lives.
+
+Amended by ADR-4990: merges REQ-5520, which restated never reusing an identifier for a deleted artifact, and splits out allocating an identifier once and never reusing it into REQ-0676.
+
+## REQ-0676
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1100
 
-Every artifact MUST carry an identifier of its own, distinct from the
-identifiers of the statements inside it, allocated once and never reused.
+An artifact's identifier MUST be allocated once and never reused, even after
+the artifact is deleted.
+
+A reused number would give every old citation a new meaning, and git history
+is where a deleted artifact still lives.
 
 ## REQ-0640
 
@@ -200,16 +254,6 @@ and not as prose or links.
 
 The relation vocabulary MUST be fixed and small.
 
-## REQ-0648
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: static
-- elaborates: SPC-1100
-
-An author MUST write only the upward relation of an artifact.
-
 ## REQ-0650
 
 - class: functional
@@ -227,12 +271,23 @@ list kept by hand drifts.
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1100
 
-The harness MUST resolve an identifier to its artifact and report every
-artifact that cites it.
+The harness MUST resolve an identifier to its artifact.
+
+Amended by ADR-4990: splits out reporting every artifact that cites an identifier into REQ-0678.
+
+## REQ-0678
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1100
+
+The harness MUST report every artifact that cites a given identifier.
 
 ## REQ-0654
 

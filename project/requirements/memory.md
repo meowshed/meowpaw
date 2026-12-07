@@ -22,13 +22,27 @@ A search after generating is a consistency check, and a search before it is what
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: behavioural
 - elaborates: SPC-1100
 
-Retrieval MUST use specific queries and issue independent ones in parallel.
+Retrieval MUST use specific queries.
 
-A broad query returns the corpus, and a serial sweep spends the turns a search was meant to save.
+A broad query returns the corpus.
+
+Amended by ADR-4990: splits out issuing independent queries in parallel into REQ-2664.
+
+## REQ-2664
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: behavioural
+- elaborates: SPC-1100
+
+Retrieval MUST issue independent queries in parallel.
+
+A serial sweep spends the turns a search was meant to save.
 
 ## REQ-1602
 

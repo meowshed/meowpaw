@@ -257,3 +257,41 @@ fn the_pack_leaves_the_tree_as_it_found_it() {
     }
     assert_eq!(repo.files(), before);
 }
+
+#[test]
+fn a_profile_that_doesnt_parse_stops_every_command() {
+    // SPC-1190: status, bind and check stop at a profile that doesn't parse,
+    // as the other packs do, and bind prints no table.
+    let repo = library("lua-broken");
+    repo.write(".meowpaw/profile.toml", "[stages\n");
+    repo.git(&["add", "-A"]);
+    for command in ["status", "bind", "check"] {
+        let run = repo.run(&["lua", command], &[]);
+        assert_eq!(run.code(), 3, "{command}: {}", run.out());
+        assert!(
+            run.out()
+                .contains("unresolved: the profile doesn't parse: "),
+            "{command}: {}",
+            run.out()
+        );
+        assert!(!run.out().contains("[stages]"), "{command}: {}", run.out());
+    }
+}
+
+#[test]
+fn check_names_the_directory_before_its_unresolved_reason() {
+    // SPC-1370: the directory opens the line, so it doesn't read as part of
+    // the advice that ends the reason.
+    let repo = Repo::new(
+        "lua-where",
+        &[PROFILE, ("rocks/shop-1.0-1.rockspec", ROCKSPEC)],
+    );
+    let run = repo.run(&["lua", "check"], &[]);
+    assert_eq!(run.code(), 3, "{}", run.out());
+    assert!(
+        run.lines().iter().any(|l| l
+            == "unresolved: in rocks, Lua runtime not detected: set runtime.version in .luarc.json or declare [lua] runtime"),
+        "{}",
+        run.out()
+    );
+}

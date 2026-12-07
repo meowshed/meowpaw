@@ -353,6 +353,28 @@ fn a_retired_kind_is_refused_and_an_archived_record_still_resolves() {
     assert!(said(&output).contains("Work TSK-0001"), "{}", said(&output));
 }
 
+/// Asserts a message names the specification that states the record's form,
+/// and none of the decisions the reset deleted.
+fn names_the_specification(text: &str) {
+    for deleted in ["ADR-3090", "ADR-4960"] {
+        assert!(!text.contains(deleted), "{text}");
+    }
+    assert!(text.contains("SPC-1070"), "{text}");
+}
+
+#[test]
+fn every_message_of_the_old_form_names_the_specification_and_no_deleted_decision() {
+    let dir = Dir::new("named");
+    old_form(&dir.0);
+    names_the_specification(&said(&paw(&dir.0, &["check"])));
+    paw(&dir.0, &["upgrade", "--write"]);
+    names_the_specification(&read(&dir.0, "project/adrs/ADR-0001-open.md"));
+    names_the_specification(&said(&paw(&dir.0, &["upgrade", "--write"])));
+    for kind in ["task", "epic"] {
+        names_the_specification(&said(&paw(&dir.0, &["new", kind])));
+    }
+}
+
 fn requirement(id: &str) -> String {
     format!(
         "---\nid: {id}\nartifact: requirement\ntopic: t\nclass: functional\nstatus: approved\nrevised: 2026-01-01\nverification: static\n---\n\n# {id}\n\nThe thing MUST hold.\n"

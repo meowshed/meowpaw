@@ -12,35 +12,35 @@ fields = ["id", "artifact", "status", "revised"]
 # The front matter fields whose values name other artifacts.
 relations = ["elaborates", "addresses", "postpones", "supersedes", "realises", "epic", "bug", "closes", "states", "violates", "prompted-by", "folded-into"]
 
-# Per kind: `optional_fields` it may carry and no check requires (ADR-2630),
+# Per kind: `optional_fields` it may carry and no check requires,
 # `sections` every record carries, `draft_sections` a draft carries
 # as well, `first_section` it opens with, `required_values` fields it must
 # fill, `forbidden_fields` it must not carry, and the named checks of `rules`
-# for every record and `draft_rules` for drafts only (ADR-1140). A rule the
+# for every record and `draft_rules` for drafts only. A rule the
 # approved record already breaks applies to drafts, because an approved record
 # is frozen.
 
 # Phrases that name an earlier version, which a specification doesn't carry
-# because version control keeps the history (ADR-2590). A new way of saying
+# because version control keeps the history. A new way of saying
 # "earlier" is one line here.
 history_phrases = ["previously", "no longer", "used to", "an earlier version", "was replaced"]
 
 # A file with this name is an index, and indexes are checked as indexes.
 index_name = "README.md"
 
-# Names the record has retired, each with what replaced it (ADR-1240). A
+# Names the record has retired, each with what replaced it. A
 # retired name is never reused, because reuse gives every old record carrying
 # it a new meaning and nothing fails; the check refuses it in a record and in
 # a kind below.
 [retired.fields]
 unit = "the unit of work is named by the relations the record carries"
-checked-at = "no verification is recorded; a requirement closes with the record that names it (ADR-2300)"
+checked-at = "no verification is recorded; a requirement closes with the record that names it"
 
 # Sections the record has retired, reported wherever one is still carried.
 [retired.sections]
-Cover = "a plan step's tests land first in a commit of their own in the pull request, and nothing in the record keeps them (ADR-2300)"
-Verified = "no verification is recorded; a decision closes with its pull request (ADR-2300)"
-"Open review findings" = "no agent reviews a record, so none leaves findings in it (ADR-2300)"
+Cover = "a plan step's tests land first in a commit of their own in the pull request, and nothing in the record keeps them"
+Verified = "no verification is recorded; a decision closes with its pull request"
+"Open review findings" = "no agent reviews a record, so none leaves findings in it"
 
 [retired.statuses]
 proposed = "replaced by draft"
@@ -53,12 +53,12 @@ file = "vision.md"
 statuses = ["live"]
 # A vision states who it is for, how its goals rank, what it will not do and
 # its live risks, carries no date or restated requirement, and fits one
-# sitting's reading (ADR-2580).
+# sitting's reading.
 sections = ["Who it is for", "Quality goals", "What it will not do", "Risks"]
 rules = ["vision-no-date", "vision-no-obligation", "vision-length"]
 
 # The reset's mapping: one outcome for every artifact the record held at its
-# `base` (ADR-4950).
+# `base`.
 [[kind]]
 name = "mapping"
 artifact = "mapping"
@@ -102,7 +102,7 @@ rules = ["prompted-by-defect", "withdrawn-names-record"]
 # The requirements of one topic sit in one file whose `artifact` is
 # `requirements`, each a `## REQ-NNNN` section with its fields as `- key: value`
 # lines, and a requirement names its ground: what it elaborates, or who imposed
-# it (ADR-4950).
+# it.
 [[kind]]
 name = "requirement"
 artifact = "requirement"
@@ -115,7 +115,7 @@ statuses = ["draft", "approved", "withdrawn", "rejected", "superseded"]
 index = "requirements/README.md"
 forbidden_fields = ["priority", "owner", "difficulty"]
 # The ground rule is a draft rule, so a requirement approved before it keeps
-# the rules it was approved under (ADR-4960).
+# the rules it was approved under.
 draft_rules = ["judgement-verifier", "one-obligation", "stands-alone", "no-negated-requirement", "names-ground"]
 rules = ["prompted-by-defect", "verification-kind", "withdrawn-names-record", "replaced-gone"]
 
@@ -132,10 +132,10 @@ sections = ["Decision", "Why", "Alternatives", "What it costs", "What would reve
 draft_sections = ["How I will know it was realised", "What this does not settle"]
 rules = ["alternatives-why-lost", "addresses-or-postpones", "prompted-by-defect", "withdrawn-names-record", "concerns-framed", "plan-where-work"]
 # A decision sits under nothing, as a defect does, so it forbids every grouping
-# field (ADR-1800, ADR-3090).
+# field.
 forbidden_fields = ["milestone", "parent", "project", "sprint", "iteration", "label", "labels"]
 
-# The two kinds ADR-3090 retired: read and cited from the archive, and never
+# The two kinds the record retired: read and cited from the archive, and never
 # written, so `paw new` refuses them and no rule reads them. The relations stay
 # in `relations` above because archived records carry them.
 [[kind]]
@@ -170,8 +170,8 @@ index = "README.md"
 sections = ["Reproduction", "What the system does", "What it should do, and why", "Triage", "Closed by"]
 forbidden_fields = ["priority", "milestone", "parent", "project", "sprint", "iteration", "label", "labels"]
 # `enters` names the step a defect enters at, required once its Triage is
-# written, which is a draft rule so defects approved before ADR-1440 keep the
-# rules they were approved under.
+# written, which is a draft rule so defects approved before it keep the rules
+# they were approved under.
 rules = ["enters-fits", "rejected-says-why", "closed-names-check", "withdrawn-names-record"]
 draft_rules = ["enters-after-triage", "plan-where-implement"]
 

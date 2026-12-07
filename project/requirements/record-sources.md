@@ -15,10 +15,12 @@ is mirrored.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 A repository MUST be able to declare, for each record kind, whether the kind is
 in use.
+
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
 
 ## REQ-5702
 
@@ -26,25 +28,29 @@ in use.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 A repository MUST be able to declare, for each record kind, where the kind's
 artifacts come from: files in this repository, files in another repository,
 Jira, Confluence or GitHub.
 
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
+
 ## REQ-5704
 
 - class: functional
 - status: approved
-- revised: 2026-12-05
+- revised: 2026-12-06
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 A repository that declares nothing about its record kinds MUST get exactly the
-record it gets today.
+record the layout describes.
 
 An upgrade that changes the record of a repository that changed nothing is a
 breaking change nobody asked for.
+
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410; it also names the record the layout describes, as SPC-1410 does, in place of "today", which dates.
 
 ## REQ-5706
 
@@ -52,10 +58,12 @@ breaking change nobody asked for.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 When a step's input kind is not in use, the step MUST refuse and name the
 declaration that would make it run.
+
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
 
 ## REQ-5708
 
@@ -63,24 +71,30 @@ declaration that would make it run.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 When a check can't run because a kind is not in use or comes from a source that
 can't support it, the harness MUST report the check as unavailable, never as
 passed.
 
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
+
 ## REQ-5710
 
 - class: functional
 - status: approved
-- revised: 2026-12-05
+- revised: 2026-12-06
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 The harness MUST refuse a declaration that takes the decision kind out of use
-while any step after design is in use.
+while design or a later step is in use.
 
-The plan the implement step follows lives in the decision.
+The plan the implement step follows lives in the decision, and no profile key
+takes design or a later step out of use, so `paw` refuses every such
+declaration.
+
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410; it also names design among the steps that keep the decision kind in use, as `paw` and SPC-1410 do.
 
 ## REQ-5712
 
@@ -88,10 +102,12 @@ The plan the implement step follows lives in the decision.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 When a decision relies on an artifact from a tracker, the harness MUST record
 the revision of the tracker artifact the decision relied on.
+
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
 
 ## REQ-5714
 
@@ -99,10 +115,12 @@ the revision of the tracker artifact the decision relied on.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 When a tracker artifact a decision relied on changes after the decision's
 approval, the harness MUST report the change.
+
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
 
 ## REQ-5716
 
@@ -110,10 +128,12 @@ approval, the harness MUST report the change.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 A gate MUST be able to run with no network for every kind whose source is a
 tracker.
+
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
 
 ## REQ-5718
 
@@ -121,12 +141,14 @@ tracker.
 - status: approved
 - revised: 2026-12-05
 - verification: static
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 An identifier from a source other than this repository's files MUST carry its
 source in its spelling.
 
 A bare `#456` names a different issue in every repository.
+
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
 
 ## REQ-5720
 
@@ -134,9 +156,11 @@ A bare `#456` names a different issue in every repository.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 `paw show` MUST resolve an identifier from any declared source.
+
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
 
 ## REQ-5722
 
@@ -144,10 +168,12 @@ A bare `#456` names a different issue in every repository.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 Identifiers of one kind MUST stay unique across every folder and every source
 of one record.
+
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
 
 ## REQ-5724
 
@@ -155,10 +181,12 @@ of one record.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 A repository MUST be able to keep a kind's files in folders split by area
 inside the kind's directory.
+
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
 
 ## REQ-5726
 
@@ -166,10 +194,12 @@ inside the kind's directory.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 A repository MUST be able to declare the directory that holds each kind's
 files.
+
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
 
 ## REQ-5728
 
@@ -177,10 +207,12 @@ files.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 A kind taken from another repository MUST be read at a revision the repository
 declares.
+
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
 
 ## REQ-5730
 
@@ -188,10 +220,12 @@ declares.
 - status: approved
 - revised: 2026-12-05
 - verification: static
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 Every step, check and skill MUST read the record's kinds and sources through
 `paw`, never from the profile itself.
+
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
 
 ## REQ-5732
 
@@ -199,10 +233,12 @@ Every step, check and skill MUST read the record's kinds and sources through
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 A change to a repository's declared sources MUST move every artifact it
 affects, with a mapping that names each artifact's outcome.
+
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
 
 ## REQ-5734
 
@@ -210,10 +246,12 @@ affects, with a mapping that names each artifact's outcome.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 A kind the method writes MUST NOT be declared on a source that can't create an
 artifact, update it, keep its metadata and name each of its versions.
+
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
 
 ## REQ-5736
 
@@ -221,37 +259,32 @@ artifact, update it, keep its metadata and name each of its versions.
 - status: approved
 - revised: 2026-12-05
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
 
 When requirements come from a tracker, the harness MUST group them by topic
 from a field the repository declares.
 
 The requirements step and `paw new` allocate within a topic.
 
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410.
+
 ## REQ-5738
 
 - class: functional
 - status: approved
-- revised: 2026-12-05
+- revised: 2026-12-06
 - verification: behavioural
-- elaborates: RES-0373
+- elaborates: SPC-1410
+- replaces: [REQ-5746]
 
-A repository MUST be able to keep a kind's source in its own files and mirror
-that kind to a tracker, declared separately from the source.
+A repository MUST be able to keep any kind, or every kind, in its own files and
+mirror it to a tracker, GitHub included, with the mirror declared separately
+from the source.
 
 This is the one arrangement that keeps the repository the system of record
 while the team works in the tracker.
 
-## REQ-5740
-
-- class: functional
-- status: approved
-- revised: 2026-12-05
-- verification: static
-- elaborates: RES-0373
-
-Any change to a skill that reads the record MUST land on the Claude Code and
-the Pi side in one pull request.
+Amended by ADR-4990: it elaborated RES-0373, which the reset deleted after moving its findings into SPC-1410, and it merges REQ-5746, which required the same mirror for every kind to GitHub.
 
 ## REQ-5742
 
@@ -275,17 +308,6 @@ that kind, whatever its shape.
 
 A repository MUST be able to declare Confluence as the source of every record
 kind, research and decisions included.
-
-## REQ-5746
-
-- class: functional
-- status: approved
-- revised: 2026-12-05
-- verification: behavioural
-- imposed: the owner's instruction of 2026-12-05: "we also need mode when we sync everything to github but keep record in repo"
-
-A repository MUST be able to keep its whole record in its own files and mirror
-every kind to GitHub.
 
 ## REQ-5748
 

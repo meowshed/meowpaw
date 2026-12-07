@@ -35,6 +35,13 @@ is, so you read the repository's choices and never make one.
    stop.
 </steps>
 
+<steps name="compare the toolchain">
+1. Run `meow-python toolchain` and show its output.
+2. If it exits 3, report each line starting `unresolved:` or `tool absent:` as
+   it stands, say the stages run under something other than the version pinned, and stop.
+3. Otherwise report each line starting `toolchain:`, and stop.
+</steps>
+
 <steps name="review Python">
 1. Run `meow-python status` for the environment
    and the configured tools.
@@ -79,7 +86,7 @@ is, so you read the repository's choices and never make one.
 - M10. Write the profile only when the person asks, because the profile is the
   repository's declaration.
 - M11. Name the versions the pack is current as of, Ruff 0.17.0, mypy 2.4.0,
-  pyright 1.1.414, pyrefly 1.3.2, ty 0.0.86 and pytest 9.1.1 (RES-0363), and
+  pyright 1.1.414, pyrefly 1.3.2, ty 0.0.86 and pytest 9.1.1 (SPC-1330), and
   where the installed tool is newer, say an observation may be stale, because
   a tool that moved on can change what its output means.
 </rules>

@@ -13,14 +13,27 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const binDir = join(__dirname, "..", "bin");
-// The scm launcher lives in the sibling meow-scm package, and the git
-// binary looks for it beside itself or at MEOW_SCM (REQ-4612).
-const scmLauncher = join(__dirname, "..", "..", "meow-scm", "bin", "meow-scm");
+
+/**
+ * The scm launcher of the installed `@meowshed/meow-scm` package, found the
+ * way Node resolves a package, so no path leaves this package's root
+ * (REQ-4130); undefined where that package isn't installed. The git binary
+ * reads it from MEOW_SCM.
+ */
+function scmLauncher(): string | undefined {
+  try {
+    const manifest = createRequire(import.meta.url).resolve("@meowshed/meow-scm/package.json");
+    return join(dirname(manifest), "bin", "meow-scm");
+  } catch {
+    return undefined;
+  }
+}
 
 function runGuard(
   binary: string,
@@ -52,8 +65,9 @@ function asked(stdout: string): string | undefined {
 
 export default async function (pi: ExtensionAPI) {
   process.env.PATH = `${binDir}:${process.env.PATH ?? ""}`;
-  if (existsSync(scmLauncher)) {
-    process.env.MEOW_SCM = scmLauncher;
+  const scm = scmLauncher();
+  if (scm !== undefined && existsSync(scm)) {
+    process.env.MEOW_SCM = scm;
   }
 
   pi.on("tool_call", async (event, ctx) => {

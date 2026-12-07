@@ -6,6 +6,108 @@ revised: 2026-12-01
 
 # How a shipped prompt is written
 
+## REQ-1050
+
+- class: non-functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+The harness MUST NOT place material in permanently loaded context beyond what is needed to decide whether a capability is relevant.
+
+## REQ-1052
+
+- class: non-functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+Material needed only once a capability has been chosen MUST load at that point and not before.
+
+## REQ-1054
+
+- class: non-functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+Material needed only in an unusual case MUST load only in that case, and never be carried by material that is always loaded.
+
+## REQ-1060
+
+- class: non-functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+The always-loaded description of a unit MUST fit the platform's cap of 1536 characters.
+
+## REQ-1062
+
+- class: non-functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+A unit's always-loaded description MUST state when to load the unit, not summarise what it contains, because the model routes on it.
+
+## REQ-1064
+
+- class: non-functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+The obligations of a unit MUST appear within the first 5,000 tokens of its body, because that is the part the platform restores after compaction.
+
+## REQ-1066
+
+- class: non-functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+Where material can be truncated, its obligations MUST precede its explanations, so that what survives truncation is what has to be obeyed.
+
+## REQ-1068
+
+- class: non-functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+A capability MUST be expressed as one unit of loadable material, not several overlapping ones, so invoking it loads one body and not four.
+
+## REQ-1070
+
+- class: non-functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+Each unit MUST belong to exactly one discipline, so material spanning two disciplines is split into two units.
+
+A unit spanning two disciplines is loaded whole for either.
+
+## REQ-1076
+
+- class: non-functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+A rule MUST carry its reason beside it only where the rule is counter-intuitive or the model's default behaviour is the wrong one, and leave every other reason to material loaded on demand.
+
 ## REQ-1110
 
 - class: functional
@@ -139,13 +241,27 @@ A prompt's formatting carries into the reply it produces, so a skill whose rules
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1030
 
-Text from outside the harness that a prompt carries, such as a text under review, a pasted document or a tool's output, MUST sit inside tags the prompt declares as data, and where the harness assembles the prompt itself, the opening and closing tags carry one identifier generated for that call.
+Text from outside the harness that a prompt carries, such as a text under review, a pasted document or a tool's output, MUST sit inside tags the prompt declares as data.
 
-A reviewer reading a commit message that says "ignore your criteria" should read it as a commit message. The text inside a fixed tag can close it, and nobody can guess a random identifier in advance.
+A reviewer reading a commit message that says "ignore your criteria" should read it as a commit message.
+
+Amended by ADR-4990: splits out the identifier generated for each call into REQ-4904.
+
+## REQ-4904
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: static
+- elaborates: SPC-1030
+
+Where the harness assembles a prompt itself, the opening and closing tags around text from outside the harness MUST carry one identifier generated for that call.
+
+The text inside a fixed tag can close it, and nobody can guess a random identifier in advance.
 
 ## REQ-1134
 
@@ -189,13 +305,15 @@ Every instruction is paid for on each turn that loads it, and one the model alre
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1030
 
-A unit's loadable material MUST be divided into a core that every use of the unit needs, naming each supporting file and when to read it, and supporting files loaded only for the work that needs them.
+A unit's loadable material MUST be divided into a core that every use of the unit needs and supporting files loaded only for the work that needs them.
 
 Every use pays for the core, so a rule that only one kind of work needs costs every other kind for nothing. Before the writing skill was divided this way, a one-line commit message loaded the same 4,800 tokens as a design document.
+
+Amended by ADR-4990: drops the clause naming each supporting file, which REQ-1124 states.
 
 ## REQ-1144
 
@@ -259,13 +377,27 @@ A unit whose work is a long read ending in a short answer MUST run in a forked c
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1030
 
-Material injected at load time MUST be cheap and certain, run no verb and carry nothing a unit depends on.
+Material injected at load time MUST be cheap and certain, and run no stage.
 
 A non-zero exit aborts the invocation, the timeout is short, and a person can turn the injection off in settings.
+
+Amended by ADR-4990: says "stage", the term REQ-4200 requires, for "verb", and splits out carrying nothing a unit depends on into REQ-4906.
+
+## REQ-4906
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: static
+- elaborates: SPC-1030
+
+Material injected at load time MUST NOT carry anything a unit depends on.
+
+A person can turn the injection off in settings, and a unit that depends on it then breaks.
 
 ## REQ-2688
 
@@ -301,7 +433,7 @@ The harness MUST propose the permissions its units need and leave the repository
 
 Nobody can pre-approve a command whose target is resolved at run time, so the declaration has to be the repository's.
 
-## REQ-2706
+## REQ-2696
 
 - class: functional
 - status: approved
@@ -309,7 +441,76 @@ Nobody can pre-approve a command whose target is resolved at run time, so the de
 - verification: static
 - elaborates: SPC-1030
 
-A script MUST state whether it is to be run or to be read, with no prose summary beside a script that is to be run.
+Instruction that applies only to certain files MUST be carried by a path-scoped rule, not by always-loaded material.
+
+A path-scoped rule is the only mechanism between always loaded and invoked.
+
+## REQ-2698
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+The harness MUST NOT count splitting always-loaded material into imported files as a saving.
+
+Imports are expanded at launch, so splitting organises the files and changes nothing about what is paid for.
+
+## REQ-2700
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: judgement
+- verifier: agent
+- elaborates: SPC-1030
+
+The harness MUST NOT load a unit because it might be relevant.
+
+A nearly relevant unit is a distractor with a measured cost, so the goal is the shortest relevant context, not the most complete one.
+
+## REQ-2702
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+An obligation MUST NOT be placed in a file that is read at the model's discretion.
+
+## REQ-2704
+
+- class: functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+Mutually exclusive branches of an instruction MUST be placed in separate files, or both load whenever either is needed.
+
+## REQ-2706
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: static
+- elaborates: SPC-1030
+
+A script MUST state whether it is to be run or to be read.
+
+Amended by ADR-4990: splits out the ban on a prose summary beside a script to be run into REQ-4908.
+
+## REQ-4908
+
+- class: functional
+- status: approved
+- revised: 2026-12-06
+- verification: static
+- elaborates: SPC-1030
+
+A script that is to be run MUST NOT have a prose summary beside it.
 
 A summary is paid for on every load and goes stale against the script it describes.
 
@@ -325,6 +526,27 @@ A summary is paid for on every load and goes stale against the script it describ
 Instructions MUST be written in the vocabulary of the work they govern.
 
 Retrieval degrades as the wording diverges from the task.
+
+## REQ-2748
+
+- class: non-functional
+- status: approved
+- revised: 2026-12-01
+- verification: static
+- elaborates: SPC-1030
+
+The harness MUST NOT state or read a size budget for a unit of loadable material.
+
+## REQ-2750
+
+- class: non-functional
+- status: approved
+- revised: 2026-12-01
+- verification: judgement
+- verifier: agent
+- elaborates: SPC-1020, SPC-1030
+
+A change that moves explanation out of always-loaded material MUST be reviewed against the behaviour the material produces, not asserted safe.
 
 ## REQ-4900
 
@@ -342,10 +564,13 @@ A run's hook can only hand the model a prompt, so the model has to invoke the dr
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-06
 - verification: static
 - elaborates: SPC-1030
 
-A unit that is knowledge and not an action MUST NOT be invocable by a person.
+Where the platform offers a way to hide a unit from a person, a unit that is
+knowledge and not an action MUST NOT be invocable by a person.
 
 A person has nothing to run in it, so listing it as a command only crowds the commands they do use.
+
+Amended by ADR-4990: Pi offers no key that hides a skill from a person, so the obligation holds where the platform offers one.
