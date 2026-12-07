@@ -39,9 +39,7 @@ states:
     REQ-2970,
     REQ-3224,
     REQ-3072,
-    REQ-2942,
     REQ-2946,
-    REQ-2948,
     REQ-3804,
     REQ-0078,
     REQ-3042,
@@ -173,11 +171,10 @@ work adds a seventh (REQ-0154, REQ-0142, REQ-2946):
 | no interpreter        | The program can't run on this machine, because no binary exists for its target                     |
 | no subset form        | A run over part of the work names a stage that declares no `subset`                                |
 
-A key under `[stages]` that isn't one of the five, and a key the table of keys
-doesn't list, are named as unknown, so the person learns why a setting had no
-effect (REQ-2942). An unparseable profile resolves no stage, and nothing falls
-back (REQ-2948, REQ-3804). `status --json` gives the same report as one JSON object, for
-a program to read.
+The report names each unknown key as the specification of the native tool
+states, a key under `[stages]` that isn't one of the five among them. An unparseable profile resolves no
+stage, and nothing falls back to detection (REQ-3804). `status --json` gives
+the same report as one JSON object, for a program to read.
 
 ### What `run` reports
 

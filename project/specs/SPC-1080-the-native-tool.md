@@ -39,7 +39,6 @@ states:
     REQ-1355,
     REQ-4708,
     REQ-1356,
-    REQ-3668,
     REQ-1366,
     REQ-1368,
     REQ-1370,
@@ -125,7 +124,6 @@ states:
     REQ-2944,
     REQ-3802,
     REQ-2948,
-    REQ-3804,
     REQ-2950,
     REQ-2990,
     REQ-2992,
@@ -163,7 +161,6 @@ states:
     REQ-4702,
     REQ-4704,
     REQ-5532,
-    REQ-5730,
   ]
 ---
 
@@ -252,7 +249,7 @@ platform it prints both versions and exits 3 without running the executable
 Where it finds no executable, it reports each of its checks as unresolved or
 unchecked and exits 3, naming the core unit as what supplies the executable, and never
 reports a check as passed (REQ-4506). A launcher that a blocking hook runs
-denies instead, as SPC-1240 states.
+denies instead, as the specification of the hooks the harness ships states.
 
 Each launcher, and each Pi extension that only puts a launcher on the path,
 is written by `tools/generate_launchers.py` from one template and the facts
@@ -303,7 +300,7 @@ is none, and never from a directory above the root (REQ-2940). The profile is
 TOML and permits comments before, beside and after its values (REQ-3800).
 
 Every command that reads the profile prints its state on a line of its own,
-`profile: <state>`, as one of three (REQ-2948, REQ-3804):
+`profile: <state>`, as one of three (REQ-2948):
 
 | State         | Means                             | What follows                                                                                                                                        |
 | ------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -778,11 +775,12 @@ tracker as `[tracker] kind` in its profile (REQ-1351). `meow-github` projects
 onto GitHub Issues as a mapping from each decision or defect to its one issue,
 and never as an integration that keeps state of its own. `project`, `sync`,
 `upgrade` and `retire` find a decision or a defect in the directory and the
-areas `[record.<kind>]` declares, through the resolver `paw` uses, and in
-`adrs/` and `bugs/` where no layout reaches the executable (REQ-5730).
+areas `[record.<kind>]` declares, through the resolver `paw` uses, as the
+specification of declaring the record requires, and in `adrs/` and `bugs/`
+where no layout reaches the executable.
 
 `meow-github project <record>` maps an approved decision or defect to one
-issue (REQ-3668, REQ-4002). The issue's title is `<id>: <title>`, and its body
+issue (REQ-4002). The issue's title is `<id>: <title>`, and its body
 names the record, the requirements it addresses or violates and its
 `## Plan`, marked as a synchronisation's write. The command records `issue:`,
 `projected:` and `tracked:` on the record (REQ-1354, REQ-1356, REQ-1384,

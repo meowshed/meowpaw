@@ -50,9 +50,9 @@ names a command, a path or a value (REQ-2736). A rule that must hold every
 time names the check that holds it, so the constitution is never its only
 carrier (REQ-2732).
 
-This repository's `CLAUDE.md` states when an approved record may be deleted:
-only where a decision or the reset's mapping in the same change names it, with
-git history holding what it said (REQ-5524).
+This repository's `CLAUDE.md` states when an approved record may be deleted
+and what records the deletion (REQ-5524). The frozen check, which the
+specification of checking the record states, holds that rule.
 
 ### Its length
 

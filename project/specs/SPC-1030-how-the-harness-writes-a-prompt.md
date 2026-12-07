@@ -15,8 +15,6 @@ states:
     REQ-1064,
     REQ-1066,
     REQ-2748,
-    REQ-2750,
-    REQ-0990,
     REQ-1068,
     REQ-1070,
     REQ-1076,
@@ -190,8 +188,7 @@ and material that is always loaded never carries it (REQ-1054).
 A rule carries its reason beside it where the rule is counter-intuitive or the
 model's default is wrong, and otherwise the reason lives in material loaded on
 demand (REQ-1076). A change moving explanation out of always-loaded material is
-reviewed against the behaviour the material produces, and nobody asserts it
-safe (REQ-2750).
+reviewed as the specification of measuring the harness states.
 
 Instruction that applies only to certain files is a path-scoped rule
 (REQ-2696). Splitting always-loaded material into imported files counts as no
@@ -207,7 +204,8 @@ so a truncation costs an explanation and never a rule (REQ-1064, REQ-1066).
 No unit carries a size budget, and no check reads one (REQ-2748). The one count
 the harness holds is the platform's own cap of 1,536 characters on a
 description and its `when_to_use` together (REQ-1060). The authoring capability
-holds what it produces to the writing standard (REQ-0990).
+holds what it produces to the standard the specification of the writing
+standard states.
 
 ### Descriptions
 

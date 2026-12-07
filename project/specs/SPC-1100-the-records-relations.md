@@ -22,7 +22,6 @@ states:
     REQ-0550,
     REQ-0575,
     REQ-0582,
-    REQ-3678,
     REQ-0584,
     REQ-0591,
     REQ-0638,
@@ -34,7 +33,6 @@ states:
     REQ-0650,
     REQ-0652,
     REQ-0678,
-    REQ-0654,
     REQ-0690,
     REQ-0694,
     REQ-0696,
@@ -113,7 +111,8 @@ requirement names the requirements it replaces in `replaces` (REQ-5408).
 
 Only the upward direction is written: a decision names the requirements it
 addresses, and a requirement never names its decision (REQ-0237). Every
-identifier in a relation resolves to an artifact that exists (REQ-0654), and a
+identifier in a relation resolves to an artifact that exists, which the
+relations check in the specification of checking the record reports, and a
 relation that holds anything but bare identifiers is reported.
 
 ### Resolving an identifier
@@ -154,14 +153,15 @@ why, with the key that decides it, and exits 3, as SPC-1410 states.
 A requirement stores only a decided status, from the one vocabulary
 `lib/layout.toml` declares, and the program derives the observed one (REQ-0582,
 REQ-0584, REQ-0591). A decision or a defect also stores `done`, which `paw done`
-sets in the pull request that completes it (REQ-3678). `show` prints a
+writes as the specification of checking the record states. `show` prints a
 requirement's state, derived as SPC-1090 states, with each decision and
 archived task that closes it, done or open.
 
 A requirement in force needs no decision: no check reports one that no decision
 addresses (REQ-5512). Where no decision names it, its state comes from the
-specifications: built where one states it, and open, not built yet, where one
-lists it under a `Not built yet` heading (REQ-5514).
+specifications: built, which `status` counts as closed, where one states it
+outside a `Not built yet` heading; open, not built yet, where one lists it
+under that heading; and named by no decision where none does (REQ-5514).
 
 A decision may carry `postpones:`, beside or in place of a requirement in
 `addresses:`, and names at least one requirement in the two. A requirement an

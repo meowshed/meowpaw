@@ -24,7 +24,6 @@ states:
     REQ-2016,
     REQ-2018,
     REQ-2070,
-    REQ-2072,
     REQ-2074,
     REQ-2076,
     REQ-2078,
@@ -93,8 +92,8 @@ is preferred where it runs them (REQ-1010, REQ-1015).
 
 The model checks an obligation statically where it can, behaviourally where
 it can't, and by evaluation only where neither can (REQ-2076). It sees a check
-fail before the work that makes it pass, where the language and the pack
-support it (REQ-2072). It reports a weak or tautological assertion as a defect
+fail before the work that makes it pass, in the order the specification of the
+chain gives each plan step. It reports a weak or tautological assertion as a defect
 in the check, and rewrites a check that wouldn't fail if its requirement were
 violated, never adding a second one beside it (REQ-2070, REQ-2078). Where the
 ecosystem provides mutation testing, it runs the tool the repository or a pack

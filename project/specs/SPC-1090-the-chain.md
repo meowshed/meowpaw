@@ -135,8 +135,6 @@ states:
     REQ-0544,
     REQ-0564,
     REQ-0566,
-    REQ-3678,
-    REQ-0612,
     REQ-0810,
     REQ-0812,
     REQ-0814,
@@ -262,7 +260,6 @@ states:
     REQ-2862,
     REQ-2869,
     REQ-2874,
-    REQ-2876,
     REQ-2888,
     REQ-2890,
     REQ-2910,
@@ -272,7 +269,6 @@ states:
     REQ-2919,
     REQ-2920,
     REQ-2922,
-    REQ-2978,
     REQ-3092,
     REQ-3094,
     REQ-3096,
@@ -300,15 +296,12 @@ states:
     REQ-3216,
     REQ-3602,
     REQ-3610,
-    REQ-2070,
     REQ-3614,
     REQ-2072,
     REQ-3620,
     REQ-3624,
-    REQ-3632,
     REQ-3644,
     REQ-3658,
-    REQ-3676,
     REQ-5300,
     REQ-3526,
     REQ-3548,
@@ -317,7 +310,6 @@ states:
     REQ-5502,
     REQ-5508,
     REQ-5542,
-    REQ-5510,
   ]
 ---
 
@@ -407,8 +399,7 @@ authorised it is, a decision for new behaviour or a defect for a departure
 from what is already required (REQ-0285). A step asks at most three clarifying
 questions, and chooses and records a default for the rest (REQ-2630). A step
 that checks its own output stops after two rounds and reports what is still
-open (REQ-2632). The documentation check reports a living page that states
-another number of steps (REQ-3632).
+open (REQ-2632).
 
 ### The gate
 
@@ -435,11 +426,11 @@ name no requirement, because the files ship to other repositories.
 | Step or template | Carries                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | research         | REQ-0209, REQ-0211, REQ-0221, REQ-0222, REQ-0225, REQ-0226, REQ-0227, REQ-0229, REQ-0564, REQ-2137, REQ-2139, REQ-2640, REQ-2642, REQ-2644, REQ-2648, REQ-2650, REQ-2869                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| requirements     | REQ-0213, REQ-0214, REQ-0215, REQ-0231, REQ-0245, REQ-0253, REQ-0271, REQ-0273, REQ-2131, REQ-2132, REQ-2133, REQ-2134, REQ-2874, REQ-2876                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| requirements     | REQ-0213, REQ-0214, REQ-0215, REQ-0231, REQ-0245, REQ-0253, REQ-0271, REQ-0273, REQ-2131, REQ-2132, REQ-2133, REQ-2134, REQ-2874                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | design           | REQ-0230, REQ-0232, REQ-0233, REQ-0235, REQ-0236, REQ-0249, REQ-0251, REQ-0255, REQ-0268, REQ-0270, REQ-0566, REQ-1230, REQ-1231, REQ-1232, REQ-1234, REQ-1235, REQ-1236, REQ-1237, REQ-1238, REQ-1239, REQ-1240, REQ-1242, REQ-1244, REQ-1246, REQ-1248, REQ-1250, REQ-1252, REQ-1254, REQ-1256, REQ-1258, REQ-2138, REQ-2140, REQ-3538, REQ-2638, REQ-2652, REQ-2694, REQ-3540, REQ-2760, REQ-2762, REQ-2764, REQ-2766, REQ-2768, REQ-2770, REQ-2772, REQ-2776, REQ-2778, REQ-2780, REQ-2782, REQ-2796, REQ-2888, REQ-2890, REQ-3100, REQ-3172, REQ-3542, REQ-3668, REQ-3670, REQ-3672 |
-| spec             | REQ-0242, REQ-0243, REQ-0244, REQ-3530, REQ-0248, REQ-0250, REQ-0331, REQ-0333, REQ-0335, REQ-0337, REQ-0339, REQ-3536, REQ-0341, REQ-0612, REQ-2256, REQ-2258, REQ-2858, REQ-2859, REQ-2860, REQ-2861, REQ-2862                                                                                                                                                                                                                                                                                                                                                                         |
+| spec             | REQ-0242, REQ-0243, REQ-0244, REQ-3530, REQ-0248, REQ-0250, REQ-0331, REQ-0333, REQ-0335, REQ-0337, REQ-0339, REQ-3536, REQ-0341, REQ-2256, REQ-2258, REQ-2858, REQ-2859, REQ-2860, REQ-2861, REQ-2862                                                                                                                                                                                                                                                                                                                                                                                   |
 | implement        | REQ-0257, REQ-0259, REQ-0267, REQ-0269, REQ-3532, REQ-0272, REQ-0274, REQ-0276, REQ-0287, REQ-0289, REQ-0298, REQ-0300, REQ-0450, REQ-0458, REQ-0460, REQ-0462, REQ-0464, REQ-0466, REQ-1950, REQ-1952, REQ-1954, REQ-1956, REQ-1958, REQ-1960, REQ-1962, REQ-2072, REQ-2266, REQ-2774, REQ-3104, REQ-3216, REQ-3644                                                                                                                                                                                                                                                                     |
-| review           | REQ-0306, REQ-0310, REQ-0311, REQ-0312, REQ-0313, REQ-0314, REQ-0315, REQ-0316, REQ-0318, REQ-0320, REQ-0322, REQ-0324, REQ-0326, REQ-0544, REQ-2070, REQ-2268, REQ-2834, REQ-3108                                                                                                                                                                                                                                                                                                                                                                                                       |
+| review           | REQ-0306, REQ-0310, REQ-0311, REQ-0312, REQ-0313, REQ-0314, REQ-0315, REQ-0316, REQ-0318, REQ-0320, REQ-0322, REQ-0324, REQ-0326, REQ-0544, REQ-2268, REQ-2834, REQ-3108                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | templates        | REQ-0534, REQ-0535, REQ-2910, REQ-2916, REQ-2917, REQ-2918, REQ-2919, REQ-2920, REQ-2922, REQ-3672, REQ-3674                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 The implement step reads `[docs] style` from `.meowpaw/profile.toml`: a path to
@@ -461,20 +452,22 @@ as resting on judgement, with the reason, before the implementation starts
 (REQ-3216, REQ-0147).
 
 The plan is the one part of an approved record that stays editable, because
-the work corrects it, and it freezes when the record is done (REQ-3676). A
+the work corrects it, and it freezes when the record is done, as the frozen
+check in the specification of checking the record allows. A
 record that would not be one reviewable pull request is split into smaller
 records before its work starts, and two parallel streams of work are two
 records (REQ-3670).
 
 The record's pull request carries all its work (REQ-3668). Each plan step lands
-in order: its tests first, in a commit of their own where they fail, then the
-change, the documentation it changes and its record marks (REQ-2072). The
+in order: its tests first, in a commit of their own where they fail, wherever
+the language and the pack support it, then the change, the documentation it
+changes and its record marks (REQ-2072). The
 implement step names in the pull request the tests that close each criterion
 and each stage's outcome, and where `meow-checks` isn't installed it names each
 command and its exit status (REQ-0450). It keeps no run output, in a file or in
 the record (REQ-3614). It runs `paw done <record> --pr <number>` last, only in
 a change whose stages all passed, which stores `done` and `pr:` on the record,
-so the merge closes the record and the requirements it addresses (REQ-3678).
+so the merge closes the record and the requirements it addresses.
 
 ### A defect's path
 
@@ -558,13 +551,16 @@ The step tells the agent to end a denied tool call as `BLOCKED`. Where the
 agent reports `BLOCKED`, the dispatch ends there: the step doesn't resume the
 agent, sends no second one under the same permissions in that session, never
 reviews the change itself and reports the review as not run, never as
-self-assessed or passed (REQ-2978). A `BLOCKED` review of a round of fixes is
+self-assessed or passed. The agent's own denial rule is the one the
+specification of how the harness writes a prompt states. A `BLOCKED` review of
+a round of fixes is
 reported as the fixes unreviewed, naming the round.
 
 The review judges whether the work meets its requirements and improves the
 codebase, and never whether the decision was right, which the decision's
 reversal condition answers (REQ-0329). It reports each test that would still
-pass against a wrong implementation (REQ-2070). Each finding that stands is
+pass against a wrong implementation, as the specification of the coding unit
+states for a weak check. Each finding that stands is
 fixed in that pull request (REQ-2072, REQ-0544). A fresh agent reviews the
 fixes, for at most two rounds of fixes, and a finding still open after the
 second round goes to the person in the reply, because a bound is what makes
@@ -624,9 +620,8 @@ from the record (REQ-3602, REQ-3610):
   a decision later than the one that postponed it, because an earlier decision
   would read as closing it;
 - postponed, while the earliest approved decision that postpones it holds it;
-- where no decision names it: closed when a specification states it outside a
-  `Not built yet` section, not built yet when one lists it there, and named by
-  no decision otherwise.
+- where no decision names it, the state the specification of the record's
+  relations derives from the specifications.
 
 Closed is the last state. A decision may address any number of requirements,
 and any number of decisions may address one requirement. Run twice with
@@ -823,10 +818,9 @@ specifications and the mapping, and the person who approves its pull request
 judges them (REQ-5502). Before a record is deleted, every reason and reversal
 condition in it that still constrains the system is stated in the
 specification it constrains, as each `Not built yet` section's conditions are
-(REQ-5508). A person starts a reset by invoking the skill, and no decision
-authorises it: the mapping names each deletion, and a requirement the reset
-rewords carries `Amended by the reset`, which the frozen check accepts only
-beside the mapping (REQ-5510).
+(REQ-5508). A person starts a reset by invoking the skill, and its mapping is
+the authority for what it deletes and rewords, as the specification of
+checking the record states.
 
 ### Attended irreversible actions
 

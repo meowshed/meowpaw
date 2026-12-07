@@ -15,8 +15,22 @@ states:
     REQ-5726,
     REQ-5730,
     REQ-5734,
-    REQ-4614,
     REQ-5754,
+    REQ-5712,
+    REQ-5714,
+    REQ-5716,
+    REQ-5718,
+    REQ-5720,
+    REQ-5722,
+    REQ-5728,
+    REQ-5732,
+    REQ-5736,
+    REQ-5738,
+    REQ-5742,
+    REQ-5744,
+    REQ-5748,
+    REQ-5750,
+    REQ-5752,
   ]
 ---
 
@@ -39,7 +53,7 @@ record.
 `paw` alone reads the declaration. Every step, check and skill asks `paw
 record` or another `paw` subcommand, and none reads the profile's record
 tables itself (REQ-5730), so a skill on Claude Code and its copy on Pi get one
-answer (REQ-4614), and a test covers each refusal where a prompt couldn't. The layout,
+answer, and a test covers each refusal where a prompt couldn't. The layout,
 `lib/layout.toml`, supplies each kind's default directory and index, and the
 declaration overrides them. The declaration names connections; it holds no
 credential.

@@ -7,8 +7,6 @@ states:
   [
     REQ-0079,
     REQ-1292,
-    REQ-3668,
-    REQ-3670,
     REQ-1298,
     REQ-1306,
     REQ-1312,
@@ -155,8 +153,8 @@ at the newest version of `meow-scm` in the platform's plugin cache.
 
 The program is the `git` subcommand of `paw`, the native tool SPC-1080 states.
 Where the pack's launcher finds no binary for the machine, it denies the
-commit or the push with exit 2, as SPC-1240 states for every blocking hook
-(REQ-1426).
+commit or the push, as the specification of the hooks the harness ships states
+for every blocking hook.
 
 ### Source-control discipline
 
@@ -178,7 +176,7 @@ squashed commit on the trunk; short-lived branches from the one trunk; no
 merge, tag, release or publish without an instruction; one branch in one
 working tree, and a locked tree with its reason; a grown branch split; a force
 push over a reviewed branch disclosed; and every commit signed and signed off
-where the repository asks (REQ-3668, REQ-3670, REQ-1298, REQ-1306, REQ-1320,
+where the repository asks (REQ-1298, REQ-1306, REQ-1320,
 REQ-1322, REQ-1312, REQ-1328, REQ-2534, REQ-2536, REQ-2538, REQ-2820,
 REQ-2822).
 
@@ -274,7 +272,7 @@ the record reads it as open until this section stops listing it.
 | A conflict during `restack`             | The rebase is aborted, the branch and its files named, the rest not updated, exit 1 |
 | A `restack` branch with local changes   | Nothing is rewritten; the branch is named, exit 1                                   |
 | `restack` with no trunk declared        | Nothing is rewritten; every branch is listed as not updated, exit 1                 |
-| No binary for the machine's target      | The commit or push is denied, exit 2, as SPC-1240 states                            |
+| No binary for the machine's target      | The commit or push is denied, as every blocking hook's launcher denies              |
 
 ## Questions
 

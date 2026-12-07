@@ -35,7 +35,6 @@ states:
     REQ-1013,
     REQ-1024,
     REQ-1026,
-    REQ-1426,
   ]
 ---
 
@@ -244,9 +243,8 @@ J3, stay with the skill and the reviewer.
 #### A missing binary
 
 Where the unit's launcher finds no binary for the machine, it denies the
-publish with exit 2, and its reason names `meow-prose-gate` and the command
-that installs the binary, as SPC-1240 states for every blocking hook
-(REQ-1426).
+publish, as the specification of the hooks the harness ships states for every
+blocking hook.
 
 ### What the units owe themselves
 
@@ -264,7 +262,7 @@ parallel one (REQ-1671).
 | Condition                                        | What happens                                                                                                  |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
 | The reviewer is unavailable                      | The harness reports the review as unrun, and a person decides whether to publish                              |
-| The gate's binary is missing for the machine     | The launcher denies the publish, exit 2, naming the unit and the install command; the reviewer still runs     |
+| The gate's binary is missing for the machine     | The launcher denies the publish, as every blocking hook's launcher denies; the reviewer still runs            |
 | The gate blocks a text that carries no defect    | The program's reading is the defect, and it is fixed with a fixture, never by rewording the text              |
 | The gate's judge can't run or answer             | The gate checks only P1 to P3, lets the publish through and tells the person the judged rules weren't checked |
 | Both judgements agree on a finding that is wrong | The judge's prompt is the defect, and a defect record names the text and the finding                          |

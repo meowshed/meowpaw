@@ -16,12 +16,8 @@ states:
     REQ-0234,
     REQ-0246,
     REQ-0247,
-    REQ-3668,
-    REQ-3672,
-    REQ-3674,
     REQ-0396,
     REQ-0398,
-    REQ-4002,
     REQ-0514,
     REQ-0520,
     REQ-0521,
@@ -48,7 +44,6 @@ states:
     REQ-0587,
     REQ-0588,
     REQ-0592,
-    REQ-0584,
     REQ-0594,
     REQ-0622,
     REQ-0626,
@@ -95,7 +90,6 @@ states:
     REQ-0670,
     REQ-2662,
     REQ-3046,
-    REQ-5300,
     REQ-5302,
     REQ-5304,
     REQ-5306,
@@ -225,14 +219,14 @@ The stored statuses come from one vocabulary, `draft`, `approved`, `done`,
 it stores (REQ-0587, REQ-0588). A decision keeps `withdrawn`, `rejected` and
 `superseded` as three statuses (REQ-2668). Of the kinds in use, only decisions
 and defects store `done`, which `paw done` writes (REQ-3678). Observed statuses
-such as `open`, `in-progress` and `closed` are derived and never stored
-(REQ-0584). A decision or a defect is the one unit of work (REQ-3668).
+such as `open`, `in-progress` and `closed` are derived and never stored, as the
+specification of the record's relations states.
 
 A grouping field is one of `milestone`, `parent`, `project`, `sprint`,
 `iteration`, `label` and `labels`. The layout forbids each on the decision and
 the defect, so the front matter check reports one whatever the record's
-status, because a decision or a defect is its own unit of work and nothing
-else groups it (REQ-3668). A grouping written under a field name outside that
+status, because a decision or a defect is its own unit of work, as the
+specification of the chain states, and nothing else groups it. A grouping written under a field name outside that
 list isn't reported.
 
 The layout records every retired field, status and section with what replaced
@@ -249,15 +243,15 @@ accepted. `verification-kind` reaches every requirement, because none breaks it
 and `paw status` reads every approved requirement's value to report how much
 rests on judgement.
 
-| Kind        | Every record                                                                                                                                                                                                                                                                                                                                                                                                     | Drafts only                                                                                                                                                                                                                    |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| vision      | sections Who it is for, Quality goals, What it will not do and Risks; no date, no restated requirement, and at most 2,000 words                                                                                                                                                                                                                                                                                  |                                                                                                                                                                                                                                |
-| mapping     | `base`; every artifact the record held at the base has one outcome (`mapping-complete`)                                                                                                                                                                                                                                                                                                                          |                                                                                                                                                                                                                                |
-| research    | sections Summary, Method, Conclusions and Sources, opening with Summary (REQ-0216, REQ-0219, REQ-3528, REQ-2864, REQ-2866); the kind's own index is exempt from its sections                                                                                                                                                                                                                                     | each source line carries a date (REQ-2868); the body cites no requirement (REQ-0223)                                                                                                                                           |
-| requirement | `topic`, `class` and `verification`; no `priority`, `owner` or `difficulty` field (REQ-2878); `verification` holds one of `static`, `behavioural`, `evaluation` and `judgement` (REQ-1662); a requirement it `replaces` is gone from the record (`replaced-gone`)                                                                                                                                                | one verified by judgement carries `verifier` (REQ-2882); its statement carries one keyword, leans on no neighbour and prohibits with `MUST NOT` (REQ-2880, REQ-3242, REQ-3240); it names its ground (`names-ground`, REQ-2876) |
-| decision    | `addresses` names a requirement or `postpones` does (REQ-0234); sections Decision, Why, Alternatives, What it costs, What would reverse it and Consequences (REQ-0247, REQ-0556, REQ-0560, REQ-0562); the alternatives table has a column saying why each lost (REQ-0558); each concern it names is framed by a specification heading; one that addresses work carries a `## Plan` (`plan-where-work`, REQ-3672) | sections How I will know it was realised and What this does not settle (REQ-2884, REQ-2886)                                                                                                                                    |
-| defect      | sections Reproduction, What the system does, What it should do, and why, Triage and Closed by (REQ-2912, REQ-2914, REQ-2924); no `priority` field (REQ-2923); no grouping field (REQ-3668); `enters` names a step; a rejected one says why; a done one names the check that closed it (`closed-names-check`)                                                                                                     | `enters` once its Triage is written; one entering at implement carries a `## Plan` (`plan-where-implement`, REQ-3674)                                                                                                          |
-| insight     | sections Evidence, What looked right and The pattern (REQ-0576); a title stating the claim, with no date and at least four words (REQ-0569); evidence holding a digit or a fenced block (REQ-0574); The pattern as the last section (REQ-0571)                                                                                                                                                                   |                                                                                                                                                                                                                                |
+| Kind        | Every record                                                                                                                                                                                                                                                                                                                                                                                           | Drafts only                                                                                                                                                                                                                    |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| vision      | sections Who it is for, Quality goals, What it will not do and Risks; no date, no restated requirement, and at most 2,000 words                                                                                                                                                                                                                                                                        |                                                                                                                                                                                                                                |
+| mapping     | `base`; every artifact the record held at the base has one outcome (`mapping-complete`)                                                                                                                                                                                                                                                                                                                |                                                                                                                                                                                                                                |
+| research    | sections Summary, Method, Conclusions and Sources, opening with Summary (REQ-0216, REQ-0219, REQ-3528, REQ-2864, REQ-2866); the kind's own index is exempt from its sections                                                                                                                                                                                                                           | each source line carries a date (REQ-2868); the body cites no requirement (REQ-0223)                                                                                                                                           |
+| requirement | `topic`, `class` and `verification`; no `priority`, `owner` or `difficulty` field (REQ-2878); `verification` holds one of `static`, `behavioural`, `evaluation` and `judgement` (REQ-1662); a requirement it `replaces` is gone from the record (`replaced-gone`)                                                                                                                                      | one verified by judgement carries `verifier` (REQ-2882); its statement carries one keyword, leans on no neighbour and prohibits with `MUST NOT` (REQ-2880, REQ-3242, REQ-3240); it names its ground (`names-ground`, REQ-2876) |
+| decision    | `addresses` names a requirement or `postpones` does (REQ-0234); sections Decision, Why, Alternatives, What it costs, What would reverse it and Consequences (REQ-0247, REQ-0556, REQ-0560, REQ-0562); the alternatives table has a column saying why each lost (REQ-0558); each concern it names is framed by a specification heading; one that addresses work carries a `## Plan` (`plan-where-work`) | sections How I will know it was realised and What this does not settle (REQ-2884, REQ-2886)                                                                                                                                    |
+| defect      | sections Reproduction, What the system does, What it should do, and why, Triage and Closed by (REQ-2912, REQ-2914, REQ-2924); no `priority` field (REQ-2923); no grouping field; `enters` names a step; a rejected one says why; a done one names the check that closed it (`closed-names-check`)                                                                                                      | `enters` once its Triage is written; one entering at implement carries a `## Plan` (`plan-where-implement`)                                                                                                                    |
+| insight     | sections Evidence, What looked right and The pattern (REQ-0576); a title stating the claim, with no date and at least four words (REQ-0569); evidence holding a digit or a fenced block (REQ-0574); The pattern as the last section (REQ-0571)                                                                                                                                                         |                                                                                                                                                                                                                                |
 
 A research record, a requirement or a decision names in `prompted-by` only a
 defect or an archived task. A withdrawn record of a numbered kind opens its
@@ -365,12 +359,12 @@ naming both and the order, and changes neither (REQ-0667).
 file. A change is reported, naming the record, as one that invalidates its
 approval (REQ-0396, REQ-0398, REQ-0626), unless its kind allows it:
 
-| Kind               | May change after approval                                                                                                                                                                                                                                                                                                                           |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| decision or defect | until it is done: its `## Plan`, `## Tasks` and `## Closed by` sections, its `pr` and `revised` fields, the `issue`, `projected` and `tracked` fields that projecting it onto a tracker writes (REQ-4002), and its status from `approved` to `done` (REQ-3676). Once done, only `issue`, `projected`, `tracked` and `revised` may change (REQ-0594) |
-| every record       | the removal of a field or a section the layout retired, which is a change of format and not of what was approved; text added or changed under a retired heading is compared                                                                                                                                                                         |
-| every record       | its status to `withdrawn` or `superseded`, and any change that adds a line naming its authority: `Amended by` or `Corrected by` a decision or a defect, or `Amended by the reset` in a change that writes the reset's mapping (REQ-5510)                                                                                                            |
-| living document    | anything: the vision, a specification, the mapping and an index are never frozen (REQ-0622)                                                                                                                                                                                                                                                         |
+| Kind               | May change after approval                                                                                                                                                                                                                                                                                                                |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| decision or defect | until it is done: its `## Plan`, `## Tasks` and `## Closed by` sections, its `pr` and `revised` fields, the `issue`, `projected` and `tracked` fields that projecting it onto a tracker writes, and its status from `approved` to `done` (REQ-3676). Once done, only `issue`, `projected`, `tracked` and `revised` may change (REQ-0594) |
+| every record       | the removal of a field or a section the layout retired, which is a change of format and not of what was approved; text added or changed under a retired heading is compared                                                                                                                                                              |
+| every record       | its status to `withdrawn` or `superseded`, and any change that adds a line naming its authority: `Amended by` or `Corrected by` a decision or a defect, or `Amended by the reset` in a change that writes the reset's mapping (REQ-5510)                                                                                                 |
+| living document    | anything: the vision, a specification, the mapping and an index are never frozen (REQ-0622)                                                                                                                                                                                                                                              |
 
 An insight is a record like any other, so its whole file is frozen once
 approved, and a later lesson on the same subject is a new insight that cites
@@ -491,7 +485,8 @@ Every `paw` command but `upgrade` and `count` reports that one finding, naming
 `paw status --waiting` lists the drafts as it always does, because it runs at
 the start of every session and says nothing unless something waits.
 
-`paw upgrade` moves a record to the form the harness requires (REQ-5300). With
+`paw upgrade` moves a record to the form the harness requires, and
+`/meow-flow:upgrade` runs it as the specification of the chain states. With
 no flag it reports each move and writes nothing, and exits 0 (REQ-5302).
 `paw upgrade --write` makes the moves:
 

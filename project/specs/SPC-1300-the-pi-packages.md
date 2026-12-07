@@ -11,17 +11,11 @@ states:
     REQ-4108,
     REQ-4112,
     REQ-4114,
-    REQ-0212,
     REQ-3526,
-    REQ-3548,
-    REQ-3546,
-    REQ-3544,
     REQ-4126,
     REQ-4130,
     REQ-4132,
     REQ-4138,
-    REQ-4146,
-    REQ-4610,
     REQ-4612,
     REQ-4614,
     REQ-4616,
@@ -53,7 +47,7 @@ no requirement asks for them.
 | `packages/<unit>/bin/`                | The unit's launcher, a committed shell script                                  |
 | `packages/<unit>/skills/`             | The unit's skills, adapted from `plugins/<unit>/skills/`                       |
 | `packages/<unit>/prompts/`, `lib/`    | The prompts and modules the extension loads, bundled in the package (REQ-4130) |
-| `packages/meow-core/install-meow.mjs` | The core installer, which downloads the paw executable (REQ-4610)              |
+| `packages/meow-core/install-meow.mjs` | The core installer, which downloads the paw executable                         |
 | `packages/meow-core/bin/<target>/paw` | The paw executable, placed by the release or the installer, never committed    |
 | `.github/workflows/pi-release.yml`    | The Pi release: publishes the packages to npm and archives each on GitHub      |
 | `plugins/<unit>/`                     | The unit's Claude Code plugin, which the package adapts                        |
@@ -135,7 +129,8 @@ load time. Its `postinstall` runs `install-meow.mjs`, which exits 0 at once
 where the executable is already in place. For a git-source install, where the
 clone obeys `.gitignore` and the platform directories are absent, the script
 downloads the `meow-full` release archive, extracts the binary for the machine
-it runs on into `bin/<target>/paw`, keeping the name `paw` (REQ-4610), signs it
+it runs on into `bin/<target>/paw`, keeping the name `paw` the specification of
+the native tool gives it on every target, signs it
 ad hoc with `codesign` on macOS and removes the archive. It exits 0 on any
 failure, so a failed download breaks no install and the launchers report each
 check as unresolved. The repository ignores `packages/*/bin/*-*-*/`, so no
@@ -232,10 +227,11 @@ in for the subagent. The prose reviewer maps to `meow-prose-review`, which
 patterns, read at load from the package's own `skills/writing/` (REQ-4618).
 The researcher maps to `meow-research`, which `meow-flow` registers, and
 drafts a research record's body from the question and the material the step
-passes, with the record template read at load from `templates/research.md`;
-the session writes the artifact, runs the checks and stops at the gate
-(REQ-3526, REQ-3548, REQ-3546, REQ-3544). A nested call reads no file and holds no skill, so what it reviews
-or drafts against travels in its messages.
+passes, with the record template read at load from `templates/research.md`
+(REQ-3526). The session then writes the artifact, checks it and stops at the
+gate, as the specification of the chain states for the research step. A nested
+call reads no file and holds no skill, so what it reviews or drafts against
+travels in its messages.
 
 Both run on the cheap tier: haiku on Claude Code, and on Pi the model the
 `MEOW_NESTED_MODEL` environment variable names, or else glm 5.3 flash. Where
@@ -247,8 +243,9 @@ No router agent exists: the session routes each request under the
 
 ### Commands
 
-`meow-flow`'s extension registers a command for each of the method's six steps
-and for each driver (REQ-0212). The six steps share the method skill, because
+`meow-flow`'s extension registers a command for each of the six steps the
+specification of the chain names, and for each driver. The six steps share the
+method skill, because
 the unit ships no skill per step:
 
 | Command                   | Loads skill               |
@@ -289,8 +286,8 @@ Write.
 
 ### Publishing
 
-A tag named `<unit>-v<version>` pushed from the trunk runs the Pi release
-for that unit alone, as it runs the Claude Code release (REQ-4146). The
+A unit's tag runs the Pi release for that unit alone, beside the Claude Code
+release, as the specification of the native tool states. The
 release takes the paw executables from the latest successful Rust Tool run on
 the trunk and never builds, places them in `meow-core`'s `bin/<target>/`, and
 publishes the unit's package to npm with provenance, skipping a version npm

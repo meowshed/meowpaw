@@ -137,8 +137,9 @@ agreement.
 
 The program is the `scm` subcommand of the native tool SPC-1080 states,
 shipped as a binary inside the unit. Where the unit carries no binary for the
-machine, `check-message` reports the message as unchecked and `convention`
-reports the convention as unknown, both exit 3, and neither reports a pass.
+machine, its launcher answers as the specification of the native tool states
+for a missing executable, so `check-message` reports the message as unchecked
+and `convention` reports the convention as unknown.
 
 ## Failure paths
 
@@ -150,7 +151,7 @@ reports the convention as unknown, both exit 3, and neither reports a pass.
 | The message is empty                           | Reported as an empty message, exit 1                                            |
 | git reports no author identity                 | The sign-off route is reported as not compared, and nothing else changes        |
 | `may_name` isn't a list of strings             | The declaration is reported as malformed, and every named trailer fails         |
-| No binary for the machine's target             | The message is reported as unchecked, exit 3                                    |
+| No binary for the machine's target             | The message is reported as unchecked, as the native tool's launcher does        |
 
 ## Questions
 

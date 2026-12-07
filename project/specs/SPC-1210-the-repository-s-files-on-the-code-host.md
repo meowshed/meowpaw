@@ -3,7 +3,7 @@ id: SPC-1210
 artifact: spec
 status: live
 revised: 2026-12-06
-states: [REQ-2214, REQ-2216, REQ-2196, REQ-2198, REQ-2200, REQ-5100, REQ-2576]
+states: [REQ-2214, REQ-2216, REQ-2196, REQ-2198, REQ-2200, REQ-5100]
 ---
 
 <!-- Written to the writing standard meow-prose ships: lead with the answer, give each rule its reason in the same sentence, and show the failing case. -->
@@ -82,9 +82,10 @@ measurement of a prompt, because a model call costs money and the owner keeps
 it out of continuous integration (REQ-5100).
 
 No `run:` step changes how the repository is governed, because a change to a
-setting, a protection or a workflow's configuration is one a person asks for
-(REQ-2576). `meow-github`'s governance guard decides which command does, so
-the gate and the hook read a command the same way.
+setting, a protection or a workflow's configuration is one a person asks for.
+`meow-github`'s governance guard, which the specification of the native tool
+states, decides which command does, so the gate and the hook read a command
+the same way.
 
 No `run:` step pipes `npm publish` into another command, because a pipeline's
 exit status is its last command's, and a failed publish would then read as

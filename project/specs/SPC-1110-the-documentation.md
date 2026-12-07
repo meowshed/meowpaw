@@ -14,7 +14,6 @@ states:
     REQ-3136,
     REQ-3138,
     REQ-3140,
-    REQ-0993,
     REQ-3144,
     REQ-3146,
     REQ-3148,
@@ -24,7 +23,6 @@ states:
     REQ-3160,
     REQ-3162,
     REQ-2330,
-    REQ-2992,
   ]
 ---
 
@@ -81,7 +79,7 @@ Every user-facing page opens with four fields:
 
 | Field       | Holds                                                                                         |
 | ----------- | --------------------------------------------------------------------------------------------- |
-| `reader`    | Who the page is written for (REQ-0993)                                                        |
+| `reader`    | Who the page is written for, as the writing standard asks of every document                   |
 | `answers`   | The question the page answers                                                                 |
 | `kind`      | One of `introduction`, `tutorial`, `how-to`, `reference`, `explanation` and `troubleshooting` |
 | `describes` | Each unit the page describes, as `<unit>@<version>` (REQ-2838)                                |
@@ -110,13 +108,10 @@ serves it and its state, `shipped`, `planned` or `postponed` (REQ-2330). A
 repository of that kind. The table sits in the index beside `## Planned`, and a
 planned row names a pack and no behaviour.
 
-`docs/interface.md` is generated from the documentation comments the tool
-carries, as SPC-1080 states, so the page names the five stages and their
-outcomes, the artifact kinds and their front matter, the record's paths and
-identifier formats, the profile's keys, every subcommand and the form of a
-piece of evidence (REQ-2992). Nobody edits it by hand: a change regenerates it
-with `paw interface`, front matter included, and a crate test fails where the
-committed page differs from what the generator writes.
+`docs/interface.md` is the public interface page the specification of the
+native tool states, generated from the documentation comments the tool
+carries. Nobody edits it by hand: a change regenerates it with
+`paw interface`, front matter included.
 
 A page describes what ships and nothing planned (REQ-3132). A page can repeat
 what another states, where a link would cost the reader the page they are on
