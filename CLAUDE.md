@@ -27,8 +27,8 @@ declares the kinds, their directories and the statuses each may store, and
 document's front matter means you rewrite it freely, and anything else is a
 record, mutable while a draft and frozen on approval. `in-progress`, `closed` and
 `open` are derived from the tree and never written into a file, and `paw done`
-stores `done` on a decision or a defect. `project/reset.md` maps every artifact
-ADR-4990 deleted to its outcome; git history keeps each and the older mappings.
+stores `done` on a decision or a defect. A reset maps what it deletes in
+`project/reset.md`, which goes once the reset merges; git history keeps it.
 
 `docs/` documents the harness as a whole, and `plugins/<name>/README.md` is each
 unit's own page. `.meowpaw/` belongs to the repository being worked in:

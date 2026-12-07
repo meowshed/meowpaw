@@ -133,7 +133,7 @@ State
 
 Cited by
   states: SPC-1100
-  body: project/requirements/README.md, project/reset.md
+  body: project/requirements/README.md
 ```
 
 `Names` lists the artifact's own relation fields. `Cited by` is derived each run

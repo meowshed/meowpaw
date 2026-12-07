@@ -442,8 +442,8 @@ a drop with no reason and a base git can't read (REQ-5504, REQ-5506). After a
 reset the record holds the vision, the specifications, the requirements, the
 defects not done, the decisions still in work, the mapping and their indexes
 (REQ-5500), and every defect not done keeps its identifier and its file
-(REQ-5522). A new reset replaces `reset.md`, and git history keeps the mapping
-it replaces.
+(REQ-5522). Once the reset merges, a change of its own deletes `reset.md`,
+and git history keeps it.
 
 A reset needs no decision. The mapping names every deletion, a requirement the
 reset rewords carries `Amended by the reset`, and the person who runs the reset
