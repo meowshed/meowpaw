@@ -273,10 +273,11 @@ fn problems_by(
             "the body follows the subject with no empty line between them".into(),
         ));
     }
+    let trailers = trailer_block(message);
     for trailer in &found.trailers {
         let pattern = Regex::new(&format!(r"^{}: \S", regex::escape(trailer)))
             .expect("a trailer pattern compiles");
-        if !lines[1..].iter().any(|line| pattern.is_match(line)) {
+        if !trailers.iter().any(|(_, line)| pattern.is_match(line)) {
             found_problems.push((
                 lines.len(),
                 "trailer".into(),
@@ -286,7 +287,7 @@ fn problems_by(
     }
     let person = Regex::new(PERSON).expect("the person pattern compiles");
     let mut first_sign_off = true;
-    for (number, line) in trailer_block(message) {
+    for (number, line) in trailers {
         let Some(parts) = person.captures(line) else {
             continue;
         };

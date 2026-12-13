@@ -305,67 +305,103 @@ fn table_text(posture: &Posture) -> String {
 }
 
 /// Whether a command's text runs `paw withdraw`, which amends an approved
-/// requirement (REQ-2406). Like `push_denied`, it reads the text and not what
-/// it expands to.
+/// requirement (REQ-2406, BUG-1810). Like `push_denied`, it reads the text and
+/// not what it expands to.
 #[cfg_attr(not(feature = "loop"), allow(dead_code))]
 pub(crate) fn withdraws(command: &str) -> bool {
-    command
-        .split(['&', ';', '|', '\n'])
-        .map(|part| part.split_whitespace().collect::<Vec<_>>())
-        .any(|words| {
-            let Some(program) = words.first() else {
-                return false;
-            };
-            let rest = &words[1..];
-            (*program == "paw" || program.ends_with("/paw"))
-                && (rest.first() == Some(&"withdraw") || rest.starts_with(&["record", "withdraw"]))
-        })
+    crate::shell::parts(command).iter().any(|part| {
+        let words = crate::shell::command_of(&part.words);
+        let Some((program, rest)) = words.split_first() else {
+            return false;
+        };
+        let name = crate::shell::basename(program);
+        (name.eq_ignore_ascii_case("paw") || name.eq_ignore_ascii_case("meow"))
+            && (rest.first() == Some(&"withdraw") || rest.starts_with(&["record", "withdraw"]))
+    })
+}
+
+/// Strip a git reflog or revision suffix (`@{...}`) so `main@{0}` and `@{0}`
+/// compare by their base ref name.
+#[cfg_attr(not(feature = "loop"), allow(dead_code))]
+fn base_ref(reference: &str) -> &str {
+    reference
+        .split_once("@{")
+        .map_or(reference, |(before, _)| if before.is_empty() { "@" } else { before })
 }
 
 /// Whether a command's text is a `git push` the posture forbids: one that
-/// names the trunk or `HEAD`, pushes every branch, or names no branch, so a
-/// run lands work only through a pull request (REQ-3718). It reads the text
-/// and not what it expands to.
+/// names the trunk, `HEAD` or `@`, pushes every branch, or names no branch, so
+/// a run lands work only through a pull request (REQ-3718, BUG-1810). It reads
+/// the text and not what it expands to.
 #[cfg_attr(not(feature = "loop"), allow(dead_code))]
 pub(crate) fn push_denied(command: &str, trunk: &str) -> bool {
-    let words: Vec<&str> = command
-        .split(|c: char| c.is_whitespace() || "'\"`;|()&".contains(c))
-        .filter(|w| !w.is_empty())
-        .collect();
-    let mut denied = false;
-    for (i, word) in words.iter().enumerate() {
-        if !(word.ends_with("git") || word.ends_with("git.exe")) {
-            continue;
-        }
-        let Some(offset) = words[i + 1..].iter().take(5).position(|w| *w == "push") else {
+    for part in crate::shell::parts(command) {
+        let words = crate::shell::command_of(&part.words);
+        let Some((first, rest)) = words.split_first() else {
             continue;
         };
-        let after = &words[i + 1 + offset + 1..];
-        if after.iter().any(|w| *w == "--all" || *w == "--mirror") {
-            denied = true;
+        if !crate::shell::basename(first).eq_ignore_ascii_case("git") {
+            continue;
         }
-        let arguments: Vec<&str> = after
-            .iter()
-            .copied()
-            .take_while(|w| !w.ends_with("git") && *w != "git.exe")
-            .filter(|w| !w.starts_with('-'))
-            .collect();
+        let mut j = 0;
+        while j < rest.len() && rest[j].starts_with('-') {
+            let flag = rest[j];
+            if matches!(flag, "-C" | "-c" | "--git-dir" | "--work-tree" | "--namespace") {
+                j += 2;
+            } else {
+                j += 1;
+            }
+        }
+        if rest.get(j) != Some(&"push") {
+            continue;
+        }
+        let after = &rest[j + 1..];
+        let mut arguments: Vec<&str> = Vec::new();
+        let mut k = 0;
+        while k < after.len() {
+            let arg = after[k];
+            if arg == "--" {
+                arguments.extend_from_slice(&after[k + 1..]);
+                break;
+            }
+            if arg == "--all" || arg == "--mirror" {
+                return true;
+            }
+            if matches!(
+                arg,
+                "-o" | "--push-option" | "--repo" | "--receive-pack" | "--exec"
+            ) {
+                k += 2;
+                continue;
+            }
+            if arg.starts_with('-') {
+                k += 1;
+                continue;
+            }
+            arguments.push(arg);
+            k += 1;
+        }
         if arguments.len() < 2 {
-            denied = true;
+            return true;
         }
-        for argument in &arguments {
+        for argument in &arguments[1..] {
             let argument = argument.trim_start_matches('+');
-            let destination = argument.rsplit(':').next().unwrap_or(argument);
+            let (source, destination) = match argument.rsplit_once(':') {
+                Some((src, dst)) => (base_ref(src), base_ref(dst)),
+                None => (base_ref(argument), base_ref(argument)),
+            };
             if destination == trunk
                 || destination == "HEAD"
+                || destination == "@"
                 || destination.ends_with(&format!("refs/heads/{trunk}"))
-                || argument.starts_with("HEAD:")
+                || source == "HEAD"
+                || source == "@"
             {
-                denied = true;
+                return true;
             }
         }
     }
-    denied
+    false
 }
 
 /// Each file under the record that holds an approved requirement or decision:

@@ -102,6 +102,10 @@ mod scm;
     feature = "unattended",
     feature = "loop"
 ))]
+#[cfg_attr(
+    not(any(feature = "git", feature = "github", feature = "loop")),
+    allow(dead_code)
+)]
 mod shell;
 #[cfg(feature = "starlark")]
 mod starlark;
