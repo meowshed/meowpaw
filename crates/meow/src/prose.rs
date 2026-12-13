@@ -71,12 +71,15 @@ const FIX_P2: &str = "write the point as a sentence, or make the line a real hea
 const FIX_P3: &str =
     "give the text inline, as -m \"...\" or --body \"...\", or in a heredoc read with -F -";
 
-/// One piece of a shell word: its characters as the command holds them, and
-/// whether the shell expands a substitution inside it.
+/// One piece of a shell word: its characters as the command holds them,
+/// whether the shell expands a substitution inside it, and its byte range
+/// inside the original command string so spans across adjacent pieces can still
+/// be quoted verbatim (REQ-3183, BUG-1810).
 #[derive(Debug, Clone)]
 struct Piece {
     raw: String,
     expands: bool,
+    source_start: usize,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -88,15 +91,44 @@ impl Word {
     fn text(&self) -> String {
         self.pieces.iter().map(|piece| piece.raw.as_str()).collect()
     }
+
+    /// Map a byte range in `self.text()` back to the exact verbatim slice of
+    /// `command` spanning the matched characters.
+    fn verbatim<'a>(&self, command: &'a str, match_start: usize, match_end: usize) -> Option<&'a str> {
+        let mut cursor = 0usize;
+        let mut orig_start: Option<usize> = None;
+        let mut orig_end: Option<usize> = None;
+        for piece in &self.pieces {
+            let len = piece.raw.len();
+            let piece_end = cursor + len;
+            if orig_start.is_none() && match_start >= cursor && match_start < piece_end {
+                let offset = match_start - cursor;
+                orig_start = Some(piece.source_start + offset);
+            }
+            if match_end > cursor && match_end <= piece_end {
+                let offset = match_end - cursor;
+                orig_end = Some(piece.source_start + offset);
+            }
+            cursor = piece_end;
+        }
+        let (s, e) = (orig_start?, orig_end?);
+        if s <= e && e <= command.len() {
+            command.get(s..e)
+        } else {
+            None
+        }
+    }
 }
 
 /// One simple command: its words, the text it reads on standard input from a
-/// heredoc or a here-string, and the file it reads there with `<`.
+/// heredoc or a here-string, the file it reads there with `<`, and whether a
+/// preceding pipeline feeds its standard input.
 #[derive(Debug, Default)]
 struct Simple {
     words: Vec<Word>,
     input: Vec<Piece>,
     input_file: Option<String>,
+    piped_in: bool,
 }
 
 /// A finding: the rule, the span as the command holds it, and the fix.
@@ -174,11 +206,13 @@ pub fn findings(command: &str) -> Vec<Finding> {
         let Some(published) = publishing(&simple) else {
             continue;
         };
-        for piece in &published.texts {
-            rule_p1(&piece.raw, &mut found);
-            rule_p2(&piece.raw, &mut found);
-            if piece.expands {
-                substitutions(&piece.raw, &mut found);
+        for word in &published.texts {
+            rule_p1(command, word, &mut found);
+            rule_p2(command, word, &mut found);
+            for piece in &word.pieces {
+                if piece.expands {
+                    substitutions(&piece.raw, &mut found);
+                }
             }
         }
         for path in published.paths {
@@ -199,16 +233,16 @@ pub fn findings(command: &str) -> Vec<Finding> {
     unique
 }
 
-/// The text a shell command publishes, each piece as the command holds it, one
-/// blank line between pieces.
+/// The text a shell command publishes, each word joined from its pieces, one
+/// blank line between values.
 fn published_text(command: &str) -> String {
-    let mut pieces: Vec<String> = Vec::new();
+    let mut texts: Vec<String> = Vec::new();
     for simple in parse(command) {
         if let Some(published) = publishing(&simple) {
-            pieces.extend(published.texts.into_iter().map(|piece| piece.raw));
+            texts.extend(published.texts.into_iter().map(|word| word.text()));
         }
     }
-    pieces.join("\n\n")
+    texts.join("\n\n")
 }
 
 /// Each finding both judgements report on a span the text and the command
@@ -427,19 +461,30 @@ fn answer(out: &str) -> Option<Vec<(String, String, String)>> {
 }
 
 struct Published {
-    texts: Vec<Piece>,
+    texts: Vec<Word>,
     paths: Vec<String>,
+}
+
+fn program_name(word: &str) -> &str {
+    let name = word.rsplit(['/', '\\']).next().unwrap_or(word);
+    for suffix in [".exe", ".EXE", ".cmd", ".CMD", ".bat", ".BAT"] {
+        if let Some(stem) = name.strip_suffix(suffix) {
+            return stem;
+        }
+    }
+    name
 }
 
 /// The texts and the paths a `git commit` or a `gh` command publishes, or
 /// nothing for any other command.
 fn publishing(simple: &Simple) -> Option<Published> {
     let words: Vec<String> = simple.words.iter().map(Word::text).collect();
-    let start = words
-        .iter()
-        .position(|word| word == "git" || word == "gh")?;
-    let (text_flags, path_flags, arg_flags): (&[&str], &[&str], &[&str]) = if words[start] == "git"
-    {
+    let start = words.iter().position(|word| {
+        let name = program_name(word);
+        name.eq_ignore_ascii_case("git") || name.eq_ignore_ascii_case("gh")
+    })?;
+    let is_git = program_name(&words[start]).eq_ignore_ascii_case("git");
+    let (text_flags, path_flags, arg_flags): (&[&str], &[&str], &[&str]) = if is_git {
         let mut at = start + 1;
         while at < words.len() && words[at].starts_with('-') {
             at += if matches!(
@@ -487,35 +532,38 @@ fn publishing(simple: &Simple) -> Option<Published> {
         }
         let group = words.get(at).map(String::as_str);
         let action = words.get(at + 1).map(String::as_str);
-        let publishes = matches!(group, Some("pr" | "issue" | "release"))
-            && matches!(action, Some("create" | "edit" | "comment" | "review"));
+        let publishes = (matches!(group, Some("pr" | "issue" | "release"))
+            && matches!(action, Some("create" | "edit" | "comment" | "review")))
+            || (matches!(group, Some("pr")) && matches!(action, Some("merge" | "close")))
+            || (matches!(group, Some("issue")) && matches!(action, Some("close")));
         if !publishes {
             return None;
         }
-        (
-            &["-t", "--title", "-b", "--body", "-n", "--notes"],
-            &["-F", "--body-file", "--notes-file"],
-            &[],
-        )
+        let text: &[&str] = if action == Some("close") {
+            &["-t", "--title", "-b", "--body", "-n", "--notes", "-c", "--comment"]
+        } else {
+            &["-t", "--title", "-b", "--body", "-n", "--notes", "--comment"]
+        };
+        (text, &["-F", "--body-file", "--notes-file"], &[])
     };
     let mut texts = Vec::new();
     let mut paths = Vec::new();
-    let mut reads_input = false;
+    let mut stdin_marker: Option<String> = None;
     let mut index = start + 1;
     let take = |value: &Word,
                 is_path: bool,
-                texts: &mut Vec<Piece>,
+                texts: &mut Vec<Word>,
                 paths: &mut Vec<String>,
-                reads_input: &mut bool| {
+                stdin_marker: &mut Option<String>| {
         if is_path {
             let path = value.text();
             if matches!(path.as_str(), "-" | "/dev/stdin" | "/dev/fd/0") {
-                *reads_input = true;
+                *stdin_marker = Some(path);
             } else {
                 paths.push(path);
             }
         } else {
-            texts.extend(value.pieces.iter().cloned());
+            texts.push(value.clone());
         }
     };
     while index < simple.words.len() {
@@ -531,7 +579,7 @@ fn publishing(simple: &Simple) -> Option<Published> {
                     path_flags.contains(&word.as_str()),
                     &mut texts,
                     &mut paths,
-                    &mut reads_input,
+                    &mut stdin_marker,
                 );
             }
             index += 2;
@@ -550,7 +598,7 @@ fn publishing(simple: &Simple) -> Option<Published> {
                 let mut rest = simple.words[index].clone();
                 strip_prefix(&mut rest, flag.len() + 1);
                 debug_assert_eq!(rest.text(), value);
-                take(&rest, !is_text, &mut texts, &mut paths, &mut reads_input);
+                take(&rest, !is_text, &mut texts, &mut paths, &mut stdin_marker);
             }
             index += 1;
             continue;
@@ -572,11 +620,11 @@ fn publishing(simple: &Simple) -> Option<Published> {
                     if is_text || is_path {
                         let mut rest = simple.words[index].clone();
                         strip_prefix(&mut rest, 2 + at);
-                        take(&rest, is_path, &mut texts, &mut paths, &mut reads_input);
+                        take(&rest, is_path, &mut texts, &mut paths, &mut stdin_marker);
                     }
                 } else if let Some(value) = next {
                     if is_text || is_path {
-                        take(value, is_path, &mut texts, &mut paths, &mut reads_input);
+                        take(value, is_path, &mut texts, &mut paths, &mut stdin_marker);
                     }
                     consumed_next = true;
                 }
@@ -587,10 +635,17 @@ fn publishing(simple: &Simple) -> Option<Published> {
         }
         index += 1;
     }
-    if reads_input {
-        texts.extend(simple.input.iter().cloned());
+    if let Some(marker) = stdin_marker {
+        for piece in &simple.input {
+            texts.push(Word {
+                pieces: vec![piece.clone()],
+            });
+        }
         if let Some(file) = &simple.input_file {
             paths.push(file.clone());
+        } else if simple.input.is_empty() && simple.piped_in {
+            // Piped standard input hides the text from the hook, as a file does (BUG-1810).
+            paths.push(marker);
         }
     }
     Some(Published { texts, paths })
@@ -605,7 +660,13 @@ fn strip_prefix(word: &mut Word, mut count: usize) {
             count -= length;
             word.pieces.remove(0);
         } else {
-            first.raw = first.raw.chars().skip(count).collect();
+            let split_byte = first
+                .raw
+                .char_indices()
+                .nth(count)
+                .map_or(first.raw.len(), |(idx, _)| idx);
+            first.raw = first.raw[split_byte..].to_string();
+            first.source_start += split_byte;
             count = 0;
         }
     }
@@ -613,16 +674,29 @@ fn strip_prefix(word: &mut Word, mut count: usize) {
 
 /// P1: an idiom from the closed list, as whole words, in any case, with any
 /// run of spaces, line breaks or hyphens between its words.
-fn rule_p1(text: &str, found: &mut Vec<Finding>) {
-    let masked = mask(text, true);
-    for idiom in IDIOMS {
-        let words: Vec<String> = idiom.split([' ', '-']).map(regex::escape).collect();
-        let pattern = Regex::new(&format!(r"(?i)\b{}\b", words.join(r"[\s-]+")))
-            .expect("an idiom's pattern compiles");
+fn rule_p1(command: &str, word: &Word, found: &mut Vec<Finding>) {
+    static PATTERNS: std::sync::OnceLock<Vec<Regex>> = std::sync::OnceLock::new();
+    let patterns = PATTERNS.get_or_init(|| {
+        IDIOMS
+            .iter()
+            .map(|idiom| {
+                let words: Vec<String> = idiom.split([' ', '-']).map(regex::escape).collect();
+                Regex::new(&format!(r"(?i)\b{}\b", words.join(r"[\s-]+")))
+                    .expect("an idiom's pattern compiles")
+            })
+            .collect()
+    });
+    let text = word.text();
+    let masked = mask(&text, true);
+    for pattern in patterns {
         for hit in pattern.find_iter(&masked) {
+            let span = word
+                .verbatim(command, hit.start(), hit.end())
+                .unwrap_or(&text[hit.range()])
+                .to_string();
             found.push(Finding {
                 rule: "P1",
-                span: text[hit.range()].to_string(),
+                span,
                 fix: FIX_P1,
             });
         }
@@ -630,19 +704,32 @@ fn rule_p1(text: &str, found: &mut Vec<Finding>) {
 }
 
 /// P2: a line holding only bold text, with an optional colon or full stop.
-fn rule_p2(text: &str, found: &mut Vec<Finding>) {
-    let masked = mask(text, false);
-    let bold = Regex::new(r"^[ \t]*(\*\*[^*\n]*[^*\s]\*\*|__[^_\n]*[^_\s]__)[ \t]*[:.]?[ \t]*$")
-        .expect("P2 compiles");
+fn rule_p2(command: &str, word: &Word, found: &mut Vec<Finding>) {
+    static BOLD: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
+    let bold = BOLD.get_or_init(|| {
+        Regex::new(r"^[ \t]*(\*\*[^*\n]*[^*\s]\*\*|__[^_\n]*[^_\s]__)[ \t]*[:.]?[ \t]*$")
+            .expect("P2 compiles")
+    });
+    let text = word.text();
+    let masked = mask(&text, false);
     let mut offset = 0;
     for line in masked.split('\n') {
         if let Some(hit) = bold.find(line) {
-            let span = text[offset + hit.start()..offset + hit.end()].trim();
-            let inner = &span.trim_end_matches([':', '.', ' ', '\t'])[2..];
+            let raw_start = offset + hit.start();
+            let raw_end = offset + hit.end();
+            let slice = &text[raw_start..raw_end];
+            let trimmed_start = raw_start + (slice.len() - slice.trim_start().len());
+            let trimmed_end = raw_end - (slice.len() - slice.trim_end().len());
+            let trimmed = &text[trimmed_start..trimmed_end];
+            let inner = &trimmed.trim_end_matches([':', '.', ' ', '\t'])[2..];
             if !inner.trim_start().is_empty() && !inner.starts_with(char::is_whitespace) {
+                let span = word
+                    .verbatim(command, trimmed_start, trimmed_end)
+                    .unwrap_or(trimmed)
+                    .to_string();
                 found.push(Finding {
                     rule: "P2",
-                    span: span.to_string(),
+                    span,
                     fix: FIX_P2,
                 });
             }
@@ -654,8 +741,11 @@ fn rule_p2(text: &str, found: &mut Vec<Finding>) {
 /// P3 inside a text: `$(cat path)`, `$(< path)` or `` `cat path` ``, where the
 /// shell would read the text from a file the hook can't see.
 fn substitutions(text: &str, found: &mut Vec<Finding>) {
-    let pattern = Regex::new(r"\$\(\s*(?:cat\s+(?:-\S+\s+)*|<\s*)([^\s()<>;&|`]+)\s*\)|(?:^|[^\\])`\s*cat\s+([^\s`<]+)\s*`")
-        .expect("P3 compiles");
+    static PATTERN: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
+    let pattern = PATTERN.get_or_init(|| {
+        Regex::new(r"\$\(\s*(?:cat\s+(?:-\S+\s+)*|<\s*)([^\s()<>;&|`]+)\s*\)|(?:^|[^\\])`\s*cat\s+([^\s`<]+)\s*`")
+            .expect("P3 compiles")
+    });
     for hit in pattern.captures_iter(text) {
         if let Some(path) = hit.get(1).or_else(|| hit.get(2)) {
             found.push(Finding {
@@ -722,6 +812,9 @@ fn blank(line: &str) -> String {
 /// as the command holds them and noting which pieces the shell expands.
 fn parse(command: &str) -> Vec<Simple> {
     let chars: Vec<char> = command.chars().collect();
+    let mut byte_offsets: Vec<usize> = command.char_indices().map(|(i, _)| i).collect();
+    byte_offsets.push(command.len());
+    let byte_at = |idx: usize| byte_offsets[idx.min(chars.len())];
     let mut commands: Vec<Simple> = Vec::new();
     let mut current = Simple::default();
     let mut word: Option<Word> = None;
@@ -731,10 +824,17 @@ fn parse(command: &str) -> Vec<Simple> {
     let mut redirect: Option<char> = None;
     let mut index = 0;
 
-    fn push_piece(word: &mut Option<Word>, raw: String, expands: bool) {
-        word.get_or_insert_with(Word::default)
-            .pieces
-            .push(Piece { raw, expands });
+    fn push_piece(
+        word: &mut Option<Word>,
+        raw: String,
+        expands: bool,
+        source_start: usize,
+    ) {
+        word.get_or_insert_with(Word::default).pieces.push(Piece {
+            raw,
+            expands,
+            source_start,
+        });
     }
 
     macro_rules! end_word {
@@ -768,7 +868,7 @@ fn parse(command: &str) -> Vec<Simple> {
     while index < chars.len() {
         let c = chars[index];
         match c {
-            ' ' | '\t' => {
+            ' ' | '\t' | '\r' => {
                 end_word!();
                 index += 1;
             }
@@ -777,14 +877,29 @@ fn parse(command: &str) -> Vec<Simple> {
                 index += 1;
                 end_command!();
                 for (delimiter, strip, expands, owner) in std::mem::take(&mut pending) {
+                    let body_start = byte_at(index);
                     let (body, next) = heredoc(&chars, index, &delimiter, strip);
                     if let Some(owner) = owner.and_then(|owner| commands.get_mut(owner)) {
-                        owner.input.push(Piece { raw: body, expands });
+                        owner.input.push(Piece {
+                            raw: body,
+                            expands,
+                            source_start: body_start,
+                        });
                     }
                     index = next;
                 }
             }
-            ';' | '&' | '|' | '(' | ')' => {
+            '|' => {
+                let is_or = chars.get(index + 1) == Some(&'|');
+                end_command!();
+                if is_or {
+                    index += 2;
+                } else {
+                    current.piped_in = true;
+                    index += 1;
+                }
+            }
+            ';' | '&' | '(' | ')' => {
                 end_command!();
                 index += 1;
             }
@@ -795,37 +910,52 @@ fn parse(command: &str) -> Vec<Simple> {
             }
             '\'' => {
                 let end = find(&chars, index + 1, '\'');
-                push_piece(&mut word, chars[index + 1..end].iter().collect(), false);
-                index = end + 1;
+                let s = byte_at(index + 1);
+                push_piece(&mut word, chars[index + 1..end].iter().collect(), false, s);
+                index = (end + 1).min(chars.len());
             }
             '"' => {
                 let end = double_quoted(&chars, index + 1);
-                push_piece(&mut word, chars[index + 1..end].iter().collect(), true);
-                index = end + 1;
+                let s = byte_at(index + 1);
+                push_piece(&mut word, chars[index + 1..end].iter().collect(), true, s);
+                index = (end + 1).min(chars.len());
             }
             '\\' => {
                 if index + 1 < chars.len() {
-                    push_piece(&mut word, chars[index + 1].to_string(), false);
+                    if chars[index + 1] == '\n' {
+                        index += 2;
+                        continue;
+                    }
+                    if chars[index + 1] == '\r' && chars.get(index + 2) == Some(&'\n') {
+                        index += 3;
+                        continue;
+                    }
+                    let s = byte_at(index + 1);
+                    push_piece(&mut word, chars[index + 1].to_string(), false, s);
                 }
                 index += 2;
             }
             '$' if chars.get(index + 1) == Some(&'(') => {
                 let end = substitution(&chars, index + 2);
+                let clamped = end.min(chars.len());
                 push_piece(
                     &mut word,
-                    chars[index..end.min(chars.len())].iter().collect(),
+                    chars[index..clamped].iter().collect(),
                     true,
+                    byte_at(index),
                 );
-                index = end;
+                index = clamped;
             }
             '`' => {
                 let end = find(&chars, index + 1, '`');
+                let clamped = (end + 1).min(chars.len());
                 push_piece(
                     &mut word,
-                    chars[index..(end + 1).min(chars.len())].iter().collect(),
+                    chars[index..clamped].iter().collect(),
                     true,
+                    byte_at(index),
                 );
-                index = end + 1;
+                index = clamped;
             }
             '<' if chars.get(index + 1) == Some(&'<') && chars.get(index + 2) == Some(&'<') => {
                 end_word!();
@@ -878,13 +1008,18 @@ fn parse(command: &str) -> Vec<Simple> {
             }
             _ => {
                 let start = index;
-                while index < chars.len() && !" \t\n;&|()'\"\\$`<>#".contains(chars[index]) {
+                while index < chars.len() && !" \t\r\n;&|()'\"\\$`<>#".contains(chars[index]) {
                     index += 1;
                 }
                 if index == start {
                     index += 1;
                 }
-                push_piece(&mut word, chars[start..index].iter().collect(), true);
+                push_piece(
+                    &mut word,
+                    chars[start..index].iter().collect(),
+                    true,
+                    byte_at(start),
+                );
             }
         }
     }
@@ -1005,6 +1140,7 @@ fn heredoc(chars: &[char], from: usize, delimiter: &str, strip: bool) -> (String
         } else {
             line.as_str()
         };
+        let bare = bare.trim_end_matches('\r');
         if bare == delimiter {
             return (body, (end + 1).min(chars.len()));
         }
