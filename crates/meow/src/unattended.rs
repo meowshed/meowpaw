@@ -488,27 +488,39 @@ mod tests {
 
     #[test]
     fn a_command_that_withdraws_a_record_is_recognised() {
-        // REQ-2406: `paw withdraw` amends an approved requirement, so a run
-        // that may not amend one may not run it.
+        // REQ-2406, BUG-1810: `paw withdraw` amends an approved requirement,
+        // even behind env assignments, wrappers, subshells or Windows .exe.
         assert!(withdraws(
             "plugins/meow-flow/bin/paw withdraw REQ-0001 --by ADR-0002"
         ));
         assert!(withdraws("paw record withdraw REQ-0001 --by ADR-0002"));
         assert!(withdraws("cd x && paw withdraw REQ-0001 --by ADR-0002"));
+        assert!(withdraws("FOO=1 paw withdraw REQ-0001 --by ADR-0002"));
+        assert!(withdraws("(paw withdraw REQ-0001 --by ADR-0002)"));
+        assert!(withdraws("env paw.exe withdraw REQ-0001 --by ADR-0002"));
         assert!(!withdraws("paw status"));
         assert!(!withdraws("echo paw withdraw is documented"));
     }
 
     #[test]
     fn a_push_is_denied_unless_it_names_a_branch_that_is_not_the_trunk() {
+        // REQ-3718, BUG-1810: command boundaries, valued flags, arbitrary git
+        // global flags and @/reflog synonyms are handled accurately.
         assert!(push_denied("git push", "main"));
         assert!(push_denied("git push origin", "main"));
+        assert!(push_denied("git push origin && true", "main"));
+        assert!(push_denied("git push; echo ok", "main"));
+        assert!(push_denied("git push -o x origin", "main"));
+        assert!(push_denied("git -c a=1 -c b=2 -c c=3 push origin main", "main"));
         assert!(push_denied("git push origin main", "main"));
         assert!(push_denied("git push origin HEAD", "main"));
+        assert!(push_denied("git push origin @", "main"));
+        assert!(push_denied("git push origin main@{0}", "main"));
         assert!(push_denied("git push origin feat/x:main", "main"));
         assert!(push_denied("git push --all origin", "main"));
         assert!(!push_denied("git push origin feat/x", "main"));
         assert!(!push_denied("git push -u origin feat/x", "main"));
+        assert!(!push_denied("git push origin feat/x && echo main", "main"));
         assert!(!push_denied("git status", "main"));
     }
 

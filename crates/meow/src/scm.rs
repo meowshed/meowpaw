@@ -679,4 +679,18 @@ mod tests {
             found.profile
         );
     }
+
+    #[test]
+    fn a_required_trailer_in_the_body_does_not_satisfy_the_trailer_block() {
+        // BUG-1810, REQ-1314, REQ-2206: a Signed-off-by in the body cannot
+        // satisfy required trailers while skipping trailer-block sign-off checks.
+        let message = format!(
+            "fix: a change\n\nSigned-off-by: {ADA}\n\nA closing paragraph with no trailer.\n"
+        );
+        assert!(
+            rules(&message, &declared("")).contains(&"trailer".to_string()),
+            "{:?}",
+            problems(&message, &declared(""))
+        );
+    }
 }
