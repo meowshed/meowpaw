@@ -1152,4 +1152,44 @@ mod tests {
     fn a_list_of_bold_words_is_not_a_bold_line() {
         assert!(rules("gh pr create --body \"**a** and **b**\"").is_empty());
     }
+
+    #[test]
+    fn prose_gate_catches_line_continuation_adjacent_quotes_pipes_paths_and_close_comments() {
+        // BUG-1810, REQ-3183, REQ-2710: backslash-newline, adjacent quoted
+        // pieces, piped stdin, path-qualified git/gh, merge/close bodies and
+        // CRLF heredocs are all checked.
+        assert_eq!(
+            rules("git \\\ncommit -m \"silver bullet\""),
+            vec![("P1", "silver bullet".to_string())]
+        );
+        assert_eq!(
+            rules("git commit -m \"silver \"\"bullet\""),
+            vec![("P1", "silver \"\"bullet".to_string())]
+        );
+        let piped = rules("cat notes.md | git commit -F -");
+        assert!(
+            piped.iter().any(|(rule, _)| *rule == "P3"),
+            "piped stdin missed P3: {piped:?}"
+        );
+        assert_eq!(
+            rules("/usr/bin/git commit -m \"silver bullet\""),
+            vec![("P1", "silver bullet".to_string())]
+        );
+        assert_eq!(
+            rules("/opt/homebrew/bin/gh pr merge 12 --body \"silver bullet\""),
+            vec![("P1", "silver bullet".to_string())]
+        );
+        assert_eq!(
+            rules("gh issue close 5 --comment \"silver bullet\""),
+            vec![("P1", "silver bullet".to_string())]
+        );
+        assert_eq!(
+            rules("gh pr close 5 --comment \"silver bullet\""),
+            vec![("P1", "silver bullet".to_string())]
+        );
+        assert_eq!(
+            rules("git commit -F - <<'EOF'\r\nsilver bullet\r\nEOF\r\n"),
+            vec![("P1", "silver bullet".to_string())]
+        );
+    }
 }
