@@ -988,6 +988,10 @@ mod tests {
             "/repos/o/r/hooks/1",
             "https://ghe.example.com/repos/o/r/hooks/1",
             "repos/o/r/hooks/1?a=http://h/x",
+            "repos/o/r/issues/../rulesets",
+            "repos/o/r/./branches/main/protection",
+            "repos/o/r/Branches/main/Protection",
+            "repos/o/r/actions/secrets/%58",
         ] {
             assert!(governance(endpoint), "{endpoint}");
         }

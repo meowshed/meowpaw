@@ -407,7 +407,7 @@ fn irreversible(part: &[String]) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{governs, parts};
+    use super::{governs, irreversible, parts};
 
     #[test]
     fn a_part_is_read_after_its_assignments() {
@@ -424,5 +424,58 @@ mod tests {
                 Some("gh repo rename".to_string())
             ]
         );
+    }
+
+    #[test]
+    fn governance_guard_catches_subshells_wrappers_and_attached_repo() {
+        // BUG-1810, REQ-2576: subshells, command substitutions, env flags,
+        // timeout, attached -R, Windows gh.exe and dot segments all govern.
+        for command in [
+            "(gh repo delete o/r --yes)",
+            "echo $(gh secret set TOKEN)",
+            "echo `gh secret delete TOKEN`",
+            "env -u FOO gh repo delete o/r --yes",
+            "timeout 30 gh repo archive o/r",
+            "gh -Ro/r repo delete o/r --yes",
+            "C:\\Tools\\gh.exe secret set TOKEN",
+            "gh api -X POST repos/o/r/issues/../rulesets",
+            "gh api -X PUT repos/o/r/./branches/main/protection",
+        ] {
+            let found: Vec<String> = parts(command)
+                .iter()
+                .filter_map(|part| governs(part))
+                .collect();
+            assert!(!found.is_empty(), "missed governance command: {command}");
+        }
+    }
+
+    #[test]
+    fn irreversible_guard_catches_subshells_attached_repo_and_paw_github() {
+        // BUG-1810, REQ-1420: subshells, attached -R and the unified paw binary
+        // cannot bypass irreversible-guard.
+        for command in [
+            "(gh pr merge 12 --squash)",
+            "gh -Ro/r pr merge 12 --squash",
+            "paw github project ADR-0001",
+            "/usr/local/bin/paw github retire --base HEAD",
+            "paw.exe github sync ADR-0001",
+            "env -u FOO gh release create v1 x.zip",
+        ] {
+            let found: Vec<String> = parts(command)
+                .iter()
+                .filter_map(|part| irreversible(part))
+                .collect();
+            assert!(!found.is_empty(), "missed irreversible command: {command}");
+        }
+        for safe in [
+            "paw github project ADR-0001 --check",
+            "paw github history",
+        ] {
+            let found: Vec<String> = parts(safe)
+                .iter()
+                .filter_map(|part| irreversible(part))
+                .collect();
+            assert!(found.is_empty(), "false positive on {safe}: {found:?}");
+        }
     }
 }
