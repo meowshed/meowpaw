@@ -13,6 +13,7 @@
 //! it prints nothing and exits 0, so the platform's own rules decide.
 
 use super::request::{governance, path_of};
+use crate::shell::{EXPANDS, basename, command_of};
 use serde_json::{Value, json};
 use std::io::Read;
 
@@ -59,118 +60,20 @@ pub fn main() -> u8 {
     0
 }
 
-/// Marks, inside a word, a `$` or a backtick the shell expands, so a query the
-/// shell builds can be told from a GraphQL variable written in single quotes.
-const EXPANDS: char = '\u{1}';
-
-/// The command's words, grouped into the parts its separators divide it into.
-/// Quotes group words and are dropped, and a backslash outside single quotes
-/// keeps the next character as it is.
+/// The command's words, grouped into the simple commands its separators,
+/// subshells and command substitutions divide it into.
 fn parts(command: &str) -> Vec<Vec<String>> {
-    let mut parts = vec![Vec::new()];
-    let mut word = String::new();
-    let mut quoted = false;
-    let (mut single, mut double) = (false, false);
-    let mut chars = command.chars().peekable();
-    let end_word = |word: &mut String, quoted: &mut bool, parts: &mut Vec<Vec<String>>| {
-        if (!word.is_empty() || *quoted)
-            && let Some(part) = parts.last_mut()
-        {
-            part.push(std::mem::take(word));
-        }
-        *quoted = false;
-    };
-    while let Some(c) = chars.next() {
-        match c {
-            '\'' if !double => {
-                single = !single;
-                quoted = true;
-            }
-            '"' if !single => {
-                double = !double;
-                quoted = true;
-            }
-            // A backslash before a new line continues the line, as the shell
-            // reads it, so both go.
-            '\\' if !single => match chars.next() {
-                Some('\n') if !double => {}
-                Some(next) => word.push(next),
-                None => {}
-            },
-            '$' | '`' if !single => {
-                word.push(EXPANDS);
-                word.push(c);
-            }
-            c if single || double => word.push(c),
-            // `2>&1` and `&>` are redirects, not a command sent to the
-            // background.
-            '&' if word.ends_with(['>', '<']) || chars.peek() == Some(&'>') => word.push('&'),
-            c if c.is_whitespace() && c != '\n' => end_word(&mut word, &mut quoted, &mut parts),
-            ';' | '|' | '&' | '\n' => {
-                end_word(&mut word, &mut quoted, &mut parts);
-                if parts.last().is_some_and(|part| !part.is_empty()) {
-                    parts.push(Vec::new());
-                }
-            }
-            c => word.push(c),
-        }
-    }
-    end_word(&mut word, &mut quoted, &mut parts);
-    parts.retain(|part| !part.is_empty());
-    parts
-}
-
-fn assignment(word: &str) -> bool {
-    word.split_once('=').is_some_and(|(name, _)| {
-        !name.is_empty()
-            && name
-                .chars()
-                .next()
-                .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
-            && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
-    })
-}
-
-/// The shell words that can stand before a command and run it.
-const LEADS: [&str; 12] = [
-    "then", "do", "else", "elif", "if", "while", "until", "time", "!", "exec", "{", "nohup",
-];
-
-/// The words a part runs after any variable assignments, a leading `env` or
-/// `command` with its flags, and a shell word that runs what follows.
-fn command_of(part: &[String]) -> Vec<&str> {
-    let mut words = part.iter().map(String::as_str).peekable();
-    loop {
-        match words.peek() {
-            Some(w) if assignment(w) || LEADS.contains(w) => {
-                words.next();
-            }
-            Some(&"command") => {
-                words.next();
-                while words.peek().is_some_and(|w| w.starts_with('-')) {
-                    words.next();
-                }
-            }
-            Some(&"env") => {
-                words.next();
-                while words
-                    .peek()
-                    .is_some_and(|w| assignment(w) || w.starts_with('-'))
-                {
-                    words.next();
-                }
-            }
-            _ => break,
-        }
-    }
-    words.collect()
+    crate::shell::parts(command)
+        .into_iter()
+        .map(|part| part.words)
+        .collect()
 }
 
 /// The words after `gh` and its repository flag, where a part runs `gh`.
 fn gh_args(part: &[String]) -> Option<Vec<&str>> {
     let words = command_of(part);
     let (first, rest) = words.split_first()?;
-    if !(*first == "gh" || first.ends_with("/gh")) {
+    if !basename(first).eq_ignore_ascii_case("gh") {
         return None;
     }
     let mut rest = rest.to_vec();
@@ -178,7 +81,7 @@ fn gh_args(part: &[String]) -> Option<Vec<&str>> {
     while let Some(first) = rest.first() {
         if matches!(*first, "-R" | "--repo") && rest.len() > 1 {
             rest.drain(..2);
-        } else if first.starts_with("--repo=") {
+        } else if first.starts_with("--repo=") || (first.starts_with("-R") && first.len() > 2) {
             rest.remove(0);
         } else {
             break;
@@ -366,13 +269,25 @@ pub fn irreversible_main() -> u8 {
 /// as the command's verbs or the method and the endpoint; `None` otherwise.
 fn irreversible(part: &[String]) -> Option<String> {
     let words = command_of(part);
-    // The pack's own writes: `project`, `sync`, `upgrade` and `retire` without `--check`.
+    // The pack's own writes: `project`, `sync`, `upgrade` and `retire` without
+    // `--check`, whether run through `meow-github` or `paw github`.
     if let [
         first,
         verb @ ("project" | "sync" | "upgrade" | "retire"),
         rest @ ..,
     ] = words.as_slice()
-        && first.ends_with("meow-github")
+        && basename(first).eq_ignore_ascii_case("meow-github")
+        && !rest.contains(&"--check")
+    {
+        return Some(format!("meow-github {verb}"));
+    }
+    if let [
+        first,
+        "github",
+        verb @ ("project" | "sync" | "upgrade" | "retire"),
+        rest @ ..,
+    ] = words.as_slice()
+        && basename(first).eq_ignore_ascii_case("paw")
         && !rest.contains(&"--check")
     {
         return Some(format!("meow-github {verb}"));
