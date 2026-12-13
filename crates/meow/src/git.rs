@@ -531,11 +531,17 @@ mod tests {
 
     #[test]
     fn a_relative_cd_joins_the_directory_before_it() {
-        // REQ-1292, BUG-1220: a subshell's relative cd stays in the work tree.
-        let command = with("cd /work/tree && (cd plugins/x && true)");
+        // REQ-1292, BUG-1220: a relative cd joins the directory before it, and
+        // a subshell's cd stays inside its subshell (BUG-1810).
+        let command = with("cd /work/tree && cd plugins/x");
         assert_eq!(
             invocation(&command, "commit"),
             Some(Some("/work/tree/plugins/x".to_string()))
+        );
+        let subshell = with("cd /work/tree && (cd /tmp && true)");
+        assert_eq!(
+            invocation(&subshell, "commit"),
+            Some(Some("/work/tree".to_string()))
         );
     }
 
@@ -545,6 +551,32 @@ mod tests {
         assert_eq!(
             invocation(&command, "commit"),
             Some(Some("/other".to_string()))
+        );
+    }
+
+    #[test]
+    fn git_guard_parses_paths_attached_c_subshells_and_quotes() {
+        // BUG-1810, REQ-1292, REQ-1420: path-qualified git, attached -C,
+        // relative git -C after cd, and subshells are parsed accurately, while
+        // quoted strings containing "git push" are not treated as git calls.
+        assert_eq!(invocation("/usr/bin/git commit -m m", "commit"), Some(None));
+        assert_eq!(invocation("git.exe push origin feat/x", "push"), Some(None));
+        assert_eq!(
+            invocation("git -C/other/repo commit -m m", "commit"),
+            Some(Some("/other/repo".to_string()))
+        );
+        assert_eq!(
+            invocation("cd /work/tree && git -C sub commit -m m", "commit"),
+            Some(Some("/work/tree/sub".to_string()))
+        );
+        assert_eq!(
+            invocation("(cd /tmp && true) && git commit -m m", "commit"),
+            Some(None)
+        );
+        assert_eq!(invocation("echo \"git push\"", "push"), None);
+        assert_eq!(
+            invocation("git log --grep=\"git commit\"", "commit"),
+            None
         );
     }
 }
