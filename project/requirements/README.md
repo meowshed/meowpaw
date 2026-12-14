@@ -16,7 +16,7 @@ Each names its ground: the specification it elaborates, or who imposed it.
 
 <!-- meow-flow index -->
 
-1170 requirements in all: 1170 approved.
+1167 requirements in all: 1167 approved.
 
 ## adoption
 
@@ -59,9 +59,7 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-0519](artifacts.md#req-0519): The record's layout MUST divide artifacts by kind, and never by the unit of work that produced them.
 - [REQ-0520](artifacts.md#req-0520): The repository MUST declare the location of each artifact kind.
 - [REQ-0521](artifacts.md#req-0521): The harness MUST read and write the record where the repository declares it lives, in its own tree, in another repository or in a folder at a path relative to its root that may lie outside it, and in its own tree where the repository declares nothing.
-- [REQ-0522](artifacts.md#req-0522): Every artifact tree MUST have an index listing what it contains and the status of each entry.
 - [REQ-0523](artifacts.md#req-0523): A change that adds, moves or deletes a document MUST update the documentation's index in the same change.
-- [REQ-0524](artifacts.md#req-0524): Checking the record MUST report an index entry with no file and a file with no index entry.
 - [REQ-0525](artifacts.md#req-0525): The specification's index MUST list a document after everything it cites, so that reading it in order never needs a forward reference.
 - [REQ-0526](artifacts.md#req-0526): A template MUST ship with the unit that owns it.
 - [REQ-0527](artifacts.md#req-0527): Where the declared location of the record is under no version control, the harness MUST report the record as local to this machine.
@@ -89,7 +87,6 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-0572](artifacts.md#req-0572): A recorded insight MUST be written only when something was learned, and never because a schedule asks for one.
 - [REQ-0573](artifacts.md#req-0573): An artifact's metadata MUST be validated against its kind's schema, a status outside its kind's vocabulary included, before anything relies on it.
 - [REQ-0574](artifacts.md#req-0574): A recorded insight MUST carry evidence as a number, a measurement or a reproducible observation.
-- [REQ-0575](artifacts.md#req-0575): The harness MUST generate an index from the tree, because an index kept by hand is a second source that drifts.
 - [REQ-0576](artifacts.md#req-0576): Where hypotheses were refuted on the way to a conclusion, the record MUST list them with why each looked correct.
 - [REQ-0578](artifacts.md#req-0578): Where work predicts a measurable outcome, the prediction MUST be recorded before the work that tests it.
 - [REQ-0580](artifacts.md#req-0580): A recorded insight MUST be retrieved on demand, and not loaded into context by default.
@@ -801,10 +798,10 @@ Each names its ground: the specification it elaborates, or who imposed it.
 - [REQ-5404](record-storage.md#req-5404): When an approved requirement changes in a file holding several, the frozen check MUST name the changed requirement alone, by its identifier.
 - [REQ-5406](record-storage.md#req-5406): The generated requirement index MUST grow with the statements it lists, and never with the longest of them.
 - [REQ-5408](record-storage.md#req-5408): The record MUST let one requirement replace several, naming each requirement it replaces.
-- [REQ-5410](record-storage.md#req-5410): Every listing of a decision's or a defect's state outside the record's own file MUST be generated from the record's file.
 - [REQ-5412](record-storage.md#req-5412): `paw upgrade` MUST move every requirement held one to a file into its topic's grouped file, keeping its identifier, its fields and its text.
 - [REQ-5414](record-storage.md#req-5414): The rule that a requirement names what it rests on MUST apply only to a draft requirement, so a requirement approved before the rule keeps the rules it was approved under.
-- [REQ-5416](record-storage.md#req-5416): A kind with no artifact in the record MUST need no index.
+- [REQ-5418](record-storage.md#req-5418): `paw index` MUST compute and print the index of any non-archived kind directly from the tree on demand, without writing any file.
+- [REQ-5420](record-storage.md#req-5420): The record MUST NOT require or write committed `README.md` index files.
 
 ## reporting
 

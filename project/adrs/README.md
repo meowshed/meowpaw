@@ -15,9 +15,10 @@ holds every decision before it, and `paw show` says where.
 
 <!-- meow-flow index -->
 
-0 decisions in all: .
+1 decision in all: 1 approved.
 
-| Identifier | What it concluded | Status |
-| ---------- | ----------------- | ------ |
+| Identifier                                                                 | What it concluded                                                                            | Status   |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | -------- |
+| [ADR-5000](ADR-5000-compute-record-indexes-on-demand-through-paw-index.md) | Compute record indexes on demand through `paw index` instead of committing `README.md` files | approved |
 
 <!-- /meow-flow index -->

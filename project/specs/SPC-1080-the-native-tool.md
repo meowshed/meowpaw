@@ -862,9 +862,10 @@ deleted. A closed issue is left as it is (REQ-5532).
 The commands that read the record write nothing and print the same text run
 twice with nothing changed, and a step reads the chain's state from the
 artifacts alone, naming the artifact or command each claim traces to
-(REQ-1720, REQ-1728, REQ-1730, REQ-1732). `paw index --write` writes to a
-temporary file and renames it into place, so an interruption never leaves an
-index half-written (REQ-1722). A unit's page
+(REQ-1720, REQ-1728, REQ-1730, REQ-1732). Writing commands (`paw approve`,
+`paw withdraw`, `paw done`, `paw reset`, `paw upgrade`) write to a temporary
+file and rename it into place, so an interruption never leaves a record file
+half-written (REQ-1722). A unit's page
 names the platform behaviours it relies on with where each is documented
 (REQ-1740, REQ-1742). A unit that fails degrades alone through its launcher's
 fallback (REQ-1726), the record's shape changes by expand, migrate and
