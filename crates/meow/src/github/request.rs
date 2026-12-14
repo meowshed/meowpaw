@@ -728,7 +728,7 @@ fn hex(b: u8) -> Option<u8> {
 
 /// Normalised path segments: percent-decoded, with `.` dropped and `..`
 /// resolved against the preceding segment (BUG-1810).
-fn normalized_segments(endpoint: &str) -> Vec<String> {
+pub(crate) fn normalized_segments(endpoint: &str) -> Vec<String> {
     let decoded = percent_decode(path_of(endpoint));
     let mut segments = Vec::new();
     for raw in decoded.split('/') {
@@ -1036,7 +1036,8 @@ mod tests {
             "repos/o/r/issues/../rulesets",
             "repos/o/r/./branches/main/protection",
             "repos/o/r/Branches/main/Protection",
-            "repos/o/r/actions/secrets/%58",
+            "repos/o/r/actions/%73ecrets/X",
+            "repos/o/r/issues/%2e%2e/rulesets",
         ] {
             assert!(governance(endpoint), "{endpoint}");
         }

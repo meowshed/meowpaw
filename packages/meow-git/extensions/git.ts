@@ -53,8 +53,7 @@ function runGuard(
   });
 }
 
-const GIT_COMMIT_PATTERN = /\bgit\s+commit\b/;
-const GIT_PUSH_PATTERN = /\bgit\s+push\b/;
+const GIT_PATTERN = /\bgit(?:\.exe)?\b/i;
 
 /** Whether the guard printed an `ask`, and its reason. */
 function asked(stdout: string): string | undefined {
@@ -76,7 +75,7 @@ export default async function (pi: ExtensionAPI) {
     const command = typeof event.input?.command === "string" ? event.input.command : "";
     let reason: string | undefined;
 
-    if (GIT_COMMIT_PATTERN.test(command)) {
+    if (GIT_PATTERN.test(command)) {
       const { exitCode, stderr, stdout } = await runGuard(
         join(binDir, "meow-git"), ["commit-guard"],
         { tool_name: "Bash", tool_input: { command } }, 30_000,
@@ -86,7 +85,7 @@ export default async function (pi: ExtensionAPI) {
       }
     }
 
-    if (reason === undefined && GIT_PUSH_PATTERN.test(command)) {
+    if (reason === undefined && GIT_PATTERN.test(command)) {
       const { exitCode, stderr, stdout } = await runGuard(
         join(binDir, "meow-git"), ["push-guard"],
         { tool_name: "Bash", tool_input: { command } }, 120_000,
@@ -116,7 +115,7 @@ export default async function (pi: ExtensionAPI) {
   pi.on("user_bash", async (event, _ctx) => {
     let reason: string | undefined;
 
-    if (GIT_COMMIT_PATTERN.test(event.command)) {
+    if (GIT_PATTERN.test(event.command)) {
       const { exitCode, stderr, stdout } = await runGuard(
         join(binDir, "meow-git"), ["commit-guard"],
         { tool_name: "Bash", tool_input: { command: event.command } }, 30_000,
@@ -126,7 +125,7 @@ export default async function (pi: ExtensionAPI) {
       }
     }
 
-    if (reason === undefined && GIT_PUSH_PATTERN.test(event.command)) {
+    if (reason === undefined && GIT_PATTERN.test(event.command)) {
       const { exitCode, stderr, stdout } = await runGuard(
         join(binDir, "meow-git"), ["push-guard"],
         { tool_name: "Bash", tool_input: { command: event.command } }, 120_000,

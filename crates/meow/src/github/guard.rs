@@ -12,7 +12,7 @@
 //! never the command, because a command can carry a token. For anything else
 //! it prints nothing and exits 0, so the platform's own rules decide.
 
-use super::request::{governance, path_of};
+use super::request::{governance, normalized_segments, path_of};
 use crate::shell::{EXPANDS, basename, command_of};
 use serde_json::{Value, json};
 use std::io::Read;
@@ -220,7 +220,15 @@ fn api_call(args: &[&str]) -> Option<ApiCall> {
     } else {
         "a method other than GET".to_string()
     };
-    let graphql = path == "graphql" || path == "api/graphql";
+    let segments = normalized_segments(&endpoint);
+    let graphql = matches!(
+        segments
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>()
+            .as_slice(),
+        ["graphql"] | ["api", "graphql"]
+    );
     // A query from a file, from standard input or from the shell can't be
     // read here, so it is asked about as a mutation would be.
     let mutates = graphql
@@ -355,6 +363,9 @@ mod tests {
             "C:\\Tools\\gh.exe secret set TOKEN",
             "gh api -X POST repos/o/r/issues/../rulesets",
             "gh api -X PUT repos/o/r/./branches/main/protection",
+            "gh api ./graphql -f query='mutation { deleteRepository }'",
+            "gh api x/../graphql -f query='mutation { deleteRepository }'",
+            "gh api GraphQL -f query='mutation { deleteRepository }'",
         ] {
             let found: Vec<String> = parts(command)
                 .iter()

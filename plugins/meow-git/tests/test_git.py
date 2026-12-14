@@ -252,20 +252,34 @@ class GitPack(unittest.TestCase):
             self.assertIn("refused a commit on `main`", done.stderr, command)
 
     def test_push_guard_checks_explicit_refspec_not_only_head(self):
-        """BUG-1810, REQ-1314, REQ-2710: pushing a dirty branch while HEAD is clean still refuses."""
+        """BUG-1810, REQ-1314, REQ-2710: pushing a dirty branch or --all while HEAD is clean still refuses."""
         repo = self.repo()
         run(repo.root, "git", "checkout", "-q", "-b", "dirty")
         repo.commit("not a conventional subject")
         run(repo.root, "git", "checkout", "-q", "work")
-        done = repo.guard("push-guard", command="git push origin dirty")
-        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
-        self.assertIn("refused the push", done.stderr)
+        for command in ("git push origin dirty", "git push --all origin"):
+            done = repo.guard("push-guard", command=command)
+            self.assertEqual(done.returncode, 2, command + done.stdout + done.stderr)
+            self.assertIn("refused the push", done.stderr, command)
 
     def test_unparseable_profile_refuses_commit_and_push(self):
         """BUG-1810, REQ-1292: a broken profile never fails open on commit-guard or push-guard."""
         repo = self.repo(profile="[git\ntrunk = \"main\"\n")
-        done = repo.guard("commit-guard", command="git commit -m x")
+        for guard, command in (("commit-guard", "git commit -m x"), ("push-guard", "git push origin work")):
+            done = repo.guard(guard, command=command)
+            self.assertEqual(done.returncode, 2, guard + done.stdout + done.stderr)
+            self.assertIn("doesn't parse", done.stderr, guard)
+
+    def test_unexpected_meow_scm_exit_fails_closed(self):
+        """BUG-1810, REQ-1314: an unexpected meow-scm exit code refuses the push instead of passing."""
+        repo = self.repo()
+        repo.commit(f"fix: good message\n\n{SIGNED_OFF}")
+        broken = Path(repo.tmp.name) / "broken-scm"
+        broken.write_text("#!/bin/sh\nexit 2\n", encoding="utf-8")
+        broken.chmod(0o755)
+        done = repo.guard("push-guard", scm=broken)
         self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertIn("exited 2", done.stderr)
 
     def test_hooks_do_not_gate_git_guards_behind_narrow_if_filters(self):
         """BUG-1810, REQ-1292, REQ-2710: commit-guard and push-guard run on git -C and git -c too."""

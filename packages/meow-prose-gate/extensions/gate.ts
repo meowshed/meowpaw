@@ -42,7 +42,7 @@ function runGuard(
 
 /** Commands whose published text the prose gate checks. */
 const PROSE_GATE_PATTERN =
-  /\bgit\s+(?:-C\s+\S+\s+)?(?:-c\s+\S+=\S+\s+)?commit\b|\bgh\s+(?:pr\s+(?:create|edit|comment|review)|issue\s+(?:create|edit|comment)|release\s+(?:create|edit)|-R\b|--repo\b)/;
+  /\bgit(?:\.exe)?\b[\s\S]*\bcommit\b|\bgh(?:\.exe)?\b[\s\S]*\b(?:pr|issue|release)\b/i;
 
 export default async function (pi: ExtensionAPI) {
   // The skills and this extension call the bundled wrapper by name.

@@ -721,7 +721,7 @@ fn rule_p1(command: &str, word: &Word, found: &mut Vec<Finding>) {
 fn rule_p2(command: &str, word: &Word, found: &mut Vec<Finding>) {
     static BOLD: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
     let bold = BOLD.get_or_init(|| {
-        Regex::new(r"^[ \t]*(\*\*[^*\n]*[^*\s]\*\*|__[^_\n]*[^_\s]__)[ \t]*[:.]?[ \t]*$")
+        Regex::new(r"^[ \t]*(\*\*[^*\r\n]*[^*\s]\*\*|__[^_\r\n]*[^_\s]__)[ \t]*[:.]?[ \t]*\r?$")
             .expect("P2 compiles")
     });
     let text = word.text();
@@ -900,15 +900,22 @@ fn parse(command: &str) -> Vec<Simple> {
             }
             '|' => {
                 let is_or = chars.get(index + 1) == Some(&'|');
+                let is_pipe_err = chars.get(index + 1) == Some(&'&');
                 end_command!();
                 if is_or {
                     index += 2;
                 } else {
                     current.piped_in = true;
-                    index += 1;
+                    index += if is_pipe_err { 2 } else { 1 };
                 }
             }
-            ';' | '&' | '(' | ')' => {
+            '(' => {
+                let inherited_pipe = current.piped_in && current.words.is_empty();
+                end_command!();
+                current.piped_in = inherited_pipe;
+                index += 1;
+            }
+            ';' | '&' | ')' => {
                 end_command!();
                 index += 1;
             }
@@ -1340,5 +1347,19 @@ mod tests {
             rules("git commit -F - <<'EOF'\r\nsilver bullet\r\nEOF\r\n"),
             vec![("P1", "silver bullet".to_string())]
         );
+        assert_eq!(
+            rules("git commit -F - <<'EOF'\r\n**Why.**\r\nEOF\r\n"),
+            vec![("P2", "**Why.**".to_string())]
+        );
+        for piped_cmd in [
+            "cat notes.md |& git commit -F -",
+            "cat notes.md | (git commit -F -)",
+        ] {
+            let found = rules(piped_cmd);
+            assert!(
+                found.iter().any(|(rule, _)| *rule == "P3"),
+                "piped stdin missed P3 on {piped_cmd}: {found:?}"
+            );
+        }
     }
 }

@@ -83,6 +83,10 @@ fn invocations(command: &str, subcommand: &str) -> Vec<GitInvocation> {
     let mut found = Vec::new();
     let mut stack: Vec<Option<String>> = vec![None];
     for part in parts(command) {
+        let drop_to = part.min_depth + 1;
+        while stack.len() > drop_to {
+            stack.pop();
+        }
         let target_len = part.depth + 1;
         while stack.len() > target_len {
             stack.pop();
@@ -341,17 +345,24 @@ fn stored_in_name(branch: &str, author: &str) -> Option<String> {
         .map(|_| format!("the author's name, {author}"))
 }
 
-/// Explicit source refs named by `git push` arguments, or `HEAD` when none are
+/// Explicit source refs named by `git push` arguments, or every local branch
+/// when `--all`, `--branches` or `--mirror` is passed, or `HEAD` when none are
 /// given. Flags taking a separate value are skipped so they aren't misread as
 /// the remote or a refspec (BUG-1810).
-fn push_refs(args: &[String]) -> Vec<String> {
+fn push_refs(root: &Path, args: &[String]) -> Vec<String> {
     let mut positionals: Vec<&str> = Vec::new();
+    let mut all_branches = false;
     let mut i = 0;
     while i < args.len() {
         let arg = args[i].as_str();
         if arg == "--" {
             positionals.extend(args[i + 1..].iter().map(String::as_str));
             break;
+        }
+        if matches!(arg, "--all" | "--branches" | "--mirror") {
+            all_branches = true;
+            i += 1;
+            continue;
         }
         if matches!(
             arg,
@@ -366,6 +377,23 @@ fn push_refs(args: &[String]) -> Vec<String> {
         }
         positionals.push(arg);
         i += 1;
+    }
+    if all_branches {
+        let (ok, listed) = git(
+            root,
+            &["for-each-ref", "--format=%(refname:short)", "refs/heads"],
+        );
+        if ok {
+            let branches: Vec<String> = listed
+                .lines()
+                .map(str::trim)
+                .filter(|b| !b.is_empty())
+                .map(str::to_string)
+                .collect();
+            if !branches.is_empty() {
+                return branches;
+            }
+        }
     }
     if positionals.len() <= 1 {
         return vec!["HEAD".to_string()];
@@ -396,7 +424,7 @@ fn push_guard(root: &Path, push_args: &[String]) -> u8 {
         );
         return BLOCK;
     }
-    let targets = push_refs(push_args);
+    let targets = push_refs(root, push_args);
     let mut commits: Vec<String> = Vec::new();
     let mut branches: Vec<String> = Vec::new();
     for target in &targets {
@@ -726,6 +754,14 @@ mod tests {
         );
         assert_eq!(
             invocation("(cd /tmp && true) && git commit -m m", "commit"),
+            Some(None)
+        );
+        assert_eq!(
+            invocation("(cd /tmp && true) && (git commit -m m)", "commit"),
+            Some(None)
+        );
+        assert_eq!(
+            invocation("echo $(git commit -m m) && cd /tmp", "commit"),
             Some(None)
         );
         assert_eq!(invocation("echo \"git push\"", "push"), None);

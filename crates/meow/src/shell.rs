@@ -5,31 +5,38 @@
 //!
 //! Splits a shell command into simple-command parts across `;`, `|`, `&`,
 //! newlines, subshells `( ... )` and command substitutions `$( ... )` and
-//! `` `...` ``, tracking subshell nesting depth so directory changes inside a
-//! subshell never leak into commands that follow it.
+//! `` `...` ``, tracking subshell nesting depth and minimum intervening depth
+//! so directory changes inside one subshell never leak into commands after it
+//! or into sibling subshells.
 
 /// Marks, inside a word, a `$` or a backtick the shell expands, so a query the
 /// shell builds can be told from a literal written in single quotes.
 #[cfg_attr(not(feature = "github"), allow(dead_code))]
 pub(crate) const EXPANDS: char = '\u{1}';
 
-/// One simple command and the subshell nesting depth it runs at.
+/// One simple command, the subshell nesting depth it runs at, and the shallowest
+/// depth crossed since the previous emitted part (so sibling subshells pop
+/// their directory state before entering the next subshell).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Part {
     pub words: Vec<String>,
     #[cfg_attr(not(feature = "git"), allow(dead_code))]
     pub depth: usize,
+    #[cfg_attr(not(feature = "git"), allow(dead_code))]
+    pub min_depth: usize,
 }
 
 /// Split `command` into simple-command parts, including commands nested inside
-/// subshells `( ... )` and command substitutions `$( ... )` or `` `...` ``.
+/// subshells `( ... )` and command substitutions `$( ... )` or `` `...` ``,
+/// emitted in execution order at the point each substitution appears.
 pub(crate) fn parts(command: &str) -> Vec<Part> {
     let mut out = Vec::new();
-    collect_parts(command, 0, &mut out);
+    let mut min_depth = 0usize;
+    collect_parts(command, 0, &mut min_depth, &mut out);
     out
 }
 
-fn collect_parts(command: &str, base_depth: usize, out: &mut Vec<Part>) {
+fn collect_parts(command: &str, base_depth: usize, min_depth: &mut usize, out: &mut Vec<Part>) {
     let chars: Vec<char> = command.chars().collect();
     let mut current: Vec<String> = Vec::new();
     let mut word = String::new();
@@ -37,7 +44,7 @@ fn collect_parts(command: &str, base_depth: usize, out: &mut Vec<Part>) {
     let mut single = false;
     let mut double = false;
     let mut depth = base_depth;
-    let mut nested: Vec<(String, usize)> = Vec::new();
+    let mut pending_nested: Vec<(String, usize)> = Vec::new();
     let mut i = 0;
 
     let end_word = |word: &mut String, quoted: &mut bool, current: &mut Vec<String>| {
@@ -50,14 +57,24 @@ fn collect_parts(command: &str, base_depth: usize, out: &mut Vec<Part>) {
     let flush = |word: &mut String,
                  quoted: &mut bool,
                  current: &mut Vec<String>,
+                 pending_nested: &mut Vec<(String, usize)>,
                  depth: usize,
+                 min_depth: &mut usize,
                  out: &mut Vec<Part>| {
         end_word(word, quoted, current);
+        // Command substitutions inside a command's arguments run before the
+        // command itself and before any subsequent `;`/`&&` commands.
+        for (inner, sub_depth) in std::mem::take(pending_nested) {
+            collect_parts(&inner, sub_depth, min_depth, out);
+            *min_depth = (*min_depth).min(depth);
+        }
         if !current.is_empty() {
             out.push(Part {
                 words: std::mem::take(current),
                 depth,
+                min_depth: (*min_depth).min(depth),
             });
+            *min_depth = depth;
         }
     };
 
@@ -108,11 +125,17 @@ fn collect_parts(command: &str, base_depth: usize, out: &mut Vec<Part>) {
             }
             '$' if !single && chars.get(i + 1) == Some(&'(') => {
                 let end = closing_substitution(&chars, i + 2);
-                let inner: String = chars[i + 2..end.saturating_sub(1).min(chars.len())]
-                    .iter()
-                    .collect();
-                if !inner.trim().is_empty() {
-                    nested.push((inner, depth + 1));
+                let inner_start = (i + 2).min(chars.len());
+                let inner_end = if end > inner_start && chars.get(end - 1) == Some(&')') {
+                    end - 1
+                } else {
+                    end.min(chars.len())
+                };
+                if inner_start < inner_end {
+                    let inner: String = chars[inner_start..inner_end].iter().collect();
+                    if !inner.trim().is_empty() {
+                        pending_nested.push((inner, depth + 1));
+                    }
                 }
                 word.push(EXPANDS);
                 word.extend(&chars[i..end.min(chars.len())]);
@@ -120,9 +143,13 @@ fn collect_parts(command: &str, base_depth: usize, out: &mut Vec<Part>) {
             }
             '`' if !single => {
                 let end = closing_backtick(&chars, i + 1);
-                let inner: String = chars[i + 1..end.min(chars.len())].iter().collect();
-                if !inner.trim().is_empty() {
-                    nested.push((inner, depth + 1));
+                let inner_start = (i + 1).min(chars.len());
+                let inner_end = end.min(chars.len());
+                if inner_start < inner_end {
+                    let inner: String = chars[inner_start..inner_end].iter().collect();
+                    if !inner.trim().is_empty() {
+                        pending_nested.push((inner, depth + 1));
+                    }
                 }
                 word.push(EXPANDS);
                 word.extend(&chars[i..(end + 1).min(chars.len())]);
@@ -143,13 +170,30 @@ fn collect_parts(command: &str, base_depth: usize, out: &mut Vec<Part>) {
                 }
             }
             '(' => {
-                flush(&mut word, &mut quoted, &mut current, depth, out);
+                flush(
+                    &mut word,
+                    &mut quoted,
+                    &mut current,
+                    &mut pending_nested,
+                    depth,
+                    min_depth,
+                    out,
+                );
                 depth += 1;
                 i += 1;
             }
             ')' => {
-                flush(&mut word, &mut quoted, &mut current, depth, out);
+                flush(
+                    &mut word,
+                    &mut quoted,
+                    &mut current,
+                    &mut pending_nested,
+                    depth,
+                    min_depth,
+                    out,
+                );
                 depth = depth.saturating_sub(1).max(base_depth);
+                *min_depth = (*min_depth).min(depth);
                 i += 1;
             }
             // `2>&1`, `<&0` and `&>` are redirects, not a command separator.
@@ -158,7 +202,15 @@ fn collect_parts(command: &str, base_depth: usize, out: &mut Vec<Part>) {
                 i += 1;
             }
             ';' | '|' | '&' | '\n' => {
-                flush(&mut word, &mut quoted, &mut current, depth, out);
+                flush(
+                    &mut word,
+                    &mut quoted,
+                    &mut current,
+                    &mut pending_nested,
+                    depth,
+                    min_depth,
+                    out,
+                );
                 i += 1;
             }
             c if c.is_whitespace() => {
@@ -171,10 +223,15 @@ fn collect_parts(command: &str, base_depth: usize, out: &mut Vec<Part>) {
             }
         }
     }
-    flush(&mut word, &mut quoted, &mut current, depth, out);
-    for (inner, sub_depth) in nested {
-        collect_parts(&inner, sub_depth, out);
-    }
+    flush(
+        &mut word,
+        &mut quoted,
+        &mut current,
+        &mut pending_nested,
+        depth,
+        min_depth,
+        out,
+    );
 }
 
 /// Whether `word` has the Windows drive prefix `X:` so subsequent `\` remain
@@ -254,8 +311,9 @@ const LEADS: [&str; 12] = [
 /// and common wrappers (`command`, `env`, `timeout`, `nice`, `stdbuf`).
 pub(crate) fn command_of(part: &[String]) -> Vec<&str> {
     let words: Vec<&str> = part.iter().map(String::as_str).collect();
+    let len = words.len();
     let mut i = 0;
-    while i < words.len() {
+    while i < len {
         let w = words[i];
         if assignment(w) || LEADS.contains(&w) {
             i += 1;
@@ -264,7 +322,7 @@ pub(crate) fn command_of(part: &[String]) -> Vec<&str> {
         match basename(w) {
             "command" => {
                 i += 1;
-                while i < words.len() && words[i].starts_with('-') {
+                while i < len && words[i].starts_with('-') {
                     let end = words[i] == "--";
                     i += 1;
                     if end {
@@ -274,7 +332,7 @@ pub(crate) fn command_of(part: &[String]) -> Vec<&str> {
             }
             "env" => {
                 i += 1;
-                while i < words.len() {
+                while i < len {
                     let arg = words[i];
                     if arg == "--" {
                         i += 1;
@@ -284,7 +342,7 @@ pub(crate) fn command_of(part: &[String]) -> Vec<&str> {
                         arg,
                         "-u" | "-C" | "-S" | "--unset" | "--chdir" | "--split-string"
                     ) {
-                        i += 2;
+                        i = (i + 2).min(len);
                     } else if assignment(arg) || arg.starts_with('-') {
                         i += 1;
                     } else {
@@ -294,33 +352,33 @@ pub(crate) fn command_of(part: &[String]) -> Vec<&str> {
             }
             "timeout" => {
                 i += 1;
-                while i < words.len() && words[i].starts_with('-') {
+                while i < len && words[i].starts_with('-') {
                     let arg = words[i];
                     if arg == "--" {
                         i += 1;
                         break;
                     }
                     if matches!(arg, "-k" | "-s" | "--kill-after" | "--signal") {
-                        i += 2;
+                        i = (i + 2).min(len);
                     } else {
                         i += 1;
                     }
                 }
                 // Skip the required duration operand.
-                if i < words.len() {
+                if i < len {
                     i += 1;
                 }
             }
             "nice" => {
                 i += 1;
-                while i < words.len() && words[i].starts_with('-') {
+                while i < len && words[i].starts_with('-') {
                     let arg = words[i];
                     if arg == "--" {
                         i += 1;
                         break;
                     }
                     if matches!(arg, "-n" | "--adjustment") {
-                        i += 2;
+                        i = (i + 2).min(len);
                     } else {
                         i += 1;
                     }
@@ -328,14 +386,14 @@ pub(crate) fn command_of(part: &[String]) -> Vec<&str> {
             }
             "stdbuf" => {
                 i += 1;
-                while i < words.len() && words[i].starts_with('-') {
+                while i < len && words[i].starts_with('-') {
                     let arg = words[i];
                     if arg == "--" {
                         i += 1;
                         break;
                     }
                     if matches!(arg, "-i" | "-o" | "-e" | "--input" | "--output" | "--error") {
-                        i += 2;
+                        i = (i + 2).min(len);
                     } else {
                         i += 1;
                     }
@@ -344,7 +402,7 @@ pub(crate) fn command_of(part: &[String]) -> Vec<&str> {
             _ => break,
         }
     }
-    words[i..].to_vec()
+    words.get(i..).unwrap_or_default().to_vec()
 }
 
 /// The command's executable name without any directory prefix (`/` or `\`) or
@@ -357,4 +415,26 @@ pub(crate) fn basename(program: &str) -> &str {
         }
     }
     name
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn trailing_valued_wrapper_flag_and_unclosed_substitution_do_not_panic() {
+        // BUG-1810: malformed trailing wrappers or unclosed `$(` must never panic.
+        for command in [
+            "git commit -m x; env -u",
+            "timeout -k",
+            "nice -n",
+            "stdbuf -o",
+            "echo $(",
+            "echo `",
+        ] {
+            for part in parts(command) {
+                let _ = command_of(&part.words);
+            }
+        }
+    }
 }
