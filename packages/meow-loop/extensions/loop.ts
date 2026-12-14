@@ -15,21 +15,46 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { execFile } from "node:child_process";
-import { join, dirname } from "node:path";
+import { existsSync } from "node:fs";
+import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const binDir = join(__dirname, "..", "bin");
+const packageRoot = join(__dirname, "..");
+const binDir = join(packageRoot, "bin");
+
+function prependPath(dir: string): void {
+  const current = process.env.PATH ?? "";
+  const entries = current ? current.split(delimiter) : [];
+  if (!entries.includes(dir)) {
+    process.env.PATH = current ? `${dir}${delimiter}${current}` : dir;
+  }
+}
 
 function runRunner(
   args: string[],
   event: object,
   timeout: number,
+  cwd?: string,
 ): Promise<{ exitCode: number; stdout: string; stderr: string }> {
+  const nativeBinary = process.env.MEOWPAW_BINARY;
+  const useNative = Boolean(nativeBinary && existsSync(nativeBinary));
+  const command = useNative ? (nativeBinary as string) : join(binDir, "meow-loop");
+  const argv = useNative ? ["loop", ...args] : args;
+  const env = {
+    ...process.env,
+    MEOW_LOOP_UNIT: process.env.MEOW_LOOP_UNIT || packageRoot,
+    MEOW_LAYOUT: process.env.MEOW_LAYOUT || join(packageRoot, "lib", "layout.toml"),
+  };
   return new Promise((resolve) => {
-    const child = execFile(join(binDir, "meow-loop"), args, { timeout }, (error, stdout, stderr) => {
+    const child = execFile(command, argv, { timeout, cwd, env }, (error, stdout, stderr) => {
+      const code = error
+        ? typeof (error as NodeJS.ErrnoException & { code?: number | string }).code === "number"
+          ? ((error as NodeJS.ErrnoException & { code?: number }).code as number)
+          : 1
+        : 0;
       resolve({
-        exitCode: error ? (error as NodeJS.ErrnoException & { code?: number }).code ?? 1 : 0,
+        exitCode: code,
         stdout: stdout ?? "",
         stderr: stderr ?? "",
       });
@@ -40,10 +65,22 @@ function runRunner(
 
 /** The permission decision a guard printed, or undefined where it stayed silent. */
 function decision(stdout: string): { decision: string; reason: string } | undefined {
-  const match = stdout.match(/"permissionDecision":\s*"(ask|deny)"/);
-  if (!match) return undefined;
-  const reason = stdout.match(/"permissionDecisionReason":\s*"((?:[^"\\]|\\.)*)"/);
-  return { decision: match[1], reason: reason?.[1]?.replace(/\\n/g, "\n") ?? "" };
+  for (const candidate of [stdout.trim(), ...stdout.trim().split(/\r?\n/).reverse()]) {
+    if (!candidate.startsWith("{")) continue;
+    try {
+      const parsed = JSON.parse(candidate) as {
+        hookSpecificOutput?: { permissionDecision?: unknown; permissionDecisionReason?: unknown };
+      };
+      const verdict = parsed.hookSpecificOutput?.permissionDecision;
+      if (verdict === "ask" || verdict === "deny") {
+        const reason = parsed.hookSpecificOutput?.permissionDecisionReason;
+        return { decision: verdict, reason: typeof reason === "string" ? reason : "" };
+      }
+    } catch {
+      // Ignore non-JSON lines and inspect earlier lines.
+    }
+  }
+  return undefined;
 }
 
 /** The JSON the runner's subcommands answer with, or its plain text. */
@@ -54,7 +91,19 @@ function said(stdout: string): {
   reason?: string;
 } {
   try {
-    return JSON.parse(stdout.trim());
+    const parsed = JSON.parse(stdout.trim()) as {
+      systemMessage?: string;
+      additionalContext?: string;
+      hookSpecificOutput?: { additionalContext?: string };
+      decision?: string;
+      reason?: string;
+    };
+    return {
+      systemMessage: parsed.systemMessage,
+      additionalContext: parsed.additionalContext ?? parsed.hookSpecificOutput?.additionalContext,
+      decision: parsed.decision,
+      reason: parsed.reason,
+    };
   } catch {
     return { systemMessage: stdout.trim() || undefined };
   }
@@ -66,7 +115,7 @@ function filePathOf(event: { input?: { file_path?: unknown; path?: unknown } }):
 }
 
 export default async function (pi: ExtensionAPI) {
-  process.env.PATH = `${binDir}:${process.env.PATH ?? ""}`;
+  prependPath(binDir);
 
   const sessionId = (ctx: { sessionManager?: { getSessionId?: () => string } }) =>
     ctx.sessionManager?.getSessionId?.() ?? "";
@@ -88,6 +137,7 @@ export default async function (pi: ExtensionAPI) {
           cwd: ctx.cwd,
         },
         30_000,
+        ctx.cwd,
       );
       const answer = said(stdout);
       if (answer.additionalContext) {
@@ -116,6 +166,7 @@ export default async function (pi: ExtensionAPI) {
         cwd: ctx.cwd,
       },
       30_000,
+      ctx.cwd,
     );
     return { action: "continue" };
   });
@@ -134,6 +185,7 @@ export default async function (pi: ExtensionAPI) {
         stop_hook_active: true,
       },
       60_000,
+      ctx.cwd,
     );
     const answer = said(stdout);
     if (answer.decision === "block" && answer.reason) {
@@ -155,7 +207,9 @@ export default async function (pi: ExtensionAPI) {
       const command = typeof event.input?.command === "string" ? event.input.command : "";
       const { stdout } = await runRunner(
         ["guard"],
-        { tool_name: "Bash", tool_input: { command }, session_id: sessionId(ctx), cwd: ctx.cwd }, 10_000,
+        { tool_name: "Bash", tool_input: { command }, session_id: sessionId(ctx), cwd: ctx.cwd },
+        10_000,
+        ctx.cwd,
       );
       const denied = decision(stdout);
       if (denied?.decision === "deny") reason = denied.reason;
@@ -176,6 +230,7 @@ export default async function (pi: ExtensionAPI) {
             cwd: ctx.cwd,
           },
           10_000,
+          ctx.cwd,
         );
         const denied = decision(stdout);
         if (denied?.decision === "deny") reason = denied.reason;
@@ -189,12 +244,9 @@ export default async function (pi: ExtensionAPI) {
   pi.on("user_bash", async (event, ctx) => {
     const { stdout } = await runRunner(
       ["guard"],
-      {
-        tool_name: "Bash",
-        tool_input: { command: event.command },
-        cwd: ctx.cwd,
-      },
+      { tool_name: "Bash", tool_input: { command: event.command }, cwd: ctx.cwd },
       10_000,
+      ctx.cwd,
     );
     const denied = decision(stdout);
     if (denied?.decision !== "deny") return undefined;

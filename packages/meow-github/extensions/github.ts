@@ -14,22 +14,42 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { execFile } from "node:child_process";
-import { join, dirname } from "node:path";
+import { existsSync } from "node:fs";
+import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const binDir = join(__dirname, "..", "bin");
 
+function prependPath(dir: string): void {
+  const current = process.env.PATH ?? "";
+  const entries = current ? current.split(delimiter) : [];
+  if (!entries.includes(dir)) {
+    process.env.PATH = current ? `${dir}${delimiter}${current}` : dir;
+  }
+}
+
 function runGuard(
-  binary: string,
+  subcommand: string,
+  launcher: string,
   args: string[],
   hookEvent: object,
   timeout: number,
+  cwd?: string,
 ): Promise<{ exitCode: number; stdout: string; stderr: string }> {
+  const nativeBinary = process.env.MEOWPAW_BINARY;
+  const useNative = Boolean(nativeBinary && existsSync(nativeBinary));
+  const command = useNative ? (nativeBinary as string) : launcher;
+  const argv = useNative ? [subcommand, ...args] : args;
   return new Promise((resolve) => {
-    const child = execFile(binary, args, { timeout }, (error, stdout, stderr) => {
+    const child = execFile(command, argv, { timeout, cwd }, (error, stdout, stderr) => {
+      const code = error
+        ? typeof (error as NodeJS.ErrnoException & { code?: number | string }).code === "number"
+          ? ((error as NodeJS.ErrnoException & { code?: number }).code as number)
+          : 1
+        : 0;
       resolve({
-        exitCode: error ? (error as NodeJS.ErrnoException & { code?: number }).code ?? 1 : 0,
+        exitCode: code,
         stdout: stdout ?? "",
         stderr: stderr ?? "",
       });
@@ -40,39 +60,79 @@ function runGuard(
 
 /** The permission decision a guard printed, or undefined where it stayed silent. */
 function decision(stdout: string): { decision: string; reason: string } | undefined {
-  const match = stdout.match(/"permissionDecision":\s*"(ask|deny)"/);
-  if (!match) return undefined;
-  const reason = stdout.match(/"permissionDecisionReason":\s*"((?:[^"\\]|\\.)*)"/);
-  return { decision: match[1], reason: reason?.[1]?.replace(/\\n/g, "\n") ?? "" };
+  for (const candidate of [stdout.trim(), ...stdout.trim().split(/\r?\n/).reverse()]) {
+    if (!candidate.startsWith("{")) continue;
+    try {
+      const parsed = JSON.parse(candidate) as {
+        hookSpecificOutput?: { permissionDecision?: unknown; permissionDecisionReason?: unknown };
+      };
+      const verdict = parsed.hookSpecificOutput?.permissionDecision;
+      if (verdict === "ask" || verdict === "deny") {
+        const reason = parsed.hookSpecificOutput?.permissionDecisionReason;
+        return { decision: verdict, reason: typeof reason === "string" ? reason : "" };
+      }
+    } catch {
+      // Ignore non-JSON lines and inspect earlier lines.
+    }
+  }
+  return undefined;
 }
 
 export default async function (pi: ExtensionAPI) {
-  process.env.PATH = `${binDir}:${process.env.PATH ?? ""}`;
+  prependPath(binDir);
 
-  async function governance(command: string, ctx: { hasUI: boolean; ui: { confirm(q: string): Promise<boolean> } }): Promise<string | undefined> {
-    const { stdout } = await runGuard(
-      join(binDir, "meow-github"), ["governance-guard"],
-      { tool_name: "Bash", tool_input: { command } }, 10_000,
+  async function governance(
+    command: string,
+    ctx: { cwd?: string; hasUI: boolean; ui: { confirm(q: string): Promise<boolean> } },
+  ): Promise<string | undefined> {
+    const { exitCode, stdout, stderr } = await runGuard(
+      "github",
+      join(binDir, "meow-github"),
+      ["governance-guard"],
+      { tool_name: "Bash", tool_input: { command }, cwd: ctx.cwd },
+      10_000,
+      ctx.cwd,
     );
-    const asked = decision(stdout);
-    if (asked?.decision !== "ask") return undefined;
-
-    const allow = ctx.hasUI ? await ctx.ui.confirm(`${asked.reason}\n\nAllow?`) : false;
-    if (allow) return undefined;
-    return asked.reason;
+    const verdict = decision(stdout);
+    if (verdict?.decision === "deny") {
+      return verdict.reason || "meow-github: command denied by governance guard";
+    }
+    if (verdict?.decision === "ask") {
+      const allow = ctx.hasUI ? await ctx.ui.confirm(`${verdict.reason}\n\nAllow?`) : false;
+      return allow ? undefined : verdict.reason;
+    }
+    if (exitCode !== 0) {
+      return stderr.trim() || stdout.trim() || "meow-github: governance guard failed";
+    }
+    return undefined;
   }
 
   /** The person's answer about one irreversible call, as a reason to block. */
-  async function irreversible(command: string, ctx: { hasUI: boolean; ui: { confirm(q: string): Promise<boolean> } }): Promise<string | undefined> {
+  async function irreversible(
+    command: string,
+    ctx: { cwd?: string; hasUI: boolean; ui: { confirm(q: string): Promise<boolean> } },
+  ): Promise<string | undefined> {
     if (!ctx.hasUI || !/\b(?:gh|meow-github|paw)(?:\.exe)?\b/i.test(command)) return undefined;
 
-    const { stdout } = await runGuard(
-      join(binDir, "meow-github"), ["irreversible-guard"],
-      { tool_name: "Bash", tool_input: { command } }, 10_000,
+    const { exitCode, stdout, stderr } = await runGuard(
+      "github",
+      join(binDir, "meow-github"),
+      ["irreversible-guard"],
+      { tool_name: "Bash", tool_input: { command }, cwd: ctx.cwd },
+      10_000,
+      ctx.cwd,
     );
-    const asked = decision(stdout);
-    if (asked?.decision !== "ask") return undefined;
-    return (await ctx.ui.confirm(`${asked.reason}\n\nAllow?`)) ? undefined : asked.reason;
+    const verdict = decision(stdout);
+    if (verdict?.decision === "deny") {
+      return verdict.reason || "meow-github: command denied";
+    }
+    if (verdict?.decision === "ask") {
+      return (await ctx.ui.confirm(`${verdict.reason}\n\nAllow?`)) ? undefined : verdict.reason;
+    }
+    if (exitCode !== 0) {
+      return stderr.trim() || stdout.trim() || "meow-github: irreversible guard failed";
+    }
+    return undefined;
   }
 
   pi.on("tool_call", async (event, ctx) => {

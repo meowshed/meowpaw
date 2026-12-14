@@ -20,6 +20,10 @@ import { answerWith, pickModels, responseText } from "../lib/models.mjs";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const packageRoot = join(__dirname, "..");
 
+function stripFrontMatter(text: string): string {
+  return text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n*/, "");
+}
+
 async function readBundled(relative: string): Promise<string> {
   try {
     return await readFile(join(packageRoot, relative), "utf-8");
@@ -52,7 +56,7 @@ async function nestedCall(
 export default async function (pi: ExtensionAPI) {
   // The nested call reads no file and holds no skill, so the standard it
   // reviews against is read from the package's own bundle at load (REQ-4618).
-  const replyShape = await readBundled("prompts/reply-shape.md");
+  const replyShape = stripFrontMatter(await readBundled("prompts/reply-shape.md")).trim();
   const standard = await readBundled("skills/writing/SKILL.md");
   const patterns = await readBundled("skills/writing/patterns/en.md");
 

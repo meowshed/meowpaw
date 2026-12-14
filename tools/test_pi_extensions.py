@@ -353,7 +353,8 @@ class PiSecurityAndWindows(unittest.TestCase):
         """REQ-4104: flow.ts injects waiting status into before_agent_start context and passes cwd."""
         ext = (FLOW / "extensions" / "flow.ts").read_text(encoding="utf-8")
         self.assertIn('pi.on("before_agent_start"', ext)
-        self.assertIn("cwd: ctx.cwd", ext)
+        self.assertIn("ctx.cwd", ext)
+        self.assertIn("{ timeout, cwd, env }", ext)
 
     def test_every_extension_uses_path_delimiter_and_supports_direct_binary(self):
         """REQ-4106, REQ-4132, REQ-4610, REQ-4612: no hardcoded ':' PATH join and direct MEOWPAW_BINARY support."""

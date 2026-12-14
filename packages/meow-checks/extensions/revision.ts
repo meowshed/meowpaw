@@ -11,7 +11,8 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { execFile } from "node:child_process";
-import { join, dirname } from "node:path";
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -21,8 +22,13 @@ const CHANGING = new Set(["bash", "edit", "write"]);
 export default function (pi: ExtensionAPI) {
   pi.on("tool_result", async (event, ctx) => {
     if (!CHANGING.has(event.toolName)) return undefined;
+    const nativeBinary = process.env.MEOWPAW_BINARY;
+    const useNative = Boolean(nativeBinary && existsSync(nativeBinary));
+    const args = ["revision"];
+    const command = useNative ? (nativeBinary as string) : launcher;
+    const argv = useNative ? ["verbs", ...args] : args;
     await new Promise<void>((resolve) => {
-      const child = execFile(launcher, ["revision"], { cwd: ctx.cwd, timeout: 10_000 }, () => resolve());
+      const child = execFile(command, argv, { cwd: ctx.cwd, timeout: 10_000 }, () => resolve());
       child.stdin?.end("{}");
     });
     return undefined;
