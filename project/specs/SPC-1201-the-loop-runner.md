@@ -125,7 +125,7 @@ one.
 | File                   | Holds                                                                                                                                            |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `run.toml`             | The session id, the two bounds, the posture, who started the run and when, the start's open counts, tree id, posture/settings hashes and ending  |
-| `.seal`                | The SHA-256 digest of `run.toml`, verified by `stop` before continuing (REQ-0874, REQ-0876)                                                      |
+| `.seal`                | The SHA-256 digest of `run.toml`, verified by `guard` and `stop` before allowing tool calls or continuing (REQ-0874, REQ-0876)                   |
 | `progress/progress.md` | The file each iteration reads and writes to carry what it has done, empty at start (REQ-0882)                                                    |
 | `log.jsonl`            | One line per iteration                                                                                                                           |
 | `report.md`            | What the run decided, merged, released and couldn't do, as SPC-1200 states, empty at start, with a line from each guard denial and declined gate |
@@ -189,7 +189,8 @@ also denies:
   than the active run's own `progress/progress.md` and `report.md`, so the model
   can't change its bounds, its seal or another run's notes (REQ-0874);
 - the deny rules SPC-1200 derives from the posture, failing closed whenever the
-  profile or record root can't be read during an active run (REQ-2388, REQ-3718);
+  seal breaks or the profile or record root can't be read during an active run
+  (REQ-0874, REQ-2388, REQ-3718);
 - an Edit, Write or NotebookEdit (including grouped requirement topic files) or
   a Bash `paw approve` that would cross a gate not named in `[unattended] gates`
   (REQ-2372);

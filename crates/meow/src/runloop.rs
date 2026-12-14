@@ -1336,62 +1336,156 @@ fn names_meow_loop(unit: &Path) -> bool {
         .is_some_and(|manifest| manifest.get("name").and_then(Value::as_str) == Some("meow-loop"))
 }
 
-/// `path` as an absolute path with every symlink (including dangling symlinks
-/// whose target does not exist yet) and `..` resolved, so a file about to be
-/// written through a link to a missing file is resolved like an existing one.
-fn resolved(path: &Path) -> PathBuf {
-    use std::path::Component;
-    let mut pending: Vec<std::ffi::OsString> = Vec::new();
-    let absolute = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
-    for comp in absolute.components().rev() {
-        match comp {
-            Component::Prefix(p) => pending.push(p.as_os_str().to_os_string()),
-            Component::RootDir => {
-                pending.push(std::ffi::OsString::from(std::path::MAIN_SEPARATOR_STR))
-            }
-            Component::CurDir => {}
-            Component::ParentDir => pending.push(std::ffi::OsString::from("..")),
-            Component::Normal(n) => pending.push(n.to_os_string()),
+/// Strips a Windows `\\?\` verbatim prefix so lexical and canonicalized paths
+/// compare consistently.
+fn strip_verbatim(path: PathBuf) -> PathBuf {
+    #[cfg(windows)]
+    {
+        if let Some(s) = path.to_str()
+            && let Some(stripped) = s.strip_prefix(r"\\?\")
+        {
+            return PathBuf::from(stripped);
         }
     }
+    path
+}
+
+/// Case-folded path equality on case-insensitive filesystems (macOS, Windows).
+fn path_eq(a: &Path, b: &Path) -> bool {
+    if cfg!(any(target_os = "macos", windows)) {
+        let mut ia = a.components();
+        let mut ib = b.components();
+        loop {
+            match (ia.next(), ib.next()) {
+                (Some(ca), Some(cb)) => {
+                    if !ca
+                        .as_os_str()
+                        .to_string_lossy()
+                        .eq_ignore_ascii_case(&cb.as_os_str().to_string_lossy())
+                    {
+                        return false;
+                    }
+                }
+                (None, None) => return true,
+                _ => return false,
+            }
+        }
+    } else {
+        a == b
+    }
+}
+
+/// Case-folded `starts_with` on case-insensitive filesystems (macOS, Windows).
+fn path_starts_with(path: &Path, base: &Path) -> bool {
+    if cfg!(any(target_os = "macos", windows)) {
+        let mut ip = path.components();
+        for cb in base.components() {
+            let Some(cp) = ip.next() else {
+                return false;
+            };
+            if !cp
+                .as_os_str()
+                .to_string_lossy()
+                .eq_ignore_ascii_case(&cb.as_os_str().to_string_lossy())
+            {
+                return false;
+            }
+        }
+        true
+    } else {
+        path.starts_with(base)
+    }
+}
+
+/// Strips `base` from `path` using case-folded comparison on macOS/Windows.
+fn path_strip_prefix(path: &Path, base: &Path) -> Option<PathBuf> {
+    if !path_starts_with(path, base) {
+        return None;
+    }
+    let count = base.components().count();
+    Some(path.components().skip(count).collect())
+}
+
+/// `path` as an absolute path with every symlink (including dangling symlinks
+/// whose target does not exist yet) and `..` resolved, canonicalizing the
+/// longest existing ancestor so on-disk casing is normalised on macOS/Windows.
+fn resolved(path: &Path) -> PathBuf {
+    use std::path::Component;
+    #[derive(Clone)]
+    enum Step {
+        PrefixOrRoot(std::ffi::OsString),
+        Parent,
+        Normal(std::ffi::OsString),
+    }
+    let push_components = |p: &Path, pending: &mut Vec<Step>| {
+        for comp in p.components().rev() {
+            match comp {
+                Component::Prefix(pr) => {
+                    pending.push(Step::PrefixOrRoot(pr.as_os_str().to_os_string()));
+                }
+                Component::RootDir => pending.push(Step::PrefixOrRoot(std::ffi::OsString::from(
+                    std::path::MAIN_SEPARATOR_STR,
+                ))),
+                Component::CurDir => {}
+                Component::ParentDir => pending.push(Step::Parent),
+                Component::Normal(n) => pending.push(Step::Normal(n.to_os_string())),
+            }
+        }
+    };
+    let mut pending = Vec::new();
+    let absolute = strip_verbatim(std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf()));
+    push_components(&absolute, &mut pending);
     let mut out = PathBuf::new();
     let mut hops = 0usize;
-    while let Some(part) = pending.pop() {
-        let s = part.to_str();
-        if s == Some("..") {
-            out.pop();
-            continue;
-        }
-        if s == Some(".") {
-            continue;
-        }
-        out.push(&part);
-        if hops < 40
-            && let Ok(link_target) = std::fs::read_link(&out)
-        {
-            hops += 1;
-            let base = if link_target.is_absolute() {
-                link_target
-            } else {
-                out.parent()
-                    .unwrap_or_else(|| Path::new(""))
-                    .join(link_target)
-            };
-            out.clear();
-            for comp in base.components().rev() {
-                match comp {
-                    Component::Prefix(p) => pending.push(p.as_os_str().to_os_string()),
-                    Component::RootDir => {
-                        pending.push(std::ffi::OsString::from(std::path::MAIN_SEPARATOR_STR))
-                    }
-                    Component::CurDir => {}
-                    Component::ParentDir => pending.push(std::ffi::OsString::from("..")),
-                    Component::Normal(n) => pending.push(n.to_os_string()),
+    while let Some(step) = pending.pop() {
+        match step {
+            Step::PrefixOrRoot(part) => {
+                out.push(&part);
+            }
+            Step::Parent => {
+                out.pop();
+            }
+            Step::Normal(part) => {
+                out.push(&part);
+                if hops < 40
+                    && let Ok(link_target) = std::fs::read_link(&out)
+                {
+                    hops += 1;
+                    let link_target = strip_verbatim(link_target);
+                    let base = if link_target.is_absolute() {
+                        link_target
+                    } else {
+                        out.parent()
+                            .unwrap_or_else(|| Path::new(""))
+                            .join(link_target)
+                    };
+                    out.clear();
+                    push_components(&base, &mut pending);
                 }
             }
         }
     }
-    out
+    // Canonicalize the longest existing prefix so case-insensitive filesystems
+    // normalize existing path casing, then re-attach the non-existent tail.
+    let mut existing = out.as_path();
+    let mut tail = Vec::new();
+    while !existing.exists() {
+        match (existing.parent(), existing.file_name()) {
+            (Some(parent), Some(name)) => {
+                tail.push(name.to_os_string());
+                existing = parent;
+            }
+            _ => break,
+        }
+    }
+    let mut final_path = existing
+        .canonicalize()
+        .map(strip_verbatim)
+        .unwrap_or_else(|_| existing.to_path_buf());
+    for name in tail.into_iter().rev() {
+        final_path.push(name);
+    }
+    final_path
 }
 
 /// The target file path of an Edit, Write or NotebookEdit tool call.
@@ -1455,27 +1549,30 @@ fn guard() -> u8 {
         status_rule(&event, &target);
         return FINISHED;
     };
-    let Ok(inside) = target.strip_prefix(&runs) else {
+    let Some(inside) = path_strip_prefix(&target, &runs) else {
         status_rule(&event, &target);
         return FINISHED;
     };
     if let Some(active) = current_run_dir(&event) {
         let active = resolved(&active);
-        if target == active.join("progress").join("progress.md")
-            || target == active.join("report.md")
+        if path_eq(&target, &active.join("progress").join("progress.md"))
+            || path_eq(&target, &active.join("report.md"))
         {
             return FINISHED;
         }
     } else {
-        let names: Vec<_> = inside.iter().collect();
+        let names: Vec<String> = inside
+            .iter()
+            .map(|n| n.to_string_lossy().to_ascii_lowercase())
+            .collect();
         if let [_, _, progress, file] = names.as_slice()
-            && *progress == "progress"
-            && *file == "progress.md"
+            && progress == "progress"
+            && file == "progress.md"
         {
             return FINISHED;
         }
         if let [_, _, file] = names.as_slice()
-            && *file == "report.md"
+            && file == "report.md"
         {
             return FINISHED;
         }
@@ -1780,11 +1877,14 @@ fn end_run(dir: &Path, ending: &str, extra: &[(&str, &str)]) -> Result<(), Strin
         table.insert((*key).into(), (*value).into());
     }
     let bytes = table.to_string().into_bytes();
+    // Write `run.toml` (with `ending`) before `.seal` so lockless `guard`
+    // readers immediately see the run as ended rather than active with a
+    // mismatched seal.
+    write_atomic(&file, &bytes)?;
     write_atomic(
         &dir.join(".seal"),
         format!("{}\n", sha256(&bytes)).as_bytes(),
-    )?;
-    write_atomic(&file, &bytes)
+    )
 }
 
 /// What a start command's bounds come to (REQ-3724, REQ-3726, REQ-3730).
@@ -2388,16 +2488,19 @@ fn protected_path_label(
     active_run_dir: &Path,
 ) -> Option<&'static str> {
     let target = resolved(candidate);
-    if target.starts_with(tree.join(".meowpaw")) {
+    if path_starts_with(&target, &tree.join(".meowpaw")) {
         return Some(".meowpaw/");
     }
-    if target.starts_with(tree.join(".claude")) {
+    if path_starts_with(&target, &tree.join(".claude")) {
         return Some(".claude/");
     }
     if let Some(runs) = runs_root
-        && target.starts_with(runs)
-        && target != active_run_dir.join("progress").join("progress.md")
-        && target != active_run_dir.join("report.md")
+        && path_starts_with(&target, runs)
+        && !path_eq(
+            &target,
+            &active_run_dir.join("progress").join("progress.md"),
+        )
+        && !path_eq(&target, &active_run_dir.join("report.md"))
     {
         return Some("the runs directory");
     }
@@ -2457,18 +2560,34 @@ fn bash_mutates_protected(command: &str, root: &Path, active_run_dir: &Path) -> 
         );
         let mutates_in_place = matches!(prog, "sed" | "perl" | "ruby" | "awk" | "gawk")
             && args.iter().any(|a| {
-                a == "-i"
-                    || a.starts_with("-i")
-                    || a == "--in-place"
+                a == "--in-place"
                     || a.starts_with("--in-place=")
-                    || a == "-pi"
-                    || a.starts_with("-pi")
+                    || (a.starts_with('-') && !a.starts_with("--") && a[1..].contains('i'))
             });
         if mutates_all_args || mutates_in_place {
-            for arg in args {
-                if let Some(reason) = check(arg, cwd) {
+            let mut j = 0;
+            while j < args.len() {
+                let arg = args[j].as_str();
+                if arg == "-t" || arg == "--target-directory" {
+                    if let Some(dir) = args.get(j + 1)
+                        && let Some(reason) = check(dir, cwd)
+                    {
+                        return Some(reason);
+                    }
+                    j += 2;
+                    continue;
+                }
+                if let Some(dir) = arg
+                    .strip_prefix("--target-directory=")
+                    .or_else(|| arg.strip_prefix("-t").filter(|d| !d.is_empty()))
+                {
+                    if let Some(reason) = check(dir, cwd) {
+                        return Some(reason);
+                    }
+                } else if let Some(reason) = check(arg, cwd) {
                     return Some(reason);
                 }
+                j += 1;
             }
         } else if prog == "dd" {
             for arg in args {
@@ -2480,6 +2599,7 @@ fn bash_mutates_protected(command: &str, root: &Path, active_run_dir: &Path) -> 
             }
         } else if matches!(prog, "cp" | "ln" | "install") {
             let mut target_dir = None;
+            let mut create_dirs = false;
             let mut positional = Vec::new();
             let mut j = 0;
             while j < args.len() {
@@ -2489,12 +2609,32 @@ fn bash_mutates_protected(command: &str, root: &Path, active_run_dir: &Path) -> 
                     j += 2;
                     continue;
                 }
-                if let Some(dir) = a.strip_prefix("--target-directory=") {
-                    target_dir = Some(dir);
-                } else if let Some(dir) = a.strip_prefix("-t")
-                    && !dir.is_empty()
+                if matches!(
+                    a,
+                    "-S" | "--suffix"
+                        | "-m"
+                        | "--mode"
+                        | "-o"
+                        | "--owner"
+                        | "-g"
+                        | "--group"
+                        | "-Z"
+                        | "--context"
+                ) {
+                    j += 2;
+                    continue;
+                }
+                if let Some(dir) = a
+                    .strip_prefix("--target-directory=")
+                    .or_else(|| a.strip_prefix("-t").filter(|d| !d.is_empty()))
                 {
                     target_dir = Some(dir);
+                } else if prog == "install"
+                    && (a == "-d"
+                        || a == "--directory"
+                        || (a.starts_with('-') && !a.starts_with("--") && a[1..].contains('d')))
+                {
+                    create_dirs = true;
                 } else if !a.starts_with('-') {
                     positional.push(a);
                 }
@@ -2505,10 +2645,18 @@ fn bash_mutates_protected(command: &str, root: &Path, active_run_dir: &Path) -> 
             {
                 return Some(reason);
             }
-            if let Some(dest) = positional.last()
-                && let Some(reason) = check(dest, cwd)
-            {
-                return Some(reason);
+            if create_dirs {
+                for dir in &positional {
+                    if let Some(reason) = check(dir, cwd) {
+                        return Some(reason);
+                    }
+                }
+            } else {
+                for dest in positional.iter().skip(1) {
+                    if let Some(reason) = check(dest, cwd) {
+                        return Some(reason);
+                    }
+                }
             }
         }
     }
@@ -2566,7 +2714,7 @@ fn posture_denial(event: &Value) -> Option<String> {
     let target = resolved(Path::new(path));
     let tree = resolved(&root);
     for protected in [".meowpaw", ".claude"] {
-        if target.starts_with(tree.join(protected)) {
+        if path_starts_with(&target, &tree.join(protected)) {
             return Some(format!(
                 "meow-loop: a write under {protected}/ is denied while a run is active, so the run can't change its own posture or the session's settings (REQ-3718)"
             ));
@@ -2584,7 +2732,7 @@ fn posture_denial(event: &Value) -> Option<String> {
         let record_root = resolved(&root.join(declared));
         if unattended::approved(&record_root)
             .iter()
-            .any(|approved| resolved(approved) == target)
+            .any(|approved| path_eq(&resolved(approved), &target))
         {
             return Some(format!(
                 "meow-loop: a write of {} is denied, because it holds an approved requirement or decision and the posture doesn't let a run amend or withdraw one; write a new record that amends it (REQ-2406)",

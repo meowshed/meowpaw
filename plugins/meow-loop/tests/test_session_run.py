@@ -642,9 +642,45 @@ class SessionSafety(Guarding):
             'paw approve A""DR-0002',
             "paw approve {ADR-0002,}",
             "paw approve [A]DR-0002",
+            # Round 2 edge cases: deferred $(...) cwd, $'...'/$"..." quoting, bash -c options, >&, mv -t, env -C, pushd, sed -Ei.
+            "echo $(rm .meowpaw/profile.toml); cd /tmp",
+            "cd .meowpaw && echo $(rm profile.toml) && cd /tmp",
+            "paw $'approve' ADR-0002",
+            "paw $'withdraw' REQ-0001 --by ADR-0002",
+            "rm $'.meowpaw/profile.toml'",
+            "echo x > $'.meowpaw/profile.toml'",
+            'echo x > $".meowpaw/profile.toml"',
+            "bash -c -- 'rm .meowpaw/profile.toml'",
+            "bash -c -e 'paw approve ADR-0002'",
+            "bash -o errexit -c 'rm .meowpaw/profile.toml'",
+            "echo x >& .meowpaw/profile.toml",
+            'echo x >&".meowpaw/profile.toml"',
+            "mv -t.meowpaw notes.md",
+            "mv --target-directory=.meowpaw notes.md",
+            "cp notes.md .meowpaw/profile.toml -S .bak",
+            "install -d .meowpaw/sub /tmp/ok",
+            "env -C .meowpaw rm profile.toml",
+            "pushd .meowpaw && rm profile.toml",
+            "sed -Ei '' 's/false/true/' .meowpaw/profile.toml",
         ):
             with self.subTest(command=command):
                 self.assertEqual(self.guard("Bash", command=command), "deny")
+
+    @unittest.skipUnless(platform.system() in ("Darwin", "Windows"), "case-insensitive path matching")
+    def test_guard_blocks_mixed_case_protected_paths_on_case_insensitive_fs(self):
+        """BUG-1820, REQ-0874, REQ-2372, REQ-3718: mixed-case paths cannot bypass guards on macOS/Windows."""
+        self.start()
+        self.assertEqual(self.guard("Edit", file_path=str(self.repo / ".MEOWPAW" / "profile.toml")), "deny")
+        self.assertEqual(self.guard("Write", file_path=str(self.repo / ".CLAUDE" / "settings.json"), content="{}"), "deny")
+        self.assertEqual(self.guard("Bash", command="echo x > .MEOWPAW/profile.toml"), "deny")
+        adr_draft = (front(id="ADR-0002", artifact="adr", status="draft", revised="2026-01-01",
+                           addresses="[REQ-0001]") + "\n# 2. A choice\n")
+        self.write("project/adrs/ADR-0002-a-choice.md", adr_draft)
+        self.assertEqual(
+            self.guard("Edit", file_path=str(self.repo / "PROJECT/ADRS/ADR-0002-a-choice.md"),
+                       old_string="status: draft", new_string="status: approved"),
+            "deny",
+        )
 
     def test_guard_blocks_write_through_dangling_symlink_to_protected_path(self):
         """BUG-1820, REQ-3718: a dangling symlink pointing into .claude/ is denied before the target exists."""

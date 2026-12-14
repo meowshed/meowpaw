@@ -3732,15 +3732,52 @@ pub(crate) fn decided_by_edit_with_gate(
 ) -> Result<Option<(String, Option<&'static str>)>, String> {
     let mut layout = load_layout()?;
     declaration::read(repository, &layout).apply(&mut layout);
-    let Ok(rel) = path.strip_prefix(root) else {
-        return Ok(None);
+    let relative = if cfg!(any(target_os = "macos", windows)) {
+        let root_parts: Vec<String> = root
+            .components()
+            .map(|c| c.as_os_str().to_string_lossy().to_ascii_lowercase())
+            .collect();
+        let path_parts: Vec<String> = path
+            .components()
+            .map(|c| c.as_os_str().to_string_lossy().to_string())
+            .collect();
+        if path_parts.len() >= root_parts.len()
+            && path_parts
+                .iter()
+                .zip(&root_parts)
+                .all(|(p, r)| p.to_ascii_lowercase() == *r)
+        {
+            path_parts[root_parts.len()..].join("/")
+        } else {
+            return Ok(None);
+        }
+    } else {
+        let Ok(rel) = path.strip_prefix(root) else {
+            return Ok(None);
+        };
+        rel.to_string_lossy().replace('\\', "/")
     };
-    let relative = rel.to_string_lossy().replace('\\', "/");
     let (parent, name) = relative.rsplit_once('/').unwrap_or(("", relative.as_str()));
+    let eq_name = |a: &str, b: &str| {
+        if cfg!(any(target_os = "macos", windows)) {
+            a.eq_ignore_ascii_case(b)
+        } else {
+            a == b
+        }
+    };
+    let parent_match = if cfg!(any(target_os = "macos", windows)) {
+        parent.to_ascii_lowercase()
+    } else {
+        parent.to_string()
+    };
     // The reader takes Markdown files only, and an index is no record.
     let Some(kind) = layout.kinds.iter().find(|kind| {
-        kind.file.as_deref() == Some(relative.as_str())
-            || (kind.holds(parent) && name.ends_with(".md") && name != layout.index_name)
+        kind.file
+            .as_deref()
+            .is_some_and(|file| eq_name(file, &relative))
+            || ((kind.holds(parent) || kind.holds(&parent_match))
+                && name.to_ascii_lowercase().ends_with(".md")
+                && !eq_name(name, &layout.index_name))
     }) else {
         return Ok(None);
     };

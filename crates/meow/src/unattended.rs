@@ -341,12 +341,13 @@ fn collect_shell_commands(
         Word(String),
         Sep,
         OutRedir,
+        OutOrDupRedir,
         InRedir,
         Subshell(String),
+        Subst(String),
     }
 
     let mut tokens: Vec<Tok> = Vec::new();
-    let mut nested_subs: Vec<String> = Vec::new();
     let chars: Vec<char> = script.chars().collect();
     let mut i = 0;
     let mut word = String::new();
@@ -378,6 +379,16 @@ fn collect_shell_commands(
                     i += 1;
                 }
             }
+            '$' if i + 1 < chars.len() && chars[i + 1] == '\'' => {
+                in_word = true;
+                let (decoded, next_i) = read_ansi_c_quote(&chars, i + 2);
+                word.push_str(&decoded);
+                i = next_i;
+            }
+            '$' if i + 1 < chars.len() && chars[i + 1] == '"' => {
+                // Bash locale quoting `$"..."` behaves like double quotes.
+                i += 1;
+            }
             '"' => {
                 in_word = true;
                 i += 1;
@@ -395,14 +406,14 @@ fn collect_shell_commands(
                     }
                     if chars[i] == '$' && i + 1 < chars.len() && chars[i + 1] == '(' {
                         let (inner, next_i) = read_balanced(&chars, i + 2, '(', ')');
-                        nested_subs.push(inner);
+                        tokens.push(Tok::Subst(inner));
                         word.push_str("$()");
                         i = next_i;
                         continue;
                     }
                     if chars[i] == '`' {
                         let (inner, next_i) = read_backtick(&chars, i + 1);
-                        nested_subs.push(inner);
+                        tokens.push(Tok::Subst(inner));
                         word.push('`');
                         i = next_i;
                         continue;
@@ -430,14 +441,14 @@ fn collect_shell_commands(
             '$' if i + 1 < chars.len() && chars[i + 1] == '(' => {
                 in_word = true;
                 let (inner, next_i) = read_balanced(&chars, i + 2, '(', ')');
-                nested_subs.push(inner);
+                tokens.push(Tok::Subst(inner));
                 word.push_str("$()");
                 i = next_i;
             }
             '`' => {
                 in_word = true;
                 let (inner, next_i) = read_backtick(&chars, i + 1);
-                nested_subs.push(inner);
+                tokens.push(Tok::Subst(inner));
                 word.push('`');
                 i = next_i;
             }
@@ -480,7 +491,7 @@ fn collect_shell_commands(
             '>' => {
                 // Only drop a preceding token when it is strictly a file
                 // descriptor (`1>`, `2>`, `{fd}>`); otherwise keep the word
-                // (`echo x>file` keeps `x`!).
+                // (`echo x>file` keeps `x`).
                 let is_fd = in_word
                     && (word.bytes().all(|b| b.is_ascii_digit())
                         || (word.starts_with('{') && word.ends_with('}')));
@@ -492,23 +503,8 @@ fn collect_shell_commands(
                 }
                 i += 1;
                 if i < chars.len() && chars[i] == '&' {
-                    // `>&2` / `>&-` duplicates a descriptor, not a file path,
-                    // unless followed by a non-digit path in bash (`>&file`).
                     i += 1;
-                    let mut dup = String::new();
-                    while i < chars.len()
-                        && !chars[i].is_whitespace()
-                        && !matches!(chars[i], ';' | '|' | '&' | '\n' | ')' | '(')
-                    {
-                        dup.push(chars[i]);
-                        i += 1;
-                    }
-                    let fd_dup =
-                        dup == "-" || (!dup.is_empty() && dup.bytes().all(|b| b.is_ascii_digit()));
-                    if !fd_dup && !dup.is_empty() {
-                        tokens.push(Tok::OutRedir);
-                        tokens.push(Tok::Word(dup));
-                    }
+                    tokens.push(Tok::OutOrDupRedir);
                 } else {
                     if i < chars.len() && matches!(chars[i], '>' | '|') {
                         i += 1;
@@ -560,11 +556,11 @@ fn collect_shell_commands(
     }
     flush(&mut word, &mut in_word, &mut tokens);
 
-    // Emit nested command substitutions in current cwd first.
     let mut cwd = initial_cwd.to_path_buf();
     let mut cur_words: Vec<String> = Vec::new();
     let mut cur_redirs: Vec<String> = Vec::new();
     let mut expect_out = false;
+    let mut expect_out_or_dup = false;
     let mut expect_in = false;
 
     let finish_cmd = |cur_words: &mut Vec<String>,
@@ -597,15 +593,49 @@ fn collect_shell_commands(
                 break;
             }
         }
-        // Strip leading `VAR=val` assignments and `env`/`sudo`/`command`/`nohup` wrappers.
+        // Strip leading `VAR=val` assignments and `env`/`sudo`/`command`/`nohup`
+        // wrappers, tracking `env -C <dir>` / `env --chdir=<dir>` for this command.
+        let mut cmd_cwd = cwd.clone();
         let mut idx = 0;
         while idx < words.len() {
             let w = words[idx].as_str();
-            if matches!(w, "env" | "command" | "nohup" | "sudo") {
+            if w == "env" {
                 idx += 1;
                 while idx < words.len() && (words[idx].starts_with('-') || words[idx].contains('='))
                 {
-                    if matches!(words[idx].as_str(), "-u" | "-C" | "-g") {
+                    let flag = words[idx].as_str();
+                    if flag == "-C" || flag == "--chdir" {
+                        if let Some(dir) = words.get(idx + 1) {
+                            let target = Path::new(dir);
+                            cmd_cwd = if target.is_absolute() {
+                                target.to_path_buf()
+                            } else {
+                                cmd_cwd.join(target)
+                            };
+                        }
+                        idx += 2;
+                    } else if let Some(dir) = flag
+                        .strip_prefix("--chdir=")
+                        .or_else(|| flag.strip_prefix("-C").filter(|d| !d.is_empty()))
+                    {
+                        let target = Path::new(dir);
+                        cmd_cwd = if target.is_absolute() {
+                            target.to_path_buf()
+                        } else {
+                            cmd_cwd.join(target)
+                        };
+                        idx += 1;
+                    } else if flag == "-u" {
+                        idx += 2;
+                    } else {
+                        idx += 1;
+                    }
+                }
+            } else if matches!(w, "command" | "nohup" | "sudo") {
+                idx += 1;
+                while idx < words.len() && (words[idx].starts_with('-') || words[idx].contains('='))
+                {
+                    if matches!(words[idx].as_str(), "-u" | "-g" | "-C") {
                         idx += 2;
                     } else {
                         idx += 1;
@@ -622,9 +652,8 @@ fn collect_shell_commands(
         } else {
             Vec::new()
         };
-        let cmd_cwd = cwd.clone();
-        // Track `cd <dir>` for subsequent commands in this scope.
-        if stripped.first().map(String::as_str) == Some("cd")
+        // Track `cd <dir>` and `pushd <dir>` for subsequent commands in this scope.
+        if matches!(stripped.first().map(String::as_str), Some("cd" | "pushd"))
             && let Some(dir) = stripped.iter().skip(1).find(|a| !a.starts_with('-'))
         {
             let target = Path::new(dir);
@@ -634,28 +663,36 @@ fn collect_shell_commands(
                 cwd.join(target)
             };
         }
-        // Descend into `sh -c <script>` / `bash -c <script>` / `zsh -c <script>`.
-        if let Some(prog) = stripped
+        // Descend into `sh`/`bash`/`zsh`/`dash`/`ksh` `-c` scripts, scanning all
+        // options (`-o <opt>`, `-c -e`, `-c -- <script>`) until the first operand.
+        if stripped
             .first()
             .and_then(|p| p.rsplit(['/', '\\']).next())
-            .filter(|p| matches!(*p, "sh" | "bash" | "zsh" | "dash" | "ksh"))
+            .is_some_and(|p| matches!(p, "sh" | "bash" | "zsh" | "dash" | "ksh"))
         {
-            let _ = prog;
+            let mut saw_c = false;
             let mut k = 1;
             while k < stripped.len() {
                 let flag = stripped[k].as_str();
-                if flag == "-c"
-                    || (flag.starts_with('-') && !flag.starts_with("--") && flag[1..].contains('c'))
-                {
-                    if let Some(inner) = stripped.get(k + 1) {
-                        collect_shell_commands(inner, &cmd_cwd, depth + 1, out);
+                if flag == "--" {
+                    k += 1;
+                    break;
+                }
+                if flag == "-o" || flag == "+o" {
+                    k += 2;
+                    continue;
+                }
+                if (flag.starts_with('-') || flag.starts_with('+')) && flag.len() > 1 {
+                    if flag.starts_with('-') && !flag.starts_with("--") && flag[1..].contains('c') {
+                        saw_c = true;
                     }
-                    break;
+                    k += 1;
+                    continue;
                 }
-                if !flag.starts_with('-') {
-                    break;
-                }
-                k += 1;
+                break;
+            }
+            if saw_c && let Some(inner) = stripped.get(k) {
+                collect_shell_commands(inner, &cmd_cwd, depth + 1, out);
             }
         }
         out.push(ShellCommand {
@@ -669,26 +706,45 @@ fn collect_shell_commands(
         match tok {
             Tok::Sep => {
                 expect_out = false;
+                expect_out_or_dup = false;
                 expect_in = false;
                 finish_cmd(&mut cur_words, &mut cur_redirs, &mut cwd, out);
             }
             Tok::OutRedir => {
                 expect_out = true;
+                expect_out_or_dup = false;
+                expect_in = false;
+            }
+            Tok::OutOrDupRedir => {
+                expect_out_or_dup = true;
+                expect_out = false;
                 expect_in = false;
             }
             Tok::InRedir => {
                 expect_in = true;
                 expect_out = false;
+                expect_out_or_dup = false;
             }
             Tok::Subshell(inner) => {
                 finish_cmd(&mut cur_words, &mut cur_redirs, &mut cwd, out);
                 // Subshell inherits `cwd` without mutating outer `cwd`.
                 collect_shell_commands(&inner, &cwd, depth + 1, out);
             }
+            Tok::Subst(inner) => {
+                // Command substitutions run in the `cwd` active at their site.
+                collect_shell_commands(&inner, &cwd, depth + 1, out);
+            }
             Tok::Word(w) => {
                 if expect_out {
                     cur_redirs.push(w);
                     expect_out = false;
+                } else if expect_out_or_dup {
+                    let fd_dup =
+                        w == "-" || (!w.is_empty() && w.bytes().all(|b| b.is_ascii_digit()));
+                    if !fd_dup {
+                        cur_redirs.push(w);
+                    }
+                    expect_out_or_dup = false;
                 } else if expect_in {
                     expect_in = false;
                 } else {
@@ -698,9 +754,123 @@ fn collect_shell_commands(
         }
     }
     finish_cmd(&mut cur_words, &mut cur_redirs, &mut cwd, out);
-    for sub in nested_subs {
-        collect_shell_commands(&sub, &cwd, depth + 1, out);
+}
+
+/// Decodes a Bash `$'...'` ANSI-C quoted string starting immediately after `$'`.
+#[cfg_attr(not(feature = "loop"), allow(dead_code))]
+fn read_ansi_c_quote(chars: &[char], start: usize) -> (String, usize) {
+    let mut out = String::new();
+    let mut i = start;
+    while i < chars.len() {
+        let c = chars[i];
+        if c == '\'' {
+            i += 1;
+            break;
+        }
+        if c == '\\' && i + 1 < chars.len() {
+            let next = chars[i + 1];
+            match next {
+                '\\' | '\'' | '"' | '?' => {
+                    out.push(next);
+                    i += 2;
+                }
+                'n' => {
+                    out.push('\n');
+                    i += 2;
+                }
+                'r' => {
+                    out.push('\r');
+                    i += 2;
+                }
+                't' => {
+                    out.push('\t');
+                    i += 2;
+                }
+                'a' => {
+                    out.push('\x07');
+                    i += 2;
+                }
+                'b' => {
+                    out.push('\x08');
+                    i += 2;
+                }
+                'e' | 'E' => {
+                    out.push('\x1b');
+                    i += 2;
+                }
+                'f' => {
+                    out.push('\x0c');
+                    i += 2;
+                }
+                'v' => {
+                    out.push('\x0b');
+                    i += 2;
+                }
+                'x' => {
+                    let mut hex = String::new();
+                    let mut j = i + 2;
+                    while j < chars.len() && hex.len() < 2 && chars[j].is_ascii_hexdigit() {
+                        hex.push(chars[j]);
+                        j += 1;
+                    }
+                    if let Ok(val) = u32::from_str_radix(&hex, 16)
+                        && let Some(ch) = char::from_u32(val)
+                    {
+                        out.push(ch);
+                        i = j;
+                    } else {
+                        out.push('\\');
+                        out.push('x');
+                        i += 2;
+                    }
+                }
+                'u' | 'U' => {
+                    let limit = if next == 'u' { 4 } else { 8 };
+                    let mut hex = String::new();
+                    let mut j = i + 2;
+                    while j < chars.len() && hex.len() < limit && chars[j].is_ascii_hexdigit() {
+                        hex.push(chars[j]);
+                        j += 1;
+                    }
+                    if let Ok(val) = u32::from_str_radix(&hex, 16)
+                        && let Some(ch) = char::from_u32(val)
+                    {
+                        out.push(ch);
+                        i = j;
+                    } else {
+                        out.push('\\');
+                        out.push(next);
+                        i += 2;
+                    }
+                }
+                '0'..='7' => {
+                    let mut oct = String::new();
+                    let mut j = i + 1;
+                    while j < chars.len() && oct.len() < 3 && matches!(chars[j], '0'..='7') {
+                        oct.push(chars[j]);
+                        j += 1;
+                    }
+                    if let Ok(val) = u32::from_str_radix(&oct, 8)
+                        && let Some(ch) = char::from_u32(val)
+                    {
+                        out.push(ch);
+                        i = j;
+                    } else {
+                        i += 2;
+                    }
+                }
+                _ => {
+                    out.push('\\');
+                    out.push(next);
+                    i += 2;
+                }
+            }
+        } else {
+            out.push(c);
+            i += 1;
+        }
     }
+    (out, i)
 }
 
 #[cfg_attr(not(feature = "loop"), allow(dead_code))]

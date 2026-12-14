@@ -61,13 +61,14 @@ platform runs no `Stop` hook when you press `Esc`.
 
 A run keeps its files under the state directory, outside the work tree:
 `run.toml` with the session id, bounds and start digests, `.seal` holding the
-SHA-256 of `run.toml` so `stop` refuses to continue if `run.toml`,
-`.meowpaw/profile.toml` or `.claude/settings.json` changed, `progress/progress.md`
-that each iteration reads and writes, `log.jsonl` with a line for each iteration
-and `report.md`. `guard` enforces posture deny rules, gate limits and Bash write
-protections across Bash, Edit, Write and NotebookEdit, failing closed if the
-profile becomes unreadable during an active run. The newest 20 runs of a work
-tree stay, and `meow-loop purge` removes them all.
+SHA-256 of `run.toml` verified by both `guard` and `stop` so a run neither
+executes further tool calls nor continues if `run.toml`, `.meowpaw/profile.toml`
+or `.claude/settings.json` changed, `progress/progress.md` that each iteration
+reads and writes, `log.jsonl` with a line for each iteration and `report.md`.
+`guard` enforces posture deny rules, gate limits and Bash write protections
+across Bash, Edit, Write and NotebookEdit, failing closed if the seal breaks or
+the profile becomes unreadable during an active run. The newest 20 runs of a
+work tree stay, and `meow-loop purge` removes them all.
 
 ### The deprecated terminal runner
 
