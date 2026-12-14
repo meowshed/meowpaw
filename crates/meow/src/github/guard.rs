@@ -382,10 +382,7 @@ mod tests {
                 .collect();
             assert!(!found.is_empty(), "missed irreversible command: {command}");
         }
-        for safe in [
-            "paw github project ADR-0001 --check",
-            "paw github history",
-        ] {
+        for safe in ["paw github project ADR-0001 --check", "paw github history"] {
             let found: Vec<String> = parts(safe)
                 .iter()
                 .filter_map(|part| irreversible(part))

@@ -66,7 +66,7 @@ class Launcher:
         (self.unit / "requires.toml").write_text(f'claude_code = "{claude_code}"\n', encoding="utf-8")
 
     def run(self, *args):
-        return subprocess.run([str(self.launcher), *args], capture_output=True, text=True, env=self.env)
+        return subprocess.run([str(self.launcher), *args], input="", capture_output=True, text=True, env=self.env)
 
 
 class Stop(unittest.TestCase):

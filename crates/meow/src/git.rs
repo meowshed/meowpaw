@@ -400,7 +400,10 @@ fn push_guard(root: &Path, push_args: &[String]) -> u8 {
     let mut commits: Vec<String> = Vec::new();
     let mut branches: Vec<String> = Vec::new();
     for target in &targets {
-        let (ok, listed) = git(root, &["rev-list", "--reverse", target, "--not", "--remotes"]);
+        let (ok, listed) = git(
+            root,
+            &["rev-list", "--reverse", target, "--not", "--remotes"],
+        );
         if ok {
             for commit in listed.split_whitespace() {
                 let commit = commit.to_string();
@@ -726,9 +729,6 @@ mod tests {
             Some(None)
         );
         assert_eq!(invocation("echo \"git push\"", "push"), None);
-        assert_eq!(
-            invocation("git log --grep=\"git commit\"", "commit"),
-            None
-        );
+        assert_eq!(invocation("git log --grep=\"git commit\"", "commit"), None);
     }
 }

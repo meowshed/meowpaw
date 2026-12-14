@@ -324,9 +324,10 @@ pub(crate) fn withdraws(command: &str) -> bool {
 /// compare by their base ref name.
 #[cfg_attr(not(feature = "loop"), allow(dead_code))]
 fn base_ref(reference: &str) -> &str {
-    reference
-        .split_once("@{")
-        .map_or(reference, |(before, _)| if before.is_empty() { "@" } else { before })
+    reference.split_once("@{").map_or(
+        reference,
+        |(before, _)| if before.is_empty() { "@" } else { before },
+    )
 }
 
 /// Whether a command's text is a `git push` the posture forbids: one that
@@ -346,7 +347,10 @@ pub(crate) fn push_denied(command: &str, trunk: &str) -> bool {
         let mut j = 0;
         while j < rest.len() && rest[j].starts_with('-') {
             let flag = rest[j];
-            if matches!(flag, "-C" | "-c" | "--git-dir" | "--work-tree" | "--namespace") {
+            if matches!(
+                flag,
+                "-C" | "-c" | "--git-dir" | "--work-tree" | "--namespace"
+            ) {
                 j += 2;
             } else {
                 j += 1;
@@ -547,7 +551,10 @@ mod tests {
         assert!(push_denied("git push origin && true", "main"));
         assert!(push_denied("git push; echo ok", "main"));
         assert!(push_denied("git push -o x origin", "main"));
-        assert!(push_denied("git -c a=1 -c b=2 -c c=3 push origin main", "main"));
+        assert!(push_denied(
+            "git -c a=1 -c b=2 -c c=3 push origin main",
+            "main"
+        ));
         assert!(push_denied("git push origin main", "main"));
         assert!(push_denied("git push origin HEAD", "main"));
         assert!(push_denied("git push origin @", "main"));

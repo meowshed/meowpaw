@@ -94,7 +94,12 @@ impl Word {
 
     /// Map a byte range in `self.text()` back to the exact verbatim slice of
     /// `command` spanning the matched characters.
-    fn verbatim<'a>(&self, command: &'a str, match_start: usize, match_end: usize) -> Option<&'a str> {
+    fn verbatim<'a>(
+        &self,
+        command: &'a str,
+        match_start: usize,
+        match_end: usize,
+    ) -> Option<&'a str> {
         let mut cursor = 0usize;
         let mut orig_start: Option<usize> = None;
         let mut orig_end: Option<usize> = None;
@@ -540,9 +545,26 @@ fn publishing(simple: &Simple) -> Option<Published> {
             return None;
         }
         let text: &[&str] = if action == Some("close") {
-            &["-t", "--title", "-b", "--body", "-n", "--notes", "-c", "--comment"]
+            &[
+                "-t",
+                "--title",
+                "-b",
+                "--body",
+                "-n",
+                "--notes",
+                "-c",
+                "--comment",
+            ]
         } else {
-            &["-t", "--title", "-b", "--body", "-n", "--notes", "--comment"]
+            &[
+                "-t",
+                "--title",
+                "-b",
+                "--body",
+                "-n",
+                "--notes",
+                "--comment",
+            ]
         };
         (text, &["-F", "--body-file", "--notes-file"], &[])
     };
@@ -824,12 +846,7 @@ fn parse(command: &str) -> Vec<Simple> {
     let mut redirect: Option<char> = None;
     let mut index = 0;
 
-    fn push_piece(
-        word: &mut Option<Word>,
-        raw: String,
-        expands: bool,
-        source_start: usize,
-    ) {
+    fn push_piece(word: &mut Option<Word>, raw: String, expands: bool, source_start: usize) {
         word.get_or_insert_with(Word::default).pieces.push(Piece {
             raw,
             expands,

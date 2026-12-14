@@ -131,7 +131,7 @@ if [ -n "$required" ]; then
     if [ "${o1:-0}" -lt "${n1:-0}" ] || { [ "${o1:-0}" -eq "${n1:-0}" ] && [ "${o2:-0}" -lt "${n2:-0}" ]; } ||
       { [ "${o1:-0}" -eq "${n1:-0}" ] && [ "${o2:-0}" -eq "${n2:-0}" ] && [ "${o3:-0}" -lt "${n3:-0}" ]; }; then
       echo "paw: the platform reports claude $reported, and this unit was tested on claude $required, so it stops: install claude $required or later" >&2
-      exit 3
+@GUARD_STOP@      exit 3
     fi
   fi
 fi
@@ -218,13 +218,24 @@ def launcher(name: str, unit: dict, host: str) -> str:
     run = CLAUDE_RUN if host == "claude" else PI_RUN
     if host == "claude":
         probe = "".join(f"  {line}\n" if line else "\n" for line in PROBE.splitlines())
+        guards = facts.get("guards")
+        guard_stop = (
+            f'      case "$1" in\n'
+            f'      {guards})\n'
+            f'        cat >/dev/null 2>&1\n'
+            f'        exit 2\n'
+            f'        ;;\n'
+            f'      esac\n'
+            if guards
+            else ""
+        )
         text += (
             CLAUDE_CACHE_READ.replace("@NAME@", name)
             + probe
             + CLAUDE_FIND
             + CORE_PROBE
             + CLAUDE_CACHE_WRITE
-            + CLAUDE_PLATFORM
+            + CLAUDE_PLATFORM.replace("@GUARD_STOP@", guard_stop)
         )
     else:
         text += PROBE

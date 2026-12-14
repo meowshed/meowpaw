@@ -280,7 +280,10 @@ pub(crate) fn command_of(part: &[String]) -> Vec<&str> {
                         i += 1;
                         break;
                     }
-                    if matches!(arg, "-u" | "-C" | "-S" | "--unset" | "--chdir" | "--split-string") {
+                    if matches!(
+                        arg,
+                        "-u" | "-C" | "-S" | "--unset" | "--chdir" | "--split-string"
+                    ) {
                         i += 2;
                     } else if assignment(arg) || arg.starts_with('-') {
                         i += 1;

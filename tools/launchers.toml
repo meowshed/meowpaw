@@ -150,6 +150,7 @@ exit 3
 
 [launcher.meow-git]
 subcommand = 'git'
+guards = 'commit-guard | push-guard | irreversible-guard'
 comment = [
   "Where there is none, it denies the command and says how to install the",
   "binary, because a guard that lets a call through for a missing binary lets",
@@ -177,6 +178,7 @@ exit 0
 
 [launcher.meow-github]
 subcommand = 'github'
+guards = 'governance-guard | irreversible-guard'
 comment = [
   "Where there is none, it reports the history as unread, because a history",
   "nobody read must never read as one that holds nothing, and each guard the",
@@ -286,6 +288,7 @@ esac
 
 [launcher.meow-loop]
 subcommand = 'loop'
+guards = 'guard'
 comment = [
   "Where there is none, it reports the run as unresolved and starts nothing,",
   "because a run nobody could start must never read as one that ended.",
@@ -388,6 +391,7 @@ usage = 'meow-mise status | bind | check'
 
 [launcher.meow-prose-gate]
 subcommand = 'prose'
+guards = 'check'
 comment = [
   "Where there is none, it denies the publish and says how to install the",
   "binary, because a guard that lets a call through for a missing binary lets",
@@ -496,6 +500,7 @@ usage = 'meow-typescript status | bind [<directory>] | check [<directory>]'
 
 [launcher.meow-unattended]
 subcommand = 'unattended'
+guards = 'guard'
 comment = [
   "Where there is none, it reports the repository as unresolved, because a",
   "report nobody could make must never read as one that found nothing, and",

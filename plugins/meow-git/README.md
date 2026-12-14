@@ -48,9 +48,10 @@ require_signatures = true
 When Claude Code runs `git commit` on the trunk, the pack refuses it and says
 to take a branch. On any other branch the commit runs.
 
-When Claude Code runs `git push`, the pack reads every commit reachable from
-the current head that no remote-tracking branch already has, and refuses the
-push if any of them fails, naming each failing commit:
+When Claude Code runs `git push`, the pack reads every commit the push would
+publish, from the refspecs it names or else the current head, that no
+remote-tracking branch already has, and refuses the push if any of them fails,
+naming each failing commit:
 
 ```text
 meow-git: refused the push; 1 problem in the 2 commits it would publish:
@@ -88,8 +89,7 @@ nothing.
 
 <!-- host-specific: claude -->
 
-Nothing in context: the pack is three hooks. The two guards run only on their
-own command, and the one that asks before a push reads the text of every Bash
+Nothing in context: the pack is three hooks that read the text of each Bash
 command, which loads nothing into context. A push takes one message check and one signature check per commit.
 The program is a native binary shipped inside the pack, so it needs nothing
 installed on the machine; on a machine the pack carries no binary for, it denies the
