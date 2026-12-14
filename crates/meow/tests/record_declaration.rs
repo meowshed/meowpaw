@@ -542,3 +542,34 @@ fn an_artifact_from_a_tracker_is_reported_as_not_built_yet() {
     );
     assert!(!text.contains("resolves to nothing"), "{text}");
 }
+
+/// ADR-5000, REQ-5418, REQ-5420: a declared directory without any README.md
+/// passes `paw check`, and `paw index` computes every non-archived kind on demand.
+#[test]
+fn declared_directory_needs_no_readme_index_and_paw_index_computes_it() {
+    let dir = moved(
+        "no-readme-index",
+        "[record.decision]\ndir = \"docs/adr\"\nareas = [\"payments\", \"auth\"]\n",
+        "docs/adr",
+        ["docs/adr/payments", "docs/adr/auth"],
+    );
+    let root = dir.0.join("project");
+    for rel in [
+        "README.md",
+        "research/README.md",
+        "requirements/README.md",
+        "docs/adr/README.md",
+    ] {
+        std::fs::remove_file(root.join(rel)).unwrap();
+    }
+    let check = paw(&dir.0, &["check"]);
+    assert_eq!(check.status.code(), Some(0), "{}", said(&check));
+    let index = paw(&dir.0, &["index", "decision"]);
+    let text = stdout(&index);
+    assert_eq!(index.status.code(), Some(0), "{}", said(&index));
+    assert!(
+        text.contains("payments/ADR-0010-a-choice.md")
+            && text.contains("auth/ADR-0020-another-choice.md"),
+        "{text}"
+    );
+}

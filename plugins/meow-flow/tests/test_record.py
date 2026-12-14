@@ -3072,5 +3072,81 @@ class ResetSkill(unittest.TestCase):
                 self.assertIn(command, text, f"{tree}: {command}")
 
 
+class OnDemandIndex(unittest.TestCase):
+    """ADR-5000, REQ-5418, REQ-5420: no committed README.md index files are required or written; `paw index`
+    computes any non-archived prefixed kind directly from the tree on demand."""
+
+    def repo(self):
+        repository = Repository()
+        self.addCleanup(repository.tmp.cleanup)
+        return repository
+
+    def test_check_passes_with_no_readme_index_files(self):
+        """REQ-5420: deleting every record README.md index leaves `paw check` clean with six checks."""
+        repository = self.repo()
+        for rel in ("README.md", "research/README.md", "requirements/README.md", "adrs/README.md"):
+            (repository.root / rel).unlink()
+        done = repository.run("check")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertNotIn("index:", done.stdout)
+        for check in ("front-matter", "identifiers", "relations", "coverage", "shape", "rules"):
+            self.assertIn(f"{check}: 0 findings", done.stdout)
+
+    def test_index_prints_every_non_archived_kind_on_demand_and_rejects_write(self):
+        """REQ-5418, REQ-0525, REQ-2870: `paw index [<kind>]` computes every kind on stdout, orders
+        specifications topologically by citation, and refuses `--write`."""
+        repository = self.repo()
+        for rel in ("README.md", "research/README.md", "requirements/README.md", "adrs/README.md"):
+            (repository.root / rel).unlink()
+        repository.write(
+            "specs/SPC-0002-base.md",
+            "---\nid: SPC-0002\nartifact: spec\nstatus: live\nrevised: 2026-01-01\nstates: [REQ-0001]\n---\n\n"
+            "# Base\n\n## Scope\n\nBase scope.\n\n## Boundary\n\nB.\n\n## Behaviour\n\nB.\n\n## Failure paths\n\nF.\n",
+        )
+        repository.edit("specs/SPC-0001-a-part.md", "## Scope\n\nText.", "## Scope\n\nBuilds on SPC-0002.")
+
+        spec_out = repository.run("index", "specification")
+        self.assertEqual(spec_out.returncode, 0, spec_out.stdout + spec_out.stderr)
+        self.assertLess(spec_out.stdout.index("SPC-0002"), spec_out.stdout.index("SPC-0001"), spec_out.stdout)
+
+        for kind, expected_id in (
+            ("research", "RES-0001"),
+            ("requirement", "REQ-0001"),
+            ("decision", "ADR-0001"),
+            ("defect", "BUG-0001"),
+        ):
+            with self.subTest(kind=kind):
+                done = repository.run("index", kind)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn(expected_id, done.stdout)
+
+        all_out = repository.run("index")
+        self.assertEqual(all_out.returncode, 0, all_out.stdout + all_out.stderr)
+        for expected_id in ("SPC-0002", "SPC-0001", "RES-0001", "REQ-0001", "ADR-0001", "BUG-0001"):
+            self.assertIn(expected_id, all_out.stdout)
+
+        refused = repository.run("index", "adr", "--write")
+        self.assertEqual(refused.returncode, 2, refused.stdout + refused.stderr)
+        self.assertFalse((repository.root / "adrs" / "README.md").exists())
+
+    def test_writing_commands_never_create_or_update_readme_indexes(self):
+        """REQ-5420: `paw approve` modifies only the record and writes no README.md."""
+        repository = self.repo()
+        for rel in ("README.md", "research/README.md", "requirements/README.md", "adrs/README.md"):
+            (repository.root / rel).unlink()
+        repository.write(
+            "adrs/ADR-0002-draft.md",
+            "---\nid: ADR-0002\nartifact: adr\nstatus: draft\nrevised: 2026-01-01\naddresses: [REQ-0001]\n---\n\n"
+            "# 2. A choice\n\n## Decision\n\nDecided.\n\n## Why\n\nWhy.\n\n## Alternatives\n\n"
+            "| Option | Why it lost |\n| --- | --- |\n| Do nothing | Lost. |\n\n## What it costs\n\nCost.\n\n"
+            "## What would reverse it\n\nCondition.\n\n## Consequences\n\nEffect.\n\n"
+            "## How I will know it was realised\n\n1. Check.\n\n## What this does not settle\n\n- Nothing.\n\n"
+            "## Plan\n\n1. Step.\n",
+        )
+        done = repository.run("approve", "ADR-0002")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertFalse((repository.root / "adrs" / "README.md").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
