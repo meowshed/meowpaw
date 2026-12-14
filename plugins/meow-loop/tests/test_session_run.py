@@ -10,6 +10,7 @@ shared binary through a data file, as an installed unit does, so a stale build
 beside the unit is never the program under test.
 """
 
+import hashlib
 import json
 import os
 import platform
@@ -455,6 +456,153 @@ class Deprecated(Session):
         """TSK-4100 criterion 7: the first line `start` prints is the deprecation line."""
         done = subprocess.run([str(BIN), "start"], cwd=self.repo, capture_output=True, text=True, env=self.env)
         self.assertEqual(done.stdout.splitlines()[0], DEPRECATION, done.stdout + done.stderr)
+
+
+class SessionSafety(Guarding):
+    """BUG-1820: tamper sealing, fail-closed posture, gate enforcement and Bash path protection."""
+
+    def stop(self, session=SESSION):
+        return self.hook("stop", {"hook_event_name": "Stop", "session_id": session, "cwd": str(self.repo),
+                                  "stop_hook_active": False})
+
+    def test_tampered_run_toml_profile_or_settings_stops_unresolved(self):
+        """BUG-1820, REQ-0874, REQ-0876, REQ-2372: modifying run.toml, profile.toml, settings.json or removing
+        .seal stops the run as unresolved instead of continuing under altered terms."""
+        for kind in ("run.toml", "profile", "settings", "missing_seal"):
+            with self.subTest(kind=kind):
+                shutil.rmtree(self.state, ignore_errors=True)
+                self.write(".meowpaw/profile.toml", PROFILE)
+                self.write(".claude/settings.json", '{"permissions": {}}\n')
+                self.start()
+                table, directory = self.run_toml()
+                self.assertIn("profile_sha256", table)
+                self.assertIn("settings_sha256", table)
+                self.assertTrue((directory / ".seal").is_file())
+                if kind == "run.toml":
+                    (directory / "run.toml").write_text(
+                        (directory / "run.toml").read_text().replace("iterations = 3", "iterations = 999")
+                    )
+                elif kind == "profile":
+                    self.write(".meowpaw/profile.toml", PROFILE.replace("gates = []", 'gates = ["design"]'))
+                elif kind == "settings":
+                    self.write(".claude/settings.json", '{"permissions": {"allow": ["Bash(*)"]}}\n')
+                elif kind == "missing_seal":
+                    (directory / ".seal").unlink()
+                done, answer = self.stop()
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertNotEqual(answer.get("decision"), "block", answer)
+                self.assertIn("unresolved:", answer.get("systemMessage", ""))
+
+    def test_invalid_started_at_ends_unresolved_instead_of_disabling_hours(self):
+        """BUG-1820, REQ-0876: a malformed started_at stops unresolved rather than disabling --hours."""
+        self.start()
+        table, directory = self.run_toml()
+        text = (directory / "run.toml").read_text().replace(table["started_at"], "not-a-date")
+        (directory / "run.toml").write_text(text)
+        (directory / ".seal").write_text(hashlib.sha256(text.encode()).hexdigest() + "\n")
+        done, answer = self.stop()
+        self.assertNotEqual(answer.get("decision"), "block", answer)
+        self.assertIn("unresolved:", answer.get("systemMessage", ""))
+
+    def test_non_finite_bounds_are_refused(self):
+        """BUG-1820, REQ-0870, REQ-0876: 400-digit bounds are refused and start no run."""
+        huge = "9" * 400
+        for flag in ("--hours", "--iterations"):
+            done, answer = self.prompt(f"/meow-loop:run {flag} {huge}")
+            self.assertEqual(self.runs(), [])
+            self.assertIn("unresolved:", answer.get("systemMessage", ""))
+
+    def test_unreadable_or_corrupt_profile_fails_closed_during_active_run(self):
+        """BUG-1820, REQ-2388, REQ-3718: a broken profile during an active run fails closed."""
+        self.start()
+        self.write(".meowpaw/profile.toml", "[unattended\n")
+        self.assertEqual(self.guard("Bash", command="git push origin main"), "deny")
+        self.assertEqual(self.guard("Edit", file_path=str(self.repo / "notes.md")), "deny")
+
+    def test_guard_enforces_posture_gates_on_edits_and_paw_approve(self):
+        """BUG-1820, REQ-2372, REQ-2406: approving a draft outside posture.gates is denied across Edit, Write,
+        topic files, NotebookEdit and Bash `paw approve`; a gate named in posture.gates is allowed."""
+        adr_path = self.repo / "project/adrs/ADR-0002-a-choice.md"
+        adr_draft = (front(id="ADR-0002", artifact="adr", status="draft", revised="2026-01-01",
+                           addresses="[REQ-0001]") + "\n# 2. A choice\n")
+        req_path = self.repo / "project/requirements/REQ-0009-a-draft.md"
+        req_draft = requirement("REQ-0009", status="draft")
+        topic_path = self.repo / "project/requirements/topic.md"
+        topic_draft = (front(artifact="requirements", topic="topic", revised="2026-01-01")
+                       + "\n# Topic\n\n## REQ-0010\n\n- class: functional\n- status: draft\n\nIt MUST.\n")
+        self.write("project/adrs/ADR-0002-a-choice.md", adr_draft)
+        self.write("project/requirements/REQ-0009-a-draft.md", req_draft)
+        self.write("project/requirements/topic.md", topic_draft)
+        self.start()
+        self.assertEqual(
+            self.guard("Edit", file_path=str(adr_path), old_string="status: draft", new_string="status: approved"),
+            "deny",
+        )
+        self.assertEqual(
+            self.guard("Write", file_path=str(adr_path), content=adr_draft.replace("status: draft", "status: approved")),
+            "deny",
+        )
+        self.assertEqual(
+            self.guard("Edit", file_path=str(topic_path), old_string="- status: draft", new_string="- status: approved"),
+            "deny",
+        )
+        self.assertEqual(self.guard("Bash", command="paw approve ADR-0002"), "deny")
+        self.assertEqual(self.guard("Bash", command="plugins/meow-flow/bin/paw record approve REQ-0009"), "deny")
+        self.assertEqual(
+            self.guard("NotebookEdit", notebook_path=str(self.repo / ".meowpaw" / "profile.toml")),
+            "deny",
+        )
+
+        # With gates = ["design"], approving an ADR is allowed, while approving a requirement stays denied.
+        shutil.rmtree(self.state, ignore_errors=True)
+        self.write(".meowpaw/profile.toml", PROFILE.replace("gates = []", 'gates = ["design"]'))
+        self.start()
+        self.assertIsNone(
+            self.guard("Edit", file_path=str(adr_path), old_string="status: draft", new_string="status: approved"),
+        )
+        self.assertIsNone(self.guard("Bash", command="paw approve ADR-0002"))
+        self.assertEqual(
+            self.guard("Edit", file_path=str(req_path), old_string="status: draft", new_string="status: approved"),
+            "deny",
+        )
+        self.assertEqual(self.guard("Bash", command="paw approve REQ-0009"), "deny")
+
+    def test_guard_restricts_progress_and_report_to_active_run(self):
+        """BUG-1820, REQ-0874: another run's progress.md and report.md are denied while a run is active."""
+        self.start()
+        _, active = self.run_toml()
+        other = active.parent / "00000000000000000001"
+        (other / "progress").mkdir(parents=True)
+        (other / "progress" / "progress.md").write_text("")
+        (other / "report.md").write_text("")
+        self.assertIsNone(self.guard("Edit", file_path=str(active / "progress" / "progress.md")))
+        self.assertIsNone(self.guard("Write", file_path=str(active / "report.md")))
+        self.assertEqual(self.guard("Edit", file_path=str(other / "progress" / "progress.md")), "deny")
+        self.assertEqual(self.guard("Write", file_path=str(other / "report.md")), "deny")
+
+    def test_guard_denies_bash_mutations_of_protected_paths(self):
+        """BUG-1820, REQ-0874, REQ-3718: Bash writes to .meowpaw/, .claude/ or the runs directory are denied,
+        while read-only inspection is allowed."""
+        self.start()
+        _, directory = self.run_toml()
+        for command in (
+            "echo x > .meowpaw/profile.toml",
+            "sed -i '' 's/false/true/' .meowpaw/profile.toml",
+            "tee .claude/settings.json",
+            f"rm {directory / 'run.toml'}",
+            f"echo x >> {directory / 'run.toml'}",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(self.guard("Bash", command=command), "deny")
+        for command in ("cat .meowpaw/profile.toml", "git status"):
+            with self.subTest(command=command):
+                self.assertIsNone(self.guard("Bash", command=command))
+
+    def test_hooks_json_covers_notebook_edit(self):
+        """BUG-1820, REQ-3718: PreToolUse matcher includes NotebookEdit."""
+        hooks = json.loads((UNIT / "hooks" / "hooks.json").read_text())["hooks"]["PreToolUse"]
+        matchers = set(hooks[0]["matcher"].split("|"))
+        self.assertIn("NotebookEdit", matchers)
 
 
 if __name__ == "__main__":

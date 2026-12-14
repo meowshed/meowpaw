@@ -2411,4 +2411,46 @@ mod tests {
         }
         assert!(bounds(&["--iterations", "3"]).unwrap().tokens.is_none());
     }
+
+    /// BUG-1820, REQ-0870, REQ-0876: overflowing or non-finite bounds are
+    /// refused rather than saturating to `i64::MAX` or `f64::INFINITY`.
+    #[test]
+    fn non_finite_or_overflowing_bounds_are_refused() {
+        let huge = "9".repeat(400);
+        for words in [
+            vec!["--iterations", huge.as_str()],
+            vec!["--iterations", "9223372036854775808"],
+            vec!["--hours", huge.as_str()],
+            vec!["--hours", "1e308"],
+            vec!["--hours", "1."],
+            vec!["--hours", ".5"],
+        ] {
+            let errors = bounds(&words).err().unwrap_or_default();
+            assert!(
+                errors.iter().any(|e| e.contains("is not a number above 0")),
+                "{words:?} gave {errors:?}"
+            );
+        }
+    }
+
+    /// BUG-1820, REQ-0876: malformed timestamps return `None` instead of
+    /// computing nonsense seconds.
+    #[test]
+    fn malformed_epoch_returns_none() {
+        assert_eq!(epoch("2026-01-01T00:00:00Z"), Some(1_767_225_600));
+        for bad in [
+            "2026-13-01T00:00:00Z",
+            "2026-00-01T00:00:00Z",
+            "2026-01-32T00:00:00Z",
+            "2026-01-00T00:00:00Z",
+            "2026-01-01T24:00:00Z",
+            "2026-01-01T00:60:00Z",
+            "2026-01-01T00:00:61Z",
+            "2026-01-01T00:00:00",
+            "2026-01-01T00:00:00Zextra",
+            "2026-01-01T00:00:00Z:00",
+        ] {
+            assert_eq!(epoch(bad), None, "{bad} should fail");
+        }
+    }
 }
