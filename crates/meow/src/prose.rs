@@ -556,15 +556,7 @@ fn publishing(simple: &Simple) -> Option<Published> {
                 "--comment",
             ]
         } else {
-            &[
-                "-t",
-                "--title",
-                "-b",
-                "--body",
-                "-n",
-                "--notes",
-                "--comment",
-            ]
+            &["-t", "--title", "-b", "--body", "-n", "--notes"]
         };
         (text, &["-F", "--body-file", "--notes-file"], &[])
     };
@@ -1334,6 +1326,10 @@ mod tests {
         );
         assert_eq!(
             rules("gh issue close 5 --comment \"silver bullet\""),
+            vec![("P1", "silver bullet".to_string())]
+        );
+        assert_eq!(
+            rules("gh pr review 5 --comment -b \"silver bullet\""),
             vec![("P1", "silver bullet".to_string())]
         );
         assert_eq!(

@@ -3,7 +3,18 @@ id: BUG-1810
 artifact: bug
 status: approved
 severity: critical
-violates: [REQ-1292, REQ-1314, REQ-1420, REQ-1738, REQ-2406, REQ-2576, REQ-2710, REQ-3183, REQ-3718]
+violates:
+  [
+    REQ-1292,
+    REQ-1314,
+    REQ-1420,
+    REQ-1738,
+    REQ-2406,
+    REQ-2576,
+    REQ-2710,
+    REQ-3183,
+    REQ-3718,
+  ]
 enters: implement
 found: 2026-12-13
 revised: 2026-12-13
