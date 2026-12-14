@@ -568,7 +568,7 @@ record answers what the project decided for every part (REQ-3046).
 | `paw done` on a record not approved, a decision with no plan, or a defect whose Closed by names no check | Refused, with the reason, exit 1                                                     |
 | `paw reset --write` with changes no commit has                                                           | Refused, nothing written, exit 1                                                     |
 | `paw check frozen` on a record outside the repository                                                    | Nothing is compared                                                                  |
-| An unknown check named                                                                                   | An error naming the seven checks, exit 2                                             |
+| An unknown check named                                                                                   | An error naming the six checks, exit 2                                               |
 | No binary for the machine, or no layout                                                                  | The record is reported as not checked, exit 3                                        |
 
 ## Questions

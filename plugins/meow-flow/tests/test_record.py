@@ -1237,7 +1237,7 @@ class ReadOnly(unittest.TestCase):
     """ADR-1200: the commands that read the record write nothing, and repeat themselves."""
 
     COMMANDS = (["check"], ["check", "frozen"], ["status"], ["status", "--waiting"], ["ready", "design", "REQ-0001"],
-                ["template", "adr"], ["show", "REQ-0001"], ["index", "requirement"], ["new", "adr"],
+                ["template", "adr"], ["show", "REQ-0001"], ["index"], ["index", "requirement"], ["new", "adr"],
                 ["find", "task"], ["count"])
 
     def tree(self, root):
@@ -3093,22 +3093,129 @@ class OnDemandIndex(unittest.TestCase):
         self.assertFalse((repository.root / "adrs" / "README.md").exists())
 
     def test_writing_commands_never_create_or_update_readme_indexes(self):
-        """REQ-5420: `paw approve` modifies only the record and writes no README.md."""
-        repository = self.repo()
-        for rel in ("README.md", "research/README.md", "requirements/README.md", "adrs/README.md"):
-            (repository.root / rel).unlink()
-        repository.write(
-            "adrs/ADR-0002-draft.md",
+        """REQ-5420: `approve`, `withdraw` and `done` never create a missing README.md or touch an existing one."""
+        draft_adr = (
             "---\nid: ADR-0002\nartifact: adr\nstatus: draft\nrevised: 2026-01-01\naddresses: [REQ-0001]\n---\n\n"
             "# 2. A choice\n\n## Decision\n\nDecided.\n\n## Why\n\nWhy.\n\n## Alternatives\n\n"
             "| Option | Why it lost |\n| --- | --- |\n| Do nothing | Lost. |\n\n## What it costs\n\nCost.\n\n"
             "## What would reverse it\n\nCondition.\n\n## Consequences\n\nEffect.\n\n"
             "## How I will know it was realised\n\n1. Check.\n\n## What this does not settle\n\n- Nothing.\n\n"
-            "## Plan\n\n1. Step.\n",
+            "## Plan\n\n1. Step.\n"
         )
-        done = repository.run("approve", "ADR-0002")
-        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertFalse((repository.root / "adrs" / "README.md").exists())
+        replacement_req = CLEAN["requirements/REQ-0001-an-obligation.md"].replace("REQ-0001", "REQ-0003")
+
+        # 1. With no README.md files present, approve, done and withdraw create none.
+        repository = self.repo()
+        for rel in ("README.md", "research/README.md", "requirements/README.md", "adrs/README.md"):
+            (repository.root / rel).unlink()
+        repository.write("adrs/ADR-0002-draft.md", draft_adr)
+        repository.write("requirements/REQ-0003-replacement.md", replacement_req)
+        self.assertEqual(repository.run("approve", "ADR-0002").returncode, 0)
+        self.assertEqual(repository.run("done", "ADR-0002", "--pr", "42").returncode, 0)
+        self.assertEqual(
+            repository.run("withdraw", "REQ-0001", "--by", "ADR-0002", "--replaced-by", "REQ-0003").returncode,
+            0,
+        )
+        for rel in ("README.md", "adrs/README.md", "requirements/README.md"):
+            self.assertFalse((repository.root / rel).exists(), rel)
+
+        # 2. With pre-existing README.md carrying old index markers, none is modified.
+        marked = "# Orientation\n\n<!-- meow-flow index -->\nstale\n<!-- /meow-flow index -->\n"
+        repository2 = self.repo()
+        repository2.write("adrs/README.md", marked)
+        repository2.write("requirements/README.md", marked)
+        repository2.write("adrs/ADR-0002-draft.md", draft_adr)
+        repository2.write("requirements/REQ-0003-replacement.md", replacement_req)
+        self.assertEqual(repository2.run("approve", "ADR-0002").returncode, 0)
+        self.assertEqual(repository2.run("done", "ADR-0002", "--pr", "42").returncode, 0)
+        self.assertEqual(
+            repository2.run("withdraw", "REQ-0001", "--by", "ADR-0002", "--replaced-by", "REQ-0003").returncode,
+            0,
+        )
+        self.assertEqual((repository2.root / "adrs/README.md").read_text(encoding="utf-8"), marked)
+        self.assertEqual((repository2.root / "requirements/README.md").read_text(encoding="utf-8"), marked)
+
+    def test_index_handles_insight_custom_kinds_refusals_fences_cycles_and_empty_record(self):
+        """REQ-5418, REQ-0525: insight & declared kinds index on demand; archived/prefixless exit 1;
+        unknown/flags/extra args exit 2; fenced spec IDs don't skew order; cycles don't drop specs;
+        empty record prints every indexable kind while populated record omits empty kinds."""
+        profile = (
+            '[record]\nroot = "project"\n\n'
+            '[record.kinds.narrative]\nprefix = "NAR"\nlifetime = "record"\n'
+            'template = ".meowpaw/templates/narrative.md"\n'
+        )
+        repository = Repository(profile=profile)
+        self.addCleanup(repository.tmp.cleanup)
+        tpl = repository.path / ".meowpaw/templates/narrative.md"
+        tpl.parent.mkdir(parents=True, exist_ok=True)
+        tpl.write_text("---\nid: NAR-0000\nartifact: narrative\nstatus: draft\nrevised: 2026-01-01\n---\n", encoding="utf-8")
+        repository.write(
+            "narrative/NAR-0001-story.md",
+            "---\nid: NAR-0001\nartifact: narrative\nstatus: approved\nrevised: 2026-01-01\n---\n\n# A story\n",
+        )
+        repository.write(
+            "insights/INS-0001-pattern.md",
+            "---\nid: INS-0001\nartifact: insight\nstatus: approved\nrevised: 2026-01-01\n---\n\n"
+            "# Four clear words here\n\n## Evidence\n\nMeasured 2 runs.\n\n## What looked right\n\nT.\n\n## The pattern\n\nP.\n",
+        )
+
+        # Insight and user-declared custom kind both index on demand.
+        for kind, expected_id in (("insight", "INS-0001"), ("narrative", "NAR-0001"), ("NAR", "NAR-0001")):
+            done = repository.run("index", kind)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            self.assertIn(expected_id, done.stdout)
+
+        # Archived and prefixless kinds exit 1; unknown, flags and extra args exit 2.
+        for non_indexable in ("epic", "task", "vision", "mapping", "onboarding"):
+            done = repository.run("index", non_indexable)
+            self.assertEqual(done.returncode, 1, f"{non_indexable}: {done.stdout}{done.stderr}")
+            self.assertIn("has no index", done.stdout)
+        for bad_args in (["bogus"], ["-x"], ["--write"], ["adr", "extra"]):
+            done = repository.run("index", *bad_args)
+            self.assertEqual(done.returncode, 2, f"{bad_args}: {done.stdout}{done.stderr}")
+
+        # Fenced spec citations do not invert reading order; cycles keep every spec deterministically.
+        spec2 = (
+            "---\nid: SPC-0002\nartifact: spec\nstatus: live\nrevised: 2026-01-01\nstates: [REQ-0001]\n---\n\n"
+            "# Second\n\n## Scope\n\n```\nSPC-0003\n```\n\n## Boundary\n\nB.\n\n## Behaviour\n\nB.\n\n## Failure paths\n\nF.\n"
+        )
+        spec3 = (
+            "---\nid: SPC-0003\nartifact: spec\nstatus: live\nrevised: 2026-01-01\nstates: [REQ-0001]\n---\n\n"
+            "# Third\n\n## Scope\n\nIndependent.\n\n## Boundary\n\nB.\n\n## Behaviour\n\nB.\n\n## Failure paths\n\nF.\n"
+        )
+        repository.write("specs/SPC-0002-second.md", spec2)
+        repository.write("specs/SPC-0003-third.md", spec3)
+        fenced_out = repository.run("index", "specification")
+        self.assertEqual(fenced_out.returncode, 0, fenced_out.stdout + fenced_out.stderr)
+        self.assertLess(fenced_out.stdout.index("SPC-0002"), fenced_out.stdout.index("SPC-0003"), fenced_out.stdout)
+
+        # Create a 2-cycle between SPC-0002 and SPC-0003; both remain listed in identifier order.
+        repository.edit("specs/SPC-0002-second.md", "```\nSPC-0003\n```", "See SPC-0003.")
+        repository.edit("specs/SPC-0003-third.md", "Independent.", "See SPC-0002.")
+        cycle_out = repository.run("index", "specification")
+        self.assertEqual(cycle_out.returncode, 0, cycle_out.stdout + cycle_out.stderr)
+        self.assertIn("SPC-0001", cycle_out.stdout)
+        self.assertIn("SPC-0002", cycle_out.stdout)
+        self.assertIn("SPC-0003", cycle_out.stdout)
+        self.assertLess(cycle_out.stdout.index("SPC-0001"), cycle_out.stdout.index("SPC-0002"), cycle_out.stdout)
+        self.assertLess(cycle_out.stdout.index("SPC-0002"), cycle_out.stdout.index("SPC-0003"), cycle_out.stdout)
+
+        # Populated record omits empty kinds in no-arg `paw index`; empty record prints all indexable kinds.
+        (repository.root / "insights/INS-0001-pattern.md").unlink()
+        populated = repository.run("index")
+        self.assertEqual(populated.returncode, 0, populated.stdout + populated.stderr)
+        self.assertNotIn("# insight", populated.stdout)
+
+        empty_repo = Repository()
+        self.addCleanup(empty_repo.tmp.cleanup)
+        for path in list(empty_repo.root.rglob("*.md")):
+            if path.name != "vision.md":
+                path.unlink()
+        empty_out = empty_repo.run("index")
+        self.assertEqual(empty_out.returncode, 0, empty_out.stdout + empty_out.stderr)
+        for kind in ("specification", "research", "requirement", "decision", "defect", "insight"):
+            self.assertIn(f"# {kind}", empty_out.stdout)
+        self.assertIn("0 research records in all.", empty_out.stdout)
 
 
 if __name__ == "__main__":

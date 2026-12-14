@@ -199,7 +199,8 @@ table with one row per artifact ordered by identifier, naming the artifact,
 what it concluded from its own summary or statement, and its stored status only
 (REQ-2870, REQ-2872, REQ-2873). A trailing line names each artifact an
 amendment changed and the record that amended it. With no kind argument,
-`paw index` prints every non-archived prefixed kind in order.
+`paw index` prints every populated non-archived prefixed kind in order, or every
+non-archived prefixed kind when the record holds none.
 
 ### Searching
 
@@ -288,8 +289,9 @@ identifier (REQ-0690, REQ-0694, REQ-0696, REQ-0716).
 | A deleted identifier                                       | `show` names the path and the commit that hold it, exit 0       |
 | An identifier of a kind out of use or sourced elsewhere    | `show` names the key that decides it, exit 3                    |
 | No identifier given                                        | Usage, exit 2                                                   |
-| `index` for a kind the layout gives no index               | It says so, exit 1                                              |
-| `index --write` where the index file has no markers        | It names the marker it needs, exit 1                            |
+| `index` for an archived or prefixless kind                 | It says so, exit 1                                              |
+| `index` for a kind out of use or sourced elsewhere         | It names the key that decides it, exit 3                        |
+| `index` with a flag or extra argument (such as `--write`)  | Usage, exit 2                                                   |
 | `index` or `new` for a kind it doesn't know                | It names the kinds, exit 2                                      |
 | `new requirement` with no `--topic`                        | It asks for the topic, exit 2                                   |
 | `new epic` or `new task`                                   | Refused, saying a decision or a defect carries its plan, exit 1 |

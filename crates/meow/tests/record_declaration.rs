@@ -568,8 +568,42 @@ fn declared_directory_needs_no_readme_index_and_paw_index_computes_it() {
     let text = stdout(&index);
     assert_eq!(index.status.code(), Some(0), "{}", said(&index));
     assert!(
-        text.contains("payments/ADR-0010-a-choice.md")
-            && text.contains("auth/ADR-0020-another-choice.md"),
+        text.contains("[ADR-0010](docs/adr/payments/ADR-0010-a-choice.md)")
+            && text.contains("[ADR-0020](docs/adr/auth/ADR-0020-another-choice.md)"),
         "{text}"
     );
+}
+
+/// REQ-5708, SPC-1410: `paw index` exits 3 and prints `unavailable:` when a kind
+/// is disabled (`enabled = false`) or sourced from an external tracker.
+#[test]
+fn paw_index_exits_3_for_disabled_and_external_kinds() {
+    let disabled = without(
+        "index-disabled",
+        "[record.research]\nenabled = false\n",
+        "research",
+    );
+    for args in [&["index", "research"][..], &["index"]] {
+        let done = paw(&disabled.0, args);
+        let text = said(&done);
+        assert_eq!(done.status.code(), Some(3), "{args:?}: {text}");
+        assert!(
+            text.contains("unavailable:") && text.contains("record.research.enabled"),
+            "{args:?}: {text}"
+        );
+    }
+    let external = without(
+        "index-external",
+        "[sources.jira]\nkind = \"jira\"\nsite = \"acme.atlassian.net\"\n\n[record.requirement]\nsource = \"jira\"\n",
+        "requirements",
+    );
+    for args in [&["index", "requirement"][..], &["index"]] {
+        let done = paw(&external.0, args);
+        let text = said(&done);
+        assert_eq!(done.status.code(), Some(3), "{args:?}: {text}");
+        assert!(
+            text.contains("unavailable:") && text.contains("record.requirement.source"),
+            "{args:?}: {text}"
+        );
+    }
 }

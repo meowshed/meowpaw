@@ -195,9 +195,9 @@ record you named. `done` refuses a record that isn't approved, a decision that
 addresses work with no plan, and a defect whose Closed by names no check.
 `withdraw` writes the
 tombstone, the status and today's date, and deletes a requirement held as a
-section of its topic's file, which the decision that ends it names. Each command changes only the lines it
-owns and regenerates the index of each kind it touched, and a result passes
-`paw check` without the command, so you can still edit a record in your editor.
+section of its topic's file, which the decision that ends it names. Each command
+changes only the lines it owns, and a result passes `paw check` without the
+command, so you can still edit a record in your editor.
 
 ## Grouped requirements
 

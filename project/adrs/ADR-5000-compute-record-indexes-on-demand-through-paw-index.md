@@ -85,10 +85,10 @@ The owner instructed on 2026-12-14 to remove committed record indexes in
 - `SPC-1070`, `SPC-1080`, `SPC-1090`, `SPC-1100` and `SPC-1410` are updated to
   describe on-demand `paw index [<kind>]` and the removal of committed record
   indexes and `paw check index`.
-- `plugins/meow-flow/lib/layout.toml`, `packages/meow-flow/lib/layout.toml`,
-  `plugins/meow-loop/lib/layout.toml` and `packages/meow-loop/lib/layout.toml`
-  drop all `index = "..."` keys while keeping `index_name = "README.md"` so
-  orientation `README.md` files continue to be skipped during record walks.
+- `plugins/meow-flow/lib/layout.toml`, `packages/meow-flow/lib/layout.toml`
+  and `plugins/meow-loop/lib/layout.toml` drop all `index = "..."` keys while
+  keeping `index_name = "README.md"` so orientation `README.md` files continue
+  to be skipped during record walks.
 - `crates/meow/src/record.rs` (and `record/declaration.rs`, `tests/writes.rs`,
   `docs/interface.md`) drops `paw check index`, `paw index --write`, and
   post-write index regeneration, and extends `paw index [<kind>]` to render
@@ -133,13 +133,13 @@ The owner instructed on 2026-12-14 to remove committed record indexes in
    with no argument), `paw index <kind> --write` is rejected, and `paw approve`
    writes no `README.md`.
 2. Update `crates/meow/src/record.rs`, `crates/meow/src/record/declaration.rs`,
-   `crates/meow/tests/writes.rs`, and all four `layout.toml` copies
-   (`plugins/meow-{flow,loop}/lib/layout.toml` and
-   `packages/meow-{flow,loop}/lib/layout.toml`).
+   `crates/meow/tests/writes.rs`, and all three `layout.toml` copies
+   (`plugins/meow-flow/lib/layout.toml`, `packages/meow-flow/lib/layout.toml`
+   and `plugins/meow-loop/lib/layout.toml`).
 3. Update `SPC-1070`, `SPC-1080`, `SPC-1090`, `SPC-1100`, `SPC-1410`,
    `docs/interface.md`, `README.md`, `CLAUDE.md`, `plugins/meow-flow/`,
-   `packages/meow-flow/`, `plugins/meow-loop/`, `packages/meow-loop/`,
-   delete `project/{requirements,adrs,research}/README.md`, trim
-   `project/README.md`, and update existing record tests.
+   `packages/meow-flow/`, `plugins/meow-loop/`, delete
+   `project/{requirements,adrs,research}/README.md`, trim `project/README.md`,
+   and update existing record tests.
 4. Run `mise run all`, resolve independent read-only review findings, open the
    pull request and mark `ADR-5000` done.

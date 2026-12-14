@@ -2758,8 +2758,7 @@ fn walk_up<'a>(
 
 /// Why a citation of `target` from `doc` is suspect, where it is: the target
 /// was revised after the citing record, or, for a kind that changes after
-/// approval or a kind's index, which is rewritten as its kind grows, was
-/// withdrawn or superseded (REQ-0141).
+/// approval or an orientation README, was withdrawn or superseded (REQ-0141).
 fn suspect(record: &Record, doc: &Doc, target: &Doc) -> Option<String> {
     let status = bare(target.value("status"));
     if target.is_index || CHANGE_AFTER_APPROVAL.contains(&kind_of(record, target)) {
@@ -3858,7 +3857,7 @@ pub(crate) fn changed_record_paths(record: &Record, held: &Held, root: &str) -> 
 /// step"). `paths` are the work tree's paths the call changed, with `/` for a
 /// separator, and `root` is the record root among them. A step writes the kind
 /// its row names, and a defect or an insight in every step. A file under the
-/// root that is no record, such as an index, is allowed in every step, and a
+/// root that is no record, such as an orientation README, is allowed in every step, and a
 /// path outside the root only in `implement`. A path that holds more than one record, as a
 /// link and its target do, is judged for each.
 #[cfg(feature = "loop")]
@@ -5013,8 +5012,9 @@ fn reading_order<'a>(docs: &[&'a Doc], prefix: &str) -> Vec<&'a Doc> {
     let mut in_degree: Vec<usize> = vec![0; docs.len()];
     for (u, doc) in docs.iter().enumerate() {
         let id = bare(doc.id());
+        let unfenced = without_fences(&doc.text);
         let cited: BTreeSet<&str> = own
-            .find_iter(&doc.text)
+            .find_iter(&unfenced)
             .map(|m| m.as_str())
             .filter(|c| *c != id)
             .collect();
@@ -5246,10 +5246,10 @@ fn index_command(rest: &[String]) -> u8 {
         let kind = &record.layout.kinds[k];
         if let Some(reason) = record.declaration.unavailable(&kind.name) {
             say!("unavailable: {reason}");
-            return FOUND;
+            return UNCHECKED;
         }
         let Some(block) = generate_index(&record, k) else {
-            say!("paw index: a {} has no index", kind.name);
+            say!("paw index: kind {} has no index", kind.name);
             return FOUND;
         };
         print!("{block}");
@@ -5305,7 +5305,7 @@ fn index_command(rest: &[String]) -> u8 {
             printed = true;
         }
     }
-    if any_unavailable { FOUND } else { CLEAN }
+    if any_unavailable { UNCHECKED } else { CLEAN }
 }
 
 /// The next identifier to allocate for a kind (ADR-1180): a requirement's
