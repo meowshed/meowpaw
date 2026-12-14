@@ -1,7 +1,8 @@
 ---
 id: BUG-1820
 artifact: bug
-status: approved
+status: done
+pr: 1182
 severity: critical
 violates:
   [
@@ -134,4 +135,14 @@ REQ-0870 through REQ-3718 and SPC-1201.
 
 ## Closed by
 
-Not closed.
+PR #1182 (`fix/loop-session-safety`): serialises session run state with
+`state.lock` and atomic renames, seals `run.toml`, `.meowpaw/profile.toml` and
+`.claude/settings.json` with verification in both `guard` and `stop`, fails
+closed on unreadable postures or layouts, enforces `[unattended] gates` across
+`Edit`, `Write`, `NotebookEdit`, grouped topic files and `Bash` `paw approve`,
+restricts run-directory notes to the active run, resolves dangling symlinks and
+case-folded paths, blocks Bash mutations of protected paths, validates finite
+bounds and `started_at`, removes the `off_step` panic, and updates `SPC-1201`
+and the Claude/Pi loop documentation. Verified by `mise run all` (151
+`test-loop` tests, 322 `test-flow` tests, 264 `test-tools` tests, all crate
+tests) and two read-only review rounds.
