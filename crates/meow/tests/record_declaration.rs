@@ -585,12 +585,20 @@ fn paw_index_exits_3_for_disabled_and_external_kinds() {
     );
     for args in [&["index", "research"][..], &["index"]] {
         let done = paw(&disabled.0, args);
-        let text = said(&done);
-        assert_eq!(done.status.code(), Some(3), "{args:?}: {text}");
+        let text = stdout(&done);
+        assert_eq!(done.status.code(), Some(3), "{args:?}: {}", said(&done));
         assert!(
             text.contains("unavailable:") && text.contains("record.research.enabled"),
             "{args:?}: {text}"
         );
+        if args == ["index"] {
+            assert!(
+                text.contains("# specification")
+                    && text.contains("# decision")
+                    && text.contains("ADR-0010"),
+                "{args:?} omitted available kinds after unavailable kind: {text}"
+            );
+        }
     }
     let external = without(
         "index-external",
@@ -599,11 +607,19 @@ fn paw_index_exits_3_for_disabled_and_external_kinds() {
     );
     for args in [&["index", "requirement"][..], &["index"]] {
         let done = paw(&external.0, args);
-        let text = said(&done);
-        assert_eq!(done.status.code(), Some(3), "{args:?}: {text}");
+        let text = stdout(&done);
+        assert_eq!(done.status.code(), Some(3), "{args:?}: {}", said(&done));
         assert!(
             text.contains("unavailable:") && text.contains("record.requirement.source"),
             "{args:?}: {text}"
         );
+        if args == ["index"] {
+            assert!(
+                text.contains("# specification")
+                    && text.contains("# decision")
+                    && text.contains("ADR-0010"),
+                "{args:?} omitted available kinds after unavailable kind: {text}"
+            );
+        }
     }
 }

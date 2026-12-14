@@ -257,9 +257,9 @@ prompted the work and not a dependency of the specification that reaches the
 defect through its descendants.
 
 A citation is suspect when its target's `revised` date is later than the
-citing record's own. A decision, a defect or an index as a target is suspect
-only when it is withdrawn or superseded, because each changes after approval by
-design, and a `supersedes` citation is never suspect. `check relations`
+citing record's own. A decision, a defect or an orientation `README.md` as a
+target is suspect only when it is withdrawn or superseded, because each changes
+after approval by design, and a `supersedes` citation is never suspect. `check relations`
 reports a suspect citation in a draft or a living artifact, and in an approved
 one `show` marks it in its `Names` list with the target's date (REQ-0141).
 
