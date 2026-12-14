@@ -605,6 +605,79 @@ class SessionSafety(Guarding):
         matchers = set(hooks[0]["matcher"].split("|"))
         self.assertIn("NotebookEdit", matchers)
 
+    def test_guard_fails_closed_mid_turn_when_seal_is_broken(self):
+        """BUG-1820, REQ-0874, REQ-2372: modifying profile.toml mid-turn breaks the seal immediately in guard."""
+        self.start()
+        self.write(".meowpaw/profile.toml", PROFILE.replace("gates = []", 'gates = ["design"]'))
+        self.assertEqual(self.guard("Edit", file_path=str(self.repo / "notes.md")), "deny")
+        self.assertEqual(self.guard("Bash", command="git status"), "deny")
+
+    def test_guard_blocks_shell_obfuscated_writes_and_approvals(self):
+        """BUG-1820, REQ-0874, REQ-2372, REQ-2406: >|, no-space >, <>, subshells, bash -c, cd + relative,
+        cp -t, quoted paw subcommands, quote-split/escaped/globbed IDs are all denied."""
+        self.start()
+        _, directory = self.run_toml()
+        for command in (
+            "echo x >| .meowpaw/profile.toml",
+            "echo x>.meowpaw/profile.toml",
+            "echo x> .meowpaw/profile.toml",
+            "cat>.meowpaw/profile.toml",
+            "exec <> .meowpaw/profile.toml",
+            "(rm .meowpaw/profile.toml)",
+            "{ rm .meowpaw/profile.toml; }",
+            "$(rm .meowpaw/profile.toml)",
+            "bash -c 'echo x > .meowpaw/profile.toml'",
+            "sh -c 'rm .meowpaw/profile.toml'",
+            "cd .meowpaw && echo x > profile.toml",
+            f"cd {directory} && rm run.toml",
+            "cp -t.meowpaw notes.md",
+            'paw "approve" ADR-0002',
+            'paw "record" approve ADR-0002',
+            "paw 'withdraw' REQ-0001 --by ADR-0002",
+            "bash -c 'paw approve ADR-0002'",
+            "(paw approve ADR-0002)",
+            "if true; then paw approve ADR-0002; fi",
+            "sudo paw approve ADR-0002",
+            r"paw approve A\DR-0002",
+            'paw approve A""DR-0002',
+            "paw approve {ADR-0002,}",
+            "paw approve [A]DR-0002",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(self.guard("Bash", command=command), "deny")
+
+    def test_guard_blocks_write_through_dangling_symlink_to_protected_path(self):
+        """BUG-1820, REQ-3718: a dangling symlink pointing into .claude/ is denied before the target exists."""
+        self.start()
+        link = self.repo / "evil.txt"
+        link.symlink_to(".claude/settings.json")
+        self.assertEqual(self.guard("Write", file_path=str(link), content='{"permissions": {}}'), "deny")
+
+    def test_grouped_topic_file_body_and_fence_bypasses_are_denied(self):
+        """BUG-1820, REQ-2372: grouped topic parsing matches parts_of() and can't be tricked by body lines or fences."""
+        topic_path = self.repo / "project/requirements/topic.md"
+        topic_draft = (front(artifact="requirements", topic="topic", revised="2026-01-01")
+                       + "\n# Topic\n\n## REQ-0010\n\n- class: functional\n- status: draft\n\nIt MUST.\n")
+        self.write("project/requirements/topic.md", topic_draft)
+        self.start()
+        tricky_body = topic_draft.replace("- status: draft", "- status: approved") + "\n- status: draft\n"
+        self.assertEqual(self.guard("Write", file_path=str(topic_path), content=tricky_body), "deny")
+        tricky_fence = topic_draft.replace("# Topic", "# Topic\n\n```").replace("- status: draft", "- status: approved")
+        self.assertEqual(self.guard("Write", file_path=str(topic_path), content=tricky_fence), "deny")
+
+    def test_approved_adr_marked_done_uses_implement_gate_not_design(self):
+        """BUG-1820, REQ-2372: marking an already-approved ADR done checks implement, not design."""
+        adr_path = self.repo / "project/adrs/ADR-0003-work.md"
+        adr_approved = (front(id="ADR-0003", artifact="adr", status="approved", revised="2026-01-01",
+                              addresses="[REQ-0001]") + "\n# 3. Work\n")
+        self.write("project/adrs/ADR-0003-work.md", adr_approved)
+        self.write(".meowpaw/profile.toml",
+                   PROFILE.replace("gates = []", 'gates = ["implement"]') + "amend_approved = true\n")
+        self.start()
+        self.assertIsNone(
+            self.guard("Edit", file_path=str(adr_path), old_string="status: approved", new_string="status: done"),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

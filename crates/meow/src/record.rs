@@ -3714,14 +3714,14 @@ fn decided(kind: &Kind, status: &str) -> bool {
 }
 
 /// The decided status an Edit or a Write would give the file at `path`, if it
-/// would give one, together with the posture gate that kind maps to, if any:
-/// `before` is the file on disk, if any, and `after` the text the edit would
-/// leave. A status counts only where it differs from the one on disk, and the
-/// kind comes from the file's directory under `root`, so `live` passes in a
-/// specification and not in a requirement (SPC-1201 "The status rule").
-/// Grouped topic files (`artifact: requirements`) are also checked section by
-/// section so changing `- status: draft` to `- status: approved` is caught.
-/// `root` and `path` are both resolved.
+/// would give one, together with the posture gate that transition crosses, if
+/// any: `before` is the file on disk, if any, and `after` the text the edit
+/// would leave. A status counts only where it differs from the one on disk,
+/// and the kind comes from the file's directory under `root`, so `live` passes
+/// in a specification and not in a requirement (SPC-1201 "The status rule").
+/// Grouped files (`kind.group`) are parsed through `parts_of()` so they match
+/// `read_record()` exactly. Returns `Err` when the layout cannot be loaded so
+/// active session runs can fail closed. `root` and `path` are both resolved.
 #[cfg(feature = "loop")]
 pub(crate) fn decided_by_edit_with_gate(
     repository: &Path,
@@ -3729,80 +3729,74 @@ pub(crate) fn decided_by_edit_with_gate(
     path: &Path,
     before: Option<&str>,
     after: &str,
-) -> Option<(String, Option<&'static str>)> {
-    let mut layout = load_layout().ok()?;
+) -> Result<Option<(String, Option<&'static str>)>, String> {
+    let mut layout = load_layout()?;
     declaration::read(repository, &layout).apply(&mut layout);
-    let relative = path
-        .strip_prefix(root)
-        .ok()?
-        .to_string_lossy()
-        .replace('\\', "/");
+    let Ok(rel) = path.strip_prefix(root) else {
+        return Ok(None);
+    };
+    let relative = rel.to_string_lossy().replace('\\', "/");
     let (parent, name) = relative.rsplit_once('/').unwrap_or(("", relative.as_str()));
     // The reader takes Markdown files only, and an index is no record.
-    let kind = layout.kinds.iter().find(|kind| {
+    let Some(kind) = layout.kinds.iter().find(|kind| {
         kind.file.as_deref() == Some(relative.as_str())
             || (kind.holds(parent) && name.ends_with(".md") && name != layout.index_name)
-    })?;
-    let gate = match kind.name.as_str() {
+    }) else {
+        return Ok(None);
+    };
+    let gate_for = |old: &str, new: &str| match kind.name.as_str() {
         "research" => Some("research"),
         "requirement" => Some("requirements"),
+        "decision" if old == "approved" && new == "done" => Some("implement"),
         "decision" => Some("design"),
         _ => None,
     };
-    let normalized_after = after.replace("\r\n", "\n");
-    let normalized_before = before.map(|text| text.replace("\r\n", "\n"));
-    let is_grouped_requirements = parse_front_matter(&normalized_after)
-        .and_then(|fields| fields.into_iter().find(|field| field.key == "artifact"))
-        .is_some_and(|field| bare(&field.value) == "requirements");
-    if is_grouped_requirements {
-        let section_statuses = |text: &str| -> BTreeMap<String, String> {
-            let mut map = BTreeMap::new();
-            let mut heading = String::new();
-            let mut in_fence = false;
-            for line in text.lines() {
-                let trimmed = line.trim_start();
-                if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
-                    in_fence = !in_fence;
-                    continue;
-                }
-                if in_fence {
-                    continue;
-                }
-                if let Some(rest) = line.strip_prefix("## ") {
-                    heading = rest.trim().to_string();
-                } else if !heading.is_empty()
-                    && let Some(status) = line.strip_prefix("- status:")
-                {
-                    map.insert(heading.clone(), bare(status).to_string());
-                }
-            }
-            map
-        };
-        let old_map = normalized_before
-            .as_deref()
-            .map(section_statuses)
-            .unwrap_or_default();
-        let new_map = section_statuses(&normalized_after);
-        for (heading, new_status) in new_map {
-            let old_status = old_map.get(&heading).map(String::as_str).unwrap_or("");
-            if new_status != old_status && decided(kind, &new_status) {
-                return Some((new_status, Some("requirements")));
-            }
-        }
-        return None;
-    }
     let status_of = |text: &str| {
         parse_front_matter(text)
             .and_then(|fields| fields.into_iter().find(|field| field.key == "status"))
             .map(|field| bare(&field.value).to_string())
             .unwrap_or_default()
     };
+    let normalized_after = after.replace("\r\n", "\n");
+    let normalized_before = before.map(|text| text.replace("\r\n", "\n"));
+    let is_grouped = kind.group.as_deref().is_some_and(|group| {
+        parse_front_matter(&normalized_after)
+            .and_then(|fields| fields.into_iter().find(|field| field.key == "artifact"))
+            .is_some_and(|field| bare(&field.value) == group)
+    });
+    if is_grouped {
+        let old_parts: BTreeMap<String, String> = normalized_before
+            .as_deref()
+            .map(|text| {
+                parts_of(text, &kind.artifact)
+                    .into_iter()
+                    .map(|(id, doc)| (id, status_of(&doc)))
+                    .collect()
+            })
+            .unwrap_or_default();
+        for (id, doc) in parts_of(&normalized_after, &kind.artifact) {
+            let new_status = status_of(&doc);
+            let old_status = old_parts.get(&id).map(String::as_str).unwrap_or("");
+            if new_status != old_status && decided(kind, &new_status) {
+                return Ok(Some((
+                    new_status.clone(),
+                    gate_for(old_status, &new_status),
+                )));
+            }
+        }
+        return Ok(None);
+    }
     let new = status_of(&normalized_after);
     let old = normalized_before
         .as_deref()
         .map(status_of)
         .unwrap_or_default();
-    (new != old && decided(kind, &new)).then_some((new, gate))
+    if new != old && decided(kind, &new) {
+        let gate = gate_for(&old, &new);
+        Ok(Some((new, gate)))
+    } else {
+        Ok(None)
+    }
 }
 
 #[cfg(feature = "loop")]
@@ -3814,6 +3808,8 @@ pub(crate) fn decided_by_edit(
     after: &str,
 ) -> Option<String> {
     decided_by_edit_with_gate(&profile::repository_root(), root, path, before, after)
+        .ok()
+        .flatten()
         .map(|(status, _)| status)
 }
 

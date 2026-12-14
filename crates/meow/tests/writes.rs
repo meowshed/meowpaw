@@ -252,8 +252,8 @@ const WRITES: [(&str, usize, &str); 14] = [
     ),
     (
         "runloop.rs",
-        16,
-        "a run's own files under the run state, the line each denial and declined gate adds to its report, and its lock",
+        22,
+        "a run's own files and `.seal` written atomically through a temporary file beside each under the run state, the line each denial and declined gate adds to its report, and its run and state locks",
     ),
     (
         "verbs.rs",

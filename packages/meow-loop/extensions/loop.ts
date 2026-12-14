@@ -192,7 +192,6 @@ export default async function (pi: ExtensionAPI) {
       {
         tool_name: "Bash",
         tool_input: { command: event.command },
-        session_id: sessionId(ctx),
         cwd: ctx.cwd,
       },
       10_000,

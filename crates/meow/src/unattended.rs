@@ -304,6 +304,479 @@ fn table_text(posture: &Posture) -> String {
     )
 }
 
+/// One parsed simple command from a shell command line, together with its
+/// unquoted words, any output-redirection targets, and whether it sits inside
+/// a subshell (so `cd` inside `(...)` does not leak to outer commands).
+#[cfg_attr(not(feature = "loop"), allow(dead_code))]
+#[derive(Debug, Clone)]
+pub(crate) struct ShellCommand {
+    pub words: Vec<String>,
+    pub output_redirects: Vec<String>,
+    pub cwd_override: Option<PathBuf>,
+}
+
+/// Tokenises a shell script into simple commands with quote/escape handling,
+/// preserving output redirections (`>`, `>>`, `>|`, `&>`, `&>>`, `<>`, `1>`),
+/// descending into subshells `(...)`, groups `{...}`, `$(...)`, backticks and
+/// `sh -c`/`bash -c` scripts, and tracking sequential `cd <dir>` changes.
+#[cfg_attr(not(feature = "loop"), allow(dead_code))]
+pub(crate) fn parse_shell_commands(script: &str, initial_cwd: &Path) -> Vec<ShellCommand> {
+    let mut out = Vec::new();
+    collect_shell_commands(script, initial_cwd, 0, &mut out);
+    out
+}
+
+#[cfg_attr(not(feature = "loop"), allow(dead_code))]
+fn collect_shell_commands(
+    script: &str,
+    initial_cwd: &Path,
+    depth: usize,
+    out: &mut Vec<ShellCommand>,
+) {
+    if depth > 8 {
+        return;
+    }
+    #[derive(Debug)]
+    enum Tok {
+        Word(String),
+        Sep,
+        OutRedir,
+        InRedir,
+        Subshell(String),
+    }
+
+    let mut tokens: Vec<Tok> = Vec::new();
+    let mut nested_subs: Vec<String> = Vec::new();
+    let chars: Vec<char> = script.chars().collect();
+    let mut i = 0;
+    let mut word = String::new();
+    let mut in_word = false;
+
+    let flush = |word: &mut String, in_word: &mut bool, tokens: &mut Vec<Tok>| {
+        if *in_word {
+            tokens.push(Tok::Word(std::mem::take(word)));
+            *in_word = false;
+        }
+    };
+
+    while i < chars.len() {
+        let c = chars[i];
+        match c {
+            '#' if !in_word => {
+                while i < chars.len() && chars[i] != '\n' {
+                    i += 1;
+                }
+            }
+            '\'' => {
+                in_word = true;
+                i += 1;
+                while i < chars.len() && chars[i] != '\'' {
+                    word.push(chars[i]);
+                    i += 1;
+                }
+                if i < chars.len() {
+                    i += 1;
+                }
+            }
+            '"' => {
+                in_word = true;
+                i += 1;
+                while i < chars.len() && chars[i] != '"' {
+                    if chars[i] == '\\' && i + 1 < chars.len() {
+                        let next = chars[i + 1];
+                        if matches!(next, '"' | '\\' | '$' | '`') {
+                            word.push(next);
+                            i += 2;
+                            continue;
+                        } else if next == '\n' {
+                            i += 2;
+                            continue;
+                        }
+                    }
+                    if chars[i] == '$' && i + 1 < chars.len() && chars[i + 1] == '(' {
+                        let (inner, next_i) = read_balanced(&chars, i + 2, '(', ')');
+                        nested_subs.push(inner);
+                        word.push_str("$()");
+                        i = next_i;
+                        continue;
+                    }
+                    if chars[i] == '`' {
+                        let (inner, next_i) = read_backtick(&chars, i + 1);
+                        nested_subs.push(inner);
+                        word.push('`');
+                        i = next_i;
+                        continue;
+                    }
+                    word.push(chars[i]);
+                    i += 1;
+                }
+                if i < chars.len() {
+                    i += 1;
+                }
+            }
+            '\\' => {
+                if i + 1 < chars.len() {
+                    if chars[i + 1] == '\n' {
+                        i += 2;
+                        continue;
+                    }
+                    in_word = true;
+                    word.push(chars[i + 1]);
+                    i += 2;
+                } else {
+                    i += 1;
+                }
+            }
+            '$' if i + 1 < chars.len() && chars[i + 1] == '(' => {
+                in_word = true;
+                let (inner, next_i) = read_balanced(&chars, i + 2, '(', ')');
+                nested_subs.push(inner);
+                word.push_str("$()");
+                i = next_i;
+            }
+            '`' => {
+                in_word = true;
+                let (inner, next_i) = read_backtick(&chars, i + 1);
+                nested_subs.push(inner);
+                word.push('`');
+                i = next_i;
+            }
+            ' ' | '\t' | '\r' => {
+                flush(&mut word, &mut in_word, &mut tokens);
+                i += 1;
+            }
+            ';' | '\n' => {
+                flush(&mut word, &mut in_word, &mut tokens);
+                tokens.push(Tok::Sep);
+                i += 1;
+            }
+            '|' => {
+                flush(&mut word, &mut in_word, &mut tokens);
+                tokens.push(Tok::Sep);
+                if i + 1 < chars.len() && matches!(chars[i + 1], '|' | '&') {
+                    i += 2;
+                } else {
+                    i += 1;
+                }
+            }
+            '&' => {
+                if i + 1 < chars.len() && chars[i + 1] == '>' {
+                    flush(&mut word, &mut in_word, &mut tokens);
+                    i += 2;
+                    if i < chars.len() && chars[i] == '>' {
+                        i += 1;
+                    }
+                    tokens.push(Tok::OutRedir);
+                } else {
+                    flush(&mut word, &mut in_word, &mut tokens);
+                    tokens.push(Tok::Sep);
+                    if i + 1 < chars.len() && chars[i + 1] == '&' {
+                        i += 2;
+                    } else {
+                        i += 1;
+                    }
+                }
+            }
+            '>' => {
+                // Only drop a preceding token when it is strictly a file
+                // descriptor (`1>`, `2>`, `{fd}>`); otherwise keep the word
+                // (`echo x>file` keeps `x`!).
+                let is_fd = in_word
+                    && (word.bytes().all(|b| b.is_ascii_digit())
+                        || (word.starts_with('{') && word.ends_with('}')));
+                if is_fd {
+                    word.clear();
+                    in_word = false;
+                } else {
+                    flush(&mut word, &mut in_word, &mut tokens);
+                }
+                i += 1;
+                if i < chars.len() && chars[i] == '&' {
+                    // `>&2` / `>&-` duplicates a descriptor, not a file path,
+                    // unless followed by a non-digit path in bash (`>&file`).
+                    i += 1;
+                    let mut dup = String::new();
+                    while i < chars.len()
+                        && !chars[i].is_whitespace()
+                        && !matches!(chars[i], ';' | '|' | '&' | '\n' | ')' | '(')
+                    {
+                        dup.push(chars[i]);
+                        i += 1;
+                    }
+                    let fd_dup =
+                        dup == "-" || (!dup.is_empty() && dup.bytes().all(|b| b.is_ascii_digit()));
+                    if !fd_dup && !dup.is_empty() {
+                        tokens.push(Tok::OutRedir);
+                        tokens.push(Tok::Word(dup));
+                    }
+                } else {
+                    if i < chars.len() && matches!(chars[i], '>' | '|') {
+                        i += 1;
+                    }
+                    tokens.push(Tok::OutRedir);
+                }
+            }
+            '<' => {
+                if i + 1 < chars.len() && chars[i + 1] == '>' {
+                    flush(&mut word, &mut in_word, &mut tokens);
+                    i += 2;
+                    tokens.push(Tok::OutRedir);
+                } else {
+                    flush(&mut word, &mut in_word, &mut tokens);
+                    i += 1;
+                    if i < chars.len() && matches!(chars[i], '<' | '&') {
+                        i += 1;
+                        if i < chars.len() && chars[i] == '<' {
+                            i += 1;
+                        }
+                    }
+                    tokens.push(Tok::InRedir);
+                }
+            }
+            '(' if !in_word => {
+                let (inner, next_i) = read_balanced(&chars, i + 1, '(', ')');
+                tokens.push(Tok::Subshell(inner));
+                i = next_i;
+            }
+            ')' if !in_word => {
+                tokens.push(Tok::Sep);
+                i += 1;
+            }
+            '{' | '}'
+                if !in_word
+                    && (i + 1 == chars.len()
+                        || chars[i + 1].is_whitespace()
+                        || matches!(chars[i + 1], ';' | '\n' | '|' | '&')) =>
+            {
+                tokens.push(Tok::Sep);
+                i += 1;
+            }
+            _ => {
+                in_word = true;
+                word.push(c);
+                i += 1;
+            }
+        }
+    }
+    flush(&mut word, &mut in_word, &mut tokens);
+
+    // Emit nested command substitutions in current cwd first.
+    let mut cwd = initial_cwd.to_path_buf();
+    let mut cur_words: Vec<String> = Vec::new();
+    let mut cur_redirs: Vec<String> = Vec::new();
+    let mut expect_out = false;
+    let mut expect_in = false;
+
+    let finish_cmd = |cur_words: &mut Vec<String>,
+                      cur_redirs: &mut Vec<String>,
+                      cwd: &mut PathBuf,
+                      out: &mut Vec<ShellCommand>| {
+        let mut words = std::mem::take(cur_words);
+        let redirs = std::mem::take(cur_redirs);
+        if words.is_empty() && redirs.is_empty() {
+            return;
+        }
+        // Strip leading shell control keywords (`if`, `then`, `else`, `do`, `!`, `time`, `exec`).
+        while let Some(first) = words.first().map(String::as_str) {
+            if matches!(
+                first,
+                "if" | "then"
+                    | "elif"
+                    | "else"
+                    | "fi"
+                    | "do"
+                    | "done"
+                    | "while"
+                    | "until"
+                    | "!"
+                    | "time"
+                    | "exec"
+            ) {
+                words.remove(0);
+            } else {
+                break;
+            }
+        }
+        // Strip leading `VAR=val` assignments and `env`/`sudo`/`command`/`nohup` wrappers.
+        let mut idx = 0;
+        while idx < words.len() {
+            let w = words[idx].as_str();
+            if matches!(w, "env" | "command" | "nohup" | "sudo") {
+                idx += 1;
+                while idx < words.len() && (words[idx].starts_with('-') || words[idx].contains('='))
+                {
+                    if matches!(words[idx].as_str(), "-u" | "-C" | "-g") {
+                        idx += 2;
+                    } else {
+                        idx += 1;
+                    }
+                }
+            } else if w.contains('=') && !w.starts_with('=') && !w.starts_with('-') {
+                idx += 1;
+            } else {
+                break;
+            }
+        }
+        let stripped: Vec<String> = if idx < words.len() {
+            words[idx..].to_vec()
+        } else {
+            Vec::new()
+        };
+        let cmd_cwd = cwd.clone();
+        // Track `cd <dir>` for subsequent commands in this scope.
+        if stripped.first().map(String::as_str) == Some("cd")
+            && let Some(dir) = stripped.iter().skip(1).find(|a| !a.starts_with('-'))
+        {
+            let target = Path::new(dir);
+            *cwd = if target.is_absolute() {
+                target.to_path_buf()
+            } else {
+                cwd.join(target)
+            };
+        }
+        // Descend into `sh -c <script>` / `bash -c <script>` / `zsh -c <script>`.
+        if let Some(prog) = stripped
+            .first()
+            .and_then(|p| p.rsplit(['/', '\\']).next())
+            .filter(|p| matches!(*p, "sh" | "bash" | "zsh" | "dash" | "ksh"))
+        {
+            let _ = prog;
+            let mut k = 1;
+            while k < stripped.len() {
+                let flag = stripped[k].as_str();
+                if flag == "-c"
+                    || (flag.starts_with('-') && !flag.starts_with("--") && flag[1..].contains('c'))
+                {
+                    if let Some(inner) = stripped.get(k + 1) {
+                        collect_shell_commands(inner, &cmd_cwd, depth + 1, out);
+                    }
+                    break;
+                }
+                if !flag.starts_with('-') {
+                    break;
+                }
+                k += 1;
+            }
+        }
+        out.push(ShellCommand {
+            words: stripped,
+            output_redirects: redirs,
+            cwd_override: Some(cmd_cwd),
+        });
+    };
+
+    for tok in tokens {
+        match tok {
+            Tok::Sep => {
+                expect_out = false;
+                expect_in = false;
+                finish_cmd(&mut cur_words, &mut cur_redirs, &mut cwd, out);
+            }
+            Tok::OutRedir => {
+                expect_out = true;
+                expect_in = false;
+            }
+            Tok::InRedir => {
+                expect_in = true;
+                expect_out = false;
+            }
+            Tok::Subshell(inner) => {
+                finish_cmd(&mut cur_words, &mut cur_redirs, &mut cwd, out);
+                // Subshell inherits `cwd` without mutating outer `cwd`.
+                collect_shell_commands(&inner, &cwd, depth + 1, out);
+            }
+            Tok::Word(w) => {
+                if expect_out {
+                    cur_redirs.push(w);
+                    expect_out = false;
+                } else if expect_in {
+                    expect_in = false;
+                } else {
+                    cur_words.push(w);
+                }
+            }
+        }
+    }
+    finish_cmd(&mut cur_words, &mut cur_redirs, &mut cwd, out);
+    for sub in nested_subs {
+        collect_shell_commands(&sub, &cwd, depth + 1, out);
+    }
+}
+
+#[cfg_attr(not(feature = "loop"), allow(dead_code))]
+fn read_balanced(chars: &[char], start: usize, open: char, close: char) -> (String, usize) {
+    let mut inner = String::new();
+    let mut i = start;
+    let mut depth = 1usize;
+    let mut quote: Option<char> = None;
+    while i < chars.len() {
+        let c = chars[i];
+        match quote {
+            Some(q) if c == q => {
+                quote = None;
+                inner.push(c);
+                i += 1;
+            }
+            Some('"') if c == '\\' && i + 1 < chars.len() => {
+                inner.push(c);
+                inner.push(chars[i + 1]);
+                i += 2;
+            }
+            Some(_) => {
+                inner.push(c);
+                i += 1;
+            }
+            None if c == '\'' || c == '"' => {
+                quote = Some(c);
+                inner.push(c);
+                i += 1;
+            }
+            None if c == '\\' && i + 1 < chars.len() => {
+                inner.push(c);
+                inner.push(chars[i + 1]);
+                i += 2;
+            }
+            None if c == open => {
+                depth += 1;
+                inner.push(c);
+                i += 1;
+            }
+            None if c == close => {
+                depth -= 1;
+                i += 1;
+                if depth == 0 {
+                    break;
+                }
+                inner.push(c);
+            }
+            None => {
+                inner.push(c);
+                i += 1;
+            }
+        }
+    }
+    (inner, i)
+}
+
+#[cfg_attr(not(feature = "loop"), allow(dead_code))]
+fn read_backtick(chars: &[char], start: usize) -> (String, usize) {
+    let mut inner = String::new();
+    let mut i = start;
+    while i < chars.len() {
+        if chars[i] == '\\' && i + 1 < chars.len() {
+            inner.push(chars[i + 1]);
+            i += 2;
+        } else if chars[i] == '`' {
+            i += 1;
+            break;
+        } else {
+            inner.push(chars[i]);
+            i += 1;
+        }
+    }
+    (inner, i)
+}
+
 /// Whether a command's text runs `paw withdraw`, which amends an approved
 /// requirement (REQ-2406, BUG-1810). Like `push_denied`, it reads the text and
 /// not what it expands to.
@@ -316,12 +789,14 @@ pub(crate) fn withdraws(command: &str) -> bool {
 
 /// Reason a command's `paw approve` crosses a gate not named in `gates`
 /// (REQ-2372). Each argument is mapped by its record prefix (`RES-` ->
-/// `research`, `REQ-` -> `requirements`, `ADR-` -> `design`); an unresolvable
-/// target (such as a shell variable or missing id) is refused unless all three
+/// `research`, `REQ-` -> `requirements`, `ADR-` -> `design`); `BUG-` crosses
+/// no posture gate. An unresolvable target (shell variable, glob, brace
+/// expansion, missing id or unknown identifier) fails closed unless all three
 /// gates are open.
 #[cfg_attr(not(feature = "loop"), allow(dead_code))]
 pub(crate) fn approves_denied(command: &str, gates: &[String]) -> Option<String> {
     let has = |gate: &str| gates.iter().any(|g| g == gate);
+    let all_three = has("research") && has("requirements") && has("design");
     for (sub, args) in paw_subcommands(command) {
         if sub != "approve" {
             continue;
@@ -332,7 +807,7 @@ pub(crate) fn approves_denied(command: &str, gates: &[String]) -> Option<String>
             .filter(|a| !a.starts_with('-'))
             .collect();
         if ids.is_empty() {
-            if !(has("research") && has("requirements") && has("design")) {
+            if !all_three {
                 return Some(
                     "meow-loop: `paw approve` is denied while a run is active unless the posture opens its gate (REQ-2372)"
                         .to_string(),
@@ -341,25 +816,30 @@ pub(crate) fn approves_denied(command: &str, gates: &[String]) -> Option<String>
             continue;
         }
         for id in ids {
-            let expands = id.contains(crate::shell::EXPANDS);
-            let clean = id
-                .replace(crate::shell::EXPANDS, "")
-                .trim_matches(|c| c == '"' || c == '\'')
-                .to_string();
-            let upper = clean.to_ascii_uppercase();
+            let has_shell_meta = id
+                .chars()
+                .any(|c| matches!(c, '$' | '`' | '*' | '?' | '[' | ']' | '{' | '}'));
+            if has_shell_meta {
+                if !all_three {
+                    return Some(format!(
+                        "meow-loop: `paw approve {id}` can't be checked against the posture's gates and is denied (REQ-2372)"
+                    ));
+                }
+                continue;
+            }
+            let upper = id.to_ascii_uppercase();
             let gate = if upper.starts_with("RES-") {
                 Some("research")
             } else if upper.starts_with("REQ-") {
                 Some("requirements")
             } else if upper.starts_with("ADR-") {
                 Some("design")
-            } else if expands || clean.contains('$') || clean.contains('`') {
-                if !(has("research") && has("requirements") && has("design")) {
-                    return Some(format!(
-                        "meow-loop: `paw approve {clean}` can't be checked against the posture's gates and is denied (REQ-2372)"
-                    ));
-                }
+            } else if upper.starts_with("BUG-") {
                 None
+            } else if !all_three {
+                return Some(format!(
+                    "meow-loop: `paw approve {id}` can't be mapped to an allowed gate and is denied (REQ-2372)"
+                ));
             } else {
                 None
             };
@@ -367,7 +847,7 @@ pub(crate) fn approves_denied(command: &str, gates: &[String]) -> Option<String>
                 && !has(gate)
             {
                 return Some(format!(
-                    "meow-loop: `paw approve {clean}` crosses the {gate} gate, which the posture's gates don't name (REQ-2372)"
+                    "meow-loop: `paw approve {id}` crosses the {gate} gate, which the posture's gates don't name (REQ-2372)"
                 ));
             }
         }
@@ -376,33 +856,28 @@ pub(crate) fn approves_denied(command: &str, gates: &[String]) -> Option<String>
 }
 
 /// Extracts `(subcommand, trailing_args)` pairs for `paw <subcommand>` or
-/// `paw record <subcommand>` across shell segments parsed by `crate::shell`.
+/// `paw record <subcommand>` across shell commands, including subshells,
+/// groups, `bash -c`/`sh -c`, quotes and escape sequences.
 #[cfg_attr(not(feature = "loop"), allow(dead_code))]
 fn paw_subcommands(command: &str) -> Vec<(String, Vec<String>)> {
     let mut found = Vec::new();
-    for part in crate::shell::parts(command) {
-        let words = crate::shell::command_of(&part.words);
-        let Some((program, rest)) = words.split_first() else {
+    for cmd in parse_shell_commands(command, Path::new(".")) {
+        let Some(program) = cmd.words.first().map(String::as_str) else {
             continue;
         };
         let name = crate::shell::basename(program);
         if !(name.eq_ignore_ascii_case("paw") || name.eq_ignore_ascii_case("meow")) {
             continue;
         }
-        let (sub, args) = if rest.first() == Some(&"record") {
+        let rest = &cmd.words[1..];
+        let (sub, args) = if rest.first().map(String::as_str) == Some("record") {
             match rest.get(1) {
-                Some(&sub) => (
-                    sub.to_string(),
-                    rest[2..].iter().map(|s| (*s).to_string()).collect(),
-                ),
+                Some(sub) => (sub.clone(), rest[2..].to_vec()),
                 None => continue,
             }
         } else {
             match rest.first() {
-                Some(&sub) => (
-                    sub.to_string(),
-                    rest[1..].iter().map(|s| (*s).to_string()).collect(),
-                ),
+                Some(sub) => (sub.clone(), rest[1..].to_vec()),
                 None => continue,
             }
         };

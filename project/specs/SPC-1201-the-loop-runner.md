@@ -2,7 +2,7 @@
 id: SPC-1201
 artifact: spec
 status: live
-revised: 2026-12-06
+revised: 2026-12-14
 states:
   [
     REQ-0870,

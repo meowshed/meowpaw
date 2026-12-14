@@ -32,7 +32,12 @@ loads the package in place and runs no lifecycle script.
 A person starts a run by typing `/meow-loop:run --iterations 5 --hours 2` in
 the session. The run repeats the method's chain there, and typing any other
 prompt ends it `cancelled`. Each bound has a default, so `/meow-loop:run`
-alone runs up to 10 iterations and 4 hours.
+alone runs up to 10 iterations and 4 hours. Each run seals `run.toml`,
+`.meowpaw/profile.toml` and `.claude/settings.json` in `.seal`, verified by
+both `guard` and `stop` so a tampered run never continues past altered terms.
+`guard` enforces posture deny rules, gate limits and Bash write protections
+across Bash, Edit and Write, failing closed if the seal breaks or the profile
+becomes unreadable during an active run.
 
 ## Read a subcommand's help
 

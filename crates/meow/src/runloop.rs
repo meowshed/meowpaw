@@ -28,6 +28,7 @@ use std::fs::{File, OpenOptions, TryLockError};
 use std::io::{Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const FINISHED: u8 = 0;
@@ -403,30 +404,72 @@ fn write(path: &Path, bytes: &[u8]) -> Result<(), String> {
 /// crash or concurrent reader never observes a truncated `run.toml` or `.seal`
 /// (REQ-2654).
 fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    static TMP_SEQ: AtomicU64 = AtomicU64::new(0);
     let parent = path.parent().unwrap_or_else(|| Path::new("."));
     let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("state");
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or(0);
-    let tmp = parent.join(format!(".{name}.tmp.{}.{nanos}", std::process::id()));
-    let write_result = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&tmp)
-        .and_then(|mut file| {
-            file.write_all(bytes)?;
-            file.sync_all()
-        });
-    if let Err(error) = write_result {
+    let (tmp, mut file) = loop {
+        let seq = TMP_SEQ.fetch_add(1, Ordering::Relaxed);
+        let candidate = parent.join(format!(".{name}.tmp.{}.{nanos}.{seq}", std::process::id()));
+        match OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&candidate)
+        {
+            Ok(file) => break (candidate, file),
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(error) => return Err(format!("can't write {}: {error}", path.display())),
+        }
+    };
+    if let Err(error) = file.write_all(bytes).and_then(|()| file.sync_all()) {
+        drop(file);
         let _ = std::fs::remove_file(&tmp);
         return Err(format!("can't write {}: {error}", path.display()));
     }
+    drop(file);
     if let Err(error) = std::fs::rename(&tmp, path) {
         let _ = std::fs::remove_file(&tmp);
         return Err(format!("can't write {}: {error}", path.display()));
     }
     Ok(())
+}
+
+/// Verifies `run.toml` against `.seal`, and `.meowpaw/profile.toml` and
+/// `.claude/settings.json` against the digests recorded in `run.toml` at start.
+/// Returns the parsed `run.toml` table, or an error naming every tampered or
+/// missing sealed file (REQ-0874, REQ-0876, REQ-2372).
+fn verify_run_seal(dir: &Path, root: &Path) -> Result<toml::Table, String> {
+    let file = dir.join("run.toml");
+    let raw_bytes =
+        std::fs::read(&file).map_err(|error| format!("can't read {}: {error}", file.display()))?;
+    let text = String::from_utf8(raw_bytes.clone())
+        .map_err(|error| format!("can't read {}: {error}", file.display()))?;
+    let table: toml::Table = text
+        .parse()
+        .map_err(|error| format!("can't read {}: {error}", file.display()))?;
+    let mut tampered = Vec::new();
+    let seal_path = dir.join(".seal");
+    match std::fs::read_to_string(&seal_path) {
+        Ok(expected) if expected.trim() == sha256(&raw_bytes) => {}
+        _ => tampered.push(file.display().to_string()),
+    }
+    let profile_path = root.join(".meowpaw").join("profile.toml");
+    match table.get("profile_sha256").and_then(toml::Value::as_str) {
+        Some(expected) if file_digest(&profile_path) == expected => {}
+        _ => tampered.push(profile_path.display().to_string()),
+    }
+    let settings_path = root.join(".claude").join("settings.json");
+    match table.get("settings_sha256").and_then(toml::Value::as_str) {
+        Some(expected) if file_digest(&settings_path) == expected => {}
+        _ => tampered.push(settings_path.display().to_string()),
+    }
+    if !tampered.is_empty() {
+        return Err(format!("the run's terms changed: {}", tampered.join(", ")));
+    }
+    Ok(table)
 }
 
 /// How a run ended, and what the last line of output names after the ending:
@@ -1293,34 +1336,59 @@ fn names_meow_loop(unit: &Path) -> bool {
         .is_some_and(|manifest| manifest.get("name").and_then(Value::as_str) == Some("meow-loop"))
 }
 
-/// `path` as an absolute path with every link and `..` resolved, where it
-/// exists, and its missing tail joined to the resolved part lexically, so a
-/// file about to be written is resolved as well as one that exists.
+/// `path` as an absolute path with every symlink (including dangling symlinks
+/// whose target does not exist yet) and `..` resolved, so a file about to be
+/// written through a link to a missing file is resolved like an existing one.
 fn resolved(path: &Path) -> PathBuf {
+    use std::path::Component;
+    let mut pending: Vec<std::ffi::OsString> = Vec::new();
     let absolute = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
-    let mut existing = absolute.as_path();
-    let mut tail = Vec::new();
-    // Walk up past every component that doesn't exist, `..` included, so a
-    // path through a missing directory is resolved like any other.
-    while !existing.exists() {
-        match (existing.parent(), existing.components().next_back()) {
-            (Some(parent), Some(last)) => {
-                tail.push(last.as_os_str().to_os_string());
-                existing = parent;
+    for comp in absolute.components().rev() {
+        match comp {
+            Component::Prefix(p) => pending.push(p.as_os_str().to_os_string()),
+            Component::RootDir => {
+                pending.push(std::ffi::OsString::from(std::path::MAIN_SEPARATOR_STR))
             }
-            _ => break,
+            Component::CurDir => {}
+            Component::ParentDir => pending.push(std::ffi::OsString::from("..")),
+            Component::Normal(n) => pending.push(n.to_os_string()),
         }
     }
-    let mut out = existing
-        .canonicalize()
-        .unwrap_or_else(|_| existing.to_path_buf());
-    for name in tail.iter().rev() {
-        match name.to_str() {
-            Some("..") => {
-                out.pop();
+    let mut out = PathBuf::new();
+    let mut hops = 0usize;
+    while let Some(part) = pending.pop() {
+        let s = part.to_str();
+        if s == Some("..") {
+            out.pop();
+            continue;
+        }
+        if s == Some(".") {
+            continue;
+        }
+        out.push(&part);
+        if hops < 40
+            && let Ok(link_target) = std::fs::read_link(&out)
+        {
+            hops += 1;
+            let base = if link_target.is_absolute() {
+                link_target
+            } else {
+                out.parent()
+                    .unwrap_or_else(|| Path::new(""))
+                    .join(link_target)
+            };
+            out.clear();
+            for comp in base.components().rev() {
+                match comp {
+                    Component::Prefix(p) => pending.push(p.as_os_str().to_os_string()),
+                    Component::RootDir => {
+                        pending.push(std::ffi::OsString::from(std::path::MAIN_SEPARATOR_STR))
+                    }
+                    Component::CurDir => {}
+                    Component::ParentDir => pending.push(std::ffi::OsString::from("..")),
+                    Component::Normal(n) => pending.push(n.to_os_string()),
+                }
             }
-            Some(".") => {}
-            _ => out.push(name),
         }
     }
     out
@@ -1482,13 +1550,42 @@ fn status_rule(event: &Value, target: &Path) {
         return;
     };
     let repository = profile::repository_root();
-    let Ok(declared) = record::declared_root(&repository) else {
-        return;
+    let declared = match record::declared_root(&repository) {
+        Ok(declared) => declared,
+        Err(reason) => {
+            if !legacy_run {
+                refuse(
+                    event,
+                    &format!(
+                        "meow-loop: the record root can't be read while a run is active, so {tool} is denied ({reason}) (REQ-2372)"
+                    ),
+                );
+            }
+            return;
+        }
     };
     let root = resolved(&repository.join(declared));
-    let Some((status, gate)) =
-        record::decided_by_edit_with_gate(&repository, &root, target, before.as_deref(), &after)
-    else {
+    let decided = match record::decided_by_edit_with_gate(
+        &repository,
+        &root,
+        target,
+        before.as_deref(),
+        &after,
+    ) {
+        Ok(found) => found,
+        Err(reason) => {
+            if !legacy_run {
+                refuse(
+                    event,
+                    &format!(
+                        "meow-loop: the record layout can't be loaded while a run is active, so {tool} is denied ({reason}) (REQ-2372)"
+                    ),
+                );
+            }
+            return;
+        }
+    };
+    let Some((status, gate)) = decided else {
         return;
     };
     if legacy_run {
@@ -1665,7 +1762,8 @@ fn active_run(runs: &Path, session: &str) -> Option<PathBuf> {
 }
 
 /// Writes an ending into a run's `run.toml` atomically, updating `.seal`.
-/// Callers hold `state_lock` on the parent `runs` directory.
+/// Does nothing if an ending is already recorded so a concurrent `stop` never
+/// overwrites a person's cancellation. Callers hold `state_lock` on `runs`.
 fn end_run(dir: &Path, ending: &str, extra: &[(&str, &str)]) -> Result<(), String> {
     let file = dir.join("run.toml");
     let text = std::fs::read_to_string(&file)
@@ -1673,18 +1771,20 @@ fn end_run(dir: &Path, ending: &str, extra: &[(&str, &str)]) -> Result<(), Strin
     let mut table: toml::Table = text
         .parse()
         .map_err(|error| format!("can't read {}: {error}", file.display()))?;
+    if table.contains_key("ending") {
+        return Ok(());
+    }
     table.insert("ending".into(), ending.into());
     table.insert("ended_at".into(), ledger::now().into());
     for (key, value) in extra {
         table.insert((*key).into(), (*value).into());
     }
     let bytes = table.to_string().into_bytes();
-    write_atomic(&file, &bytes)?;
-    let _ = write_atomic(
+    write_atomic(
         &dir.join(".seal"),
         format!("{}\n", sha256(&bytes)).as_bytes(),
-    );
-    Ok(())
+    )?;
+    write_atomic(&file, &bytes)
 }
 
 /// What a start command's bounds come to (REQ-3724, REQ-3726, REQ-3730).
@@ -1814,7 +1914,13 @@ fn prompt() -> u8 {
             && !session.is_empty()
             && runs.exists()
         {
-            let _guard = state_lock(runs);
+            let _guard = match state_lock(runs) {
+                Ok(guard) => guard,
+                Err(reason) => {
+                    say_only(&format!("unresolved: {reason}"));
+                    return FINISHED;
+                }
+            };
             if let Some(dir) = active_run(runs, &session) {
                 let id = dir
                     .file_name()
@@ -1951,8 +2057,8 @@ fn prompt() -> u8 {
         .map_err(|error| format!("can't create {}/progress: {error}", dir.display()))
         .and_then(|()| write(&progress, b""))
         .and_then(|()| write(&dir.join("report.md"), b""))
-        .and_then(|()| write_atomic(&dir.join("run.toml"), &run_bytes))
-        .and_then(|()| write_atomic(&dir.join(".seal"), seal.as_bytes()));
+        .and_then(|()| write_atomic(&dir.join(".seal"), seal.as_bytes()))
+        .and_then(|()| write_atomic(&dir.join("run.toml"), &run_bytes));
     if let Err(reason) = written {
         let _ = std::fs::remove_dir_all(&dir);
         return refuse(vec![format!(
@@ -2065,6 +2171,17 @@ fn stop() -> u8 {
     let Some(runs) = ledger::runs_dir(&root) else {
         return FINISHED;
     };
+    if !runs.exists() {
+        return FINISHED;
+    }
+    let unresolved = |what: String| {
+        say_only(&format!("unresolved: {what}"));
+        FINISHED
+    };
+    let _state = match state_lock(&runs) {
+        Ok(lock) => lock,
+        Err(reason) => return unresolved(reason),
+    };
     let Some(dir) = active_run(&runs, &session) else {
         return FINISHED;
     };
@@ -2072,47 +2189,14 @@ fn stop() -> u8 {
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
-    let unresolved = |what: String| {
-        say_only(&format!("unresolved: {what}"));
-        FINISHED
-    };
     let file = dir.join("run.toml");
-    let raw_bytes = match std::fs::read(&file) {
-        Ok(bytes) => bytes,
-        Err(error) => return unresolved(format!("can't read {}: {error}", file.display())),
-    };
-    let text = match String::from_utf8(raw_bytes.clone()) {
-        Ok(text) => text,
-        Err(error) => return unresolved(format!("can't read {}: {error}", file.display())),
-    };
-    let table: toml::Table = match text.parse() {
-        Ok(table) => table,
-        Err(error) => return unresolved(format!("can't read {}: {error}", file.display())),
-    };
     // Verify the seal over `run.toml`, `.meowpaw/profile.toml` and
     // `.claude/settings.json` so a tampered run never continues past altered
     // terms or posture (REQ-0874, REQ-0876, REQ-2372).
-    let mut tampered = Vec::new();
-    let seal_path = dir.join(".seal");
-    match std::fs::read_to_string(&seal_path) {
-        Ok(expected) if expected.trim() == sha256(&raw_bytes) => {}
-        _ => tampered.push(file.display().to_string()),
-    }
-    if let Some(expected) = table.get("profile_sha256").and_then(toml::Value::as_str) {
-        let profile_path = root.join(".meowpaw").join("profile.toml");
-        if file_digest(&profile_path) != expected {
-            tampered.push(profile_path.display().to_string());
-        }
-    }
-    if let Some(expected) = table.get("settings_sha256").and_then(toml::Value::as_str) {
-        let settings_path = root.join(".claude").join("settings.json");
-        if file_digest(&settings_path) != expected {
-            tampered.push(settings_path.display().to_string());
-        }
-    }
-    if !tampered.is_empty() {
-        return unresolved(format!("the run's terms changed: {}", tampered.join(", ")));
-    }
+    let table = match verify_run_seal(&dir, &root) {
+        Ok(table) => table,
+        Err(reason) => return unresolved(reason),
+    };
     let number = |key: &str| -> Option<f64> {
         table
             .get(key)
@@ -2243,10 +2327,6 @@ fn stop() -> u8 {
     };
     match ending {
         Some(ending) => {
-            let _state = match state_lock(&runs) {
-                Ok(lock) => lock,
-                Err(reason) => return unresolved(reason),
-            };
             if let Err(reason) = end_run(&dir, ending, &[]) {
                 return unresolved(reason);
             }
@@ -2326,85 +2406,42 @@ fn protected_path_label(
 
 /// Checks whether a Bash command redirects output to or runs a mutating utility
 /// against `.meowpaw/`, `.claude/` or a protected path under the runs directory
-/// while an active run holds the session (REQ-0874, REQ-3718).
+/// while an active run holds the session, including across `>|`, no-space `>`,
+/// `<>`, subshells, groups, `bash -c`/`sh -c`, `cd <dir> && ...` and attached
+/// `-t<dir>` flags (REQ-0874, REQ-3718).
 fn bash_mutates_protected(command: &str, root: &Path, active_run_dir: &Path) -> Option<String> {
     let tree = resolved(root);
     let runs_root = ledger::runs_root().map(|r| resolved(&r));
     let active = resolved(active_run_dir);
-    let check = |raw: &str| -> Option<String> {
-        let token = raw.trim_matches(|c| c == '"' || c == '\'');
-        if token.is_empty() || token.starts_with('-') {
+    let start_cwd = std::env::current_dir().unwrap_or_else(|_| tree.clone());
+    let check = |raw: &str, base: &Path| -> Option<String> {
+        if raw.is_empty() || raw.starts_with('-') {
             return None;
         }
-        protected_path_label(Path::new(token), &tree, runs_root.as_deref(), &active).map(|label| {
+        let path = Path::new(raw);
+        let full = if path.is_absolute() {
+            path.to_path_buf()
+        } else {
+            base.join(path)
+        };
+        protected_path_label(&full, &tree, runs_root.as_deref(), &active).map(|label| {
             format!(
                 "meow-loop: a Bash write targeting {label} is denied while a run is active, so the run can't change its posture, settings or terms (REQ-0874, REQ-3718)"
             )
         })
     };
-    for segment in command.split([';', '|', '&', '\n']) {
-        let tokens = split_shell_tokens(segment);
-        if tokens.is_empty() {
-            continue;
-        }
-        // 1. Output redirections (`>`, `>>`, `>|`, `1>`, `2>`, `&>`, ...).
-        let mut i = 0;
-        while i < tokens.len() {
-            let tok = tokens[i].as_str();
-            if let Some(at) = tok.find('>') {
-                let before = &tok[..at];
-                let valid_prefix = before.is_empty()
-                    || before == "&"
-                    || before.bytes().all(|b| b.is_ascii_digit());
-                if valid_prefix {
-                    let after = tok[at..].trim_start_matches(['>', '|']);
-                    if after.is_empty() {
-                        if let Some(next) = tokens.get(i + 1)
-                            && let Some(reason) = check(next)
-                        {
-                            return Some(reason);
-                        }
-                        i += 2;
-                        continue;
-                    } else if !after.starts_with('&')
-                        && let Some(reason) = check(after)
-                    {
-                        return Some(reason);
-                    }
-                }
-            }
-            i += 1;
-        }
-        // 2. Command-position mutating utilities.
-        let mut idx = 0;
-        while idx < tokens.len() {
-            let w = tokens[idx].trim_matches(|c| c == '"' || c == '\'');
-            if matches!(w, "env" | "command" | "nohup" | "sudo") {
-                idx += 1;
-                while idx < tokens.len()
-                    && (tokens[idx].starts_with('-') || tokens[idx].contains('='))
-                {
-                    if matches!(tokens[idx].as_str(), "-u" | "-C") {
-                        idx += 2;
-                    } else {
-                        idx += 1;
-                    }
-                }
-            } else if w.contains('=') && !w.starts_with('=') {
-                idx += 1;
-            } else {
-                break;
+    for cmd in unattended::parse_shell_commands(command, &start_cwd) {
+        let cwd = cmd.cwd_override.as_deref().unwrap_or(&start_cwd);
+        for target in &cmd.output_redirects {
+            if let Some(reason) = check(target, cwd) {
+                return Some(reason);
             }
         }
-        let Some(prog_raw) = tokens.get(idx) else {
+        let Some(prog_raw) = cmd.words.first() else {
             continue;
         };
-        let prog = prog_raw
-            .trim_matches(|c| c == '"' || c == '\'')
-            .rsplit(['/', '\\'])
-            .next()
-            .unwrap_or("");
-        let args = &tokens[idx + 1..];
+        let prog = prog_raw.rsplit(['/', '\\']).next().unwrap_or("");
+        let args = &cmd.words[1..];
         let mutates_all_args = matches!(
             prog,
             "rm" | "mv"
@@ -2420,7 +2457,6 @@ fn bash_mutates_protected(command: &str, root: &Path, active_run_dir: &Path) -> 
         );
         let mutates_in_place = matches!(prog, "sed" | "perl" | "ruby" | "awk" | "gawk")
             && args.iter().any(|a| {
-                let a = a.trim_matches(|c| c == '"' || c == '\'');
                 a == "-i"
                     || a.starts_with("-i")
                     || a == "--in-place"
@@ -2430,14 +2466,14 @@ fn bash_mutates_protected(command: &str, root: &Path, active_run_dir: &Path) -> 
             });
         if mutates_all_args || mutates_in_place {
             for arg in args {
-                if let Some(reason) = check(arg) {
+                if let Some(reason) = check(arg, cwd) {
                     return Some(reason);
                 }
             }
         } else if prog == "dd" {
             for arg in args {
                 if let Some(dest) = arg.strip_prefix("of=")
-                    && let Some(reason) = check(dest)
+                    && let Some(reason) = check(dest, cwd)
                 {
                     return Some(reason);
                 }
@@ -2455,18 +2491,22 @@ fn bash_mutates_protected(command: &str, root: &Path, active_run_dir: &Path) -> 
                 }
                 if let Some(dir) = a.strip_prefix("--target-directory=") {
                     target_dir = Some(dir);
+                } else if let Some(dir) = a.strip_prefix("-t")
+                    && !dir.is_empty()
+                {
+                    target_dir = Some(dir);
                 } else if !a.starts_with('-') {
                     positional.push(a);
                 }
                 j += 1;
             }
             if let Some(dir) = target_dir
-                && let Some(reason) = check(dir)
+                && let Some(reason) = check(dir, cwd)
             {
                 return Some(reason);
             }
             if let Some(dest) = positional.last()
-                && let Some(reason) = check(dest)
+                && let Some(reason) = check(dest, cwd)
             {
                 return Some(reason);
             }
@@ -2475,53 +2515,14 @@ fn bash_mutates_protected(command: &str, root: &Path, active_run_dir: &Path) -> 
     None
 }
 
-/// Splits a shell segment into quote-aware tokens so quoted paths with spaces
-/// stay intact without collapsing redirection operators.
-fn split_shell_tokens(segment: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut cur = String::new();
-    let mut quote: Option<char> = None;
-    let mut chars = segment.chars().peekable();
-    while let Some(c) = chars.next() {
-        match quote {
-            Some(q) if c == q => {
-                quote = None;
-            }
-            Some('"') if c == '\\' => {
-                if let Some(next) = chars.next() {
-                    cur.push(next);
-                }
-            }
-            Some(_) => cur.push(c),
-            None if c == '\'' || c == '"' => {
-                quote = Some(c);
-            }
-            None if c == '\\' => {
-                if let Some(next) = chars.next() {
-                    cur.push(next);
-                }
-            }
-            None if c.is_whitespace() => {
-                if !cur.is_empty() {
-                    out.push(std::mem::take(&mut cur));
-                }
-            }
-            None => cur.push(c),
-        }
-    }
-    if !cur.is_empty() {
-        out.push(cur);
-    }
-    out
-}
-
 /// The reason the declared posture denies a tool call, while the session has
-/// an active run: a write of the profile or the session's settings, a push
-/// that names the trunk, `HEAD` or no branch, a `paw approve` outside the
-/// declared gates, a Bash write to protected paths, and a write of an approved
-/// requirement or decision where `amend_approved` is false (REQ-3718, REQ-2372,
-/// REQ-2406). The posture is read on every call, and fails closed if the
-/// profile becomes unreadable or invalid while a run is active (REQ-2388).
+/// an active run: a tampered seal, a write of the profile or the session's
+/// settings, a push that names the trunk, `HEAD` or no branch, a `paw approve`
+/// outside the declared gates, a Bash write to protected paths, and a write of
+/// an approved requirement or decision where `amend_approved` is false
+/// (REQ-3718, REQ-2372, REQ-2406). The seal and posture are verified on every
+/// call, failing closed if the seal breaks or the profile becomes unreadable
+/// while a run is active (REQ-0874, REQ-2388).
 fn posture_denial(event: &Value) -> Option<String> {
     let session = event.get("session_id")?.as_str()?;
     if let Some(cwd) = event.get("cwd").and_then(Value::as_str) {
@@ -2529,6 +2530,11 @@ fn posture_denial(event: &Value) -> Option<String> {
     }
     let root = profile::repository_root();
     let active_run_dir = active_run(&ledger::runs_dir(&root)?, session)?;
+    if let Err(reason) = verify_run_seal(&active_run_dir, &root) {
+        return Some(format!(
+            "meow-loop: {reason}; tool calls are denied until the run ends (REQ-0874, REQ-2372)"
+        ));
+    }
     let posture = match unattended::posture(&root) {
         Ok(posture) => posture,
         Err(refusals) => {
