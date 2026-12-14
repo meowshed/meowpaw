@@ -12,7 +12,7 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { execFile } from "node:child_process";
-import { existsSync } from "node:fs";
+import { statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,8 +23,21 @@ const binDir = join(__dirname, "..", "bin");
 function prependPath(dir: string): void {
   const current = process.env.PATH ?? "";
   const entries = current ? current.split(delimiter) : [];
-  if (!entries.includes(dir)) {
+  const hasDir =
+    process.platform === "win32"
+      ? entries.some((entry) => entry.toLowerCase() === dir.toLowerCase())
+      : entries.includes(dir);
+  if (!hasDir) {
     process.env.PATH = current ? `${dir}${delimiter}${current}` : dir;
+  }
+}
+
+function isFile(path: string | undefined): path is string {
+  if (!path) return false;
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
   }
 }
 
@@ -32,9 +45,10 @@ function prependPath(dir: string): void {
  * The scm launcher of the installed `@meowshed/meow-scm` package, found the
  * way Node resolves a package, so no path leaves this package's root
  * (REQ-4130); undefined where that package isn't installed. The git binary
- * reads it from MEOW_SCM.
+ * reads it from MEOW_SCM (skipped on Windows where #!/bin/sh cannot execute).
  */
 function scmLauncher(): string | undefined {
+  if (process.platform === "win32") return undefined;
   try {
     const manifest = createRequire(import.meta.url).resolve("@meowshed/meow-scm/package.json");
     return join(dirname(manifest), "bin", "meow-scm");
@@ -51,8 +65,11 @@ function runGuard(
   cwd?: string,
 ): Promise<{ exitCode: number; stdout: string; stderr: string }> {
   const nativeBinary = process.env.MEOWPAW_BINARY;
-  const useNative = Boolean(nativeBinary && existsSync(nativeBinary));
-  const command = useNative ? (nativeBinary as string) : launcher;
+  const useNative = isFile(nativeBinary);
+  if (!useNative && process.platform === "win32") {
+    return Promise.resolve({ exitCode: 0, stdout: "", stderr: "" });
+  }
+  const command = useNative ? nativeBinary : launcher;
   const argv = useNative ? ["git", ...args] : args;
   return new Promise((resolve) => {
     const child = execFile(command, argv, { timeout, cwd }, (error, stdout, stderr) => {
@@ -61,21 +78,25 @@ function runGuard(
           ? ((error as NodeJS.ErrnoException & { code?: number }).code as number)
           : 1
         : 0;
+      const errText = stderr || (error ? error.message : "");
       resolve({
         exitCode: code,
         stdout: stdout ?? "",
-        stderr: stderr ?? "",
+        stderr: errText,
       });
     });
+    child.stdin?.on("error", () => {});
     child.stdin?.end(JSON.stringify(hookEvent));
   });
 }
 
+/** Broad pre-filter delegating global flag and shell parsing to `paw git`. */
 const GIT_PATTERN = /\bgit(?:\.exe)?\b/i;
 
 /** Whether the guard printed an `ask` or `deny`, and its reason. */
 function decision(stdout: string): { decision: string; reason: string } | undefined {
-  for (const candidate of [stdout.trim(), ...stdout.trim().split(/\r?\n/).reverse()]) {
+  for (const raw of [stdout, ...stdout.split(/\r?\n/).reverse()]) {
+    const candidate = raw.trim();
     if (!candidate.startsWith("{")) continue;
     try {
       const parsed = JSON.parse(candidate) as {
@@ -96,7 +117,7 @@ function decision(stdout: string): { decision: string; reason: string } | undefi
 export default async function (pi: ExtensionAPI) {
   prependPath(binDir);
   const scm = scmLauncher();
-  if (scm !== undefined && existsSync(scm)) {
+  if (isFile(scm)) {
     process.env.MEOW_SCM = scm;
   }
 

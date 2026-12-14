@@ -341,29 +341,35 @@ class PiSecurityAndWindows(unittest.TestCase):
             self.assertIn("stripFrontMatter", text, f"{path.relative_to(ROOT)} does not strip front matter")
 
     def test_loop_extension_normalises_edit_write_and_forwards_payload(self):
-        """REQ-4104, REQ-4616: loop.ts normalises Edit/Write, forwards input fields, uses JSON.parse and ctx.cwd."""
+        """REQ-4104, REQ-4616: loop.ts normalises Edit/Write, translates oldText/newText/edits, uses JSON.parse and ctx.cwd."""
         ext = (LOOP / "extensions" / "loop.ts").read_text(encoding="utf-8")
         self.assertIn('"Edit"', ext)
         self.assertIn('"Write"', ext)
         self.assertIn("JSON.parse", ext)
         self.assertIn("cwd: ctx.cwd", ext)
-        self.assertIn("...input", ext)
+        self.assertIn("oldText", ext)
+        self.assertIn("old_string", ext)
+        self.assertIn("Array.isArray(input.edits)", ext)
 
     def test_flow_injects_waiting_status_into_model_context(self):
-        """REQ-4104: flow.ts injects waiting status into before_agent_start context and passes cwd."""
+        """REQ-4104: flow.ts injects waiting status into before_agent_start (including print mode) on exit 0."""
         ext = (FLOW / "extensions" / "flow.ts").read_text(encoding="utf-8")
         self.assertIn('pi.on("before_agent_start"', ext)
+        self.assertIn("exitCode === 0", ext)
+        self.assertIn("if (!waitingLoaded)", ext)
         self.assertIn("ctx.cwd", ext)
         self.assertIn("{ timeout, cwd, env }", ext)
 
     def test_every_extension_uses_path_delimiter_and_supports_direct_binary(self):
-        """REQ-4106, REQ-4132, REQ-4610, REQ-4612: no hardcoded ':' PATH join and direct MEOWPAW_BINARY support."""
+        """REQ-4106, REQ-4132, REQ-4610, REQ-4612: no hardcoded ':' PATH join, Windows dedup, direct MEOWPAW_BINARY,
+        Windows fail-open abstention and stdin error handling."""
         for ext_path in sorted(ROOT.glob("packages/*/extensions/*.ts")):
             text = ext_path.read_text(encoding="utf-8")
             with self.subTest(extension=str(ext_path.relative_to(ROOT))):
                 self.assertNotIn(":${process.env.PATH", text, "hardcoded ':' PATH separator breaks Windows")
                 if "process.env.PATH" in text:
                     self.assertIn("delimiter", text)
+                    self.assertIn("toLowerCase()", text)
         for rel in (
             "packages/meow-github/extensions/github.ts",
             "packages/meow-prose-gate/extensions/gate.ts",
@@ -375,6 +381,15 @@ class PiSecurityAndWindows(unittest.TestCase):
             text = (ROOT / rel).read_text(encoding="utf-8")
             with self.subTest(direct_binary=rel):
                 self.assertIn("MEOWPAW_BINARY", text, f"{rel} should run MEOWPAW_BINARY directly when available")
+                self.assertIn('!useNative && process.platform === "win32"', text)
+                if "stdin?.end" in text:
+                    self.assertIn('stdin?.on("error"', text)
+        git_ext = (ROOT / "packages" / "meow-git" / "extensions" / "git.ts").read_text(encoding="utf-8")
+        self.assertIn(r"/\bgit\b[\s\S]*\bcommit\b/", git_ext)
+        self.assertIn(r"/\bgit\b[\s\S]*\bpush\b/", git_ext)
+        self.assertIn('if (process.platform === "win32") return undefined;', git_ext)
+        gate_ext = (ROOT / "packages" / "meow-prose-gate" / "extensions" / "gate.ts").read_text(encoding="utf-8")
+        self.assertIn(r"/\bgit\b[\s\S]*\bcommit\b|\bgh\b/", gate_ext)
 
     def test_install_script_hardening(self):
         """REQ-4610, REQ-4612: install-meow.mjs uses fileURLToPath, env-passed PowerShell paths, HTTPS allowlist,

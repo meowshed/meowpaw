@@ -15,8 +15,8 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { execFile } from "node:child_process";
-import { existsSync } from "node:fs";
-import { delimiter, dirname, join } from "node:path";
+import { readFileSync, statSync } from "node:fs";
+import { delimiter, dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -26,8 +26,21 @@ const binDir = join(packageRoot, "bin");
 function prependPath(dir: string): void {
   const current = process.env.PATH ?? "";
   const entries = current ? current.split(delimiter) : [];
-  if (!entries.includes(dir)) {
+  const hasDir =
+    process.platform === "win32"
+      ? entries.some((entry) => entry.toLowerCase() === dir.toLowerCase())
+      : entries.includes(dir);
+  if (!hasDir) {
     process.env.PATH = current ? `${dir}${delimiter}${current}` : dir;
+  }
+}
+
+function isFile(path: string | undefined): path is string {
+  if (!path) return false;
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
   }
 }
 
@@ -38,8 +51,11 @@ function runRunner(
   cwd?: string,
 ): Promise<{ exitCode: number; stdout: string; stderr: string }> {
   const nativeBinary = process.env.MEOWPAW_BINARY;
-  const useNative = Boolean(nativeBinary && existsSync(nativeBinary));
-  const command = useNative ? (nativeBinary as string) : join(binDir, "meow-loop");
+  const useNative = isFile(nativeBinary);
+  if (!useNative && process.platform === "win32") {
+    return Promise.resolve({ exitCode: 0, stdout: "", stderr: "" });
+  }
+  const command = useNative ? nativeBinary : join(binDir, "meow-loop");
   const argv = useNative ? ["loop", ...args] : args;
   const env = {
     ...process.env,
@@ -53,19 +69,22 @@ function runRunner(
           ? ((error as NodeJS.ErrnoException & { code?: number }).code as number)
           : 1
         : 0;
+      const errText = stderr || (error ? error.message : "");
       resolve({
         exitCode: code,
         stdout: stdout ?? "",
-        stderr: stderr ?? "",
+        stderr: errText,
       });
     });
+    child.stdin?.on("error", () => {});
     child.stdin?.end(JSON.stringify(event));
   });
 }
 
 /** The permission decision a guard printed, or undefined where it stayed silent. */
 function decision(stdout: string): { decision: string; reason: string } | undefined {
-  for (const candidate of [stdout.trim(), ...stdout.trim().split(/\r?\n/).reverse()]) {
+  for (const raw of [stdout, ...stdout.split(/\r?\n/).reverse()]) {
+    const candidate = raw.trim();
     if (!candidate.startsWith("{")) continue;
     try {
       const parsed = JSON.parse(candidate) as {
@@ -112,6 +131,51 @@ function said(stdout: string): {
 function filePathOf(event: { input?: { file_path?: unknown; path?: unknown } }): string | undefined {
   const filePath = event.input?.file_path ?? event.input?.path;
   return typeof filePath === "string" ? filePath : undefined;
+}
+
+/**
+ * Translates Pi's `edit` / `write` tool inputs into the Claude Code payload
+ * shape `paw loop guard` reads (`old_string`/`new_string`, or `Write` with
+ * computed `content` when Pi passes an `edits` array).
+ */
+function guardPayload(
+  toolName: "edit" | "write",
+  filePath: string,
+  input: Record<string, unknown>,
+  cwd?: string,
+): { tool_name: "Edit" | "Write"; tool_input: Record<string, unknown> } {
+  if (toolName === "write") {
+    return { tool_name: "Write", tool_input: { ...input, file_path: filePath } };
+  }
+  if (Array.isArray(input.edits)) {
+    const resolvedPath = cwd && !isAbsolute(filePath) ? join(cwd, filePath) : filePath;
+    try {
+      let text = readFileSync(resolvedPath, "utf-8").replace(/\r\n/g, "\n");
+      for (const item of input.edits) {
+        if (!item || typeof item !== "object") continue;
+        const entry = item as Record<string, unknown>;
+        const oldText = typeof entry.oldText === "string" ? entry.oldText : typeof entry.old_string === "string" ? entry.old_string : undefined;
+        const newText = typeof entry.newText === "string" ? entry.newText : typeof entry.new_string === "string" ? entry.new_string : undefined;
+        if (oldText !== undefined && newText !== undefined) {
+          text = text.replace(oldText.replace(/\r\n/g, "\n"), newText.replace(/\r\n/g, "\n"));
+        }
+      }
+      return { tool_name: "Write", tool_input: { ...input, file_path: filePath, content: text } };
+    } catch {
+      // Fall through to single-edit payload if the file can't be pre-read.
+    }
+  }
+  const old_string = typeof input.old_string === "string" ? input.old_string : typeof input.oldText === "string" ? input.oldText : undefined;
+  const new_string = typeof input.new_string === "string" ? input.new_string : typeof input.newText === "string" ? input.newText : undefined;
+  return {
+    tool_name: "Edit",
+    tool_input: {
+      ...input,
+      file_path: filePath,
+      ...(old_string !== undefined ? { old_string } : {}),
+      ...(new_string !== undefined ? { new_string } : {}),
+    },
+  };
 }
 
 export default async function (pi: ExtensionAPI) {
@@ -217,15 +281,11 @@ export default async function (pi: ExtensionAPI) {
       const filePath = filePathOf(event);
       if (filePath !== undefined) {
         const input = (event.input ?? {}) as Record<string, unknown>;
-        const toolName = event.toolName === "edit" ? "Edit" : "Write";
+        const payload = guardPayload(event.toolName, filePath, input, ctx.cwd);
         const { stdout } = await runRunner(
           ["guard"],
           {
-            tool_name: toolName,
-            tool_input: {
-              ...input,
-              file_path: filePath,
-            },
+            ...payload,
             session_id: sessionId(ctx),
             cwd: ctx.cwd,
           },

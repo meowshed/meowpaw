@@ -21,7 +21,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const packageRoot = join(__dirname, "..");
 
 function stripFrontMatter(text: string): string {
-  return text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n*/, "");
+  return text.replace(/^---\r?\n[\s\S]*?\r?\n---(?=\r?\n|$)(?:\r?\n)*/, "");
 }
 
 async function readBundled(relative: string): Promise<string> {

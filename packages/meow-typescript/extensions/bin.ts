@@ -19,7 +19,11 @@ const binDir = join(__dirname, "..", "bin");
 export default function (_pi: ExtensionAPI) {
   const current = process.env.PATH ?? "";
   const entries = current ? current.split(delimiter) : [];
-  if (!entries.includes(binDir)) {
+  const hasDir =
+    process.platform === "win32"
+      ? entries.some((entry) => entry.toLowerCase() === binDir.toLowerCase())
+      : entries.includes(binDir);
+  if (!hasDir) {
     process.env.PATH = current ? `${binDir}${delimiter}${current}` : binDir;
   }
 }

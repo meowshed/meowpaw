@@ -14,7 +14,7 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { execFile } from "node:child_process";
-import { existsSync } from "node:fs";
+import { statSync } from "node:fs";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -24,8 +24,21 @@ const binDir = join(__dirname, "..", "bin");
 function prependPath(dir: string): void {
   const current = process.env.PATH ?? "";
   const entries = current ? current.split(delimiter) : [];
-  if (!entries.includes(dir)) {
+  const hasDir =
+    process.platform === "win32"
+      ? entries.some((entry) => entry.toLowerCase() === dir.toLowerCase())
+      : entries.includes(dir);
+  if (!hasDir) {
     process.env.PATH = current ? `${dir}${delimiter}${current}` : dir;
+  }
+}
+
+function isFile(path: string | undefined): path is string {
+  if (!path) return false;
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
   }
 }
 
@@ -38,8 +51,13 @@ function runGuard(
   cwd?: string,
 ): Promise<{ exitCode: number; stdout: string; stderr: string }> {
   const nativeBinary = process.env.MEOWPAW_BINARY;
-  const useNative = Boolean(nativeBinary && existsSync(nativeBinary));
-  const command = useNative ? (nativeBinary as string) : launcher;
+  const useNative = isFile(nativeBinary);
+  if (!useNative && process.platform === "win32") {
+    // Without the native binary on Windows, the #!/bin/sh wrapper can't run;
+    // abstain to match the Pi launchers' fail-open fallback (SPC-1300).
+    return Promise.resolve({ exitCode: 0, stdout: "", stderr: "" });
+  }
+  const command = useNative ? nativeBinary : launcher;
   const argv = useNative ? [subcommand, ...args] : args;
   return new Promise((resolve) => {
     const child = execFile(command, argv, { timeout, cwd }, (error, stdout, stderr) => {
@@ -48,19 +66,22 @@ function runGuard(
           ? ((error as NodeJS.ErrnoException & { code?: number }).code as number)
           : 1
         : 0;
+      const errText = stderr || (error ? error.message : "");
       resolve({
         exitCode: code,
         stdout: stdout ?? "",
-        stderr: stderr ?? "",
+        stderr: errText,
       });
     });
+    child.stdin?.on("error", () => {});
     child.stdin?.end(JSON.stringify(hookEvent));
   });
 }
 
 /** The permission decision a guard printed, or undefined where it stayed silent. */
 function decision(stdout: string): { decision: string; reason: string } | undefined {
-  for (const candidate of [stdout.trim(), ...stdout.trim().split(/\r?\n/).reverse()]) {
+  for (const raw of [stdout, ...stdout.split(/\r?\n/).reverse()]) {
+    const candidate = raw.trim();
     if (!candidate.startsWith("{")) continue;
     try {
       const parsed = JSON.parse(candidate) as {
@@ -112,7 +133,7 @@ export default async function (pi: ExtensionAPI) {
     command: string,
     ctx: { cwd?: string; hasUI: boolean; ui: { confirm(q: string): Promise<boolean> } },
   ): Promise<string | undefined> {
-    if (!ctx.hasUI || !/\b(?:gh|meow-github|paw)(?:\.exe)?\b/i.test(command)) return undefined;
+    if (!ctx.hasUI) return undefined;
 
     const { exitCode, stdout, stderr } = await runGuard(
       "github",

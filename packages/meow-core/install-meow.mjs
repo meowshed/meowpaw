@@ -70,10 +70,18 @@ function download(url, dest) {
   return new Promise((resolve, reject) => {
     mkdirSync(dirname(dest), { recursive: true });
     let settled = false;
+    let activeFile = null;
     const fail = (err) => {
       if (settled) return;
       settled = true;
-      reject(err);
+      const stream = activeFile;
+      activeFile = null;
+      if (stream && !stream.closed) {
+        stream.once("close", () => reject(err));
+        stream.destroy();
+      } else {
+        reject(err);
+      }
     };
     const follow = (currentUrl, redirectsLeft) => {
       let safeUrl;
@@ -90,7 +98,13 @@ function download(url, dest) {
             fail(new Error(`too many redirects for ${url}`));
             return;
           }
-          const next = new URL(res.headers.location, safeUrl).toString();
+          let next;
+          try {
+            next = new URL(res.headers.location, safeUrl).toString();
+          } catch (err) {
+            fail(err);
+            return;
+          }
           follow(next, redirectsLeft - 1);
           return;
         }
@@ -100,10 +114,8 @@ function download(url, dest) {
           return;
         }
         const file = createWriteStream(dest);
-        res.on("error", (err) => {
-          file.destroy();
-          fail(err);
-        });
+        activeFile = file;
+        res.on("error", fail);
         file.on("error", (err) => {
           res.destroy();
           fail(err);
@@ -111,6 +123,7 @@ function download(url, dest) {
         res.pipe(file);
         file.on("finish", () => {
           file.close((err) => {
+            activeFile = null;
             if (err) fail(err);
             else if (!settled) {
               settled = true;
@@ -128,46 +141,85 @@ function download(url, dest) {
   });
 }
 
-function fetchExpectedSha256(version) {
+function fetchJson(url) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const fail = (err) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    };
+    const follow = (currentUrl, redirectsLeft) => {
+      let safeUrl;
+      try {
+        safeUrl = assertAllowedUrl(currentUrl);
+      } catch (err) {
+        fail(err);
+        return;
+      }
+      const req = get(
+        safeUrl,
+        { headers: { "User-Agent": "meowpaw-installer", Accept: "application/vnd.github+json" }, timeout: TIMEOUT_MS },
+        (res) => {
+          if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+            res.resume();
+            if (redirectsLeft <= 0) {
+              fail(new Error(`too many redirects for ${url}`));
+              return;
+            }
+            let next;
+            try {
+              next = new URL(res.headers.location, safeUrl).toString();
+            } catch (err) {
+              fail(err);
+              return;
+            }
+            follow(next, redirectsLeft - 1);
+            return;
+          }
+          let body = "";
+          res.setEncoding("utf-8");
+          res.on("data", (chunk) => { body += chunk; });
+          res.on("error", fail);
+          res.on("end", () => {
+            if (res.statusCode !== 200) {
+              fail(new Error(`HTTP ${res.statusCode} reading ${safeUrl}`));
+              return;
+            }
+            try {
+              const parsed = JSON.parse(body);
+              if (!settled) {
+                settled = true;
+                resolve(parsed);
+              }
+            } catch (err) {
+              fail(err);
+            }
+          });
+        },
+      );
+      req.on("timeout", () => req.destroy(new Error(`request timed out after ${TIMEOUT_MS}ms for ${safeUrl}`)));
+      req.on("error", fail);
+    };
+    follow(url, MAX_REDIRECTS);
+  });
+}
+
+async function fetchExpectedSha256(version) {
   const pinned = process.env.MEOWPAW_ARCHIVE_SHA256?.trim().toLowerCase();
   if (pinned) {
     if (!/^[0-9a-f]{64}$/.test(pinned)) {
-      return Promise.reject(new Error("MEOWPAW_ARCHIVE_SHA256 is not a 64-character hex digest"));
+      throw new Error("MEOWPAW_ARCHIVE_SHA256 is not a 64-character hex digest");
     }
-    return Promise.resolve(pinned);
+    return pinned;
   }
-  const metaUrl = assertAllowedUrl(`${RELEASE_API}/meow-full-v${version}`);
-  return new Promise((resolve, reject) => {
-    const req = get(
-      metaUrl,
-      { headers: { "User-Agent": "meowpaw-installer", Accept: "application/vnd.github+json" }, timeout: TIMEOUT_MS },
-      (res) => {
-        let body = "";
-        res.setEncoding("utf-8");
-        res.on("data", (chunk) => { body += chunk; });
-        res.on("error", reject);
-        res.on("end", () => {
-          if (res.statusCode !== 200) {
-            reject(new Error(`HTTP ${res.statusCode} reading release digest for meow-full-v${version}`));
-            return;
-          }
-          try {
-            const notes = String(JSON.parse(body).body ?? "");
-            const match = notes.match(/SHA-256:\s*`([0-9a-f]{64})`/i);
-            if (!match) {
-              reject(new Error(`release meow-full-v${version} notes contain no SHA-256 digest`));
-              return;
-            }
-            resolve(match[1].toLowerCase());
-          } catch (err) {
-            reject(err);
-          }
-        });
-      },
-    );
-    req.on("timeout", () => req.destroy(new Error(`digest request timed out after ${TIMEOUT_MS}ms`)));
-    req.on("error", reject);
-  });
+  const release = await fetchJson(`${RELEASE_API}/meow-full-v${version}`);
+  const notes = String(release.body ?? "");
+  const match = notes.match(/SHA-256:\s*`([0-9a-f]{64})`/i);
+  if (!match) {
+    throw new Error(`release meow-full-v${version} notes contain no SHA-256 digest`);
+  }
+  return match[1].toLowerCase();
 }
 
 function sha256File(filePath) {

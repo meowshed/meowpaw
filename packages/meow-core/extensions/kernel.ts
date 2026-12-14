@@ -34,13 +34,17 @@ function targetTriple(): string | null {
 }
 
 function stripFrontMatter(text: string): string {
-  return text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n*/, "");
+  return text.replace(/^---\r?\n[\s\S]*?\r?\n---(?=\r?\n|$)(?:\r?\n)*/, "");
 }
 
 function appendPath(dir: string): void {
   const current = process.env.PATH ?? "";
   const entries = current ? current.split(delimiter) : [];
-  if (!entries.includes(dir)) {
+  const hasDir =
+    process.platform === "win32"
+      ? entries.some((entry) => entry.toLowerCase() === dir.toLowerCase())
+      : entries.includes(dir);
+  if (!hasDir) {
     process.env.PATH = current ? `${current}${delimiter}${dir}` : dir;
   }
 }

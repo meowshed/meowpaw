@@ -13,7 +13,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { execFile } from "node:child_process";
-import { existsSync } from "node:fs";
+import { statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,13 +27,26 @@ const binDir = join(packageRoot, "bin");
 function prependPath(dir: string): void {
   const current = process.env.PATH ?? "";
   const entries = current ? current.split(delimiter) : [];
-  if (!entries.includes(dir)) {
+  const hasDir =
+    process.platform === "win32"
+      ? entries.some((entry) => entry.toLowerCase() === dir.toLowerCase())
+      : entries.includes(dir);
+  if (!hasDir) {
     process.env.PATH = current ? `${dir}${delimiter}${current}` : dir;
   }
 }
 
+function isFile(path: string | undefined): path is string {
+  if (!path) return false;
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+}
+
 function stripFrontMatter(text: string): string {
-  return text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n*/, "");
+  return text.replace(/^---\r?\n[\s\S]*?\r?\n---(?=\r?\n|$)(?:\r?\n)*/, "");
 }
 
 function runBinary(
@@ -43,8 +56,11 @@ function runBinary(
   cwd?: string,
 ): Promise<{ exitCode: number; stdout: string; stderr: string }> {
   const nativeBinary = process.env.MEOWPAW_BINARY;
-  const useNative = Boolean(nativeBinary && existsSync(nativeBinary));
-  const command = useNative ? (nativeBinary as string) : launcher;
+  const useNative = isFile(nativeBinary);
+  if (!useNative && process.platform === "win32") {
+    return Promise.resolve({ exitCode: 0, stdout: "", stderr: "" });
+  }
+  const command = useNative ? nativeBinary : launcher;
   const argv = useNative ? ["record", ...args] : args;
   const env = {
     ...process.env,
@@ -57,10 +73,11 @@ function runBinary(
           ? ((error as NodeJS.ErrnoException & { code?: number }).code as number)
           : 1
         : 0;
+      const errText = stderr || (error ? error.message : "");
       resolve({
         exitCode: code,
         stdout: stdout ?? "",
-        stderr: stderr ?? "",
+        stderr: errText,
       });
     });
   });
@@ -104,22 +121,32 @@ export default async function (pi: ExtensionAPI) {
   // injection (REQ-4112).
   const replyShape = stripFrontMatter(await readBundled("prompts/reply-shape.md")).trim();
   const researchTemplate = await readBundled("templates/research.md");
+  let waitingLoaded = false;
   let waitingContext = "";
   let waitingInjected = false;
+
+  async function loadWaiting(cwd?: string): Promise<string> {
+    const { exitCode, stdout } = await runBinary(join(binDir, "paw"), ["status", "--waiting"], 30_000, cwd);
+    waitingLoaded = true;
+    waitingContext = exitCode === 0 ? stdout.trim() : "";
+    return waitingContext;
+  }
 
   // Report what waits at a gate when a session starts, notifying the UI and
   // injecting it into the first turn's model context (REQ-4104).
   pi.on("session_start", async (_event, ctx) => {
     waitingInjected = false;
-    const { stdout } = await runBinary(join(binDir, "paw"), ["status", "--waiting"], 30_000, ctx.cwd);
-    const trimmed = stdout.trim();
-    waitingContext = trimmed;
+    const trimmed = await loadWaiting(ctx.cwd);
     if (trimmed && ctx.hasUI) {
       ctx.ui.notify(trimmed, "info");
     }
   });
 
-  pi.on("before_agent_start", async (event, _ctx) => {
+  // Also load lazily in print mode where `session_start` does not fire.
+  pi.on("before_agent_start", async (event, ctx) => {
+    if (!waitingLoaded) {
+      await loadWaiting(ctx.cwd);
+    }
     if (waitingContext && !waitingInjected) {
       waitingInjected = true;
       event.systemPromptOptions.promptGuidelines.push(waitingContext);

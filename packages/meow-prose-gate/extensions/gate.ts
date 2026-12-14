@@ -11,7 +11,7 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { execFile } from "node:child_process";
-import { existsSync } from "node:fs";
+import { statSync } from "node:fs";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -22,8 +22,21 @@ const binDir = join(packageRoot, "bin");
 function prependPath(dir: string): void {
   const current = process.env.PATH ?? "";
   const entries = current ? current.split(delimiter) : [];
-  if (!entries.includes(dir)) {
+  const hasDir =
+    process.platform === "win32"
+      ? entries.some((entry) => entry.toLowerCase() === dir.toLowerCase())
+      : entries.includes(dir);
+  if (!hasDir) {
     process.env.PATH = current ? `${dir}${delimiter}${current}` : dir;
+  }
+}
+
+function isFile(path: string | undefined): path is string {
+  if (!path) return false;
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
   }
 }
 
@@ -40,8 +53,11 @@ function runGuard(
   cwd?: string,
 ): Promise<{ exitCode: number; stdout: string; stderr: string }> {
   const nativeBinary = process.env.MEOWPAW_BINARY;
-  const useNative = Boolean(nativeBinary && existsSync(nativeBinary));
-  const command = useNative ? (nativeBinary as string) : launcher;
+  const useNative = isFile(nativeBinary);
+  if (!useNative && process.platform === "win32") {
+    return Promise.resolve({ exitCode: 0, stdout: "", stderr: "" });
+  }
+  const command = useNative ? nativeBinary : launcher;
   const argv = useNative ? ["prose", ...args] : args;
   const env = {
     ...process.env,
@@ -54,19 +70,20 @@ function runGuard(
           ? ((error as NodeJS.ErrnoException & { code?: number }).code as number)
           : 1
         : 0;
+      const errText = stderr || (error ? error.message : "");
       resolve({
         exitCode: code,
         stdout: stdout ?? "",
-        stderr: stderr ?? "",
+        stderr: errText,
       });
     });
+    child.stdin?.on("error", () => {});
     child.stdin?.end(JSON.stringify(hookEvent));
   });
 }
 
-/** Commands whose published text the prose gate checks. */
-const PROSE_GATE_PATTERN =
-  /\bgit(?:\.exe)?\b[\s\S]*\bcommit\b|\bgh(?:\.exe)?\b[\s\S]*\b(?:pr|issue|release)\b/i;
+/** Broad pre-filter delegating flag and subcommand parsing to `paw prose check`. */
+const PROSE_GATE_PATTERN = /\bgit(?:\.exe)?\b[\s\S]*\bcommit\b|\bgh(?:\.exe)?\b/i;
 
 export default async function (pi: ExtensionAPI) {
   // The skills and this extension call the bundled wrapper by name.
