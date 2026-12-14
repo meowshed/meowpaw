@@ -332,6 +332,7 @@ class Stopping(Session):
                     table = tomllib.loads((directory / "run.toml").read_text())
                     text = (directory / "run.toml").read_text().replace(table["started_at"], started)
                     (directory / "run.toml").write_text(text)
+                    (directory / ".seal").write_text(hashlib.sha256(text.encode()).hexdigest() + "\n")
                 self.change_tree(ending)
                 done, answer = self.stop(usage)
                 self.assertNotEqual(answer.get("decision"), "block", done.stdout)

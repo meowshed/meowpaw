@@ -162,11 +162,16 @@ export default async function (pi: ExtensionAPI) {
     } else if (event.toolName === "edit" || event.toolName === "write") {
       const filePath = filePathOf(event);
       if (filePath !== undefined) {
+        const input = (event.input ?? {}) as Record<string, unknown>;
+        const toolName = event.toolName === "edit" ? "Edit" : "Write";
         const { stdout } = await runRunner(
           ["guard"],
           {
-            tool_name: event.toolName,
-            tool_input: { file_path: filePath },
+            tool_name: toolName,
+            tool_input: {
+              ...input,
+              file_path: filePath,
+            },
             session_id: sessionId(ctx),
             cwd: ctx.cwd,
           },
@@ -181,10 +186,16 @@ export default async function (pi: ExtensionAPI) {
     return { block: true, reason };
   });
 
-  pi.on("user_bash", async (event, _ctx) => {
+  pi.on("user_bash", async (event, ctx) => {
     const { stdout } = await runRunner(
       ["guard"],
-      { tool_name: "Bash", tool_input: { command: event.command } }, 10_000,
+      {
+        tool_name: "Bash",
+        tool_input: { command: event.command },
+        session_id: sessionId(ctx),
+        cwd: ctx.cwd,
+      },
+      10_000,
     );
     const denied = decision(stdout);
     if (denied?.decision !== "deny") return undefined;

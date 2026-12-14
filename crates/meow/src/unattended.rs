@@ -309,15 +309,106 @@ fn table_text(posture: &Posture) -> String {
 /// not what it expands to.
 #[cfg_attr(not(feature = "loop"), allow(dead_code))]
 pub(crate) fn withdraws(command: &str) -> bool {
-    crate::shell::parts(command).iter().any(|part| {
+    paw_subcommands(command)
+        .into_iter()
+        .any(|(sub, _)| sub == "withdraw")
+}
+
+/// Reason a command's `paw approve` crosses a gate not named in `gates`
+/// (REQ-2372). Each argument is mapped by its record prefix (`RES-` ->
+/// `research`, `REQ-` -> `requirements`, `ADR-` -> `design`); an unresolvable
+/// target (such as a shell variable or missing id) is refused unless all three
+/// gates are open.
+#[cfg_attr(not(feature = "loop"), allow(dead_code))]
+pub(crate) fn approves_denied(command: &str, gates: &[String]) -> Option<String> {
+    let has = |gate: &str| gates.iter().any(|g| g == gate);
+    for (sub, args) in paw_subcommands(command) {
+        if sub != "approve" {
+            continue;
+        }
+        let ids: Vec<&str> = args
+            .iter()
+            .map(String::as_str)
+            .filter(|a| !a.starts_with('-'))
+            .collect();
+        if ids.is_empty() {
+            if !(has("research") && has("requirements") && has("design")) {
+                return Some(
+                    "meow-loop: `paw approve` is denied while a run is active unless the posture opens its gate (REQ-2372)"
+                        .to_string(),
+                );
+            }
+            continue;
+        }
+        for id in ids {
+            let expands = id.contains(crate::shell::EXPANDS);
+            let clean = id
+                .replace(crate::shell::EXPANDS, "")
+                .trim_matches(|c| c == '"' || c == '\'')
+                .to_string();
+            let upper = clean.to_ascii_uppercase();
+            let gate = if upper.starts_with("RES-") {
+                Some("research")
+            } else if upper.starts_with("REQ-") {
+                Some("requirements")
+            } else if upper.starts_with("ADR-") {
+                Some("design")
+            } else if expands || clean.contains('$') || clean.contains('`') {
+                if !(has("research") && has("requirements") && has("design")) {
+                    return Some(format!(
+                        "meow-loop: `paw approve {clean}` can't be checked against the posture's gates and is denied (REQ-2372)"
+                    ));
+                }
+                None
+            } else {
+                None
+            };
+            if let Some(gate) = gate
+                && !has(gate)
+            {
+                return Some(format!(
+                    "meow-loop: `paw approve {clean}` crosses the {gate} gate, which the posture's gates don't name (REQ-2372)"
+                ));
+            }
+        }
+    }
+    None
+}
+
+/// Extracts `(subcommand, trailing_args)` pairs for `paw <subcommand>` or
+/// `paw record <subcommand>` across shell segments parsed by `crate::shell`.
+#[cfg_attr(not(feature = "loop"), allow(dead_code))]
+fn paw_subcommands(command: &str) -> Vec<(String, Vec<String>)> {
+    let mut found = Vec::new();
+    for part in crate::shell::parts(command) {
         let words = crate::shell::command_of(&part.words);
         let Some((program, rest)) = words.split_first() else {
-            return false;
+            continue;
         };
         let name = crate::shell::basename(program);
-        (name.eq_ignore_ascii_case("paw") || name.eq_ignore_ascii_case("meow"))
-            && (rest.first() == Some(&"withdraw") || rest.starts_with(&["record", "withdraw"]))
-    })
+        if !(name.eq_ignore_ascii_case("paw") || name.eq_ignore_ascii_case("meow")) {
+            continue;
+        }
+        let (sub, args) = if rest.first() == Some(&"record") {
+            match rest.get(1) {
+                Some(&sub) => (
+                    sub.to_string(),
+                    rest[2..].iter().map(|s| (*s).to_string()).collect(),
+                ),
+                None => continue,
+            }
+        } else {
+            match rest.first() {
+                Some(&sub) => (
+                    sub.to_string(),
+                    rest[1..].iter().map(|s| (*s).to_string()).collect(),
+                ),
+                None => continue,
+            }
+        };
+        found.push((sub, args));
+    }
+    found
 }
 
 /// Strip a git reflog or revision suffix (`@{...}`) so `main@{0}` and `@{0}`

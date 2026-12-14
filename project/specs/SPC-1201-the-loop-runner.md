@@ -124,7 +124,8 @@ one.
 
 | File                   | Holds                                                                                                                                            |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `run.toml`             | The session id, the two bounds, the posture, who started the run and when, the start's open counts and tree id, and the ending once it has one   |
+| `run.toml`             | The session id, the two bounds, the posture, who started the run and when, the start's open counts, tree id, posture/settings hashes and ending  |
+| `.seal`                | The SHA-256 digest of `run.toml`, verified by `stop` before continuing (REQ-0874, REQ-0876)                                                      |
 | `progress/progress.md` | The file each iteration reads and writes to carry what it has done, empty at start (REQ-0882)                                                    |
 | `log.jsonl`            | One line per iteration                                                                                                                           |
 | `report.md`            | What the run decided, merged, released and couldn't do, as SPC-1200 states, empty at start, with a line from each guard denial and declined gate |
@@ -178,15 +179,22 @@ iteration merged stays merged, and a branch it left open stays open
 
 ### The guards
 
-The `PreToolUse` hook, `meow-loop guard`, runs on every Bash, Edit and Write
-call. It denies at any time a Bash command whose text starts a run: a word
-ending in `meow-loop` followed by `start`, or a word ending in `paw` or `meow`
-followed by `loop start` (REQ-0894). While a run is active, it also denies:
+The `PreToolUse` hook, `meow-loop guard`, runs on every Bash, Edit, Write and
+NotebookEdit call. It denies at any time a Bash command whose text starts a
+run: a word ending in `meow-loop` followed by `start`, or a word ending in
+`paw` or `meow` followed by `loop start` (REQ-0894). While a run is active, it
+also denies:
 
-- an Edit or a Write of any path under `<state>/meowpaw/runs/` other than the
-  run's `progress/progress.md` and `report.md`, so the model can't change its
-  bounds or its ending (REQ-0874);
-- the deny rules SPC-1200 derives from the posture;
+- an Edit, Write or NotebookEdit of any path under `<state>/meowpaw/runs/` other
+  than the active run's own `progress/progress.md` and `report.md`, so the model
+  can't change its bounds, its seal or another run's notes (REQ-0874);
+- the deny rules SPC-1200 derives from the posture, failing closed whenever the
+  profile or record root can't be read during an active run (REQ-2388, REQ-3718);
+- an Edit, Write or NotebookEdit (including grouped requirement topic files) or
+  a Bash `paw approve` that would cross a gate not named in `[unattended] gates`
+  (REQ-2372);
+- a Bash command that redirects output to or mutates `.meowpaw/`, `.claude/` or
+  protected files under `<state>/meowpaw/runs/` (REQ-0874, REQ-3718);
 - a Bash command whose text holds a word ending in `meow-loop`, or a word
   ending in `paw` or `meow` followed by `loop`, so the harness can't start,
   cancel or extend its own run (REQ-2660).
@@ -245,11 +253,14 @@ writes no run directory and lets the prompt through as an ordinary prompt:
 | The record can't be read                        | `unresolved: the record can't be read: <reason>`                                |
 | The run's directory can't be written            | `unresolved: can't create a run in <directory>: <error>`                        |
 
-During a run, a `Stop` hook that can't read `run.toml`, finds no bounds in it
-or can't read the record allows the stop, writes no ending and reports
-`unresolved: <what>`. The run then reads as interrupted and never continues
-past a bound it couldn't check. A `log.jsonl` line the hook can't write is
-reported the same way.
+During a run, a `Stop` hook that can't read `run.toml`, detects a tampered
+`run.toml`, `.seal`, `.meowpaw/profile.toml` or `.claude/settings.json`, finds
+no valid bounds or `started_at` in `run.toml`, or can't read the record allows
+the stop, writes no ending and reports `unresolved: <what>`. The run then reads
+as interrupted and never continues past terms or bounds it couldn't trust. A
+`log.jsonl` line the hook can't write is reported the same way.
+`run.toml` and `.seal` are written atomically under a per-work-tree state lock
+so concurrent hook calls leave no truncated state (REQ-2654).
 
 ## Questions
 
