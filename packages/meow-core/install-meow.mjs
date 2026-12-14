@@ -267,7 +267,11 @@ async function main() {
         );
         renameSync(join(inner, `paw-${triple}.exe`), dest);
       } finally {
-        rmSync(inner, { recursive: true, force: true });
+        try {
+          rmSync(inner, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
+        } catch {
+          /* transient Windows file lock */
+        }
       }
     } else {
       execFileSync("unzip", ["-jo", tmp, `paw-${triple}`, "-d", binDir], { stdio: "pipe" });

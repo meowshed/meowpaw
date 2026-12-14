@@ -149,20 +149,27 @@ function guardPayload(
   }
   if (Array.isArray(input.edits)) {
     const resolvedPath = cwd && !isAbsolute(filePath) ? join(cwd, filePath) : filePath;
+    let text: string | undefined;
     try {
-      let text = readFileSync(resolvedPath, "utf-8").replace(/\r\n/g, "\n");
+      text = readFileSync(resolvedPath, "utf-8").replace(/\r\n/g, "\n");
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code === "ENOENT") {
+        text = "";
+      }
+    }
+    if (text !== undefined) {
       for (const item of input.edits) {
         if (!item || typeof item !== "object") continue;
         const entry = item as Record<string, unknown>;
         const oldText = typeof entry.oldText === "string" ? entry.oldText : typeof entry.old_string === "string" ? entry.old_string : undefined;
         const newText = typeof entry.newText === "string" ? entry.newText : typeof entry.new_string === "string" ? entry.new_string : undefined;
         if (oldText !== undefined && newText !== undefined) {
-          text = text.replace(oldText.replace(/\r\n/g, "\n"), newText.replace(/\r\n/g, "\n"));
+          const oldNorm = oldText.replace(/\r\n/g, "\n");
+          const newNorm = newText.replace(/\r\n/g, "\n");
+          text = text.replace(oldNorm, () => newNorm);
         }
       }
       return { tool_name: "Write", tool_input: { ...input, file_path: filePath, content: text } };
-    } catch {
-      // Fall through to single-edit payload if the file can't be pre-read.
     }
   }
   const old_string = typeof input.old_string === "string" ? input.old_string : typeof input.oldText === "string" ? input.oldText : undefined;
@@ -269,7 +276,7 @@ export default async function (pi: ExtensionAPI) {
 
     if (event.toolName === "bash") {
       const command = typeof event.input?.command === "string" ? event.input.command : "";
-      const { stdout } = await runRunner(
+      const { exitCode, stdout, stderr } = await runRunner(
         ["guard"],
         { tool_name: "Bash", tool_input: { command }, session_id: sessionId(ctx), cwd: ctx.cwd },
         10_000,
@@ -277,12 +284,13 @@ export default async function (pi: ExtensionAPI) {
       );
       const denied = decision(stdout);
       if (denied?.decision === "deny") reason = denied.reason;
+      else if (exitCode !== 0) reason = stderr.trim() || stdout.trim() || "meow-loop: guard failed";
     } else if (event.toolName === "edit" || event.toolName === "write") {
       const filePath = filePathOf(event);
       if (filePath !== undefined) {
         const input = (event.input ?? {}) as Record<string, unknown>;
         const payload = guardPayload(event.toolName, filePath, input, ctx.cwd);
-        const { stdout } = await runRunner(
+        const { exitCode, stdout, stderr } = await runRunner(
           ["guard"],
           {
             ...payload,
@@ -294,6 +302,7 @@ export default async function (pi: ExtensionAPI) {
         );
         const denied = decision(stdout);
         if (denied?.decision === "deny") reason = denied.reason;
+        else if (exitCode !== 0) reason = stderr.trim() || stdout.trim() || "meow-loop: guard failed";
       }
     }
 
@@ -302,16 +311,22 @@ export default async function (pi: ExtensionAPI) {
   });
 
   pi.on("user_bash", async (event, ctx) => {
-    const { stdout } = await runRunner(
+    const { exitCode, stdout, stderr } = await runRunner(
       ["guard"],
       { tool_name: "Bash", tool_input: { command: event.command }, cwd: ctx.cwd },
       10_000,
       ctx.cwd,
     );
     const denied = decision(stdout);
-    if (denied?.decision !== "deny") return undefined;
+    const reason =
+      denied?.decision === "deny"
+        ? denied.reason
+        : exitCode !== 0
+          ? stderr.trim() || stdout.trim() || "meow-loop: guard failed"
+          : undefined;
+    if (reason === undefined) return undefined;
     return {
-      result: { output: denied.reason, exitCode: 126, cancelled: false, truncated: false },
+      result: { output: reason, exitCode: 126, cancelled: false, truncated: false },
     };
   });
 }

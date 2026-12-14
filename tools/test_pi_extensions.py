@@ -389,7 +389,11 @@ class PiSecurityAndWindows(unittest.TestCase):
         self.assertIn(r"/\bgit\b[\s\S]*\bpush\b/", git_ext)
         self.assertIn('if (process.platform === "win32") return undefined;', git_ext)
         gate_ext = (ROOT / "packages" / "meow-prose-gate" / "extensions" / "gate.ts").read_text(encoding="utf-8")
-        self.assertIn(r"/\bgit\b[\s\S]*\bcommit\b|\bgh\b/", gate_ext)
+        self.assertNotIn("PROSE_GATE_PATTERN", gate_ext)
+        loop_ext = (LOOP / "extensions" / "loop.ts").read_text(encoding="utf-8")
+        self.assertIn('code === "ENOENT"', loop_ext)
+        self.assertIn("() => newNorm", loop_ext)
+        self.assertIn("exitCode !== 0", loop_ext)
 
     def test_install_script_hardening(self):
         """REQ-4610, REQ-4612: install-meow.mjs uses fileURLToPath, env-passed PowerShell paths, HTTPS allowlist,

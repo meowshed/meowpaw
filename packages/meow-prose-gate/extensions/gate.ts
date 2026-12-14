@@ -82,17 +82,12 @@ function runGuard(
   });
 }
 
-/** Broad pre-filter delegating flag and subcommand parsing to `paw prose check`. */
-const PROSE_GATE_PATTERN = /\bgit(?:\.exe)?\b[\s\S]*\bcommit\b|\bgh(?:\.exe)?\b/i;
-
 export default async function (pi: ExtensionAPI) {
   // The skills and this extension call the bundled wrapper by name.
   prependPath(binDir);
 
   /** The prose gate's verdict for one command, or undefined to pass through. */
   async function proseGate(command: string, ctx: { cwd?: string }): Promise<string | undefined> {
-    if (!PROSE_GATE_PATTERN.test(command)) return undefined;
-
     const { exitCode, stderr, stdout } = await runGuard(
       join(binDir, "meow-prose-gate"),
       ["check"],

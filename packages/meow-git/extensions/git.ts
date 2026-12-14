@@ -155,7 +155,7 @@ export default async function (pi: ExtensionAPI) {
 
     // Each push asks the person once, and an answer approves no other push.
     if (reason === undefined && ctx.hasUI) {
-      const { stdout } = await runGuard(
+      const { exitCode, stdout, stderr } = await runGuard(
         join(binDir, "meow-git"),
         ["irreversible-guard"],
         { tool_name: "Bash", tool_input: { command }, cwd: ctx.cwd },
@@ -170,6 +170,8 @@ export default async function (pi: ExtensionAPI) {
         if (!(await ctx.ui.confirm(`${question}\n\nAllow?`))) {
           reason = question;
         }
+      } else if (exitCode !== 0) {
+        reason = stderr.trim() || stdout.trim() || "meow-git: irreversible guard failed";
       }
     }
 
