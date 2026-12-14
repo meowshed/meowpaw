@@ -193,8 +193,9 @@ The five stages a repository declares, and the outcome each run records:
          Every artifact carries `{}` in its front matter. The relations, whose\n\
          values are bare identifiers: {}.\n\
          An identifier is its kind's prefix, a dash and four digits, allocated\n\
-         once, never reused and never renumbered. The index of a kind is its\n\
-         `{}`.\n\n\
+         once, never reused and never renumbered. Any `{}` in a record\n\
+         directory is skipped as orientation prose; indexes are computed on\n\
+         demand by `paw index`.\n\n\
          ## The profile's keys\n\n\
          Each key the profile may carry, with the reason the key exists:\n\n",
         layout.fields.join(", "),

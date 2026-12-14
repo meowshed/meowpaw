@@ -48,20 +48,21 @@ because a harness that demands six steps for a typo is one you'd work around.
 ## Status
 
 The harness is built by its own method, so its artifacts come before its code.
-[`project/README.md`](project/README.md) says what's decided, what's in force and
-what's open. Each requirement carries one obligation, names the specification
-it rests on, and declares what would verify it, and a reset brings the record
-back to specifications, requirements and open defects.
+[`project/README.md`](project/README.md) describes the record, and `paw index`,
+`paw status` and `paw dash` show what's decided, what's in force and what's
+open. Each requirement carries one obligation, names the specification it rests
+on, and declares what would verify it, and a reset brings the record back to
+specifications, requirements and open defects.
 
 ## Read in this order
 
-| Document                                                | Answers                                                                                                                              |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| [project/vision.md](project/vision.md)                  | What this is, who it's for, what it won't do, and how you'd judge whether it worked.                                                 |
-| `project/research/`                                     | Research records: what was read and what it showed. The record holds none since the reset; git history holds the research before it. |
-| [project/requirements/](project/requirements/README.md) | What the harness must do: one file per topic, one obligation per section, each resting on a specification.                           |
-| [project/README.md](project/README.md)                  | The record: which kinds accumulate, where each lives, and what's written so far.                                                     |
-| [CLAUDE.md](CLAUDE.md)                                  | The constitution for working _in this repository_.                                                                                   |
+| Document                                       | Answers                                                                                                                              |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| [project/vision.md](project/vision.md)         | What this is, who it's for, what it won't do, and how you'd judge whether it worked.                                                 |
+| `project/research/`                            | Research records: what was read and what it showed. The record holds none since the reset; git history holds the research before it. |
+| [project/requirements/](project/requirements/) | What the harness must do: one file per topic, one obligation per section, each resting on a specification.                           |
+| [project/README.md](project/README.md)         | The record: which kinds accumulate, where each lives, and what's written so far.                                                     |
+| [CLAUDE.md](CLAUDE.md)                         | The constitution for working _in this repository_.                                                                                   |
 
 ## The proposed plugins
 

@@ -429,10 +429,7 @@ pub(super) fn upgrade(rest: &[String]) -> u8 {
             return CLEAN;
         }
         return match group_requirements(&root.join(&dir), &topics) {
-            Ok(()) => {
-                regenerate(&["requirement".to_string()]);
-                CLEAN
-            }
+            Ok(()) => CLEAN,
             Err(reason) => {
                 say!("paw upgrade: {reason}");
                 FOUND
@@ -499,11 +496,6 @@ pub(super) fn upgrade(rest: &[String]) -> u8 {
         say!("paw upgrade: {reason}");
         return FOUND;
     }
-    regenerate(&[
-        "decision".to_string(),
-        "defect".to_string(),
-        "requirement".to_string(),
-    ]);
     CLEAN
 }
 

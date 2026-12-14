@@ -258,8 +258,8 @@ writes only what its row names:
 
 Every step may also write a draft defect, because a run records a defect it
 finds, and a draft insight, because a run records what it learns. It may write
-a file under the record root that is no record, such as an index, because
-`paw index --write` regenerates those. A step other than `implement` may not
+a file under the record root that is no record, such as an orientation
+`README.md`. A step other than `implement` may not
 change a path outside the record root. Where the record root is the work tree
 itself, that limit has no effect, because every path is inside it.
 

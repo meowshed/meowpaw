@@ -65,8 +65,9 @@ profile declares no command, which is never a pass.
 Every artifact carries `id, artifact, status, revised` in its front matter. The relations, whose
 values are bare identifiers: elaborates, addresses, postpones, supersedes, realises, epic, bug, closes, states, violates, prompted-by, folded-into.
 An identifier is its kind's prefix, a dash and four digits, allocated
-once, never reused and never renumbered. The index of a kind is its
-`README.md`.
+once, never reused and never renumbered. Any `README.md` in a record
+directory is skipped as orientation prose; indexes are computed on
+demand by `paw index`.
 
 ## The profile's keys
 
@@ -192,7 +193,7 @@ person reads in its place:
 ### meow-flow
 
 - `check` — whether the record meets each rule its layout declares
-  By hand: read each artifact's front matter, required sections and index table against `lib/layout.toml`, follow each cited identifier to the file that carries it, and for `frozen` compare each approved record with `git show <rev>:<path>`
+  By hand: read each artifact's front matter and required sections against `lib/layout.toml`, follow each cited identifier to the file that carries it, and for `frozen` compare each approved record with `git show <rev>:<path>`
 - `status` — where each approved decision stands in the chain, as the record says
   By hand: list every artifact whose `status:` is draft, then for each approved decision read its `status:` and whether it carries a `## Plan`, list each open defect, count each requirement's state from the decisions that address it and the archived tasks that `closes:` it, with `--waiting` list the drafts alone, and with `--brief` count the closed decisions, the postponements and the frozen findings in place of listing them
 - `ready` — whether the input a step names is approved and complete
@@ -203,8 +204,8 @@ person reads in its place:
   By hand: open the artifact's file, read its front matter relations, and search the record for its identifier to find what cites it
 - `brief` — the brief a delegated agent gets for one decision or defect, from the record, its plan and the requirements it names; `--agent <unit>:<agent>` names the agent definition it is written for, and without it the brief names `general-purpose`, the platform's agent the implement step dispatches
   By hand: copy the record's opening, its Decision or What it should do, its Plan and How I will know it was realised, the body of each requirement it names, and the specifications that state them, word for word
-- `index` — the index table of one kind of artifact
-  By hand: list the kind's directory and write one row for each file from its front matter and its conclusion, and with `--write` replace the table between the index's markers
+- `index` — the computed index of one artifact kind, or every non-archived kind with a prefix
+  By hand: list each kind's directory and write one row for each file from its front matter and its conclusion, ordering living kinds by citation
 - `new` — the next free identifier of a kind
   By hand: search the whole repository for each `PREFIX-NNNN` of the kind, and take the next multiple of ten above the highest found, or the next one for research and insight
 - `find` — which artifacts carry the words, by identifier, title and conclusion

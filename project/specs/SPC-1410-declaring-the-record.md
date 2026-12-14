@@ -54,8 +54,8 @@ record.
 record` or another `paw` subcommand, and none reads the profile's record
 tables itself (REQ-5730), so a skill on Claude Code and its copy on Pi get one
 answer, and a test covers each refusal where a prompt couldn't. The layout,
-`lib/layout.toml`, supplies each kind's default directory and index, and the
-declaration overrides them. The declaration names connections; it holds no
+`lib/layout.toml`, supplies each kind's default directory, and the
+declaration overrides it. The declaration names connections; it holds no
 credential.
 
 ## Behaviour

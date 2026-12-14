@@ -53,11 +53,11 @@ The owner instructed on 2026-12-14 to remove committed record indexes in
 
 ## Alternatives
 
-| Option                                     | Better at                                                        | Why it lost                                                                                                             |
-| ------------------------------------------ | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Do nothing                                 | Browsing record summaries directly on GitHub's directory view    | Every pair of parallel PRs touching records conflicts on `project/**/README.md`, slowing merges and requiring re-runs.  |
-| Keep `README.md` indexes with a merge hook | Preserving GitHub directory tables while reducing manual merges  | Custom git merge drivers are not installed by default on contributors' machines or GitHub's web merge button.           |
-| Generate `README.md` indexes in CI on push | Keeping `README.md` out of feature branches                      | Creates extra bot commits on `main` after every merge, breaking fast-forward history and still keeping a second source. |
+| Option                                     | Better at                                                       | Why it lost                                                                                                             |
+| ------------------------------------------ | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Do nothing                                 | Browsing record summaries directly on GitHub's directory view   | Every pair of parallel PRs touching records conflicts on `project/**/README.md`, slowing merges and requiring re-runs.  |
+| Keep `README.md` indexes with a merge hook | Preserving GitHub directory tables while reducing manual merges | Custom git merge drivers are not installed by default on contributors' machines or GitHub's web merge button.           |
+| Generate `README.md` indexes in CI on push | Keeping `README.md` out of feature branches                     | Creates extra bot commits on `main` after every merge, breaking fast-forward history and still keeping a second source. |
 
 ## What it costs
 

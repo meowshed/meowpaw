@@ -148,8 +148,8 @@ carries: `id`, `artifact` (the kind's name), `status` and `revised`.
 `paw check` reports a declaration that lacks one of the three, a template that
 doesn't exist and a prefix another kind uses. A key that would turn an
 obligation off, such as `frozen = false`, is an unknown key, because a
-declared kind is never exempt from the method. `paw index` writes no index
-for a declared kind.
+declared kind is never exempt from the method. `paw index` computes and prints
+a declared kind on demand like any other kind with a prefix.
 
 `outranks` is optional. Where two artifacts of kinds in that order cite each
 other and state different values for a field of their own, `paw check`
@@ -349,10 +349,10 @@ or the section it matched in, and the last line, `artifacts matched: <n>`,
 counts the artifacts past the twentieth too. `paw new <kind> [--topic
 <topic>]` prints the next identifier to allocate, never one any file already
 carries, and it refuses `epic` and `task`, the two retired kinds.
-`paw index <kind> --write` regenerates a kind's index between its
-`<!-- meow-flow index -->` markers, and `check index` reports one that has
-fallen behind the tree. Since 0.32.0 an index carrying the markers from before
-the unit's rename isn't read, and `--write` names the markers it needs.
+`paw index [<kind>]` computes and prints the index of one non-archived kind with
+a prefix, or every populated kind, directly from the tree on demand (ordering
+specifications in reading order after every specification each cites), without
+writing any `README.md` file.
 `paw template <kind>` prints the template a step writes from: yours at
 `.meowpaw/templates/<kind>.md` where you have one, and the unit's otherwise.
 

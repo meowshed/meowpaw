@@ -419,6 +419,8 @@ fn read_only_output_opens_with_stated_first_words() {
     held(d, "template", &["template", "adr"]);
     held(d, "new", &["new", "decision"]);
     held(d, "new", &["new", "task"]);
+    held(d, "index", &["index"]);
+    held(d, "index", &["index", "specification"]);
     held(d, "index", &["index", "requirement"]);
     held(d, "index", &["index", "decision"]);
     held(d, "find", &["find", "vision"]);
