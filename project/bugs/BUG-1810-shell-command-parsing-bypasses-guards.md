@@ -1,7 +1,8 @@
 ---
 id: BUG-1810
 artifact: bug
-status: approved
+status: done
+pr: 1180
 severity: critical
 violates:
   [
@@ -117,8 +118,13 @@ and unattended posture limits.
 
 ## Closed by
 
-Not closed yet; closes with regression tests in `crates/meow/src/` and
-`tools/test_launchers.py` covering every bypass above and passing `mise run all`.
+Regression tests covering every bypass in `crates/meow/src/shell.rs`,
+`crates/meow/src/git.rs`, `crates/meow/src/github/guard.rs`,
+`crates/meow/src/github/request.rs`, `crates/meow/src/prose.rs`,
+`crates/meow/src/scm.rs`, `crates/meow/src/unattended.rs`,
+`plugins/meow-git/tests/test_git.py`,
+`plugins/meow-prose-gate/tests/test_gate.py`,
+`tools/test_judge_hook_matchers.py` and `tools/test_launchers.py`.
 
 ## Plan
 
