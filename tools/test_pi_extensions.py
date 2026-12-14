@@ -69,8 +69,22 @@ const none = await answerWith([xiaomi], async () => {
   throw new Error("content.some is not a function");
 });
 assert(!none.ok, "a catalogue where every model throws answers not ok");
+assert(!none.reason.includes("meow-router:"), "stale meow-router prefix remains: " + none.reason);
 assert(none.reason.includes("xiaomi-token-plan-ams/mimo-v2.5-pro"), "the failure names its provider and model: " + none.reason);
 assert(none.reason.includes("content.some is not a function"), "the failure names the reason: " + none.reason);
+
+// BUG-1830: regex metacharacters in preferred model must not throw, blank strings must fail, and fallbacks are capped.
+const special = { provider: "openrouter", id: "vendor/model+v1(fast)" };
+const pickedSpecial = pickModels([xiaomi, special], xiaomi, "model+v1(fast)");
+assert(pickedSpecial[0] === special, "metacharacters in preferred must match literally");
+assert(!responseText({ content: "   \\n  " }).ok, "whitespace-only string must fail");
+const many = Array.from({ length: 20 }, (_, i) => ({ provider: "p", id: `m-${i}` }));
+let tried = 0;
+const capped = await answerWith(many, async () => {
+  tried += 1;
+  throw new Error("fail");
+});
+assert(!capped.ok && tried <= 6, "fallback attempts should be capped, tried " + tried);
 
 console.log("NODE OK");
 """
@@ -257,7 +271,10 @@ class HookParity(unittest.TestCase):
 
 class ModelsModule(unittest.TestCase):
     def test_the_module_answers_across_providers_and_names_its_failure(self):
-        """TSK-5470 criterion 3: the module's behaviour, driven by node."""
+        """TSK-5470 criterion 3, BUG-1830: both bundled copies of models.mjs agree and pass node checks."""
+        flow_models = (FLOW / "lib" / "models.mjs").read_text(encoding="utf-8")
+        prose_models = (PROSE / "lib" / "models.mjs").read_text(encoding="utf-8")
+        self.assertEqual(flow_models, prose_models, "flow and prose copies of models.mjs drifted")
         with tempfile.NamedTemporaryFile("w", suffix=".mjs", delete=False) as handle:
             handle.write(NODE_CHECK.replace("<file>", (PROSE / "lib" / "models.mjs").as_uri()))
             script = Path(handle.name)
@@ -272,6 +289,104 @@ class ModelsModule(unittest.TestCase):
             script.unlink(missing_ok=True)
         self.assertEqual(run.returncode, 0, f"node reported: {run.stderr.strip() or run.stdout.strip()}")
         self.assertIn("NODE OK", run.stdout)
+
+
+class PiSecurityAndWindows(unittest.TestCase):
+    """BUG-1830: security, Claude/Pi parity and Windows compatibility across Pi packages."""
+
+    def test_stale_core_judge_fragments_removed_and_prose_gate_exports_unit(self):
+        """REQ-4130, REQ-4612: core carries no stale judge fragments and prose-gate sets MEOW_PROSE_GATE_UNIT."""
+        self.assertFalse((ROOT / "packages" / "meow-core" / "fragments").exists())
+        launcher = (ROOT / "packages" / "meow-prose-gate" / "bin" / "meow-prose-gate").read_text(encoding="utf-8")
+        self.assertIn("MEOW_PROSE_GATE_UNIT", launcher)
+
+    def test_loop_package_ships_layout_and_exports_unit_and_layout(self):
+        """REQ-4130, REQ-4612: meow-loop carries lib/layout.toml and exports MEOW_LAYOUT and MEOW_LOOP_UNIT."""
+        pi_layout = LOOP / "lib" / "layout.toml"
+        claude_layout = ROOT / "plugins" / "meow-loop" / "lib" / "layout.toml"
+        self.assertTrue(pi_layout.is_file(), "packages/meow-loop/lib/layout.toml is missing")
+        self.assertEqual(pi_layout.read_text(encoding="utf-8"), claude_layout.read_text(encoding="utf-8"))
+        launcher = (LOOP / "bin" / "meow-loop").read_text(encoding="utf-8")
+        self.assertIn("MEOW_LAYOUT", launcher)
+        self.assertIn("MEOW_LOOP_UNIT", launcher)
+
+    def test_github_package_declares_skills_and_handles_deny_and_errors(self):
+        """REQ-4100, REQ-4104, REQ-4106: meow-github declares pi.skills and blocks on deny or non-zero exit."""
+        manifest = json.loads((ROOT / "packages" / "meow-github" / "package.json").read_text(encoding="utf-8"))
+        self.assertIn("skills", manifest["pi"].get("skills", []))
+        ext = (ROOT / "packages" / "meow-github" / "extensions" / "github.ts").read_text(encoding="utf-8")
+        self.assertIn('=== "deny"', ext)
+        self.assertIn("exitCode", ext)
+        self.assertIn("JSON.parse", ext)
+        self.assertIn("cwd: ctx.cwd", ext)
+
+    def test_prose_gate_abstains_unless_exit_code_is_two_and_passes_cwd(self):
+        """REQ-2714, REQ-4106: prose-gate blocks only on exitCode === 2 and passes cwd: ctx.cwd."""
+        ext = (ROOT / "packages" / "meow-prose-gate" / "extensions" / "gate.ts").read_text(encoding="utf-8")
+        self.assertIn("exitCode === 2", ext)
+        self.assertIn("cwd: ctx.cwd", ext)
+
+    def test_kernel_appends_path_rejects_unknown_arch_and_strips_front_matter(self):
+        """REQ-4108, REQ-4112, REQ-4612: kernel appends paw dir, rejects unknown arch and strips front matter."""
+        kernel = (ROOT / "packages" / "meow-core" / "extensions" / "kernel.ts").read_text(encoding="utf-8")
+        self.assertIn("delimiter", kernel)
+        self.assertNotIn("`${join(binDir, triple)}:${process.env.PATH", kernel)
+        self.assertIn('"x64"', kernel)
+        for path in (
+            ROOT / "packages" / "meow-core" / "extensions" / "kernel.ts",
+            FLOW / "extensions" / "flow.ts",
+            PROSE / "extensions" / "prose.ts",
+        ):
+            text = path.read_text(encoding="utf-8")
+            self.assertIn("stripFrontMatter", text, f"{path.relative_to(ROOT)} does not strip front matter")
+
+    def test_loop_extension_normalises_edit_write_and_forwards_payload(self):
+        """REQ-4104, REQ-4616: loop.ts normalises Edit/Write, forwards input fields, uses JSON.parse and ctx.cwd."""
+        ext = (LOOP / "extensions" / "loop.ts").read_text(encoding="utf-8")
+        self.assertIn('"Edit"', ext)
+        self.assertIn('"Write"', ext)
+        self.assertIn("JSON.parse", ext)
+        self.assertIn("cwd: ctx.cwd", ext)
+        self.assertIn("...input", ext)
+
+    def test_flow_injects_waiting_status_into_model_context(self):
+        """REQ-4104: flow.ts injects waiting status into before_agent_start context and passes cwd."""
+        ext = (FLOW / "extensions" / "flow.ts").read_text(encoding="utf-8")
+        self.assertIn('pi.on("before_agent_start"', ext)
+        self.assertIn("cwd: ctx.cwd", ext)
+
+    def test_every_extension_uses_path_delimiter_and_supports_direct_binary(self):
+        """REQ-4106, REQ-4132, REQ-4610, REQ-4612: no hardcoded ':' PATH join and direct MEOWPAW_BINARY support."""
+        for ext_path in sorted(ROOT.glob("packages/*/extensions/*.ts")):
+            text = ext_path.read_text(encoding="utf-8")
+            with self.subTest(extension=str(ext_path.relative_to(ROOT))):
+                self.assertNotIn(":${process.env.PATH", text, "hardcoded ':' PATH separator breaks Windows")
+                if "process.env.PATH" in text:
+                    self.assertIn("delimiter", text)
+        for rel in (
+            "packages/meow-github/extensions/github.ts",
+            "packages/meow-prose-gate/extensions/gate.ts",
+            "packages/meow-git/extensions/git.ts",
+            "packages/meow-loop/extensions/loop.ts",
+            "packages/meow-flow/extensions/flow.ts",
+            "packages/meow-checks/extensions/revision.ts",
+        ):
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            with self.subTest(direct_binary=rel):
+                self.assertIn("MEOWPAW_BINARY", text, f"{rel} should run MEOWPAW_BINARY directly when available")
+
+    def test_install_script_hardening(self):
+        """REQ-4610, REQ-4612: install-meow.mjs uses fileURLToPath, env-passed PowerShell paths, HTTPS allowlist,
+        redirect cap, timeout, arch validation and SHA-256 verification."""
+        script = (ROOT / "packages" / "meow-core" / "install-meow.mjs").read_text(encoding="utf-8")
+        self.assertIn("fileURLToPath", script)
+        self.assertNotIn("new URL(import.meta.url).pathname", script)
+        self.assertNotIn("-Path '${tmp}'", script)
+        self.assertIn('"x64"', script)
+        self.assertIn("createHash", script)
+        self.assertIn("ALLOWED_HOSTS", script)
+        self.assertIn("MAX_REDIRECTS", script)
+        self.assertIn("timeout", script)
 
 
 if __name__ == "__main__":
