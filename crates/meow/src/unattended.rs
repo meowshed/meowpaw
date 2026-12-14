@@ -373,7 +373,11 @@ pub(crate) fn push_denied(command: &str, trunk: &str) -> bool {
             }
             if matches!(
                 arg,
-                "-o" | "--push-option" | "--repo" | "--receive-pack" | "--exec"
+                "-o" | "--push-option"
+                    | "--repo"
+                    | "--receive-pack"
+                    | "--exec"
+                    | "--recurse-submodules"
             ) {
                 k += 2;
                 continue;
@@ -551,6 +555,10 @@ mod tests {
         assert!(push_denied("git push origin && true", "main"));
         assert!(push_denied("git push; echo ok", "main"));
         assert!(push_denied("git push -o x origin", "main"));
+        assert!(push_denied(
+            "git push --recurse-submodules on-demand origin",
+            "main"
+        ));
         assert!(push_denied(
             "git -c a=1 -c b=2 -c c=3 push origin main",
             "main"

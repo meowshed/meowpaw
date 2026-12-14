@@ -366,7 +366,11 @@ fn push_refs(root: &Path, args: &[String]) -> Vec<String> {
         }
         if matches!(
             arg,
-            "-o" | "--push-option" | "--repo" | "--receive-pack" | "--exec"
+            "-o" | "--push-option"
+                | "--repo"
+                | "--receive-pack"
+                | "--exec"
+                | "--recurse-submodules"
         ) {
             i += 2;
             continue;
@@ -765,6 +769,17 @@ mod tests {
             Some(None)
         );
         assert_eq!(invocation("echo \"git push\"", "push"), None);
+        assert_eq!(
+            push_refs(
+                Path::new("."),
+                &[
+                    "--recurse-submodules".to_string(),
+                    "on-demand".to_string(),
+                    "origin".to_string(),
+                ]
+            ),
+            vec!["HEAD".to_string()]
+        );
         assert_eq!(invocation("git log --grep=\"git commit\"", "commit"), None);
     }
 }

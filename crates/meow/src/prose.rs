@@ -836,6 +836,7 @@ fn parse(command: &str) -> Vec<Simple> {
     // that command has ended before the line does, as in `<<EOF && echo`.
     let mut pending: Vec<(String, bool, bool, Option<usize>)> = Vec::new();
     let mut redirect: Option<char> = None;
+    let mut piped_scopes: Vec<bool> = Vec::new();
     let mut index = 0;
 
     fn push_piece(word: &mut Option<Word>, raw: String, expands: bool, source_start: usize) {
@@ -861,7 +862,10 @@ fn parse(command: &str) -> Vec<Simple> {
     macro_rules! end_command {
         () => {
             end_word!();
-            let done = std::mem::take(&mut current);
+            let mut done = std::mem::take(&mut current);
+            if piped_scopes.iter().any(|p| *p) {
+                done.piped_in = true;
+            }
             let owner = commands.len();
             let mut kept = false;
             for waiting in pending.iter_mut().filter(|waiting| waiting.3.is_none()) {
@@ -910,12 +914,28 @@ fn parse(command: &str) -> Vec<Simple> {
                 }
             }
             '(' => {
-                let inherited_pipe = current.piped_in && current.words.is_empty();
+                let inherited = current.piped_in && current.words.is_empty();
                 end_command!();
-                current.piped_in = inherited_pipe;
+                piped_scopes.push(inherited);
                 index += 1;
             }
-            ';' | '&' | ')' => {
+            ')' => {
+                end_command!();
+                piped_scopes.pop();
+                index += 1;
+            }
+            '{' if word.is_none() && current.words.is_empty() => {
+                let inherited = current.piped_in;
+                end_command!();
+                piped_scopes.push(inherited);
+                index += 1;
+            }
+            '}' if word.is_none() && !piped_scopes.is_empty() => {
+                end_command!();
+                piped_scopes.pop();
+                index += 1;
+            }
+            ';' | '&' => {
                 end_command!();
                 index += 1;
             }
@@ -1354,6 +1374,8 @@ mod tests {
         for piped_cmd in [
             "cat notes.md |& git commit -F -",
             "cat notes.md | (git commit -F -)",
+            "cat notes.md | (cd repo && git commit -F -)",
+            "cat notes.md | { cd repo; git commit -F -; }",
         ] {
             let found = rules(piped_cmd);
             assert!(
