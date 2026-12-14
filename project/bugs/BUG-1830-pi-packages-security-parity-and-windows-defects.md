@@ -1,7 +1,8 @@
 ---
 id: BUG-1830
 artifact: bug
-status: approved
+status: done
+pr: 1184
 severity: critical
 violates:
   [
@@ -181,4 +182,15 @@ and SPC-1300.
 
 ## Closed by
 
-Not closed.
+PR #1184 (`fix/pi-security-parity-windows`): removes stale
+`packages/meow-core/fragments/judge.{md,schema.json}`, restores
+`MEOW_PROSE_GATE_UNIT`, `MEOW_LOOP_UNIT` and `MEOW_LAYOUT` on Pi launchers,
+bundles `packages/meow-loop/lib/layout.toml`, declares `"skills": ["skills"]`
+in `packages/meow-github/package.json`, fixes `deny`/non-zero handling in
+`github.ts`/`git.ts`/`loop.ts` and exit-2-only abstention in `gate.ts`, fixes
+`kernel.ts` `PATH` append order, arch validation and front-matter stripping
+across `kernel.ts`/`flow.ts`/`prose.ts`, translates Pi `edit` payloads in
+`loop.ts`, injects waiting gates in `flow.ts`, hardens `models.mjs` and
+`install-meow.mjs`, and updates all 23 Pi extensions for Windows
+`path.delimiter`, direct `MEOWPAW_BINARY` execution and safe fallback. Verified
+by `mise run all`, `test-tools` (273 tests) and two read-only review rounds.
