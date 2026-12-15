@@ -60,10 +60,15 @@ while a run is active cancels it with the ending `cancelled`, because the
 platform runs no `Stop` hook when you press `Esc`.
 
 A run keeps its files under the state directory, outside the work tree:
-`run.toml` with the session id and the bounds, `progress/progress.md` that each
-iteration reads and writes, `log.jsonl` with a line for each iteration and
-`report.md`. The newest 20 runs of a work tree stay, and `meow-loop purge`
-removes them all.
+`run.toml` with the session id, bounds and start digests, `.seal` holding the
+SHA-256 of `run.toml` verified by both `guard` and `stop` so a run neither
+executes further tool calls nor continues if `run.toml`, `.meowpaw/profile.toml`
+or `.claude/settings.json` changed, `progress/progress.md` that each iteration
+reads and writes, `log.jsonl` with a line for each iteration and `report.md`.
+`guard` enforces posture deny rules, gate limits and Bash write protections
+across Bash, Edit, Write and NotebookEdit, failing closed if the seal breaks or
+the profile becomes unreadable during an active run. The newest 20 runs of a
+work tree stay, and `meow-loop purge` removes them all.
 
 ### The deprecated terminal runner
 
@@ -424,7 +429,7 @@ interrupted.
 The unit's one skill, `meow-loop:loop`, is invoked only by a person, so its
 description isn't loaded into context, and the unit keeps nothing in context
 on every turn; its budget states zero characters. Its hook runs the native
-program on every Bash command, Edit and Write, which loads nothing into
+program on every Bash command, Edit, Write and NotebookEdit, which loads nothing into
 context; on a machine the unit carries no binary for, the guard denies every
 command and write and names `claude plugin install meow-core@meowpaw`, and the
 two hooks that start and end a run let the session go on. The program is a native binary shipped inside the unit. On a

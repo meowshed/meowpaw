@@ -3714,40 +3714,140 @@ fn decided(kind: &Kind, status: &str) -> bool {
 }
 
 /// The decided status an Edit or a Write would give the file at `path`, if it
-/// would give one: `before` is the file on disk, if any, and `after` the text
-/// the edit would leave. A status counts only where it differs from the one on
-/// disk, and the kind comes from the file's directory under `root`, so `live`
-/// passes in a specification and not in a requirement (SPC-1201 "The status
-/// rule"). `root` and `path` are both resolved.
+/// would give one, together with the posture gate that transition crosses, if
+/// any: `before` is the file on disk, if any, and `after` the text the edit
+/// would leave. A status counts only where it differs from the one on disk,
+/// and the kind comes from the file's directory under `root`, so `live` passes
+/// in a specification and not in a requirement (SPC-1201 "The status rule").
+/// Grouped files (`kind.group`) are parsed through `parts_of()` so they match
+/// `read_record()` exactly. Returns `Err` when the layout cannot be loaded so
+/// active session runs can fail closed. `root` and `path` are both resolved.
 #[cfg(feature = "loop")]
+pub(crate) fn decided_by_edit_with_gate(
+    repository: &Path,
+    root: &Path,
+    path: &Path,
+    before: Option<&str>,
+    after: &str,
+) -> Result<Option<(String, Option<&'static str>)>, String> {
+    let mut layout = load_layout()?;
+    declaration::read(repository, &layout).apply(&mut layout);
+    let relative = if cfg!(any(target_os = "macos", windows)) {
+        let root_parts: Vec<String> = root
+            .components()
+            .map(|c| c.as_os_str().to_string_lossy().to_ascii_lowercase())
+            .collect();
+        let path_parts: Vec<String> = path
+            .components()
+            .map(|c| c.as_os_str().to_string_lossy().to_string())
+            .collect();
+        if path_parts.len() >= root_parts.len()
+            && path_parts
+                .iter()
+                .zip(&root_parts)
+                .all(|(p, r)| p.to_ascii_lowercase() == *r)
+        {
+            path_parts[root_parts.len()..].join("/")
+        } else {
+            return Ok(None);
+        }
+    } else {
+        let Ok(rel) = path.strip_prefix(root) else {
+            return Ok(None);
+        };
+        rel.to_string_lossy().replace('\\', "/")
+    };
+    let (parent, name) = relative.rsplit_once('/').unwrap_or(("", relative.as_str()));
+    let eq_name = |a: &str, b: &str| {
+        if cfg!(any(target_os = "macos", windows)) {
+            a.eq_ignore_ascii_case(b)
+        } else {
+            a == b
+        }
+    };
+    let parent_match = if cfg!(any(target_os = "macos", windows)) {
+        parent.to_ascii_lowercase()
+    } else {
+        parent.to_string()
+    };
+    // The reader takes Markdown files only, and an index is no record.
+    let Some(kind) = layout.kinds.iter().find(|kind| {
+        kind.file
+            .as_deref()
+            .is_some_and(|file| eq_name(file, &relative))
+            || ((kind.holds(parent) || kind.holds(&parent_match))
+                && name.to_ascii_lowercase().ends_with(".md")
+                && !eq_name(name, &layout.index_name))
+    }) else {
+        return Ok(None);
+    };
+    let gate_for = |old: &str, new: &str| match kind.name.as_str() {
+        "research" => Some("research"),
+        "requirement" => Some("requirements"),
+        "decision" if old == "approved" && new == "done" => Some("implement"),
+        "decision" => Some("design"),
+        _ => None,
+    };
+    let status_of = |text: &str| {
+        parse_front_matter(text)
+            .and_then(|fields| fields.into_iter().find(|field| field.key == "status"))
+            .map(|field| bare(&field.value).to_string())
+            .unwrap_or_default()
+    };
+    let normalized_after = after.replace("\r\n", "\n");
+    let normalized_before = before.map(|text| text.replace("\r\n", "\n"));
+    let is_grouped = kind.group.as_deref().is_some_and(|group| {
+        parse_front_matter(&normalized_after)
+            .and_then(|fields| fields.into_iter().find(|field| field.key == "artifact"))
+            .is_some_and(|field| bare(&field.value) == group)
+    });
+    if is_grouped {
+        let old_parts: BTreeMap<String, String> = normalized_before
+            .as_deref()
+            .map(|text| {
+                parts_of(text, &kind.artifact)
+                    .into_iter()
+                    .map(|(id, doc)| (id, status_of(&doc)))
+                    .collect()
+            })
+            .unwrap_or_default();
+        for (id, doc) in parts_of(&normalized_after, &kind.artifact) {
+            let new_status = status_of(&doc);
+            let old_status = old_parts.get(&id).map(String::as_str).unwrap_or("");
+            if new_status != old_status && decided(kind, &new_status) {
+                return Ok(Some((
+                    new_status.clone(),
+                    gate_for(old_status, &new_status),
+                )));
+            }
+        }
+        return Ok(None);
+    }
+    let new = status_of(&normalized_after);
+    let old = normalized_before
+        .as_deref()
+        .map(status_of)
+        .unwrap_or_default();
+    if new != old && decided(kind, &new) {
+        let gate = gate_for(&old, &new);
+        Ok(Some((new, gate)))
+    } else {
+        Ok(None)
+    }
+}
+
+#[cfg(feature = "loop")]
+#[allow(dead_code)]
 pub(crate) fn decided_by_edit(
     root: &Path,
     path: &Path,
     before: Option<&str>,
     after: &str,
 ) -> Option<String> {
-    let mut layout = load_layout().ok()?;
-    declaration::read(&profile::repository_root(), &layout).apply(&mut layout);
-    let relative = path
-        .strip_prefix(root)
-        .ok()?
-        .to_string_lossy()
-        .replace('\\', "/");
-    let (parent, name) = relative.rsplit_once('/').unwrap_or(("", relative.as_str()));
-    // The reader takes Markdown files only, and an index is no record.
-    let kind = layout.kinds.iter().find(|kind| {
-        kind.file.as_deref() == Some(relative.as_str())
-            || (kind.holds(parent) && name.ends_with(".md") && name != layout.index_name)
-    })?;
-    let status_of = |text: &str| {
-        parse_front_matter(&text.replace("\r\n", "\n"))
-            .and_then(|fields| fields.into_iter().find(|field| field.key == "status"))
-            .map(|field| bare(&field.value).to_string())
-            .unwrap_or_default()
-    };
-    let new = status_of(after);
-    let old = before.map(status_of).unwrap_or_default();
-    (new != old && decided(kind, &new)).then_some(new)
+    decided_by_edit_with_gate(&profile::repository_root(), root, path, before, after)
+        .ok()
+        .flatten()
+        .map(|(status, _)| status)
 }
 
 /// Whether a run of `step` may change an approved record of `kind` from
