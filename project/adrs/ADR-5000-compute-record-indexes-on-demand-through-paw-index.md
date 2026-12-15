@@ -1,14 +1,15 @@
 ---
 id: ADR-5000
 artifact: adr
-status: approved
+status: done
+pr: 1186
 revised: 2026-12-14
 addresses: [REQ-5418, REQ-5420]
 supersedes: []
 concerns: [upgrade]
 issue: 1185
-projected: 8781a814196b
-tracked: 99a48871dca0
+projected: 0de6b121712a
+tracked: b469d55a22f5
 ---
 
 # 5000. Compute record indexes on demand through `paw index` instead of committing `README.md` files
