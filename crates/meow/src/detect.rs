@@ -309,4 +309,33 @@ mod tests {
         assert_eq!(scope(&parts, "sitemap"), "scope: sitemap");
         assert_eq!(scope(&parts, "."), "scope: .");
     }
+
+    /// BUG-1840: pre-release versions sort below their corresponding stable release.
+    #[test]
+    fn prerelease_sorts_below_stable_release() {
+        let root = std::env::temp_dir().join(format!("meow-semver-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let unit = "meow-bug1840-semver-test";
+        let cache = root.join("plugins/cache/meowshed").join(unit);
+        for ver in ["1.0.0", "1.0.0-rc.1", "1.0.0-alpha.2"] {
+            let bin = cache.join(ver).join("bin").join(unit);
+            std::fs::create_dir_all(bin.parent().unwrap()).unwrap();
+            std::fs::write(&bin, "#!/bin/sh\n").unwrap();
+        }
+        let previous = std::env::var_os("CLAUDE_CONFIG_DIR");
+        // SAFETY: only this test reads CLAUDE_CONFIG_DIR in the detect unit tests.
+        unsafe { std::env::set_var("CLAUDE_CONFIG_DIR", &root) };
+        let picked = installed(unit);
+        match previous {
+            Some(v) => unsafe { std::env::set_var("CLAUDE_CONFIG_DIR", v) },
+            None => unsafe { std::env::remove_var("CLAUDE_CONFIG_DIR") },
+        }
+        let _ = std::fs::remove_dir_all(&root);
+        let picked = picked.expect("launcher found");
+        assert!(
+            picked.to_string_lossy().contains(&format!("/1.0.0/bin/{unit}")),
+            "picked pre-release over stable: {}",
+            picked.display()
+        );
+    }
 }

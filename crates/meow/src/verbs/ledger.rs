@@ -710,3 +710,19 @@ pub(crate) const EVIDENCE: &str = "A piece of evidence is one line of the ledger
 verb, command, outcome, status, time, before, after, output, targets, scope and directory: what ran, what it \
 printed, the trees either side of it, the part it covered and the directory it started in. Cite the line `evidence` prints, which names the stage, the outcome, the record and \
 the tree, and never restate it.";
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// BUG-1840: `seconds_of` rejects pre-1970 dates and invalid calendar fields
+    /// instead of overflowing or wrapping.
+    #[test]
+    fn seconds_of_rejects_pre_1970_and_invalid_dates() {
+        assert_eq!(seconds_of("1969-12-31T23:59:59Z"), None);
+        assert_eq!(seconds_of("1900-01-01T00:00:00Z"), None);
+        assert_eq!(seconds_of("2026-13-01T00:00:00Z"), None);
+        assert_eq!(seconds_of("2026-01-01T25:00:00Z"), None);
+        assert_eq!(seconds_of("1970-01-01T00:00:00Z"), Some(0));
+    }
+}

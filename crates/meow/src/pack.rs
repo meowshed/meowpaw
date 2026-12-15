@@ -1782,4 +1782,38 @@ mod tests {
         }
         out
     }
+
+    /// BUG-1840: `plain_json` handles UTF-8 BOM and trailing comma before comment.
+    #[test]
+    fn plain_json_handles_bom_and_trailing_comma_before_comment() {
+        let src = "\u{feff}{\n  \"a\": 1, // comment\n  \"b\": [2, /* block */ ]\n}\n";
+        let parsed: serde_json::Value = serde_json::from_str(&plain_json(src))
+            .unwrap_or_else(|e| panic!("failed to parse plain_json output: {e}\n{}", plain_json(src)));
+        assert_eq!(parsed["a"], 1);
+        assert_eq!(parsed["b"][0], 2);
+    }
+
+    /// BUG-1840, REQ-2430: `apply` refuses a fix path escaping the repository root.
+    #[test]
+    fn apply_refuses_path_escaping_repository() {
+        let parent = std::env::temp_dir().join(format!("meow-pack-escape-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&parent);
+        let root = parent.join("repo");
+        std::fs::create_dir_all(&root).unwrap();
+        let victim = parent.join("victim.txt");
+        std::fs::write(&victim, "original").unwrap();
+        let fix = Fix {
+            path: "../victim.txt".into(),
+            line: 1,
+            said: "escape".into(),
+            from: "original".into(),
+            to: "pwned".into(),
+            safety: Safety::Safe,
+            kind: Kind::Repair,
+        };
+        let notes = apply(&root, &[fix], Mode::Fix);
+        let content = std::fs::read_to_string(&victim).unwrap();
+        let _ = std::fs::remove_dir_all(&parent);
+        assert_eq!(content, "original", "apply wrote outside repo: {notes:?}");
+    }
 }
