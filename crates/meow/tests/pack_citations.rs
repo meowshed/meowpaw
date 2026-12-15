@@ -66,7 +66,9 @@ fn every_research_record_a_pack_cites_exists() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let research = root.join("project/research");
     let held: Vec<String> = std::fs::read_dir(&research)
-        .unwrap()
+        .ok()
+        .into_iter()
+        .flatten()
         .flatten()
         .map(|e| e.file_name().to_string_lossy().into_owned())
         .collect();
