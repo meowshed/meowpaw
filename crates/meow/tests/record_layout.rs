@@ -42,7 +42,9 @@ impl Drop for Dir {
 fn the_layout_cites_no_decision_the_record_lacks() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let held: Vec<String> = std::fs::read_dir(root.join("project/adrs"))
-        .unwrap()
+        .ok()
+        .into_iter()
+        .flatten()
         .flatten()
         .filter_map(|e| e.file_name().to_str().map(|n| n.chars().take(8).collect()))
         .collect();

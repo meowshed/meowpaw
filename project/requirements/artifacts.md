@@ -108,17 +108,6 @@ place, and a team whose code is public can keep its record apart. The path is
 relative so that it names the same place on every machine that follows the
 repository's checkout convention.
 
-## REQ-0522
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: static
-- elaborates: SPC-1100
-
-Every artifact tree MUST have an index listing what it contains and the status
-of each entry.
-
 ## REQ-0523
 
 - class: functional
@@ -129,17 +118,6 @@ of each entry.
 
 A change that adds, moves or deletes a document MUST update the
 documentation's index in the same change.
-
-## REQ-0524
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: behavioural
-- elaborates: SPC-1070
-
-Checking the record MUST report an index entry with no file and a file with no
-index entry.
 
 ## REQ-0525
 
@@ -462,17 +440,6 @@ Amended by ADR-4990: merges REQ-0590, which restated the check for one field, th
 
 A recorded insight MUST carry evidence as a number, a measurement or a
 reproducible observation.
-
-## REQ-0575
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: behavioural
-- elaborates: SPC-1100
-
-The harness MUST generate an index from the tree, because an index kept by
-hand is a second source that drifts.
 
 ## REQ-0576
 

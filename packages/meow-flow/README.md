@@ -113,8 +113,8 @@ carries: `id`, `artifact` (the kind's name), `status` and `revised`.
 `paw check` reports a declaration that lacks one of the three, a template that
 doesn't exist and a prefix another kind uses. A key that would turn an
 obligation off, such as `frozen = false`, is an unknown key, because a
-declared kind is never exempt from the method. `paw index` writes no index
-for a declared kind.
+declared kind is never exempt from the method. `paw index` computes and prints
+a declared kind on demand like any other kind with a prefix.
 
 `outranks` is optional. Where two artifacts of kinds in that order cite each
 other and state different values for a field of their own, `paw check`
@@ -195,9 +195,9 @@ record you named. `done` refuses a record that isn't approved, a decision that
 addresses work with no plan, and a defect whose Closed by names no check.
 `withdraw` writes the
 tombstone, the status and today's date, and deletes a requirement held as a
-section of its topic's file, which the decision that ends it names. Each command changes only the lines it
-owns and regenerates the index of each kind it touched, and a result passes
-`paw check` without the command, so you can still edit a record in your editor.
+section of its topic's file, which the decision that ends it names. Each command
+changes only the lines it owns, and a result passes `paw check` without the
+command, so you can still edit a record in your editor.
 
 ## Grouped requirements
 

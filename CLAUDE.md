@@ -14,7 +14,7 @@ catalogue isn't decided, so don't state one as a fact or count its entries.
 
 This file carries the rules and never the state, because a count written here
 is checked by nothing. Read what exists, what's approved and what's in force
-from `project/README.md` and the three indexes it links.
+with `paw status`, `paw index` and `paw dash`, or directly from `project/`.
 </project>
 
 <layout>

@@ -237,7 +237,7 @@ const WRITES: [(&str, usize, &str); 14] = [
     ),
     (
         "record.rs",
-        7,
+        4,
         "the record's files through a temporary file beside each, and the onboarding removal under the repository",
     ),
     (

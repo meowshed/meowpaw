@@ -12,8 +12,8 @@ committed and reviewed, and which gate it has to pass.
 - If you found a vulnerability, don't open an issue: follow
   [`SECURITY.md`](SECURITY.md), which gives a private route.
 - If you want to know what exists, what is approved and what is still open,
-  read [`project/README.md`](../project/README.md) and the indexes it links,
-  because the record holds the project's state.
+  read [`project/README.md`](../project/README.md) or run `paw status`,
+  `paw index` or `paw dash`, because the record holds the project's state.
 - If you want to use the harness, start at the [README](../README.md) and the
   documentation in [`docs/`](../docs/).
 

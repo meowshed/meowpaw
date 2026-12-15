@@ -92,20 +92,6 @@ the record could merge one.
 
 Amended by ADR-4990: states its reason without "today", because the record now merges requirements through `replaces`.
 
-## REQ-5410
-
-- class: functional
-- status: approved
-- revised: 2026-12-01
-- verification: static
-- elaborates: SPC-1070
-
-Every listing of a decision's or a defect's state outside the record's own
-file MUST be generated from the record's file.
-
-The project index kept a second, hand-written copy that no check compared with
-the record.
-
 ## REQ-5412
 
 - class: functional
@@ -132,14 +118,28 @@ An approved record can't be changed to meet a rule written after it, and applyin
 
 Amended by ADR-4990: names the rule it limits, because REQ-5526, which called it the ground rule, merged into REQ-2876.
 
-## REQ-5416
+## REQ-5418
 
 - class: functional
 - status: approved
-- revised: 2026-12-01
+- revised: 2026-12-14
 - verification: behavioural
 - elaborates: SPC-1070
+- imposed: owner instruction on 2026-12-14
 
-A kind with no artifact in the record MUST need no index.
+`paw index` MUST compute and print the index of any non-archived kind directly from the tree on demand, without writing any file.
 
-The reset leaves a kind such as research empty, and an index that lists nothing says nothing.
+`paw index`, `paw status`, `paw show` and `paw dash` already read the record tree directly, so computing the index on demand gives the same view with no second copy in version control.
+
+## REQ-5420
+
+- class: functional
+- status: approved
+- revised: 2026-12-14
+- verification: behavioural
+- elaborates: SPC-1070
+- imposed: owner instruction on 2026-12-14
+
+The record MUST NOT require or write committed `README.md` index files.
+
+Committed `README.md` index files conflict across every pair of parallel pull requests that add or update records.

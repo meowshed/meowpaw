@@ -151,8 +151,6 @@ pub(super) fn reset(rest: &[String]) -> u8 {
             return FOUND;
         }
     }
-    let kinds: Vec<String> = record.layout.kinds.iter().map(|k| k.name.clone()).collect();
-    regenerate(&kinds);
     say!(
         "paw reset: deleted {}; git history holds each",
         count(targets.len(), "artifact")

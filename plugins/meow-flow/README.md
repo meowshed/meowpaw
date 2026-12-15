@@ -148,8 +148,8 @@ carries: `id`, `artifact` (the kind's name), `status` and `revised`.
 `paw check` reports a declaration that lacks one of the three, a template that
 doesn't exist and a prefix another kind uses. A key that would turn an
 obligation off, such as `frozen = false`, is an unknown key, because a
-declared kind is never exempt from the method. `paw index` writes no index
-for a declared kind.
+declared kind is never exempt from the method. `paw index` computes and prints
+a declared kind on demand like any other kind with a prefix.
 
 `outranks` is optional. Where two artifacts of kinds in that order cite each
 other and state different values for a field of their own, `paw check`
@@ -349,10 +349,10 @@ or the section it matched in, and the last line, `artifacts matched: <n>`,
 counts the artifacts past the twentieth too. `paw new <kind> [--topic
 <topic>]` prints the next identifier to allocate, never one any file already
 carries, and it refuses `epic` and `task`, the two retired kinds.
-`paw index <kind> --write` regenerates a kind's index between its
-`<!-- meow-flow index -->` markers, and `check index` reports one that has
-fallen behind the tree. Since 0.32.0 an index carrying the markers from before
-the unit's rename isn't read, and `--write` names the markers it needs.
+`paw index [<kind>]` computes and prints the index of one non-archived kind with
+a prefix, or every populated kind, directly from the tree on demand (ordering
+specifications in reading order after every specification each cites), without
+writing any `README.md` file.
 `paw template <kind>` prints the template a step writes from: yours at
 `.meowpaw/templates/<kind>.md` where you have one, and the unit's otherwise.
 
@@ -397,9 +397,9 @@ record you named. `done` refuses a record that isn't approved, a decision that
 addresses work with no plan, and a defect whose Closed by names no check.
 `withdraw` writes the
 tombstone, the status and today's date, and deletes a requirement held as a
-section of its topic's file, which the decision that ends it names. Each command changes only the lines it
-owns and regenerates the index of each kind it touched, and a result passes
-`paw check` without the command, so you can still edit a record in your editor.
+section of its topic's file, which the decision that ends it names. Each command
+changes only the lines it owns, and a result passes `paw check` without the
+command, so you can still edit a record in your editor.
 
 ## Postpone requirements
 
@@ -431,7 +431,6 @@ project/bugs/BUG-0001-a-defect.md:4: status live is not one a defect stores: dra
 front-matter: 1 finding
 identifiers: 0 findings
 relations: 0 findings
-index: 0 findings
 coverage: 0 findings
 shape: 0 findings
 rules: 0 findings
@@ -442,7 +441,6 @@ rules: 0 findings
 | `front-matter` | A field the kind requires that's missing, a field the kind forbids, a status the kind doesn't store, a bad `revised`; a retired field or status, which `lib/layout.toml` lists with what replaced it; a kind declared under `[record.kinds]` that lacks a prefix, lifetime or template                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `identifiers`  | A file whose name and `id` disagree, an identifier used twice, a second file carrying `id: vision`, a cited requirement not found                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `relations`    | An identifier in a relation field with no file, one in a draft's prose outside code, and a link in the record to a missing file; a suspect citation in a draft or living artifact, one whose target was revised after it, or a decision or defect it cites that is withdrawn or superseded; two artifacts across a declared kind's `outranks` order that cite each other and disagree on a field                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `index`        | A file its kind's index doesn't list, and an index entry with no file; a specification listed before one it cites                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `coverage`     | A requirement an approved decision addresses that lands in no specification; an approved or living artifact resting on a draft anywhere up its chain, and a draft or living one resting on a withdrawn, superseded or rejected provider, each with the chain named. It also states how many requirements in force land in a record, and calls an empty record's coverage zero. Where an onboarding report exists, a document the repository has that the report doesn't place exactly once, with one of four outcomes and a destination or reason                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `shape`        | An artifact missing a section its kind carries, such as research without its conclusions; a section the layout retired, such as `## Cover`; a withdrawn requirement cited in a living document outside a Withdrawn section; a record kept in an archive directory the layout doesn't declare; a vision missing Who it is for, Quality goals, What it will not do or Risks                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `rules`        | An undated source or a cited requirement in draft research, a requirement whose `verification` isn't `static`, `behavioural`, `evaluation` or `judgement`, a judged draft requirement with no verifier, a draft requirement carrying two keywords, leaning on a neighbour or written as "No X MUST Y", a decision or defect with no plan where it needs one, a decision's alternatives with no reason they lost, and a concern in an approved or draft decision's `concerns:` that no specification section heading names, matched by whole words without regard to case; an onboarding report whose Adoption section has no numbered steps; a vision carrying a date, a requirement stated as an obligation or a body over 2,000 words; a specification carrying struck text, a heading naming a tombstone or a withdrawal, or a phrase from `history_phrases` in `lib/layout.toml` such as "previously"; a withdrawn record whose first line under its title names no record; an insight whose title carries a date or runs under four words, whose evidence holds no number or block, or that doesn't end with The pattern |

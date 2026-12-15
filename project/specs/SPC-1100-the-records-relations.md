@@ -2,7 +2,7 @@
 id: SPC-1100
 artifact: spec
 status: live
-revised: 2026-12-06
+revised: 2026-12-14
 states:
   [
     REQ-0139,
@@ -15,12 +15,10 @@ states:
     REQ-0516,
     REQ-0518,
     REQ-0519,
-    REQ-0522,
     REQ-0523,
     REQ-0527,
     REQ-0548,
     REQ-0550,
-    REQ-0575,
     REQ-0582,
     REQ-0584,
     REQ-0591,
@@ -74,8 +72,8 @@ states:
 This covers how artifacts name one another: the identifiers, the relation
 fields, resolving an identifier to its artifact and to what cites it, and the
 commands that read the record by identifier, `show`, `index`, `new` and
-`find`. It leaves the checks that a relation resolves and an index is current
-to SPC-1070, and the steps a requirement's state follows to SPC-1090.
+`find`. It leaves the checks that a relation resolves to SPC-1070, and the
+steps a requirement's state follows to SPC-1090.
 
 ## Boundary
 
@@ -83,7 +81,7 @@ to SPC-1070, and the steps a requirement's state follows to SPC-1090.
 | -------------------------------- | ------------------------------------------------------------------- |
 | `relations` in `lib/layout.toml` | The fixed vocabulary of relation fields                             |
 | `paw show <id>`                  | The artifact an identifier names, its state, and what cites it      |
-| `paw index <kind> [--write]`     | A kind's index, generated from the tree                             |
+| `paw index [<kind>]`             | Computed on-demand index of one kind or every kind, from the tree   |
 | `paw new <kind> [--topic <t>]`   | The next identifier to allocate                                     |
 | `paw find <word>...`             | The artifacts whose identifier, title or conclusion carry the words |
 | `paw status`                     | What the record's relations report and what only a new record fixes |
@@ -133,7 +131,6 @@ State
 
 Cited by
   states: SPC-1100
-  body: project/requirements/README.md
 ```
 
 `Names` lists the artifact's own relation fields. `Cited by` is derived each run
@@ -189,21 +186,21 @@ number is spent and a number another branch took collides at its merge
 
 ### Indexes
 
-`paw index <kind>` prints a kind's index generated from the tree, opening with
-a count of the kind's artifacts by status (REQ-0575). For every kind but the
-requirement it is a table with one row per artifact, ordered by identifier,
-naming the artifact, what it concluded, taken from its own summary or
-statement, and its stored status only (REQ-0522, REQ-2870, REQ-2872, REQ-2873).
-The requirement index lists each topic under its own heading, one line per
-requirement with its statement, and marks a status only where it isn't
-`approved`, which is the grouped view by topic (REQ-2871). A line names each
-artifact an amendment changed and the record that amended it.
-
-With `--write`, it replaces the block between `<!-- meow-flow index -->` and
-`<!-- /meow-flow index -->` in the kind's index file, and leaves the rest of
-the file as its author wrote it. `check index` reports a generated block that
-differs from what `index` prints, so a change adding or removing an artifact
-without its index fails in that change (REQ-0523).
+`paw index [<kind>]` computes and prints an index directly from the tree on
+demand and writes no file (REQ-5418, REQ-5420). Given a kind name (or its
+artifact name or prefix), it opens with a count of that kind's artifacts by
+status. For specifications it prints each specification after every
+specification it cites in topological reading order (REQ-0525). For
+requirements it lists each topic under its own heading, one line per
+requirement with its statement, marking a status only where it isn't
+`approved` (REQ-2871, REQ-5406). For every other non-archived prefixed kind
+(research, decisions, defects, insights and user-declared kinds) it prints a
+table with one row per artifact ordered by identifier, naming the artifact,
+what it concluded from its own summary or statement, and its stored status only
+(REQ-2870, REQ-2872, REQ-2873). A trailing line names each artifact an
+amendment changed and the record that amended it. With no kind argument,
+`paw index` prints every populated non-archived prefixed kind in order, or every
+non-archived prefixed kind when the record holds none.
 
 ### Searching
 
@@ -260,9 +257,9 @@ prompted the work and not a dependency of the specification that reaches the
 defect through its descendants.
 
 A citation is suspect when its target's `revised` date is later than the
-citing record's own. A decision, a defect or an index as a target is suspect
-only when it is withdrawn or superseded, because each changes after approval by
-design, and a `supersedes` citation is never suspect. `check relations`
+citing record's own. A decision, a defect or an orientation `README.md` as a
+target is suspect only when it is withdrawn or superseded, because each changes
+after approval by design, and a `supersedes` citation is never suspect. `check relations`
 reports a suspect citation in a draft or a living artifact, and in an approved
 one `show` marks it in its `Names` list with the target's date (REQ-0141).
 
@@ -292,8 +289,9 @@ identifier (REQ-0690, REQ-0694, REQ-0696, REQ-0716).
 | A deleted identifier                                       | `show` names the path and the commit that hold it, exit 0       |
 | An identifier of a kind out of use or sourced elsewhere    | `show` names the key that decides it, exit 3                    |
 | No identifier given                                        | Usage, exit 2                                                   |
-| `index` for a kind the layout gives no index               | It says so, exit 1                                              |
-| `index --write` where the index file has no markers        | It names the marker it needs, exit 1                            |
+| `index` for an archived or prefixless kind                 | It says so, exit 1                                              |
+| `index` for a kind out of use or sourced elsewhere         | It names the key that decides it, exit 3                        |
+| `index` with a flag or extra argument (such as `--write`)  | Usage, exit 2                                                   |
 | `index` or `new` for a kind it doesn't know                | It names the kinds, exit 2                                      |
 | `new requirement` with no `--topic`                        | It asks for the topic, exit 2                                   |
 | `new epic` or `new task`                                   | Refused, saying a decision or a defect carries its plan, exit 1 |

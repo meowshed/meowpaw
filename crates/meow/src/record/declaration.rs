@@ -309,35 +309,18 @@ impl Declaration {
     }
 
     /// Moves each kind sourced from files to the directory and the areas the
-    /// profile declares, and its index with it where the index sits in that
-    /// directory.
+    /// profile declares.
     pub(crate) fn apply(&self, layout: &mut Layout) {
         for declared in &self.kinds {
             let Some(kind) = layout.kinds.iter_mut().find(|k| k.name == declared.name) else {
                 continue;
             };
             if self.unavailable(declared.name).is_some() {
-                // No file here is the kind's, so none is read as one, and an
-                // index in its directory indexes nothing.
-                if let Some(old) = kind.dir.take()
-                    && kind
-                        .index
-                        .as_deref()
-                        .is_some_and(|index| index.starts_with(&format!("{old}/")))
-                {
-                    kind.index = None;
-                }
+                // No file here is the kind's, so none is read as one.
+                kind.dir = None;
                 continue;
             }
             let dir = declared.dir.value.trim_end_matches('/').to_string();
-            if let Some(old) = kind.dir.as_deref()
-                && let Some(rest) = kind
-                    .index
-                    .as_deref()
-                    .and_then(|index| index.strip_prefix(&format!("{old}/")))
-            {
-                kind.index = Some(format!("{dir}/{rest}"));
-            }
             kind.dir = Some(dir);
             kind.areas = declared
                 .areas

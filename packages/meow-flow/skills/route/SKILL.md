@@ -24,7 +24,7 @@ words R7 names override a route.
    the identifier the request names, and read that record with Read to
    confirm it is approved.
 2. Read the repository's route evidence with Read, Grep or Glob, and nothing
-   that writes: `.meowpaw/profile.toml`, the record's indexes and
+   that writes: `.meowpaw/profile.toml`, the record's directories and
    specifications where the profile declares a record, and the files the
    request would touch.
 3. Classify the request against the sizes and shapes below, and decide the

@@ -2,7 +2,7 @@
 id: SPC-1070
 artifact: spec
 status: live
-revised: 2026-12-06
+revised: 2026-12-14
 states:
   [
     REQ-3678,
@@ -21,7 +21,6 @@ states:
     REQ-0514,
     REQ-0520,
     REQ-0521,
-    REQ-0524,
     REQ-0525,
     REQ-0530,
     REQ-0540,
@@ -100,7 +99,8 @@ states:
     REQ-5400,
     REQ-5404,
     REQ-5406,
-    REQ-5410,
+    REQ-5418,
+    REQ-5420,
     REQ-5500,
     REQ-5504,
     REQ-5506,
@@ -111,7 +111,6 @@ states:
     REQ-2876,
     REQ-5412,
     REQ-5414,
-    REQ-5416,
     REQ-5534,
     REQ-5536,
     REQ-5538,
@@ -167,14 +166,13 @@ and `paw record` prints it.
 
 ### The checks
 
-`paw check` runs seven checks and `paw check <name>` runs one:
+`paw check` runs six checks and `paw check <name>` runs one:
 
 | Check          | Reports                                                                                                                                                                                                                                                          |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `front-matter` | A missing field its kind requires, a field its kind forbids, an empty field its kind must fill, a revision that isn't a past date, a status outside its kind's vocabulary, a retired field or status, and a profile's declared kind that is malformed (REQ-0573) |
 | `identifiers`  | A file whose name and identifier disagree, an identifier used twice, a second vision, and a citation that resolves to no artifact and that git history never held                                                                                                |
 | `relations`    | An identifier in a relation field that doesn't resolve, a link inside the record whose target doesn't exist (REQ-0654), and a conflict between ranked kinds                                                                                                      |
-| `index`        | A file its kind's index doesn't list, an index entry with no file (REQ-0524), a generated block that differs from what `paw index` prints, and a living kind's index out of reading order                                                                        |
 | `coverage`     | A requirement an approved decision addresses that no specification states (REQ-0246), a draft or retired provider up an artifact's chain, and an onboarding report that misplaces a document                                                                     |
 | `shape`        | An artifact missing a section its kind requires or not opening with the one it must (REQ-0145), a retired section, a directory named for an archive, and a living document citing a withdrawn requirement                                                        |
 | `rules`        | Each named content rule the layout declares, which a section or a field can't express                                                                                                                                                                            |
@@ -201,8 +199,11 @@ run hasn't passed (SPC-1410).
 
 The unit carries the layout `CLAUDE.md` states, as data: for each kind, its
 prefix, its directory under `root` or its one file, its required, optional and
-forbidden front matter fields, its status vocabulary, the file that indexes it
-if one does, the sections it must carry, and its content rules. The kinds are
+forbidden front matter fields, its status vocabulary, the sections it must
+carry, and its content rules. The record keeps no committed `README.md` index
+files (REQ-5420); `paw index` computes any kind's listing on demand directly
+from the tree (REQ-5418), while any orientation `README.md` in a directory is
+skipped during record walks. The kinds are
 the vision, the reset's mapping, the onboarding report, specifications,
 research, requirements, decisions, defects and insights, and the epic and the
 task as archived kinds, which "Archived kinds and the upgrade" below states.
@@ -247,7 +248,7 @@ rests on judgement.
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | vision      | sections Who it is for, Quality goals, What it will not do and Risks; no date, no restated requirement, and at most 2,000 words                                                                                                                                                                                                                                                                        |                                                                                                                                                                                                                                |
 | mapping     | `base`; every artifact the record held at the base has one outcome (`mapping-complete`)                                                                                                                                                                                                                                                                                                                |                                                                                                                                                                                                                                |
-| research    | sections Summary, Method, Conclusions and Sources, opening with Summary (REQ-0216, REQ-0219, REQ-3528, REQ-2864, REQ-2866); the kind's own index is exempt from its sections                                                                                                                                                                                                                           | each source line carries a date (REQ-2868); the body cites no requirement (REQ-0223)                                                                                                                                           |
+| research    | sections Summary, Method, Conclusions and Sources, opening with Summary (REQ-0216, REQ-0219, REQ-3528, REQ-2864, REQ-2866)                                                                                                                                                                                                                                                                             | each source line carries a date (REQ-2868); the body cites no requirement (REQ-0223)                                                                                                                                           |
 | requirement | `topic`, `class` and `verification`; no `priority`, `owner` or `difficulty` field (REQ-2878); `verification` holds one of `static`, `behavioural`, `evaluation` and `judgement` (REQ-1662); a requirement it `replaces` is gone from the record (`replaced-gone`)                                                                                                                                      | one verified by judgement carries `verifier` (REQ-2882); its statement carries one keyword, leans on no neighbour and prohibits with `MUST NOT` (REQ-2880, REQ-3242, REQ-3240); it names its ground (`names-ground`, REQ-2876) |
 | decision    | `addresses` names a requirement or `postpones` does (REQ-0234); sections Decision, Why, Alternatives, What it costs, What would reverse it and Consequences (REQ-0247, REQ-0556, REQ-0560, REQ-0562); the alternatives table has a column saying why each lost (REQ-0558); each concern it names is framed by a specification heading; one that addresses work carries a `## Plan` (`plan-where-work`) | sections How I will know it was realised and What this does not settle (REQ-2884, REQ-2886)                                                                                                                                    |
 | defect      | sections Reproduction, What the system does, What it should do, and why, Triage and Closed by (REQ-2912, REQ-2914, REQ-2924); no `priority` field (REQ-2923); no grouping field; `enters` names a step; a rejected one says why; a done one names the check that closed it (`closed-names-check`)                                                                                                      | `enters` once its Triage is written; one entering at implement carries a `## Plan` (`plan-where-implement`)                                                                                                                    |
@@ -273,10 +274,9 @@ prediction under How I will know it was realised before the work that tests it
 
 Three kinds are living, the vision, the specification and the constitution
 (REQ-0610). The front matter check fails a record of any other kind that
-declares `status: live`, because no other kind's vocabulary holds it. The
-reset's mapping and an index file in a kind's directory are generated from the
-tree and keep `status: live`. A living document carries `live` and no other
-status (REQ-0592), and the constitution outranks every artifact (REQ-0530).
+declares `status: live`, because no other kind's vocabulary holds it. The reset's mapping is generated from the tree and keeps `status: live`. A
+living document carries `live` and no other status (REQ-0592), and the
+constitution outranks every artifact (REQ-0530).
 
 A specification carries no history (REQ-0612): the `spec-no-history` rule fails
 one that carries struck text, a heading naming a tombstone or a withdrawal, or
@@ -292,8 +292,8 @@ the root is named for an archive, except the directories the layout declares
 for an archived kind, because a superseded record carries its status and names
 its replacement (REQ-0552, REQ-0554).
 
-The specifications' index lists each specification after every specification
-it cites, so reading it in order never needs a forward reference (REQ-0525).
+`paw index specification` orders each specification after every specification it
+cites, so reading it in order never needs a forward reference (REQ-0525).
 
 ### Grouped requirements
 
@@ -303,10 +303,10 @@ is a `## REQ-NNNN` section whose fields follow as `- key: value` lines, and
 `paw` reads each section as a requirement of its own, so every check,
 resolution and index treats it as it treats a file (REQ-5400). The frozen
 check compares a section with the same section at the base and names the
-changed requirement alone (REQ-5404). The requirement index lists each topic's
-statements as a list with no padding, so it grows with what it lists
-(REQ-5406). The project index names decisions and defects by link, and only
-the generated indexes list their state (REQ-5410).
+changed requirement alone (REQ-5404). `paw index requirement` lists each
+topic's statements as a list with no padding, so it grows with what it lists
+(REQ-5406). No committed `README.md` index mirrors decision or defect state
+(REQ-5420).
 
 A requirement names its ground, `elaborates` a research record or a
 specification, or `imposed` naming the person's instruction, and the
@@ -345,7 +345,8 @@ finding (REQ-0668). Files of a declared kind sit in a directory named for the
 kind under the record's root. A declared kind inherits every general
 obligation: its front matter, its identifiers, its relations and, as a record,
 its freezing on approval, and the declaration carries no key that turns one off
-(REQ-0670). `paw index` writes no index for a declared kind.
+(REQ-0670). `paw index` prints a declared kind on demand like any other
+non-archived prefixed kind (REQ-5418).
 
 `outranks` is optional, and lists the kinds the declared kind wins over. Where
 two artifacts of kinds in that order cite each other and state different
@@ -364,7 +365,7 @@ approval (REQ-0396, REQ-0398, REQ-0626), unless its kind allows it:
 | decision or defect | until it is done: its `## Plan`, `## Tasks` and `## Closed by` sections, its `pr` and `revised` fields, the `issue`, `projected` and `tracked` fields that projecting it onto a tracker writes, and its status from `approved` to `done` (REQ-3676). Once done, only `issue`, `projected`, `tracked` and `revised` may change (REQ-0594) |
 | every record       | the removal of a field or a section the layout retired, which is a change of format and not of what was approved; text added or changed under a retired heading is compared                                                                                                                                                              |
 | every record       | its status to `withdrawn` or `superseded`, and any change that adds a line naming its authority: `Amended by` or `Corrected by` a decision or a defect, or `Amended by the reset` in a change that writes the reset's mapping (REQ-5510)                                                                                                 |
-| living document    | anything: the vision, a specification, the mapping and an index are never frozen (REQ-0622)                                                                                                                                                                                                                                              |
+| living document    | anything: the vision, a specification and the mapping are never frozen (REQ-0622)                                                                                                                                                                                                                                                        |
 
 An insight is a record like any other, so its whole file is frozen once
 approved, and a later lesson on the same subject is a new insight that cites
@@ -404,7 +405,8 @@ a hand edit stays valid (REQ-4602).
   identifiers, which a migration's evidence carries before and after
   (REQ-3020).
 
-Each writing command regenerates the indexes of the kinds it changed.
+Writing commands touch only the target record files and write no `README.md`
+index (REQ-5420).
 
 The `method` skill runs a change to the record's shape as expand, migrate and
 contract, accepting both forms until every record moves and naming the release
@@ -421,7 +423,7 @@ resolves to no artifact and that git history never held (REQ-5518). A deleted
 identifier resolves through git to where it was deleted, and `paw new` never
 allocates a number git has seen. Git history is the only
 archive, because an `archive/` directory would go on being read by search and
-the indexes.
+by `paw index`.
 
 `paw reset` writes nothing and prints, where no mapping exists, the mapping it
 would write, one outcome for every artifact the record holds (REQ-5534). A
@@ -440,7 +442,7 @@ artifact the record held there: `- <id>: kept`, `merged into <id>`,
 artifact it gives no outcome, a kept artifact or a target not in the record,
 a drop with no reason and a base git can't read (REQ-5504, REQ-5506). After a
 reset the record holds the vision, the specifications, the requirements, the
-defects not done, the decisions still in work, the mapping and their indexes
+defects not done, the decisions still in work and the mapping
 (REQ-5500), and every defect not done keeps its identifier and its file
 (REQ-5522). Once the reset merges, a change of its own deletes `reset.md`,
 and git history keeps it.
@@ -522,8 +524,8 @@ is the repository's own file. On a record already in the form, the command
 prints `nothing to upgrade` and changes nothing (REQ-5314).
 
 Until a repository upgrades, its record passes the checks it passed before:
-the ground rule holds a draft requirement only (REQ-5414), and a kind with no
-artifact needs no index (REQ-5416).
+the ground rule holds a draft requirement only (REQ-5414), and no kind requires
+a committed index (REQ-5420).
 
 ### The program
 
@@ -566,7 +568,7 @@ record answers what the project decided for every part (REQ-3046).
 | `paw done` on a record not approved, a decision with no plan, or a defect whose Closed by names no check | Refused, with the reason, exit 1                                                     |
 | `paw reset --write` with changes no commit has                                                           | Refused, nothing written, exit 1                                                     |
 | `paw check frozen` on a record outside the repository                                                    | Nothing is compared                                                                  |
-| An unknown check named                                                                                   | An error naming the seven checks, exit 2                                             |
+| An unknown check named                                                                                   | An error naming the six checks, exit 2                                               |
 | No binary for the machine, or no layout                                                                  | The record is reported as not checked, exit 3                                        |
 
 ## Questions

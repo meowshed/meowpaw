@@ -8,7 +8,7 @@
 //! each kind comes from the unit's `lib/layout.toml`. Six checks read the
 //! record and none writes a file (REQ-0137): front matter with each kind's
 //! status vocabulary (REQ-0573, REQ-0590), identifiers, relations (REQ-0656),
-//! each kind's index (REQ-0524), coverage (REQ-0246) and shape (REQ-0145).
+//! coverage (REQ-0246), shape (REQ-0145) and rules.
 
 use crate::profile::{self, Profile};
 
@@ -39,11 +39,10 @@ pub(crate) mod declaration;
 mod reset;
 mod upgrade;
 
-const CHECKS: [&str; 7] = [
+const CHECKS: [&str; 6] = [
     "front-matter",
     "identifiers",
     "relations",
-    "index",
     "coverage",
     "shape",
     "rules",
@@ -71,7 +70,6 @@ pub(crate) struct Kind {
     /// Fields the kind may carry and no check requires (ADR-2630).
     pub(crate) optional_fields: Vec<String>,
     pub(crate) statuses: Vec<String>,
-    pub(crate) index: Option<String>,
     pub(crate) sections: Vec<String>,
     pub(crate) draft_sections: Vec<String>,
     pub(crate) first_section: Option<String>,
@@ -198,8 +196,8 @@ pub(crate) const COMMANDS: [Command; 18] = [
         name: "check",
         run: check,
         determines: "whether the record meets each rule its layout declares",
-        by_hand: "read each artifact's front matter, required sections and index table against `lib/layout.toml`, follow each cited identifier to the file that carries it, and for `frozen` compare each approved record with `git show <rev>:<path>`",
-        lines: "front-matter: identifiers: relations: index: coverage: shape: rules: frozen: the <path> paw",
+        by_hand: "read each artifact's front matter and required sections against `lib/layout.toml`, follow each cited identifier to the file that carries it, and for `frozen` compare each approved record with `git show <rev>:<path>`",
+        lines: "front-matter: identifiers: relations: coverage: shape: rules: frozen: the <path> paw",
     },
     Command {
         name: "status",
@@ -239,9 +237,9 @@ pub(crate) const COMMANDS: [Command; 18] = [
     Command {
         name: "index",
         run: index_command,
-        determines: "the index table of one kind of artifact",
-        by_hand: "list the kind's directory and write one row for each file from its front matter and its conclusion, and with `--write` replace the table between the index's markers",
-        lines: "<count> | Amended: By - ## paw",
+        determines: "the computed index of one artifact kind, or every non-archived kind with a prefix",
+        by_hand: "list each kind's directory and write one row for each file from its front matter and its conclusion, ordering living kinds by citation",
+        lines: "# <count> | Amended: By - ## unavailable: paw",
     },
     Command {
         name: "new",
@@ -361,7 +359,7 @@ pub fn main(args: &[String]) -> u8 {
         Some(command) => (command.run)(rest),
         None => {
             eprintln!(
-                "usage: paw check [{} | frozen [--base <rev>]] | status | ready <step> <id>... | template <kind> | show <id> | brief <record> [--agent <unit>:<agent>] | index <kind> [--write] | new <kind> [--topic <topic>] | find <word>... | count | approve <id>... | withdraw <id> --by <id> --replaced-by <id>... | done <record> --pr <number> | upgrade [--write] | record | dash <view> | onboarding remove; paw <subcommand> --help names what a person reads in its place",
+                "usage: paw check [{} | frozen [--base <rev>]] | status | ready <step> <id>... | template <kind> | show <id> | brief <record> [--agent <unit>:<agent>] | index [<kind>] | new <kind> [--topic <topic>] | find <word>... | count | approve <id>... | withdraw <id> --by <id> --replaced-by <id>... | done <record> --pr <number> | upgrade [--write] | record | dash <view> | onboarding remove; paw <subcommand> --help names what a person reads in its place",
                 CHECKS.join(" | ")
             );
             USAGE
@@ -618,7 +616,6 @@ fn run_check(check: &str, record: &Record, root: &Path, repository: &Path) -> Ve
         "front-matter" => front_matter(record),
         "identifiers" => identifiers(record),
         "relations" => relations(record),
-        "index" => index(record, root, repository),
         "coverage" => {
             let mut findings = coverage(record);
             findings.extend(placement(record, root, repository));
@@ -750,9 +747,7 @@ fn check_frozen(rest: &[String]) -> u8 {
             continue;
         };
         // A living document describes the present and is rewritten freely.
-        let own_index = kind.index.as_deref() == Some(doc.relative.as_str());
         if doc.is_index
-            || own_index
             || kind.statuses.iter().any(|s| s == "live")
             || Path::new(&doc.shown).is_absolute()
         {
@@ -962,7 +957,7 @@ fn deleted_since(record: &Record, repository: &Path, base: &str) -> Vec<String> 
         else {
             continue;
         };
-        if kind.index.as_deref() == Some(relative) || kind.statuses.iter().any(|s| s == "live") {
+        if kind.statuses.iter().any(|s| s == "live") {
             continue;
         }
         let Some(text) = git(&["show", &format!("{base}:{shown}")]) else {
@@ -1257,7 +1252,6 @@ pub(crate) fn load_layout() -> Result<Layout, String> {
             fields: strings(table, "fields"),
             optional_fields: strings(table, "optional_fields"),
             statuses: strings(table, "statuses"),
-            index: string(table, "index"),
             sections: strings(table, "sections"),
             draft_sections: strings(table, "draft_sections"),
             first_section: string(table, "first_section"),
@@ -1516,7 +1510,6 @@ fn declared_kinds(repository: &Path, layout: &Layout) -> (Vec<Kind>, Vec<Finding
             fields: Vec::new(),
             optional_fields: Vec::new(),
             statuses: statuses.iter().map(|s| s.to_string()).collect(),
-            index: None,
             sections: Vec::new(),
             draft_sections: Vec::new(),
             first_section: None,
@@ -2413,102 +2406,6 @@ fn order_conflicts(record: &Record) -> Vec<Finding> {
     out
 }
 
-fn index(record: &Record, root: &Path, repository: &Path) -> Vec<Finding> {
-    let mut out = Vec::new();
-    for (k, kind) in record.layout.kinds.iter().enumerate() {
-        let (Some(index), Some(prefix)) = (&kind.index, &kind.prefix) else {
-            continue;
-        };
-        let path = root.join(index);
-        let Some(listing) = record.docs.iter().find(|d| d.path == path) else {
-            // An index that would list nothing isn't required (ADR-4960).
-            if !record.docs.iter().any(|d| d.kind == Some(k) && !d.is_index) {
-                continue;
-            }
-            out.push(Finding {
-                shown: shown(&path, repository),
-                line: None,
-                message: format!("the index of each {} doesn't exist", kind.name),
-            });
-            continue;
-        };
-        if let Some((open, close)) = generated_block(&listing.text) {
-            let generated = generate_index(record, k).unwrap_or_default();
-            if normalised(&listing.text[open..close]) != normalised(&generated) {
-                out.push(Finding::at(
-                    listing,
-                    Some(line_of(&listing.text, open)),
-                    format!(
-                        "its generated block is out of date; run paw index {} --write",
-                        kind.name
-                    ),
-                ));
-            }
-        }
-        let own = Regex::new(&format!(r"\b{prefix}-\d{{4}}\b")).expect("identifier pattern");
-        let mut listed: BTreeMap<&str, usize> = BTreeMap::new();
-        let mut first: BTreeMap<&str, usize> = BTreeMap::new();
-        for found in own.find_iter(&listing.text) {
-            listed
-                .entry(found.as_str())
-                .or_insert_with(|| line_of(&listing.text, found.start()));
-            first.entry(found.as_str()).or_insert(found.start());
-        }
-        // A living kind's index is its reading order, so each document follows
-        // everything it cites (REQ-0525); a record's index is ordered by identifier.
-        if kind.statuses.iter().any(|s| s == "live") {
-            for doc in record
-                .docs
-                .iter()
-                .filter(|d| d.kind == Some(k) && d.path != path)
-            {
-                let id = bare(doc.id());
-                let Some(&at) = first.get(id) else { continue };
-                let cited: BTreeSet<&str> = own
-                    .find_iter(&doc.text)
-                    .map(|m| m.as_str())
-                    .filter(|c| *c != id)
-                    .collect();
-                for c in cited {
-                    if first.get(c).is_some_and(|&later| later > at) {
-                        out.push(Finding::at(
-                            listing,
-                            Some(line_of(&listing.text, at)),
-                            format!("lists {id} before {c}, which it cites"),
-                        ));
-                    }
-                }
-            }
-        }
-        let mut present = BTreeSet::new();
-        for doc in record
-            .docs
-            .iter()
-            .filter(|d| d.kind == Some(k) && d.path != path)
-        {
-            let id = bare(doc.id());
-            present.insert(id.to_string());
-            if !id.is_empty() && !listed.contains_key(id) {
-                out.push(Finding::at(
-                    listing,
-                    None,
-                    format!("doesn't list {id}, {}", doc.shown),
-                ));
-            }
-        }
-        for (id, line) in listed {
-            if !present.contains(id) && Some(id) != listing.field("id").map(|f| bare(&f.value)) {
-                out.push(Finding::at(
-                    listing,
-                    Some(line),
-                    format!("lists {id}, which has no file"),
-                ));
-            }
-        }
-    }
-    out
-}
-
 fn of_kind<'a>(record: &'a Record, name: &str) -> Vec<&'a Doc> {
     let Some(k) = record
         .layout
@@ -2861,16 +2758,10 @@ fn walk_up<'a>(
 
 /// Why a citation of `target` from `doc` is suspect, where it is: the target
 /// was revised after the citing record, or, for a kind that changes after
-/// approval or a kind's index, which is rewritten as its kind grows, was
-/// withdrawn or superseded (REQ-0141).
+/// approval or an orientation README, was withdrawn or superseded (REQ-0141).
 fn suspect(record: &Record, doc: &Doc, target: &Doc) -> Option<String> {
     let status = bare(target.value("status"));
-    let is_index = record
-        .layout
-        .kinds
-        .iter()
-        .any(|kind| kind.index.as_deref() == Some(target.relative.as_str()));
-    if is_index || CHANGE_AFTER_APPROVAL.contains(&kind_of(record, target)) {
+    if target.is_index || CHANGE_AFTER_APPROVAL.contains(&kind_of(record, target)) {
         return matches!(status, "withdrawn" | "superseded").then(|| format!("is {status}"));
     }
     let (theirs, ours) = (bare(target.value("revised")), bare(doc.value("revised")));
@@ -2978,8 +2869,8 @@ fn shape(record: &Record) -> Vec<Finding> {
         let Some(kind) = doc.kind.map(|k| &record.layout.kinds[k]) else {
             continue;
         };
-        // A kind's own index lists its records and makes no claims of its own.
-        if kind.index.as_deref() == Some(doc.relative.as_str()) {
+        // An orientation README makes no record claims of its own.
+        if doc.is_index {
             continue;
         }
         let headings: Vec<&str> = doc
@@ -3151,7 +3042,7 @@ fn rules(record: &Record) -> Vec<Finding> {
         let Some(kind) = doc.kind.map(|k| &record.layout.kinds[k]) else {
             continue;
         };
-        if kind.index.as_deref() == Some(doc.relative.as_str()) {
+        if doc.is_index {
             continue;
         }
         let drafted = if is_draft(doc) {
@@ -3966,7 +3857,7 @@ pub(crate) fn changed_record_paths(record: &Record, held: &Held, root: &str) -> 
 /// step"). `paths` are the work tree's paths the call changed, with `/` for a
 /// separator, and `root` is the record root among them. A step writes the kind
 /// its row names, and a defect or an insight in every step. A file under the
-/// root that is no record, such as an index, is allowed in every step, and a
+/// root that is no record, such as an orientation README, is allowed in every step, and a
 /// path outside the root only in `implement`. A path that holds more than one record, as a
 /// link and its target do, is judged for each.
 #[cfg(feature = "loop")]
@@ -4185,6 +4076,9 @@ pub(crate) fn step_holds(
 }
 
 fn count(n: usize, noun: &str) -> String {
+    if noun == "research" {
+        return format!("{n} research record{}", if n == 1 { "" } else { "s" });
+    }
     format!("{n} {noun}{}", if n == 1 { "" } else { "s" })
 }
 
@@ -5051,16 +4945,22 @@ fn brief(rest: &[String]) -> u8 {
     CLEAN
 }
 
-const INDEX_OPEN: &str = "<!-- meow-flow index -->";
-const INDEX_CLOSE: &str = "<!-- /meow-flow index -->";
-
-/// A kind by its name or its artifact word, such as `decision` or `adr`.
+/// A kind by its name, its artifact word or its prefix, such as `decision`,
+/// `adr` or `ADR`.
 fn kind_named(record: &Record, word: &str) -> Option<usize> {
-    record
-        .layout
-        .kinds
-        .iter()
-        .position(|k| k.name == word || k.artifact == word)
+    record.layout.kinds.iter().position(|k| {
+        k.name == word
+            || k.artifact == word
+            || k.prefix
+                .as_deref()
+                .is_some_and(|p| p.eq_ignore_ascii_case(word))
+    })
+}
+
+/// Whether `kind` has an on-demand index: non-archived and carrying a prefix
+/// (ADR-5000, REQ-5418).
+fn indexable(kind: &Kind) -> bool {
+    !kind.archived && kind.prefix.is_some()
 }
 
 /// What an artifact concluded, in one line: a requirement's statement, a
@@ -5099,35 +4999,91 @@ fn conclusion(record: &Record, doc: &Doc) -> String {
     text.replace("**", "").replace('|', "\\|")
 }
 
-/// A path from the directory holding `from` to `to`, both under one root.
-fn relative_link(from: &str, to: &str) -> String {
-    let base: Vec<&str> = from.split('/').collect();
-    let base = &base[..base.len().saturating_sub(1)];
-    let target: Vec<&str> = to.split('/').collect();
-    let common = base.iter().zip(&target).take_while(|(a, b)| a == b).count();
-    let mut parts: Vec<String> =
-        std::iter::repeat_n("..".to_string(), base.len() - common).collect();
-    parts.extend(target[common..].iter().map(|s| s.to_string()));
-    parts.join("/")
+/// Orders living documents so each follows every document of the same kind it
+/// cites, breaking ties by identifier (REQ-0525). Any cycle members are placed
+/// at the end in identifier order so no document is omitted.
+fn reading_order<'a>(docs: &[&'a Doc], prefix: &str) -> Vec<&'a Doc> {
+    let own = Regex::new(&format!(r"\b{prefix}-\d{{4}}\b")).expect("identifier pattern");
+    let mut by_id: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
+    for (idx, doc) in docs.iter().enumerate() {
+        by_id.entry(bare(doc.id())).or_default().push(idx);
+    }
+    let mut dependents: Vec<Vec<usize>> = vec![Vec::new(); docs.len()];
+    let mut in_degree: Vec<usize> = vec![0; docs.len()];
+    for (u, doc) in docs.iter().enumerate() {
+        let id = bare(doc.id());
+        let unfenced = without_fences(&doc.text);
+        let cited: BTreeSet<&str> = own
+            .find_iter(&unfenced)
+            .map(|m| m.as_str())
+            .filter(|c| *c != id)
+            .collect();
+        for c in cited {
+            if let Some(targets) = by_id.get(c) {
+                for &v in targets {
+                    if v != u {
+                        dependents[v].push(u);
+                        in_degree[u] += 1;
+                    }
+                }
+            }
+        }
+    }
+    let mut ready: BTreeSet<(&str, usize)> = BTreeSet::new();
+    for (u, &deg) in in_degree.iter().enumerate() {
+        if deg == 0 {
+            ready.insert((bare(docs[u].id()), u));
+        }
+    }
+    let mut ordered = Vec::with_capacity(docs.len());
+    let mut placed = vec![false; docs.len()];
+    while let Some((_, u)) = ready.pop_first() {
+        placed[u] = true;
+        ordered.push(docs[u]);
+        for &w in &dependents[u] {
+            in_degree[w] -= 1;
+            if in_degree[w] == 0 {
+                ready.insert((bare(docs[w].id()), w));
+            }
+        }
+    }
+    for (u, doc) in docs.iter().enumerate() {
+        if !placed[u] {
+            ordered.push(*doc);
+        }
+    }
+    ordered
 }
 
-/// The generated index of a kind, the block between the markers.
+/// The computed index of a kind, rendered on demand from the record tree
+/// (ADR-5000, REQ-5418).
 fn generate_index(record: &Record, k: usize) -> Option<String> {
     let kind = &record.layout.kinds[k];
-    let index = kind.index.as_deref()?;
+    if !indexable(kind) {
+        return None;
+    }
     let mut docs: Vec<&Doc> = record
         .docs
         .iter()
-        .filter(|d| d.kind == Some(k) && d.relative != index && !bare(d.id()).is_empty())
+        .filter(|d| d.kind == Some(k) && !d.is_index && !bare(d.id()).is_empty())
         .collect();
     docs.sort_by(|a, b| bare(a.id()).cmp(bare(b.id())));
+    if kind.statuses.iter().any(|s| s == "live")
+        && let Some(prefix) = kind.prefix.as_deref()
+    {
+        docs = reading_order(&docs, prefix);
+    }
+    let mut out = String::new();
+    if docs.is_empty() {
+        out.push_str(&format!("{} in all.\n", count(0, &kind.name)));
+        return Some(out);
+    }
     let mut statuses: BTreeMap<String, usize> = BTreeMap::new();
     for doc in &docs {
         *statuses
             .entry(bare(doc.value("status")).to_string())
             .or_default() += 1;
     }
-    let mut out = String::new();
     let counted: Vec<String> = statuses.iter().map(|(s, n)| format!("{n} {s}")).collect();
     out.push_str(&format!(
         "{} in all: {}.\n\n",
@@ -5160,7 +5116,7 @@ fn generate_index(record: &Record, k: usize) -> Option<String> {
                 };
                 out.push_str(&format!(
                     "- [{id}]({}{anchor}): {}{marked}\n",
-                    relative_link(index, &doc.relative),
+                    doc.relative,
                     conclusion(record, doc).replace("\\|", "|")
                 ));
             }
@@ -5186,7 +5142,7 @@ fn generate_index(record: &Record, k: usize) -> Option<String> {
         .map(|doc| {
             let id = bare(doc.id());
             [
-                format!("[{id}]({})", relative_link(index, &doc.relative)),
+                format!("[{id}]({})", doc.relative),
                 conclusion(record, doc),
                 bare(doc.value("status")).to_string(),
             ]
@@ -5234,7 +5190,7 @@ fn amendments(docs: &[&Doc]) -> String {
 }
 
 /// A table padded as the Markdown formatter leaves it, each column as wide as
-/// its widest cell, so a written index passes the format check unchanged.
+/// its widest cell.
 fn aligned_table(header: &[String; 3], rows: &[[String; 3]]) -> String {
     let mut widths: [usize; 3] = std::array::from_fn(|i| header[i].chars().count().max(3));
     for row in rows {
@@ -5259,108 +5215,97 @@ fn aligned_table(header: &[String; 3], rows: &[[String; 3]]) -> String {
     out
 }
 
-/// A block's text as a formatter leaves its meaning: blank lines, the padding
-/// in a table's cells and the length of its separator rules don't count.
-fn normalised(text: &str) -> Vec<String> {
-    let rule = Regex::new(r"-{3,}").expect("rule pattern");
-    text.lines()
-        .map(|line| {
-            let line = line.split_whitespace().collect::<Vec<_>>().join(" ");
-            let line = line.replace("| ", "|").replace(" |", "|");
-            rule.replace_all(&line, "---").into_owned()
-        })
-        .filter(|line| !line.is_empty())
-        .collect()
-}
-
-/// The block between the markers in an index file's text, if it has one.
-fn generated_block(text: &str) -> Option<(usize, usize)> {
-    markers(text).map(|(_, open, close, _)| (open, close))
-}
-
-/// Where the block's markers sit: the opening marker's start, the block's
-/// start and end, and the closing marker's end.
-fn markers(text: &str) -> Option<(usize, usize, usize, usize)> {
-    let start = text.find(INDEX_OPEN)?;
-    let open = start + INDEX_OPEN.len();
-    let close = open + text[open..].find(INDEX_CLOSE)?;
-    Some((start, open, close, close + INDEX_CLOSE.len()))
-}
-
 fn index_command(rest: &[String]) -> u8 {
-    let (word, write) = match rest {
-        [word] => (word, false),
-        [word, flag] if flag == "--write" => (word, true),
+    let word = match rest {
+        [] => None,
+        [word] if !word.starts_with('-') => Some(word.as_str()),
         _ => {
-            eprintln!("usage: paw index <kind> [--write]");
+            eprintln!("usage: paw index [<kind>]");
             return USAGE;
         }
     };
-    let (record, _, root) = match open_record("index") {
+    let (record, _, _) = match open_record("index") {
         Ok(opened) => opened,
         Err(code) => return code,
     };
-    let Some(k) = kind_named(&record, word) else {
-        let kinds: Vec<&str> = record
-            .layout
-            .kinds
-            .iter()
-            .filter(|k| k.index.is_some())
-            .map(|k| k.name.as_str())
-            .collect();
-        eprintln!(
-            "paw index: no kind is named {word}; the kinds with an index are {}",
-            kinds.join(", ")
-        );
-        return USAGE;
-    };
-    let Some(block) = generate_index(&record, k) else {
-        say!(
-            "paw index: a {} has no index file in the layout",
-            record.layout.kinds[k].name
-        );
-        return FOUND;
-    };
-    if !write {
+    if let Some(word) = word {
+        let Some(k) = kind_named(&record, word) else {
+            let kinds: Vec<&str> = record
+                .layout
+                .kinds
+                .iter()
+                .filter(|k| indexable(k))
+                .map(|k| k.name.as_str())
+                .collect();
+            eprintln!(
+                "paw index: no kind is named {word}; the kinds with an index are {}",
+                kinds.join(", ")
+            );
+            return USAGE;
+        };
+        let kind = &record.layout.kinds[k];
+        if let Some(reason) = record.declaration.unavailable(&kind.name) {
+            say!("unavailable: {reason}");
+            return UNCHECKED;
+        }
+        let Some(block) = generate_index(&record, k) else {
+            say!("paw index: kind {} has no index", kind.name);
+            return FOUND;
+        };
         print!("{block}");
         return CLEAN;
     }
-    let path = root.join(record.layout.kinds[k].index.as_deref().unwrap_or_default());
-    let text = std::fs::read_to_string(&path).unwrap_or_default();
-    let Some((start, _, _, end)) = markers(&text) else {
-        say!(
-            "paw index: {} has no {INDEX_OPEN} block to write into",
-            path.display()
-        );
-        return FOUND;
-    };
-    // Writing moves an index still carrying the old markers onto the new ones.
-    // The blank line before the closing marker is where the formatter puts it
-    // after a list.
-    let updated = format!(
-        "{}{INDEX_OPEN}\n\n{}\n\n{INDEX_CLOSE}{}",
-        &text[..start],
-        block.trim_end(),
-        &text[end..]
-    );
-    if updated != text {
-        // Written beside the index and renamed into place, so an interrupted
-        // write leaves the old index or the new one and never half of either.
-        let temporary = path.with_extension("md.meow-tmp");
-        let written =
-            std::fs::write(&temporary, updated).and_then(|_| std::fs::rename(&temporary, &path));
-        if let Err(e) = written {
-            let _ = std::fs::remove_file(&temporary);
-            say!("paw index: {}: {e}", path.display());
-            return FOUND;
+    let mut printed = false;
+    let mut any_unavailable = false;
+    let indexable_kinds: Vec<usize> = record
+        .layout
+        .kinds
+        .iter()
+        .enumerate()
+        .filter(|(_, kind)| indexable(kind))
+        .map(|(k, _)| k)
+        .collect();
+    let any_docs = indexable_kinds.iter().any(|&k| {
+        record
+            .declaration
+            .unavailable(&record.layout.kinds[k].name)
+            .is_none()
+            && record
+                .docs
+                .iter()
+                .any(|d| d.kind == Some(k) && !d.is_index && !bare(d.id()).is_empty())
+    });
+    for k in indexable_kinds {
+        let kind = &record.layout.kinds[k];
+        if let Some(reason) = record.declaration.unavailable(&kind.name) {
+            if printed {
+                say!();
+            }
+            say!("# {}", kind.name);
+            say!();
+            say!("unavailable: {reason}");
+            printed = true;
+            any_unavailable = true;
+            continue;
+        }
+        let has_docs = record
+            .docs
+            .iter()
+            .any(|d| d.kind == Some(k) && !d.is_index && !bare(d.id()).is_empty());
+        if any_docs && !has_docs {
+            continue;
+        }
+        if let Some(block) = generate_index(&record, k) {
+            if printed {
+                say!();
+            }
+            say!("# {}", kind.name);
+            say!();
+            print!("{block}");
+            printed = true;
         }
     }
-    say!(
-        "paw index: wrote the {} index to {}",
-        record.layout.kinds[k].name,
-        path.display()
-    );
-    CLEAN
+    if any_unavailable { UNCHECKED } else { CLEAN }
 }
 
 /// The next identifier to allocate for a kind (ADR-1180): a requirement's
@@ -5477,11 +5422,10 @@ fn count_record(rest: &[String]) -> u8 {
         Err(code) => return code,
     };
     for (k, kind) in record.layout.kinds.iter().enumerate() {
-        let index = kind.index.as_deref();
         let docs: Vec<&Doc> = record
             .docs
             .iter()
-            .filter(|d| d.kind == Some(k) && Some(d.relative.as_str()) != index && !d.is_index)
+            .filter(|d| d.kind == Some(k) && !d.is_index)
             .collect();
         let mut statuses: BTreeMap<&str, usize> = BTreeMap::new();
         for doc in &docs {
@@ -5616,34 +5560,6 @@ fn write_text(path: &Path, text: &str) -> Result<(), String> {
         })
 }
 
-/// Regenerates the index of each kind whose index file carries a generated
-/// block, after a write moved a status an index shows (REQ-0575). A kind with
-/// no index, or whose index a person writes, is left out without a word.
-fn regenerate(kinds: &[String]) {
-    let Ok((record, _, root)) = open_record("index") else {
-        return;
-    };
-    let mut seen: Vec<&String> = Vec::new();
-    for kind in kinds {
-        if seen.contains(&kind) {
-            continue;
-        }
-        seen.push(kind);
-        let Some(k) = kind_named(&record, kind) else {
-            continue;
-        };
-        let Some(index) = record.layout.kinds[k].index.as_deref() else {
-            continue;
-        };
-        let carries = std::fs::read_to_string(root.join(index))
-            .ok()
-            .is_some_and(|text| markers(&text).is_some());
-        if carries {
-            let _ = index_command(&[kind.clone(), "--write".to_string()]);
-        }
-    }
-}
-
 /// The identifiers a list names as prose: `A`, `A and B`, `A, B and C`.
 fn named_list(ids: &[String]) -> String {
     match ids {
@@ -5701,7 +5617,6 @@ fn approve(rest: &[String]) -> u8 {
         );
         return FOUND;
     }
-    let mut written: Vec<String> = Vec::new();
     for doc in &targets {
         let changed = match &doc.part {
             Some(id) => std::fs::read_to_string(&doc.path)
@@ -5720,10 +5635,8 @@ fn approve(rest: &[String]) -> u8 {
             say!("paw approve: {reason}");
             return FOUND;
         }
-        written.push(kind_of(&record, doc).to_string());
         say!("paw approve: {} is approved", bare(doc.id()));
     }
-    regenerate(&written);
     CLEAN
 }
 
@@ -5780,7 +5693,6 @@ fn withdraw(rest: &[String]) -> u8 {
             "paw withdraw: {id} is deleted, replaced by {}; {by} names it",
             named_list(replaced)
         );
-        regenerate(&["requirement".to_string()]);
         return CLEAN;
     }
     // The statement a tombstone quotes: the first paragraph after the heading,
@@ -5823,7 +5735,6 @@ fn withdraw(rest: &[String]) -> u8 {
         "paw withdraw: {id} is withdrawn, replaced by {}",
         named_list(replaced)
     );
-    regenerate(&["requirement".to_string()]);
     CLEAN
 }
 
@@ -5890,7 +5801,6 @@ fn done(rest: &[String]) -> u8 {
         return FOUND;
     }
     say!("paw done: {id} is done in pull request {number}");
-    regenerate(&[kind.to_string()]);
     CLEAN
 }
 

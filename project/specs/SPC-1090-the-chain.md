@@ -675,7 +675,7 @@ behaviour and `full` where none does. The size records only that, because the
 step the defect's triage names in `enters` overrides it (REQ-0360).
 
 The skill classifies the request and the repository together:
-`.meowpaw/profile.toml`, the record's indexes and specifications where the
+`.meowpaw/profile.toml`, the record's directories and specifications where the
 profile declares a record, and the files the request would touch (REQ-0342).
 It reports the size, the shape, a reason naming at least one path or
 identifier it read, whether the evidence was ambiguous and the override words
