@@ -262,7 +262,7 @@ const WRITES: [(&str, usize, &str); 14] = [
     ),
     (
         "verbs/ledger.rs",
-        16,
+        18,
         "the ledger, its outputs, the counter and the lock under the run state, and a temporary copy of the index in the temporary directory (BUG-1580)",
     ),
     ("scm.rs", 0, "writes nothing"),

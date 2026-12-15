@@ -297,10 +297,12 @@ fn gates_span(text: &str) -> Option<(usize, usize)> {
 /// The length of the TOML array that opens `text`, reading past strings and
 /// comments, where a bracket means nothing.
 fn array_length(text: &str) -> Option<usize> {
-    let (mut depth, mut quote, mut comment) = (0usize, None, false);
+    let (mut depth, mut quote, mut escaped, mut comment) = (0usize, None, false, false);
     for (at, c) in text.char_indices() {
         match (quote, c) {
             _ if comment => comment = c != '\n',
+            (Some('"'), _) if escaped => escaped = false,
+            (Some('"'), '\\') => escaped = true,
             (Some(open), _) if open == c => quote = None,
             (Some(_), _) => {}
             (None, '"' | '\'') => quote = Some(c),
@@ -331,19 +333,23 @@ fn with_steps(text: &str, steps: &[String]) -> String {
     }
     let outline = outline(text);
     let mut lines: Vec<String> = outline.iter().map(|(l, ..)| l.to_string()).collect();
-    let items = Regex::new(r"^(\d+)\. ").expect("step pattern");
+    static ITEMS: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^(\d+)\. ").expect("step pattern"));
     let opened = outline.iter().position(|(.., h)| *h == Some("Plan"));
     let (end, first) = match opened {
         Some(at) => {
-            let end = outline[at + 1..]
+            let mut end = outline[at + 1..]
                 .iter()
                 .position(|(.., h)| h.is_some())
                 .map_or(lines.len(), |off| at + 1 + off);
             let last = lines[at..end]
                 .iter()
-                .filter_map(|line| items.captures(line)?[1].parse::<usize>().ok())
+                .filter_map(|line| ITEMS.captures(line)?[1].parse::<usize>().ok())
                 .max()
                 .unwrap_or(0);
+            while end > 0 && lines[end - 1].trim().is_empty() {
+                end -= 1;
+            }
             (end, last + 1)
         }
         None => {
@@ -356,10 +362,6 @@ fn with_steps(text: &str, steps: &[String]) -> String {
             (lines.len(), 1)
         }
     };
-    let mut end = end;
-    while end > 0 && lines[end - 1].trim().is_empty() {
-        end -= 1;
-    }
     let added: Vec<String> = steps
         .iter()
         .enumerate()
@@ -381,7 +383,8 @@ pub(super) fn with_added_field(text: &str, key: &str, value: &str) -> Option<Str
         }
         at += line.len();
         if bare.starts_with("status:") {
-            return Some(format!("{}{key}: {value}\n{}", &text[..at], &text[at..]));
+            let eol = if line.ends_with("\r\n") { "\r\n" } else { "\n" };
+            return Some(format!("{}{key}: {value}{eol}{}", &text[..at], &text[at..]));
         }
     }
     None
@@ -414,8 +417,12 @@ pub(super) fn upgrade(rest: &[String]) -> u8 {
         .kinds
         .iter()
         .find(|k| k.group.is_some())
-        .and_then(|k| k.dir.clone())
-        .unwrap_or_default();
+        .and_then(|k| k.dir.clone());
+    if !topics.is_empty() && dir.is_none() {
+        say!("paw upgrade: requirement directory is unavailable; nothing was grouped");
+        return UNCHECKED;
+    }
+    let dir = dir.unwrap_or_default();
     let verb = if write { "grouped" } else { "would group" };
     for (topic, docs) in &topics {
         say!(
@@ -572,26 +579,30 @@ fn group_requirements(dir: &Path, topics: &BTreeMap<String, Vec<&Doc>>) -> Resul
         let path = dir.join(format!("{}.md", slug(topic)));
         let mut text = match std::fs::read_to_string(&path) {
             Ok(text) => text,
-            Err(_) => {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
                 let mut title = topic.replace('-', " ");
-                if let Some(first) = title.get(..1) {
-                    title = first.to_uppercase() + &title[1..];
+                if let Some(first) = title.chars().next() {
+                    title = format!("{}{}", first.to_uppercase(), &title[first.len_utf8()..]);
                 }
                 format!(
                     "---\nartifact: requirements\ntopic: {topic}\nrevised: {}\n---\n\n# {title}\n",
                     today()
                 )
             }
+            Err(e) => return Err(format!("{}: {e}", path.display())),
         };
         for doc in docs {
-            if text.contains(&format!("\n## {}\n", bare(doc.id()))) {
+            let heading = format!("## {}", bare(doc.id()));
+            if text.lines().any(|line| line.trim_end() == heading) {
                 continue;
             }
             text = format!("{}\n\n{}", text.trim_end(), as_section(doc));
         }
         write_text(&path, &text)?;
         for doc in docs {
-            std::fs::remove_file(&doc.path).map_err(|e| format!("{}: {e}", doc.shown))?;
+            if doc.path != path {
+                std::fs::remove_file(&doc.path).map_err(|e| format!("{}: {e}", doc.shown))?;
+            }
         }
     }
     Ok(())

@@ -197,11 +197,26 @@ fn runtime_dir() -> PathBuf {
 const STALE_LOCK: std::time::Duration = std::time::Duration::from_secs(60);
 
 /// A held lock on one work tree's ledger, released when dropped (REQ-2967).
-pub struct Lock(PathBuf);
+pub struct Lock {
+    path: PathBuf,
+    file: std::fs::File,
+}
 
 impl Drop for Lock {
     fn drop(&mut self) {
-        let _ = std::fs::remove_file(&self.0);
+        #[cfg(unix)]
+        let same = {
+            use std::os::unix::fs::MetadataExt;
+            matches!(
+                (self.file.metadata(), std::fs::metadata(&self.path)),
+                (Ok(a), Ok(b)) if a.dev() == b.dev() && a.ino() == b.ino()
+            )
+        };
+        #[cfg(not(unix))]
+        let same = true;
+        if same {
+            let _ = std::fs::remove_file(&self.path);
+        }
     }
 }
 
@@ -211,11 +226,15 @@ fn lock_path(root: &Path) -> Option<PathBuf> {
     Some(runtime_dir().join(format!("meowpaw-{key}.lock")))
 }
 
-/// Takes the ledger's lock, replacing one older than a minute; waits for it
-/// when `wait` is set, and otherwise gives up at once.
+/// Takes the ledger's lock, replacing a stale unheld lock older than a minute
+/// without a TOCTOU unlink race (BUG-1840); waits for it when `wait` is set,
+/// and otherwise gives up at once.
 pub fn lock(root: &Path, wait: bool) -> Option<Lock> {
     let path = lock_path(root)?;
-    let started = SystemTime::now();
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let started = std::time::Instant::now();
     loop {
         match std::fs::OpenOptions::new()
             .write(true)
@@ -223,20 +242,37 @@ pub fn lock(root: &Path, wait: bool) -> Option<Lock> {
             .open(&path)
         {
             Ok(mut file) => {
+                let _ = file.lock();
                 let _ = write!(file, "{}", std::process::id());
-                return Some(Lock(path));
+                return Some(Lock { path, file });
             }
+            Err(e) if e.kind() != std::io::ErrorKind::AlreadyExists => return None,
             Err(_) => {
-                let age = std::fs::metadata(&path)
+                let stale = std::fs::metadata(&path)
                     .and_then(|m| m.modified())
                     .ok()
-                    .and_then(|t| t.elapsed().ok());
-                if age.is_some_and(|a| a > STALE_LOCK) {
-                    let _ = std::fs::remove_file(&path);
-                    continue;
+                    .and_then(|t| t.elapsed().ok())
+                    .is_some_and(|a| a > STALE_LOCK);
+                if stale
+                    && let Ok(existing) = std::fs::OpenOptions::new()
+                        .read(true)
+                        .write(true)
+                        .open(&path)
+                    && existing.try_lock().is_ok()
+                {
+                    let still_stale = existing
+                        .metadata()
+                        .and_then(|m| m.modified())
+                        .ok()
+                        .and_then(|t| t.elapsed().ok())
+                        .is_some_and(|a| a > STALE_LOCK);
+                    if still_stale {
+                        let _ = std::fs::remove_file(&path);
+                        drop(existing);
+                        continue;
+                    }
                 }
-                let waited = started.elapsed().unwrap_or_default();
-                if !wait || waited > STALE_LOCK + std::time::Duration::from_secs(5) {
+                if !wait || started.elapsed() > STALE_LOCK + std::time::Duration::from_secs(5) {
                     return None;
                 }
                 std::thread::sleep(std::time::Duration::from_millis(50));
@@ -321,11 +357,21 @@ pub fn purge(root: &Path) -> std::result::Result<usize, String> {
 
 /// Seconds since the epoch of an ISO 8601 time this module wrote.
 fn seconds_of(time: &str) -> Option<u64> {
-    let (date, clock) = time.trim_end_matches('Z').split_once('T')?;
-    let mut d = date.split('-').map(|p| p.parse::<i64>().ok());
-    let (y, m, day) = (d.next()??, d.next()??, d.next()??);
-    let mut c = clock.split(':').map(|p| p.parse::<u64>().ok());
-    let (h, mi, se) = (c.next()??, c.next()??, c.next()??);
+    let (date, clock) = time.strip_suffix('Z').unwrap_or(time).split_once('T')?;
+    let mut d = date.split('-');
+    let y = d.next()?.parse::<i64>().ok()?;
+    let m = d.next()?.parse::<i64>().ok()?;
+    let day = d.next()?.parse::<i64>().ok()?;
+    if d.next().is_some() || !(1..=12).contains(&m) || !(1..=31).contains(&day) {
+        return None;
+    }
+    let mut c = clock.split(':');
+    let h = c.next()?.parse::<u64>().ok()?;
+    let mi = c.next()?.parse::<u64>().ok()?;
+    let se = c.next()?.parse::<u64>().ok()?;
+    if c.next().is_some() || h >= 24 || mi >= 60 || se > 60 {
+        return None;
+    }
     // Howard Hinnant's days-from-civil, the inverse of `now`.
     let y = if m <= 2 { y - 1 } else { y };
     let era = y.div_euclid(400);
@@ -334,7 +380,11 @@ fn seconds_of(time: &str) -> Option<u64> {
     let doy = (153 * mp + 2) / 5 + day - 1;
     let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
     let days = era * 146_097 + doe - 719_468;
-    Some(days as u64 * 86_400 + h * 3_600 + mi * 60 + se)
+    let days = u64::try_from(days).ok()?;
+    days.checked_mul(86_400)?
+        .checked_add(h * 3_600)?
+        .checked_add(mi * 60)?
+        .checked_add(se)
 }
 
 /// The facts about a work tree's ledger a person reads (REQ-0756).
@@ -591,10 +641,23 @@ fn append(root: &Path, ledger: &Path, line: &Value) -> std::result::Result<(), S
 }
 
 /// When a process started, as the system reports it, so a reused process id
-/// isn't read as the same run (REQ-2968).
+/// isn't read as the same run (REQ-2968). On Linux reads `/proc/<pid>/stat`
+/// directly (field 22, starttime) to avoid spawning `ps` and locale drift.
 fn process_start(pid: u32) -> Option<String> {
+    #[cfg(target_os = "linux")]
+    {
+        if let Ok(stat) = std::fs::read_to_string(format!("/proc/{pid}/stat"))
+            && let Some((_, after)) = stat.rsplit_once(')')
+            && let Some(start) = after.split_whitespace().nth(19)
+            && !start.is_empty()
+        {
+            return Some(start.to_string());
+        }
+    }
     let done = Command::new("ps")
         .args(["-o", "lstart=", "-p", &pid.to_string()])
+        .env("LC_ALL", "C")
+        .env("TZ", "UTC")
         .output()
         .ok()?;
     let text = String::from_utf8_lossy(&done.stdout).trim().to_string();
@@ -701,15 +764,19 @@ fn pair(lines: Vec<Value>) -> Vec<Value> {
 
 /// The first twelve characters of a tree id, which is how it is shown.
 pub fn short(tree: &str) -> &str {
-    &tree[..tree.len().min(12)]
+    match tree.char_indices().nth(12) {
+        Some((idx, _)) => &tree[..idx],
+        None => tree,
+    }
 }
 
 /// What one recorded result states, as the ledger's own documentation names
 /// it, which the interface page carries (REQ-2992).
 pub(crate) const EVIDENCE: &str = "A piece of evidence is one line of the ledger's JSON, whose keys are record, \
-verb, command, outcome, status, time, before, after, output, targets, scope and directory: what ran, what it \
-printed, the trees either side of it, the part it covered and the directory it started in. Cite the line `evidence` prints, which names the stage, the outcome, the record and \
-the tree, and never restate it.";
+phase, verb, command, outcome, status, time, tree_before, tree, revision, targets, scope, directory, repository \
+and work_tree (with the full command output written beside it in `<record>.log`): what ran, its exit status, \
+the trees either side of it, the revision counter, the part it covered and the directory it started in. Cite the \
+line `evidence` prints, which names the stage, the outcome, the record and the tree, and never restate it.";
 
 #[cfg(test)]
 mod tests {

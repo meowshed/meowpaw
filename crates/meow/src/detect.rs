@@ -224,6 +224,47 @@ fn platform_dir() -> Option<PathBuf> {
     Some(PathBuf::from(home).join(".claude"))
 }
 
+/// SemVer 2.0.0 pre-release identifier: numeric sorts before alphanumeric.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum PreId {
+    Num(u64),
+    Alpha(String),
+}
+
+/// SemVer 2.0.0 sort key: `(core, is_stable, prerelease)` so a pre-release
+/// sorts strictly below its matching stable release and build metadata (`+...`)
+/// is ignored (BUG-1840).
+type VersionKey = (Vec<u64>, bool, Vec<PreId>);
+
+fn version_key(raw: &str) -> VersionKey {
+    let without_build = raw.split('+').next().unwrap_or(raw);
+    let without_v = without_build.strip_prefix('v').unwrap_or(without_build);
+    let (core_str, pre_str) = match without_v.split_once('-') {
+        Some((c, p)) => (c, Some(p)),
+        None => (without_v, None),
+    };
+    let core: Vec<u64> = core_str
+        .split('.')
+        .filter_map(|part| part.parse::<u64>().ok())
+        .collect();
+    let pre: Vec<PreId> = pre_str
+        .map(|p| {
+            p.split('.')
+                .map(|id| {
+                    if !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit()) {
+                        id.parse::<u64>()
+                            .map(PreId::Num)
+                            .unwrap_or_else(|_| PreId::Alpha(id.to_string()))
+                    } else {
+                        PreId::Alpha(id.to_string())
+                    }
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    (core, pre_str.is_none(), pre)
+}
+
 /// A unit's launcher, where the unit is installed: beside the core unit in a
 /// checkout loaded in place, or in the platform's plugin cache. A pack that
 /// isn't installed can't report its marker (ADR-2680).
@@ -239,7 +280,7 @@ pub fn installed(unit: &str) -> Option<PathBuf> {
         return Some(launcher);
     }
     let cache = platform_dir()?.join("plugins").join("cache");
-    let mut found: Vec<(Vec<u64>, PathBuf)> = Vec::new();
+    let mut found: Vec<(VersionKey, PathBuf)> = Vec::new();
     for marketplace in std::fs::read_dir(&cache).ok()?.flatten() {
         let Ok(versions) = std::fs::read_dir(marketplace.path().join(unit)) else {
             continue;
@@ -248,11 +289,7 @@ pub fn installed(unit: &str) -> Option<PathBuf> {
             let launcher = version.path().join("bin").join(unit);
             if launcher.is_file() {
                 let name = version.file_name().to_string_lossy().into_owned();
-                let key = name
-                    .split(|c: char| !c.is_ascii_digit())
-                    .filter_map(|n| n.parse().ok())
-                    .collect();
-                found.push((key, launcher));
+                found.push((version_key(&name), launcher));
             }
         }
     }
@@ -333,7 +370,9 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
         let picked = picked.expect("launcher found");
         assert!(
-            picked.to_string_lossy().contains(&format!("/1.0.0/bin/{unit}")),
+            picked
+                .to_string_lossy()
+                .contains(&format!("/1.0.0/bin/{unit}")),
             "picked pre-release over stable: {}",
             picked.display()
         );

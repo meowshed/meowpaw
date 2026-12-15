@@ -19,12 +19,16 @@ struct Dir(PathBuf);
 
 impl Dir {
     fn new(name: &str) -> Dir {
+        static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         let stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let path =
-            std::env::temp_dir().join(format!("meow-dash-{name}-{}-{stamp}", std::process::id()));
+        let path = std::env::temp_dir().join(format!(
+            "meow-dash-{name}-{}-{stamp}-{n}",
+            std::process::id()
+        ));
         std::fs::create_dir_all(&path).unwrap();
         Dir(path)
     }
@@ -184,11 +188,13 @@ impl View {
         }
         unsafe {
             command.pre_exec(|| {
-                // A process group of its own, so a signal reaches the view
-                // alone. The pseudo-terminal stays out of the view's
-                // session, because a session leader's exit revokes its
-                // terminal and nothing could read the settings it left.
-                libc::setpgid(0, 0);
+                // Start a new session without acquiring the PTY slave as the
+                // controlling terminal (no TIOCSCTTY). That detaches from any
+                // parent `/dev/tty` so `crossterm` reads our PTY slave via
+                // stdin/stdout instead of the caller's terminal, while child
+                // exit never revokes the PTY slave so `tcgetattr` still reads
+                // its restored termios settings.
+                libc::setsid();
                 Ok(())
             });
         }

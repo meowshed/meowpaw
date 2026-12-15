@@ -279,9 +279,10 @@ fn vision_date_and_research_req_in_fences_pass_rules() {
 fn hash_citations_on_grouped_requirement_ignores_unchanged_lines() {
     let dir = base_repo("grouped-hash", "");
     let path = dir.0.join("project/requirements/topic.md");
-    let text = std::fs::read_to_string(&path)
-        .unwrap()
-        .replace("The system MUST work.", "The system MUST work at `9f3c2e1`.");
+    let text = std::fs::read_to_string(&path).unwrap().replace(
+        "The system MUST work.",
+        "The system MUST work at `9f3c2e1`.",
+    );
     std::fs::write(&path, text).unwrap();
     git(&dir.0, &["add", "-A"]);
     git(
@@ -308,10 +309,7 @@ fn hash_citations_on_grouped_requirement_ignores_unchanged_lines() {
 /// names no record or silently running checks against empty sets.
 #[test]
 fn approve_reports_unavailability_for_disabled_kind() {
-    let dir = base_repo(
-        "approve-disabled",
-        "[record.research]\nenabled = false\n",
-    );
+    let dir = base_repo("approve-disabled", "[record.research]\nenabled = false\n");
     let root = dir.0.join("project");
     std::fs::remove_dir_all(root.join("research")).unwrap();
     let done = paw(&dir.0, &["record", "approve", "RES-0001"]);
@@ -352,22 +350,17 @@ fn profile_lua_runtime_part_inheritance_and_structural_checks() {
         "docs/.meowpaw/profile.toml",
         "[markdown]\ntarget = \"hugo\"\n",
     );
-    let done = paw(&dir.0, &["verbs", "status"]);
+    let done = paw(&dir.0, &["verbs", "status", "--part", "docs"]);
     let text = said(&done);
     assert!(!text.contains("unknown key: lua"), "{text}");
-    let docs_block = text.split("part: docs").nth(1).unwrap_or("");
     assert!(
-        docs_block.contains("lint: true"),
+        text.contains("lint       resolved    true"),
         "part with no [stages] lost root stages: {text}"
     );
 
     let bad = Dir::new("profile-bad-shape");
     git(&bad.0, &["init", "-q", "--template="]);
-    write(
-        &bad.0,
-        ".meowpaw/profile.toml",
-        "[git.trunk]\nfoo = 1\n",
-    );
+    write(&bad.0, ".meowpaw/profile.toml", "[git.trunk]\nfoo = 1\n");
     let bad_out = paw(&bad.0, &["verbs", "status"]);
     assert!(
         said(&bad_out).contains("unknown key: git.trunk.foo"),
@@ -377,7 +370,11 @@ fn profile_lua_runtime_part_inheritance_and_structural_checks() {
 
     let scalar_prefix = Dir::new("profile-scalar-prefix");
     git(&scalar_prefix.0, &["init", "-q", "--template="]);
-    write(&scalar_prefix.0, ".meowpaw/profile.toml", "git = \"main\"\n");
+    write(
+        &scalar_prefix.0,
+        ".meowpaw/profile.toml",
+        "git = \"main\"\n",
+    );
     let scalar_out = paw(&scalar_prefix.0, &["verbs", "status"]);
     assert!(
         said(&scalar_out).contains("unknown key: git"),

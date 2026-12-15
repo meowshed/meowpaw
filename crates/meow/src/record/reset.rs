@@ -58,9 +58,11 @@ fn default_rows(record: &Record) -> Vec<String> {
 
 /// Each identifier the mapping doesn't keep.
 fn removed(text: &str) -> Vec<String> {
-    let row = Regex::new(r"^- ([A-Z]{3}-\d{4}): (\w+)").expect("mapping row pattern");
+    static ROW: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"^- ([A-Z][A-Z0-9]*-\d{4}): (\w+)").expect("mapping row pattern")
+    });
     text.lines()
-        .filter_map(|line| row.captures(line))
+        .filter_map(|line| ROW.captures(line))
         .filter(|c| &c[2] != "kept")
         .map(|c| c[1].to_string())
         .collect()
@@ -102,8 +104,15 @@ pub(super) fn reset(rest: &[String]) -> u8 {
         return FOUND;
     };
     let mapping = root.join(&file);
-    let Ok(text) = std::fs::read_to_string(&mapping) else {
-        return write_mapping(&record, &repository, &mapping, &file, write);
+    let text = match std::fs::read_to_string(&mapping) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            return write_mapping(&record, &repository, &mapping, &file, write);
+        }
+        Err(e) => {
+            say!("paw reset: {}: {e}", mapping.display());
+            return FOUND;
+        }
     };
     let gone = removed(&text);
     let targets: Vec<&Doc> = record
@@ -128,26 +137,32 @@ pub(super) fn reset(rest: &[String]) -> u8 {
     }
     // Sections first, each file rewritten once, then whole files.
     let mut sections: BTreeMap<&Path, Vec<&str>> = BTreeMap::new();
+    let mut whole_files: Vec<&Doc> = Vec::new();
     for doc in &targets {
         match &doc.part {
             Some(id) => sections.entry(doc.path.as_path()).or_default().push(id),
-            None => {
-                if let Err(e) = std::fs::remove_file(&doc.path) {
-                    say!("paw reset: {}: {e}", doc.shown);
-                    return FOUND;
-                }
-            }
+            None => whole_files.push(*doc),
         }
     }
     for (path, ids) in sections {
-        let Ok(mut text) = std::fs::read_to_string(path) else {
-            continue;
+        let mut text = match std::fs::read_to_string(path) {
+            Ok(text) => text,
+            Err(e) => {
+                say!("paw reset: {}: {e}", path.display());
+                return FOUND;
+            }
         };
         for id in ids {
             text = without_part(&text, id);
         }
         if let Err(reason) = write_text(path, &text) {
             say!("paw reset: {reason}");
+            return FOUND;
+        }
+    }
+    for doc in whole_files {
+        if let Err(e) = std::fs::remove_file(&doc.path) {
+            say!("paw reset: {}: {e}", doc.shown);
             return FOUND;
         }
     }

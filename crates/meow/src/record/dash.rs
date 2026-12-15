@@ -138,16 +138,21 @@ struct Snapshot {
     took: Duration,
 }
 
-/// The binary this view runs, with its path and version, as the footer and
-/// the empty record's notice name it (REQ-5602).
+/// The binary this view runs, with its path and version, cached once for the
+/// process lifetime (REQ-5602, BUG-1840).
 fn binary() -> String {
-    let path = std::env::current_exe()
-        .map(|p| p.display().to_string())
-        .unwrap_or_else(|_| "paw".to_string());
-    match profile::unit_version() {
-        version if version.is_empty() => format!("{path}, version unknown"),
-        version => format!("{path}, version {version}"),
-    }
+    static CACHED: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    CACHED
+        .get_or_init(|| {
+            let path = std::env::current_exe()
+                .map(|p| p.display().to_string())
+                .unwrap_or_else(|_| "paw".to_string());
+            match profile::unit_version() {
+                version if version.is_empty() => format!("{path}, version unknown"),
+                version => format!("{path}, version {version}"),
+            }
+        })
+        .clone()
 }
 
 /// The rows of `view`, read from the record of `repository`, or the notice
@@ -239,14 +244,26 @@ pub(crate) fn attention(record: &Record, repository: &Path, root: &Path) -> Vec<
         .collect();
     open.sort_by_key(|doc| bare(doc.id()).to_string());
     for doc in open {
-        let place = position(record, doc);
-        if place.starts_with("closed:") {
-            continue;
-        }
-        let mut row = Row::new(
-            State::Next,
-            format!("{} {}: {place}", bare(doc.id()), title(doc)),
-        );
+        let kind = kind_of(record, doc);
+        let id = bare(doc.id());
+        let place = if kind == "defect" {
+            if !defect_open(doc) {
+                continue;
+            }
+            let enters = bare(doc.value("enters"));
+            if enters.is_empty() || enters == "implement" {
+                position(record, doc)
+            } else {
+                format!("next: {enters} {id} (enters at {enters})")
+            }
+        } else {
+            let place = position(record, doc);
+            if place.starts_with("closed:") {
+                continue;
+            }
+            place
+        };
+        let mut row = Row::new(State::Next, format!("{id} {}: {place}", title(doc)));
         row.detail = vec![doc.shown.clone()];
         rows.push(row);
     }
@@ -281,6 +298,20 @@ pub(crate) fn chain(record: &Record) -> Vec<Row> {
         }
         let open = approved(doc) && (kind != "defect" || defect_open(doc));
         if !open || position(record, doc).starts_with("postponing:") {
+            continue;
+        }
+        let enters = if kind == "defect" {
+            bare(doc.value("enters"))
+        } else {
+            ""
+        };
+        if !enters.is_empty() && enters != "implement" {
+            let mut row = Row::new(
+                State::Ready,
+                format!("{id} {}: at {enters}, next: {enters} {id}", title(doc)),
+            );
+            row.detail = vec![doc.shown.clone(), format!("enters: {enters}")];
+            rows.push((2, row));
             continue;
         }
         let missing = unready(record, "implement", std::slice::from_ref(&id));
@@ -447,10 +478,38 @@ fn watch(
         repository.to_path_buf()
     };
     watcher.watch(&target, RecursiveMode::Recursive).ok()?;
-    let git = repository.join(".git");
-    if git.is_dir() {
-        let _ = watcher.watch(&git, RecursiveMode::NonRecursive);
-        let _ = watcher.watch(&git.join("refs"), RecursiveMode::Recursive);
+    let profile_dir = repository.join(".meowpaw");
+    if profile_dir.is_dir() {
+        let _ = watcher.watch(&profile_dir, RecursiveMode::NonRecursive);
+    } else {
+        let _ = watcher.watch(repository, RecursiveMode::NonRecursive);
+    }
+    let git_path = |flag: &str| -> Option<PathBuf> {
+        let out = profile::reading_git()
+            .args(["rev-parse", "--path-format=absolute", flag])
+            .current_dir(repository)
+            .output()
+            .ok()?;
+        if !out.status.success() {
+            return None;
+        }
+        let p = PathBuf::from(String::from_utf8_lossy(&out.stdout).trim());
+        p.is_dir().then_some(p)
+    };
+    if let Some(git_dir) = git_path("--git-dir") {
+        let _ = watcher.watch(&git_dir, RecursiveMode::NonRecursive);
+        let refs = git_dir.join("refs");
+        if refs.is_dir() {
+            let _ = watcher.watch(&refs, RecursiveMode::Recursive);
+        }
+        if let Some(common_dir) = git_path("--git-common-dir")
+            && common_dir != git_dir
+        {
+            let common_refs = common_dir.join("refs");
+            if common_refs.is_dir() {
+                let _ = watcher.watch(&common_refs, RecursiveMode::Recursive);
+            }
+        }
     }
     Some(watcher)
 }
@@ -486,10 +545,33 @@ fn reader(
     });
 }
 
+/// How a pushed detail pane refreshes itself when a new snapshot arrives.
+#[derive(Clone)]
+enum DetailSource {
+    Shows(String),
+    Row(String),
+}
+
 /// Where a person stands in a view: a list, or the detail Enter opened.
 enum Level {
-    List { rows: Vec<Row>, selected: usize },
-    Detail { lines: Vec<String>, scroll: usize },
+    List {
+        key: Option<String>,
+        rows: Vec<Row>,
+        selected: usize,
+    },
+    Detail {
+        source: DetailSource,
+        lines: Vec<String>,
+        scroll: usize,
+    },
+}
+
+/// Stable prefix identifying a row across reloads (topic name before `:`, or
+/// full text where there is none).
+fn row_key(text: &str) -> String {
+    text.split_once(':')
+        .map(|(head, _)| head.to_string())
+        .unwrap_or_else(|| text.to_string())
 }
 
 struct Screen {
@@ -513,17 +595,101 @@ impl Screen {
         }
     }
 
+    fn clamp_selected(&mut self) {
+        let wanted = self.filter.as_deref().unwrap_or("").to_lowercase();
+        if let Some(Level::List { rows, selected, .. }) = self.stack.last_mut() {
+            let visible_count = rows
+                .iter()
+                .filter(|row| wanted.is_empty() || row.text.to_lowercase().contains(&wanted))
+                .count();
+            *selected = (*selected).min(visible_count.saturating_sub(1));
+        }
+    }
+
     fn take(&mut self, snapshot: Snapshot) {
-        let rows = snapshot.rows.clone();
-        match self.stack.first_mut() {
-            Some(Level::List {
-                rows: old,
-                selected,
-            }) => {
-                *selected = (*selected).min(rows.len().saturating_sub(1));
-                *old = rows;
+        let root_rows = snapshot.rows.clone();
+        let wanted = self.filter.as_deref().unwrap_or("").to_lowercase();
+        if self.stack.is_empty() {
+            self.stack.push(Level::List {
+                key: None,
+                rows: root_rows,
+                selected: 0,
+            });
+        } else {
+            let mut updated: Vec<Level> = Vec::with_capacity(self.stack.len());
+            let mut current_rows = root_rows;
+            let last_idx = self.stack.len().saturating_sub(1);
+            for (idx, level) in std::mem::take(&mut self.stack).into_iter().enumerate() {
+                match level {
+                    Level::List {
+                        key: None,
+                        selected,
+                        ..
+                    } => {
+                        let count = if idx == last_idx && !wanted.is_empty() {
+                            current_rows
+                                .iter()
+                                .filter(|r| r.text.to_lowercase().contains(&wanted))
+                                .count()
+                        } else {
+                            current_rows.len()
+                        };
+                        updated.push(Level::List {
+                            key: None,
+                            rows: current_rows.clone(),
+                            selected: selected.min(count.saturating_sub(1)),
+                        });
+                    }
+                    Level::List {
+                        key: Some(parent_key),
+                        selected,
+                        ..
+                    } => {
+                        let Some(parent) = current_rows
+                            .iter()
+                            .find(|r| row_key(&r.text) == parent_key && !r.children.is_empty())
+                        else {
+                            break;
+                        };
+                        let child_rows = parent.children.clone();
+                        let count = if idx == last_idx && !wanted.is_empty() {
+                            child_rows
+                                .iter()
+                                .filter(|r| r.text.to_lowercase().contains(&wanted))
+                                .count()
+                        } else {
+                            child_rows.len()
+                        };
+                        current_rows = child_rows.clone();
+                        updated.push(Level::List {
+                            key: Some(parent_key),
+                            rows: child_rows,
+                            selected: selected.min(count.saturating_sub(1)),
+                        });
+                    }
+                    Level::Detail { source, scroll, .. } => {
+                        let lines = match &source {
+                            DetailSource::Shows(id) => snapshot
+                                .record
+                                .as_ref()
+                                .map(|(rec, repo)| show_lines(rec, repo, id).0),
+                            DetailSource::Row(k) => current_rows
+                                .iter()
+                                .find(|r| row_key(&r.text) == *k && !r.detail.is_empty())
+                                .map(|r| r.detail.clone()),
+                        };
+                        let Some(lines) = lines else {
+                            break;
+                        };
+                        updated.push(Level::Detail {
+                            source,
+                            scroll: scroll.min(lines.len().saturating_sub(1)),
+                            lines,
+                        });
+                    }
+                }
             }
-            _ => self.stack = vec![Level::List { rows, selected: 0 }],
+            self.stack = updated;
         }
         self.snapshot = Some(snapshot);
         self.stale = false;
@@ -556,6 +722,7 @@ impl Screen {
                 KeyCode::Char(c) => self.filter.get_or_insert_with(String::new).push(c),
                 _ => {}
             }
+            self.clamp_selected();
             return false;
         }
         match code {
@@ -564,6 +731,7 @@ impl Screen {
             KeyCode::Char('/') => {
                 self.typing = true;
                 self.filter = Some(String::new());
+                self.clamp_selected();
             }
             KeyCode::Char('j') | KeyCode::Down => self.step(1),
             KeyCode::Char('k') | KeyCode::Up => self.step(-1),
@@ -575,6 +743,7 @@ impl Screen {
                     self.stack.pop();
                 } else {
                     self.filter = None;
+                    self.clamp_selected();
                 }
             }
             _ => {}
@@ -586,7 +755,7 @@ impl Screen {
         let filter = self.filter.clone();
         let wanted = filter.as_deref().unwrap_or("").to_lowercase();
         match self.stack.last_mut() {
-            Some(Level::List { rows, selected }) => {
+            Some(Level::List { rows, selected, .. }) => {
                 let count = rows
                     .iter()
                     .filter(|row| wanted.is_empty() || row.text.to_lowercase().contains(&wanted))
@@ -595,7 +764,7 @@ impl Screen {
                     *selected = (*selected as isize + by).clamp(0, count as isize - 1) as usize;
                 }
             }
-            Some(Level::Detail { lines, scroll }) => {
+            Some(Level::Detail { lines, scroll, .. }) => {
                 *scroll = (*scroll as isize + by).clamp(0, lines.len().saturating_sub(1) as isize)
                     as usize;
             }
@@ -604,7 +773,7 @@ impl Screen {
     }
 
     fn open(&mut self) {
-        let Some(Level::List { rows, selected }) = self.stack.last() else {
+        let Some(Level::List { rows, selected, .. }) = self.stack.last() else {
             return;
         };
         let visible = self.visible(rows);
@@ -614,6 +783,7 @@ impl Screen {
         if !row.children.is_empty() {
             self.filter = None;
             self.stack.push(Level::List {
+                key: Some(row_key(&row.text)),
                 rows: row.children,
                 selected: 0,
             });
@@ -622,11 +792,13 @@ impl Screen {
                 self.snapshot.as_ref().and_then(|s| s.record.as_ref())
         {
             self.stack.push(Level::Detail {
+                source: DetailSource::Shows(id.clone()),
                 lines: show_lines(record, repository, id).0,
                 scroll: 0,
             });
         } else if !row.detail.is_empty() {
             self.stack.push(Level::Detail {
+                source: DetailSource::Row(row_key(&row.text)),
                 lines: row.detail,
                 scroll: 0,
             });
@@ -680,7 +852,10 @@ impl Screen {
         );
         frame.render_widget(Paragraph::new(self.footer()), foot);
         if self.help {
-            frame.render_widget(Paragraph::new(KEYS.join("\n")), body);
+            frame.render_widget(
+                Paragraph::new(KEYS.join("\n")).wrap(Wrap { trim: false }),
+                body,
+            );
             return;
         }
         let Some(snapshot) = &self.snapshot else {
@@ -695,12 +870,13 @@ impl Screen {
             return;
         }
         match self.stack.last() {
-            Some(Level::List { rows, selected }) => {
+            Some(Level::List { rows, selected, .. }) => {
                 let visible = self.visible(rows);
                 if visible.is_empty() {
                     frame.render_widget(Paragraph::new("nothing to show"), body);
                     return;
                 }
+                let selected = (*selected).min(visible.len().saturating_sub(1));
                 let height = body.height as usize;
                 let first = selected.saturating_sub(height.saturating_sub(1));
                 let lines: Vec<Line> = visible
@@ -709,7 +885,7 @@ impl Screen {
                     .skip(first)
                     .take(height)
                     .map(|(i, row)| {
-                        let marker = if i == *selected { "> " } else { "  " };
+                        let marker = if i == selected { "> " } else { "  " };
                         Line::from(vec![
                             Span::raw(marker),
                             Span::styled(
@@ -722,13 +898,14 @@ impl Screen {
                     .collect();
                 frame.render_widget(Paragraph::new(lines), body);
             }
-            Some(Level::Detail { lines, scroll }) => {
-                let text: Vec<Line> = lines
-                    .iter()
-                    .skip(*scroll)
-                    .map(|l| Line::from(l.as_str()))
-                    .collect();
-                frame.render_widget(Paragraph::new(text), body);
+            Some(Level::Detail { lines, scroll, .. }) => {
+                let text: Vec<Line> = lines.iter().map(|l| Line::from(l.as_str())).collect();
+                frame.render_widget(
+                    Paragraph::new(text)
+                        .wrap(Wrap { trim: false })
+                        .scroll((*scroll as u16, 0)),
+                    body,
+                );
             }
             None => {}
         }

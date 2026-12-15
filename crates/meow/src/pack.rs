@@ -416,11 +416,60 @@ fn in_directory(directory: &str, command: &str, several: bool) -> String {
     }
 }
 
-/// JSONC as JSON: comments and trailing commas outside strings removed, as
-/// the configuration files of several ecosystems allow them.
+/// JSONC as JSON: strips UTF-8 BOM, comments and trailing commas outside
+/// strings, as the configuration files of several ecosystems allow them.
 pub(crate) fn plain_json(text: &str) -> String {
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    // Pass 1: strip `//` and `/* ... */` comments outside strings, replacing
+    // block comments with whitespace so adjacent tokens never glue together.
     let chars: Vec<char> = text.chars().collect();
-    let mut out = String::with_capacity(text.len());
+    let mut no_comments = String::with_capacity(text.len());
+    let mut i = 0;
+    let mut in_string = false;
+    while i < chars.len() {
+        let c = chars[i];
+        let next = chars.get(i + 1).copied();
+        if in_string {
+            no_comments.push(c);
+            if c == '\\' {
+                if let Some(n) = next {
+                    no_comments.push(n);
+                    i += 1;
+                }
+            } else if c == '"' {
+                in_string = false;
+            }
+        } else if c == '"' {
+            in_string = true;
+            no_comments.push(c);
+        } else if c == '/' && next == Some('/') {
+            while i < chars.len() && chars[i] != '\n' {
+                i += 1;
+            }
+            continue;
+        } else if c == '/' && next == Some('*') {
+            i += 2;
+            let mut saw_newline = false;
+            while i < chars.len() && !(chars[i] == '*' && chars.get(i + 1) == Some(&'/')) {
+                if chars[i] == '\n' {
+                    no_comments.push('\n');
+                    saw_newline = true;
+                }
+                i += 1;
+            }
+            if !saw_newline {
+                no_comments.push(' ');
+            }
+            i += 2;
+            continue;
+        } else {
+            no_comments.push(c);
+        }
+        i += 1;
+    }
+    // Pass 2: drop trailing commas followed only by whitespace before `}` or `]`.
+    let chars: Vec<char> = no_comments.chars().collect();
+    let mut out = String::with_capacity(no_comments.len());
     let mut i = 0;
     let mut in_string = false;
     while i < chars.len() {
@@ -439,18 +488,6 @@ pub(crate) fn plain_json(text: &str) -> String {
         } else if c == '"' {
             in_string = true;
             out.push(c);
-        } else if c == '/' && next == Some('/') {
-            while i < chars.len() && chars[i] != '\n' {
-                i += 1;
-            }
-            continue;
-        } else if c == '/' && next == Some('*') {
-            i += 2;
-            while i < chars.len() && !(chars[i] == '*' && chars.get(i + 1) == Some(&'/')) {
-                i += 1;
-            }
-            i += 2;
-            continue;
         } else if c == ',' {
             let rest = chars[i + 1..].iter().find(|c| !c.is_whitespace());
             if !matches!(rest, Some('}') | Some(']')) {
@@ -761,7 +798,12 @@ pub(crate) fn apply(root: &Path, fixes: &[Fix], mode: Mode) -> Vec<String> {
             (Mode::Check, Kind::Repair, _) => format!("finding: {at}"),
             (Mode::Fix, _, Safety::Unsafe) => format!("unsafe, not applied: {at}"),
             (Mode::Fix, _, Safety::Safe) => {
-                let path = root.join(&fix.path);
+                let Some(path) = contained_fix_path(root, &fix.path) else {
+                    lines.push(format!(
+                        "not applied, path lies outside the repository: {at}"
+                    ));
+                    continue;
+                };
                 match std::fs::read_to_string(&path) {
                     Ok(text) if text.contains(&fix.from) => {
                         match std::fs::write(&path, text.replacen(&fix.from, &fix.to, 1)) {
@@ -777,6 +819,35 @@ pub(crate) fn apply(root: &Path, fixes: &[Fix], mode: Mode) -> Vec<String> {
         lines.push(line);
     }
     lines
+}
+
+/// Resolves `raw` inside `root`, refusing absolute paths, `..` traversal,
+/// symlinks and any canonical path escaping `root` (BUG-1840, REQ-2430).
+fn contained_fix_path(root: &Path, raw: &str) -> Option<PathBuf> {
+    use std::path::Component;
+    if raw.is_empty() {
+        return None;
+    }
+    let rel = Path::new(raw);
+    if rel.is_absolute()
+        || rel.components().any(|c| {
+            matches!(
+                c,
+                Component::ParentDir | Component::RootDir | Component::Prefix(_)
+            )
+        })
+    {
+        return None;
+    }
+    let joined = root.join(rel);
+    if std::fs::read_link(&joined).is_ok() {
+        return None;
+    }
+    let root_canon = root.canonicalize().ok()?;
+    let target_canon = joined.canonicalize().ok()?;
+    target_canon
+        .starts_with(&root_canon)
+        .then_some(target_canon)
 }
 
 /// How a tool is told where to write.
@@ -1787,8 +1858,13 @@ mod tests {
     #[test]
     fn plain_json_handles_bom_and_trailing_comma_before_comment() {
         let src = "\u{feff}{\n  \"a\": 1, // comment\n  \"b\": [2, /* block */ ]\n}\n";
-        let parsed: serde_json::Value = serde_json::from_str(&plain_json(src))
-            .unwrap_or_else(|e| panic!("failed to parse plain_json output: {e}\n{}", plain_json(src)));
+        let parsed: serde_json::Value =
+            serde_json::from_str(&plain_json(src)).unwrap_or_else(|e| {
+                panic!(
+                    "failed to parse plain_json output: {e}\n{}",
+                    plain_json(src)
+                )
+            });
         assert_eq!(parsed["a"], 1);
         assert_eq!(parsed["b"][0], 2);
     }

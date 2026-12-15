@@ -244,6 +244,10 @@ pub const KEYS: &[Key] = &[
         reason: "Whether a repository accepts a test run without the race detector is its decision, and the tests alone can't show it (REQ-2414)",
     },
     Key {
+        path: "lua.runtime",
+        reason: "Which Lua host evaluates the repository's code is its choice, and files alone don't distinguish Lua versions when no luarc declares one (SPC-1370)",
+    },
+    Key {
         path: "licence.header",
         reason: "The header each new file carries is the project's legal choice, and a tool never picks a licence for it (REQ-1022)",
     },
@@ -380,7 +384,7 @@ pub fn read_part(root: &Path, part: &Part) -> Profile {
                 .join("; ");
             return match error.span() {
                 Some(span) => {
-                    let line = text[..span.start.min(text.len())].matches('\n').count() + 1;
+                    let line = byte_line(&text, span.start);
                     Profile::Unparseable(format!("{shown}: line {line}: {message}"))
                 }
                 None => Profile::Unparseable(format!("{shown}: {message}")),
@@ -398,11 +402,23 @@ pub fn read_part(root: &Path, part: &Part) -> Profile {
     Profile::Parsed(layer(&base, &table), unknown)
 }
 
+/// The 1-based line number of byte offset `at` in `text`, safe even when `at`
+/// falls inside a multi-byte UTF-8 sequence.
+fn byte_line(text: &str, at: usize) -> usize {
+    text.as_bytes()[..at.min(text.len())]
+        .iter()
+        .filter(|&&b| b == b'\n')
+        .count()
+        + 1
+}
+
 /// The root's table with the part's read over it.
 fn layer(root: &toml::Table, part: &toml::Table) -> toml::Table {
     let mut out = root.clone();
-    out.remove("stages");
-    out.remove("verbs");
+    if part.contains_key("stages") || part.contains_key("verbs") {
+        out.remove("stages");
+        out.remove("verbs");
+    }
     for (key, value) in part {
         if key == "record" || key == "sources" || key == "parts" {
             continue;
@@ -435,6 +451,19 @@ fn unreasoned(keys: &[Key]) -> Vec<&'static str> {
         .collect()
 }
 
+/// Listed leaf keys whose values are free-form or separately validated tables.
+const OPEN_TABLES: &[&str] = &[
+    "commits.types",
+    "parts",
+    "sources",
+    "record.kinds",
+    "record.research",
+    "record.requirement",
+    "record.decision",
+    "record.defect",
+    "record.specification",
+];
+
 /// Each key path in `table`, under `prefix`, that `known` doesn't list, in the
 /// order the profile gives them.
 fn unknown_among(table: &toml::Table, prefix: &str, known: &[&str], out: &mut Vec<String>) {
@@ -449,8 +478,21 @@ fn unknown_among(table: &toml::Table, prefix: &str, known: &[&str], out: &mut Ve
         let leads = known.iter().any(|key| key.starts_with(&below));
         if !listed && !leads {
             out.push(path);
-        } else if leads && let toml::Value::Table(inner) = value {
-            unknown_among(inner, &path, known, out);
+        } else if leads {
+            match value {
+                toml::Value::Table(inner) => unknown_among(inner, &path, known, out),
+                _ if !listed => out.push(path),
+                _ => {}
+            }
+        } else if listed
+            && !OPEN_TABLES.contains(&path.as_str())
+            && let toml::Value::Table(inner) = value
+        {
+            if inner.is_empty() {
+                out.push(path);
+            } else {
+                unknown_among(inner, &path, known, out);
+            }
         }
     }
 }
@@ -716,7 +758,7 @@ pub fn read(root: &Path) -> Profile {
                 .join("; ");
             match error.span() {
                 Some(span) => {
-                    let line = text[..span.start.min(text.len())].matches('\n').count() + 1;
+                    let line = byte_line(&text, span.start);
                     Profile::Unparseable(format!("line {line}: {message}"))
                 }
                 None => Profile::Unparseable(message),

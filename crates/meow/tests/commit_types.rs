@@ -15,12 +15,16 @@ struct Dir(PathBuf);
 
 impl Dir {
     fn new(name: &str) -> Dir {
+        static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         let stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let path =
-            std::env::temp_dir().join(format!("meow-types-{name}-{}-{stamp}", std::process::id()));
+        let path = std::env::temp_dir().join(format!(
+            "meow-types-{name}-{}-{stamp}-{n}",
+            std::process::id()
+        ));
         std::fs::create_dir_all(path.join(".meowpaw")).unwrap();
         Dir(path)
     }
