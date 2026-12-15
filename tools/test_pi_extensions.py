@@ -385,8 +385,7 @@ class PiSecurityAndWindows(unittest.TestCase):
                 if "stdin?.end" in text:
                     self.assertIn('stdin?.on("error"', text)
         git_ext = (ROOT / "packages" / "meow-git" / "extensions" / "git.ts").read_text(encoding="utf-8")
-        self.assertIn(r"/\bgit\b[\s\S]*\bcommit\b/", git_ext)
-        self.assertIn(r"/\bgit\b[\s\S]*\bpush\b/", git_ext)
+        self.assertIn(r"/\bgit(?:\.exe)?\b/i", git_ext)
         self.assertIn('if (process.platform === "win32") return undefined;', git_ext)
         gate_ext = (ROOT / "packages" / "meow-prose-gate" / "extensions" / "gate.ts").read_text(encoding="utf-8")
         self.assertNotIn("PROSE_GATE_PATTERN", gate_ext)
