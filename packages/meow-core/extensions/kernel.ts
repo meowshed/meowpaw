@@ -12,7 +12,7 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { readFile } from "node:fs/promises";
-import { join, dirname } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -20,23 +20,53 @@ const packageRoot = join(__dirname, "..");
 const binDir = join(packageRoot, "bin");
 const promptsDir = join(packageRoot, "prompts");
 
+function targetTriple(): string | null {
+  const cpu =
+    process.arch === "arm64" || process.arch === "aarch64" ? "aarch64"
+    : process.arch === "x64" || process.arch === "x86_64" ? "x86_64"
+    : null;
+  const system =
+    process.platform === "darwin" ? "apple-darwin"
+    : process.platform === "linux" ? "unknown-linux-musl"
+    : process.platform === "win32" ? "pc-windows-msvc"
+    : null;
+  return cpu && system ? `${cpu}-${system}` : null;
+}
+
+function stripFrontMatter(text: string): string {
+  return text.replace(/^---\r?\n[\s\S]*?\r?\n---(?=\r?\n|$)(?:\r?\n)*/, "");
+}
+
+function appendPath(dir: string): void {
+  const current = process.env.PATH ?? "";
+  const entries = current ? current.split(delimiter) : [];
+  const hasDir =
+    process.platform === "win32"
+      ? entries.some((entry) => entry.toLowerCase() === dir.toLowerCase())
+      : entries.includes(dir);
+  if (!hasDir) {
+    process.env.PATH = current ? `${current}${delimiter}${dir}` : dir;
+  }
+}
+
 async function readPrompt(name: string): Promise<string> {
   try {
-    return await readFile(join(promptsDir, name), "utf-8");
+    return stripFrontMatter(await readFile(join(promptsDir, name), "utf-8")).trim();
   } catch {
     return "";
   }
 }
 
 export default async function (pi: ExtensionAPI) {
-  const triple = `${process.arch === "arm64" || process.arch === "aarch64" ? "aarch64" : "x86_64"}-${
-    process.platform === "darwin" ? "apple-darwin"
-    : process.platform === "linux" ? "unknown-linux-musl"
-    : process.platform === "win32" ? "pc-windows-msvc"
-    : "unknown"}`;
-  const nativeBinary = join(binDir, triple, process.platform === "win32" ? "paw.exe" : "paw");
-  process.env.MEOWPAW_BINARY = nativeBinary;
-  process.env.PATH = `${join(binDir, triple)}:${process.env.PATH ?? ""}`;
+  const triple = targetTriple();
+  if (triple) {
+    const nativeDir = join(binDir, triple);
+    const nativeBinary = join(nativeDir, process.platform === "win32" ? "paw.exe" : "paw");
+    process.env.MEOWPAW_BINARY = nativeBinary;
+    // Append the raw binary directory so it never shadows `meow-flow/bin/paw`,
+    // which sets MEOW_LAYOUT before invoking MEOWPAW_BINARY (REQ-4612).
+    appendPath(nativeDir);
+  }
 
   // Load the bundled reply shape in the factory, so the first request
   // already holds it: print mode fires no session_start before its request.

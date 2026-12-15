@@ -1,0 +1,180 @@
+# SPDX-FileCopyrightText: 2026 Andrew Vasilyev <me@retran.me>
+# SPDX-License-Identifier: Apache-2.0
+
+# The record's layout, as CLAUDE.md states it and SPC-1070 reads it: for each
+# kind, where its files live under the record's root, the front matter it
+# requires, the statuses it may store, and the sections it must carry. Paths are
+# relative to the root.
+
+# Every artifact carries these, whatever its kind.
+fields = ["id", "artifact", "status", "revised"]
+
+# The front matter fields whose values name other artifacts.
+relations = ["elaborates", "addresses", "postpones", "supersedes", "realises", "epic", "bug", "closes", "states", "violates", "prompted-by", "folded-into"]
+
+# Per kind: `optional_fields` it may carry and no check requires,
+# `sections` every record carries, `draft_sections` a draft carries
+# as well, `first_section` it opens with, `required_values` fields it must
+# fill, `forbidden_fields` it must not carry, and the named checks of `rules`
+# for every record and `draft_rules` for drafts only. A rule the
+# approved record already breaks applies to drafts, because an approved record
+# is frozen.
+
+# Phrases that name an earlier version, which a specification doesn't carry
+# because version control keeps the history. A new way of saying
+# "earlier" is one line here.
+history_phrases = ["previously", "no longer", "used to", "an earlier version", "was replaced"]
+
+# A file with this name is skipped as orientation prose when reading records.
+index_name = "README.md"
+
+# Names the record has retired, each with what replaced it. A
+# retired name is never reused, because reuse gives every old record carrying
+# it a new meaning and nothing fails; the check refuses it in a record and in
+# a kind below.
+[retired.fields]
+unit = "the unit of work is named by the relations the record carries"
+checked-at = "no verification is recorded; a requirement closes with the record that names it"
+
+# Sections the record has retired, reported wherever one is still carried.
+[retired.sections]
+Cover = "a plan step's tests land first in a commit of their own in the pull request, and nothing in the record keeps them"
+Verified = "no verification is recorded; a decision closes with its pull request"
+"Open review findings" = "no agent reviews a record, so none leaves findings in it"
+
+[retired.statuses]
+proposed = "replaced by draft"
+current = "replaced by live"
+
+[[kind]]
+name = "vision"
+artifact = "vision"
+file = "vision.md"
+statuses = ["live"]
+# A vision states who it is for, how its goals rank, what it will not do and
+# its live risks, carries no date or restated requirement, and fits one
+# sitting's reading.
+sections = ["Who it is for", "Quality goals", "What it will not do", "Risks"]
+rules = ["vision-no-date", "vision-no-obligation", "vision-length"]
+
+# The reset's mapping: one outcome for every artifact the record held at its
+# `base`.
+[[kind]]
+name = "mapping"
+artifact = "mapping"
+file = "reset.md"
+fields = ["base"]
+statuses = ["live"]
+rules = ["mapping-complete"]
+
+[[kind]]
+name = "onboarding"
+artifact = "onboarding"
+file = "onboarding.md"
+statuses = ["draft", "approved", "superseded"]
+sections = ["Verbs", "Conventions", "Documents", "Gaps", "Adoption"]
+first_section = "Verbs"
+rules = ["adoption-in-steps"]
+
+[[kind]]
+name = "specification"
+artifact = "spec"
+prefix = "SPC"
+dir = "specs"
+fields = ["states"]
+statuses = ["live"]
+sections = ["Scope", "Boundary", "Behaviour", "Failure paths"]
+rules = ["spec-no-history"]
+
+[[kind]]
+name = "research"
+artifact = "research"
+prefix = "RES"
+dir = "research"
+statuses = ["draft", "approved", "withdrawn", "rejected", "superseded"]
+sections = ["Summary", "Method", "Conclusions", "Sources"]
+first_section = "Summary"
+draft_rules = ["sources-dated", "cites-no-requirement"]
+rules = ["prompted-by-defect", "withdrawn-names-record"]
+
+# The requirements of one topic sit in one file whose `artifact` is
+# `requirements`, each a `## REQ-NNNN` section with its fields as `- key: value`
+# lines, and a requirement names its ground: what it elaborates, or who imposed
+# it.
+[[kind]]
+name = "requirement"
+artifact = "requirement"
+prefix = "REQ"
+dir = "requirements"
+group = "requirements"
+fields = ["topic", "class", "verification"]
+optional_fields = ["elaborates", "imposed", "replaces", "verifier"]
+statuses = ["draft", "approved", "withdrawn", "rejected", "superseded"]
+forbidden_fields = ["priority", "owner", "difficulty"]
+# The ground rule is a draft rule, so a requirement approved before it keeps
+# the rules it was approved under.
+draft_rules = ["judgement-verifier", "one-obligation", "stands-alone", "no-negated-requirement", "names-ground"]
+rules = ["prompted-by-defect", "verification-kind", "withdrawn-names-record", "replaced-gone"]
+
+[[kind]]
+name = "decision"
+artifact = "adr"
+prefix = "ADR"
+dir = "adrs"
+fields = ["addresses"]
+optional_fields = ["concerns", "issue", "projected", "tracked", "pr"]
+statuses = ["draft", "approved", "done", "withdrawn", "rejected", "superseded"]
+sections = ["Decision", "Why", "Alternatives", "What it costs", "What would reverse it", "Consequences"]
+draft_sections = ["How I will know it was realised", "What this does not settle"]
+rules = ["alternatives-why-lost", "addresses-or-postpones", "prompted-by-defect", "withdrawn-names-record", "concerns-framed", "plan-where-work"]
+# A decision sits under nothing, as a defect does, so it forbids every grouping
+# field.
+forbidden_fields = ["milestone", "parent", "project", "sprint", "iteration", "label", "labels"]
+
+# The two kinds the record retired: read and cited from the archive, and never
+# written, so `paw new` refuses them and no rule reads them. The relations stay
+# in `relations` above because archived records carry them.
+[[kind]]
+name = "epic"
+artifact = "epic"
+prefix = "EPC"
+dir = "archive/epics"
+archived = true
+fields = []
+statuses = ["draft", "approved", "done", "withdrawn", "rejected", "superseded"]
+
+[[kind]]
+name = "task"
+artifact = "task"
+prefix = "TSK"
+dir = "archive/tasks"
+archived = true
+fields = []
+statuses = ["draft", "approved", "done", "withdrawn", "rejected", "superseded"]
+
+[[kind]]
+name = "defect"
+artifact = "bug"
+prefix = "BUG"
+dir = "bugs"
+# `violates` is left out where no requirement covers the defect yet, as the
+# defect template says, so it isn't required.
+fields = ["severity", "found"]
+optional_fields = ["issue", "projected", "tracked", "pr"]
+statuses = ["draft", "approved", "done", "withdrawn", "rejected", "superseded"]
+sections = ["Reproduction", "What the system does", "What it should do, and why", "Triage", "Closed by"]
+forbidden_fields = ["priority", "milestone", "parent", "project", "sprint", "iteration", "label", "labels"]
+# `enters` names the step a defect enters at, required once its Triage is
+# written, which is a draft rule so defects approved before it keep the rules
+# they were approved under.
+rules = ["enters-fits", "rejected-says-why", "closed-names-check", "withdrawn-names-record"]
+draft_rules = ["enters-after-triage", "plan-where-implement"]
+
+[[kind]]
+name = "insight"
+artifact = "insight"
+prefix = "INS"
+dir = "insights"
+statuses = ["draft", "approved", "withdrawn", "rejected", "superseded"]
+sections = ["Evidence", "What looked right", "The pattern"]
+rules = ["title-states-claim", "evidence-measured", "ends-with-pattern", "withdrawn-names-record"]

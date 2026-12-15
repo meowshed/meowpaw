@@ -13,8 +13,9 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { execFile } from "node:child_process";
+import { statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { join, dirname } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Type } from "typebox";
 import { answerWith, pickModels, responseText } from "../lib/models.mjs";
@@ -22,19 +23,61 @@ import { answerWith, pickModels, responseText } from "../lib/models.mjs";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const packageRoot = join(__dirname, "..");
 const binDir = join(packageRoot, "bin");
-const promptsDir = join(packageRoot, "prompts");
+
+function prependPath(dir: string): void {
+  const current = process.env.PATH ?? "";
+  const entries = current ? current.split(delimiter) : [];
+  const hasDir =
+    process.platform === "win32"
+      ? entries.some((entry) => entry.toLowerCase() === dir.toLowerCase())
+      : entries.includes(dir);
+  if (!hasDir) {
+    process.env.PATH = current ? `${dir}${delimiter}${current}` : dir;
+  }
+}
+
+function isFile(path: string | undefined): path is string {
+  if (!path) return false;
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+}
+
+function stripFrontMatter(text: string): string {
+  return text.replace(/^---\r?\n[\s\S]*?\r?\n---(?=\r?\n|$)(?:\r?\n)*/, "");
+}
 
 function runBinary(
-  binary: string,
+  launcher: string,
   args: string[],
   timeout: number,
+  cwd?: string,
 ): Promise<{ exitCode: number; stdout: string; stderr: string }> {
+  const nativeBinary = process.env.MEOWPAW_BINARY;
+  const useNative = isFile(nativeBinary);
+  if (!useNative && process.platform === "win32") {
+    return Promise.resolve({ exitCode: 0, stdout: "", stderr: "" });
+  }
+  const command = useNative ? nativeBinary : launcher;
+  const argv = useNative ? ["record", ...args] : args;
+  const env = {
+    ...process.env,
+    MEOW_LAYOUT: process.env.MEOW_LAYOUT || join(packageRoot, "lib", "layout.toml"),
+  };
   return new Promise((resolve) => {
-    execFile(binary, args, { timeout }, (error, stdout, stderr) => {
+    execFile(command, argv, { timeout, cwd, env }, (error, stdout, stderr) => {
+      const code = error
+        ? typeof (error as NodeJS.ErrnoException & { code?: number | string }).code === "number"
+          ? ((error as NodeJS.ErrnoException & { code?: number }).code as number)
+          : 1
+        : 0;
+      const errText = stderr || (error ? error.message : "");
       resolve({
-        exitCode: error ? (error as NodeJS.ErrnoException & { code?: number }).code ?? 1 : 0,
+        exitCode: code,
         stdout: stdout ?? "",
-        stderr: stderr ?? "",
+        stderr: errText,
       });
     });
   });
@@ -71,20 +114,42 @@ async function nestedCall(
 
 export default async function (pi: ExtensionAPI) {
   // The skills call the bundled wrapper by name.
-  process.env.PATH = `${binDir}:${process.env.PATH ?? ""}`;
+  prependPath(binDir);
 
   // The reply shape here feeds only the researcher's nested model call,
   // because a nested call runs its own prompt and never sees the kernel's
-  // injection (REQ-4134).
-  const replyShape = await readBundled("prompts/reply-shape.md");
+  // injection (REQ-4112).
+  const replyShape = stripFrontMatter(await readBundled("prompts/reply-shape.md")).trim();
   const researchTemplate = await readBundled("templates/research.md");
+  let waitingLoaded = false;
+  let waitingContext = "";
+  let waitingInjected = false;
 
-  // Report what waits at a gate when a session starts. Best-effort: a
-  // session starts regardless.
+  async function loadWaiting(cwd?: string): Promise<string> {
+    const { exitCode, stdout } = await runBinary(join(binDir, "paw"), ["status", "--waiting"], 30_000, cwd);
+    waitingLoaded = true;
+    waitingContext = exitCode === 0 ? stdout.trim() : "";
+    return waitingContext;
+  }
+
+  // Report what waits at a gate when a session starts, notifying the UI and
+  // injecting it into the first turn's model context (REQ-4104).
   pi.on("session_start", async (_event, ctx) => {
-    const { stdout } = await runBinary(join(binDir, "paw"), ["status", "--waiting"], 30_000);
-    if (stdout.trim() && ctx.hasUI) {
-      ctx.ui.notify(stdout.trim(), "info");
+    waitingInjected = false;
+    const trimmed = await loadWaiting(ctx.cwd);
+    if (trimmed && ctx.hasUI) {
+      ctx.ui.notify(trimmed, "info");
+    }
+  });
+
+  // Also load lazily in print mode where `session_start` does not fire.
+  pi.on("before_agent_start", async (event, ctx) => {
+    if (!waitingLoaded) {
+      await loadWaiting(ctx.cwd);
+    }
+    if (waitingContext && !waitingInjected) {
+      waitingInjected = true;
+      event.systemPromptOptions.promptGuidelines.push(waitingContext);
     }
   });
 

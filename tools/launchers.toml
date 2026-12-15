@@ -336,8 +336,6 @@ start | purge)
 esac
 '''
 [launcher.meow-loop.pi]
-prologue = '''
-'''
 tail = '''
 @REASON@
 case "$1" in
@@ -417,8 +415,6 @@ comment = [
   "unrun and lets the publish through, because blocking every publish for a",
   "missing binary would teach people to uninstall the gate (ADR-1600).",
 ]
-prologue = '''
-'''
 tail = '''
 cat >/dev/null 2>&1
 echo "meow-prose-gate $1: unrun (no paw executable was found for this machine, $(uname -s 2>/dev/null) on $(uname -m 2>/dev/null); install @meowshed/meow-core, which carries one for macOS, Linux and Windows on arm64 and x86_64); nothing was checked"

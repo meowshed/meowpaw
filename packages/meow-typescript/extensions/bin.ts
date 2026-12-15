@@ -10,12 +10,20 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { join, dirname } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const binDir = join(__dirname, "..", "bin");
 
 export default function (_pi: ExtensionAPI) {
-  process.env.PATH = `${binDir}:${process.env.PATH ?? ""}`;
+  const current = process.env.PATH ?? "";
+  const entries = current ? current.split(delimiter) : [];
+  const hasDir =
+    process.platform === "win32"
+      ? entries.some((entry) => entry.toLowerCase() === binDir.toLowerCase())
+      : entries.includes(binDir);
+  if (!hasDir) {
+    process.env.PATH = current ? `${binDir}${delimiter}${current}` : binDir;
+  }
 }

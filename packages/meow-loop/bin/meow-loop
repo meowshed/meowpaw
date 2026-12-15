@@ -23,11 +23,35 @@ esac
 binary="$here/$cpu-$system/paw$exe"
 if [ -n "$system" ] && [ -n "$cpu" ] && [ -f "$binary" ]; then
   [ -x "$binary" ] || chmod +x "$binary" 2>/dev/null
+  # The binary may sit in another unit, so it is told where this unit's
+  # layout is. A layout the caller named wins.
+  if [ -z "$MEOW_LAYOUT" ]; then
+    MEOW_LAYOUT="$here/../lib/layout.toml"
+    export MEOW_LAYOUT
+  fi
+  # The run's hooks load this unit, whose directory the binary can't derive
+  # from its own path where it ships in another unit.
+  if [ -z "$MEOW_LOOP_UNIT" ]; then
+    MEOW_LOOP_UNIT=$(cd "$here/.." 2>/dev/null && pwd -P)
+    export MEOW_LOOP_UNIT
+  fi
   exec "$binary" loop "$@"
 fi
 
 # The core extension exports the shared executable path for this wrapper.
 if [ -n "${MEOWPAW_BINARY:-}" ] && [ -x "$MEOWPAW_BINARY" ]; then
+  # The binary may sit in another unit, so it is told where this unit's
+  # layout is. A layout the caller named wins.
+  if [ -z "$MEOW_LAYOUT" ]; then
+    MEOW_LAYOUT="$here/../lib/layout.toml"
+    export MEOW_LAYOUT
+  fi
+  # The run's hooks load this unit, whose directory the binary can't derive
+  # from its own path where it ships in another unit.
+  if [ -z "$MEOW_LOOP_UNIT" ]; then
+    MEOW_LOOP_UNIT=$(cd "$here/.." 2>/dev/null && pwd -P)
+    export MEOW_LOOP_UNIT
+  fi
   exec "$MEOWPAW_BINARY" loop "$@"
 fi
 

@@ -12,21 +12,43 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { execFile } from "node:child_process";
-import { existsSync } from "node:fs";
+import { statSync } from "node:fs";
 import { createRequire } from "node:module";
-import { join, dirname } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const binDir = join(__dirname, "..", "bin");
 
+function prependPath(dir: string): void {
+  const current = process.env.PATH ?? "";
+  const entries = current ? current.split(delimiter) : [];
+  const hasDir =
+    process.platform === "win32"
+      ? entries.some((entry) => entry.toLowerCase() === dir.toLowerCase())
+      : entries.includes(dir);
+  if (!hasDir) {
+    process.env.PATH = current ? `${dir}${delimiter}${current}` : dir;
+  }
+}
+
+function isFile(path: string | undefined): path is string {
+  if (!path) return false;
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The scm launcher of the installed `@meowshed/meow-scm` package, found the
  * way Node resolves a package, so no path leaves this package's root
  * (REQ-4130); undefined where that package isn't installed. The git binary
- * reads it from MEOW_SCM.
+ * reads it from MEOW_SCM (skipped on Windows where #!/bin/sh cannot execute).
  */
 function scmLauncher(): string | undefined {
+  if (process.platform === "win32") return undefined;
   try {
     const manifest = createRequire(import.meta.url).resolve("@meowshed/meow-scm/package.json");
     return join(dirname(manifest), "bin", "meow-scm");
@@ -36,36 +58,66 @@ function scmLauncher(): string | undefined {
 }
 
 function runGuard(
-  binary: string,
+  launcher: string,
   args: string[],
   hookEvent: object,
   timeout: number,
+  cwd?: string,
 ): Promise<{ exitCode: number; stdout: string; stderr: string }> {
+  const nativeBinary = process.env.MEOWPAW_BINARY;
+  const useNative = isFile(nativeBinary);
+  if (!useNative && process.platform === "win32") {
+    return Promise.resolve({ exitCode: 0, stdout: "", stderr: "" });
+  }
+  const command = useNative ? nativeBinary : launcher;
+  const argv = useNative ? ["git", ...args] : args;
   return new Promise((resolve) => {
-    const child = execFile(binary, args, { timeout }, (error, stdout, stderr) => {
+    const child = execFile(command, argv, { timeout, cwd }, (error, stdout, stderr) => {
+      const code = error
+        ? typeof (error as NodeJS.ErrnoException & { code?: number | string }).code === "number"
+          ? ((error as NodeJS.ErrnoException & { code?: number }).code as number)
+          : 1
+        : 0;
+      const errText = stderr || (error ? error.message : "");
       resolve({
-        exitCode: error ? (error as NodeJS.ErrnoException & { code?: number }).code ?? 1 : 0,
+        exitCode: code,
         stdout: stdout ?? "",
-        stderr: stderr ?? "",
+        stderr: errText,
       });
     });
+    child.stdin?.on("error", () => {});
     child.stdin?.end(JSON.stringify(hookEvent));
   });
 }
 
+/** Broad pre-filter delegating global flag and shell parsing to `paw git`. */
 const GIT_PATTERN = /\bgit(?:\.exe)?\b/i;
 
-/** Whether the guard printed an `ask`, and its reason. */
-function asked(stdout: string): string | undefined {
-  if (!/"permissionDecision":\s*"ask"/.test(stdout)) return undefined;
-  const reason = stdout.match(/"permissionDecisionReason":\s*"((?:[^"\\]|\\.)*)"/);
-  return reason?.[1] ?? "meow-git: a push publishes commits outside the repository";
+/** Whether the guard printed an `ask` or `deny`, and its reason. */
+function decision(stdout: string): { decision: string; reason: string } | undefined {
+  for (const raw of [stdout, ...stdout.split(/\r?\n/).reverse()]) {
+    const candidate = raw.trim();
+    if (!candidate.startsWith("{")) continue;
+    try {
+      const parsed = JSON.parse(candidate) as {
+        hookSpecificOutput?: { permissionDecision?: unknown; permissionDecisionReason?: unknown };
+      };
+      const verdict = parsed.hookSpecificOutput?.permissionDecision;
+      if (verdict === "ask" || verdict === "deny") {
+        const reason = parsed.hookSpecificOutput?.permissionDecisionReason;
+        return { decision: verdict, reason: typeof reason === "string" ? reason : "" };
+      }
+    } catch {
+      // Ignore non-JSON lines and inspect earlier lines.
+    }
+  }
+  return undefined;
 }
 
 export default async function (pi: ExtensionAPI) {
-  process.env.PATH = `${binDir}:${process.env.PATH ?? ""}`;
+  prependPath(binDir);
   const scm = scmLauncher();
-  if (scm !== undefined && existsSync(scm)) {
+  if (isFile(scm)) {
     process.env.MEOW_SCM = scm;
   }
 
@@ -77,8 +129,11 @@ export default async function (pi: ExtensionAPI) {
 
     if (GIT_PATTERN.test(command)) {
       const { exitCode, stderr, stdout } = await runGuard(
-        join(binDir, "meow-git"), ["commit-guard"],
-        { tool_name: "Bash", tool_input: { command } }, 30_000,
+        join(binDir, "meow-git"),
+        ["commit-guard"],
+        { tool_name: "Bash", tool_input: { command }, cwd: ctx.cwd },
+        30_000,
+        ctx.cwd,
       );
       if (exitCode !== 0) {
         reason = stderr.trim() || stdout.trim() || "Commit blocked by meow-git";
@@ -87,8 +142,11 @@ export default async function (pi: ExtensionAPI) {
 
     if (reason === undefined && GIT_PATTERN.test(command)) {
       const { exitCode, stderr, stdout } = await runGuard(
-        join(binDir, "meow-git"), ["push-guard"],
-        { tool_name: "Bash", tool_input: { command } }, 120_000,
+        join(binDir, "meow-git"),
+        ["push-guard"],
+        { tool_name: "Bash", tool_input: { command }, cwd: ctx.cwd },
+        120_000,
+        ctx.cwd,
       );
       if (exitCode !== 0) {
         reason = stderr.trim() || stdout.trim() || "Push blocked by meow-git";
@@ -97,13 +155,23 @@ export default async function (pi: ExtensionAPI) {
 
     // Each push asks the person once, and an answer approves no other push.
     if (reason === undefined && ctx.hasUI) {
-      const { stdout } = await runGuard(
-        join(binDir, "meow-git"), ["irreversible-guard"],
-        { tool_name: "Bash", tool_input: { command } }, 10_000,
+      const { exitCode, stdout, stderr } = await runGuard(
+        join(binDir, "meow-git"),
+        ["irreversible-guard"],
+        { tool_name: "Bash", tool_input: { command }, cwd: ctx.cwd },
+        10_000,
+        ctx.cwd,
       );
-      const question = asked(stdout);
-      if (question !== undefined && !(await ctx.ui.confirm(`${question}\n\nAllow?`))) {
-        reason = question;
+      const verdict = decision(stdout);
+      if (verdict?.decision === "deny") {
+        reason = verdict.reason || "meow-git: push denied";
+      } else if (verdict?.decision === "ask") {
+        const question = verdict.reason || "meow-git: a push publishes commits outside the repository";
+        if (!(await ctx.ui.confirm(`${question}\n\nAllow?`))) {
+          reason = question;
+        }
+      } else if (exitCode !== 0) {
+        reason = stderr.trim() || stdout.trim() || "meow-git: irreversible guard failed";
       }
     }
 
@@ -112,13 +180,16 @@ export default async function (pi: ExtensionAPI) {
   });
 
   // A command the person types with ! in front of it.
-  pi.on("user_bash", async (event, _ctx) => {
+  pi.on("user_bash", async (event, ctx) => {
     let reason: string | undefined;
 
     if (GIT_PATTERN.test(event.command)) {
       const { exitCode, stderr, stdout } = await runGuard(
-        join(binDir, "meow-git"), ["commit-guard"],
-        { tool_name: "Bash", tool_input: { command: event.command } }, 30_000,
+        join(binDir, "meow-git"),
+        ["commit-guard"],
+        { tool_name: "Bash", tool_input: { command: event.command }, cwd: ctx.cwd },
+        30_000,
+        ctx.cwd,
       );
       if (exitCode !== 0) {
         reason = stderr.trim() || stdout.trim() || "Commit blocked by meow-git";
@@ -127,8 +198,11 @@ export default async function (pi: ExtensionAPI) {
 
     if (reason === undefined && GIT_PATTERN.test(event.command)) {
       const { exitCode, stderr, stdout } = await runGuard(
-        join(binDir, "meow-git"), ["push-guard"],
-        { tool_name: "Bash", tool_input: { command: event.command } }, 120_000,
+        join(binDir, "meow-git"),
+        ["push-guard"],
+        { tool_name: "Bash", tool_input: { command: event.command }, cwd: ctx.cwd },
+        120_000,
+        ctx.cwd,
       );
       if (exitCode !== 0) {
         reason = stderr.trim() || stdout.trim() || "Push blocked by meow-git";
