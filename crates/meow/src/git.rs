@@ -16,6 +16,7 @@
 mod restack;
 
 use crate::profile::{self, Profile};
+use crate::shell::{basename, command_of, parts};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -58,57 +59,110 @@ fn read_event() -> (PathBuf, Option<String>) {
     (cwd, command)
 }
 
-/// Where the shell command runs `git <subcommand>`, if it runs it at all: the
-/// directory named by `git -C`, or else by the last `cd` before it, or else
-/// the session's own.
-///
-/// Claude Code runs a hook whenever it can't tell which commands a Bash input
-/// runs, so the `if` rule alone doesn't mean the command commits or pushes.
-/// This scan errs towards yes: text that only mentions `git commit` inside
-/// quotes counts, because refusing a command wrongly costs a retry and letting
-/// a commit through on the trunk costs the rule.
-fn invocation(command: &str, subcommand: &str) -> Option<Option<String>> {
-    let words: Vec<&str> = command
-        .split(|c: char| c.is_whitespace() || ";&|()`\"'$".contains(c))
-        .filter(|w| !w.is_empty())
-        .collect();
-    let mut directory: Option<String> = None;
-    let mut i = 0;
-    while i < words.len() {
-        if words[i] == "cd" {
-            // A relative cd moves from where the command already is (BUG-1220).
-            directory = words.get(i + 1).map(|d| match &directory {
-                Some(before) if !Path::new(d).is_absolute() => {
-                    Path::new(before).join(d).display().to_string()
+/// One `git <subcommand>` call found in a shell command, with the directory
+/// it runs in (relative to the session cwd when not absolute) and its arguments
+/// after `<subcommand>`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct GitInvocation {
+    directory: Option<String>,
+    args: Vec<String>,
+}
+
+fn join_dir(base: Option<&str>, next: &str) -> String {
+    match base {
+        Some(before) if !Path::new(next).is_absolute() => {
+            Path::new(before).join(next).display().to_string()
+        }
+        _ => next.to_string(),
+    }
+}
+
+/// Every `git <subcommand>` call in `command`, tracking `cd` per subshell
+/// depth so a `cd` inside `( ... )` or `$( ... )` never leaks out (BUG-1810).
+fn invocations(command: &str, subcommand: &str) -> Vec<GitInvocation> {
+    let mut found = Vec::new();
+    let mut stack: Vec<Option<String>> = vec![None];
+    for part in parts(command) {
+        let drop_to = part.min_depth + 1;
+        while stack.len() > drop_to {
+            stack.pop();
+        }
+        let target_len = part.depth + 1;
+        while stack.len() > target_len {
+            stack.pop();
+        }
+        while stack.len() < target_len {
+            let parent = stack.last().cloned().flatten();
+            stack.push(parent);
+        }
+        let words = command_of(&part.words);
+        let Some((first, rest)) = words.split_first() else {
+            continue;
+        };
+        if *first == "cd" {
+            let mut idx = 0;
+            while idx < rest.len() && rest[idx].starts_with('-') && rest[idx] != "-" {
+                let end = rest[idx] == "--";
+                idx += 1;
+                if end {
+                    break;
                 }
-                _ => d.to_string(),
-            });
-        } else if words[i] == "git" {
-            let mut at = directory.clone();
-            let mut j = i + 1;
-            while j < words.len() && words[j].starts_with('-') {
-                if words[j] == "-C" {
-                    at = words.get(j + 1).map(|d| d.to_string());
-                }
-                let takes_value = matches!(
-                    words[j],
-                    "-C" | "-c" | "--git-dir" | "--work-tree" | "--namespace"
-                );
-                j += if takes_value { 2 } else { 1 };
             }
-            if words.get(j) == Some(&subcommand) {
-                return Some(at);
+            if let Some(dir) = rest.get(idx)
+                && *dir != "-"
+            {
+                let current = stack.last().and_then(|d| d.as_deref());
+                let next = join_dir(current, dir);
+                if let Some(slot) = stack.last_mut() {
+                    *slot = Some(next);
+                }
+            }
+            continue;
+        }
+        if !basename(first).eq_ignore_ascii_case("git") {
+            continue;
+        }
+        let mut at = stack.last().cloned().flatten();
+        let mut j = 0;
+        while j < rest.len() && rest[j].starts_with('-') {
+            let flag = rest[j];
+            if flag == "-C" {
+                if let Some(dir) = rest.get(j + 1) {
+                    at = Some(join_dir(at.as_deref(), dir));
+                }
+                j += 2;
+            } else if let Some(dir) = flag.strip_prefix("-C").filter(|d| !d.is_empty()) {
+                at = Some(join_dir(at.as_deref(), dir));
+                j += 1;
+            } else if matches!(flag, "-c" | "--git-dir" | "--work-tree" | "--namespace") {
+                j += 2;
+            } else {
+                j += 1;
             }
         }
-        i += 1;
+        if rest.get(j) == Some(&subcommand) {
+            found.push(GitInvocation {
+                directory: at,
+                args: rest[j + 1..].iter().map(|s| (*s).to_string()).collect(),
+            });
+        }
     }
-    None
+    found
+}
+
+/// Where the first `git <subcommand>` call in `command` runs, if any.
+fn invocation(command: &str, subcommand: &str) -> Option<Option<String>> {
+    invocations(command, subcommand)
+        .into_iter()
+        .next()
+        .map(|inv| inv.directory)
 }
 
 struct Policy {
     trunk: Option<String>,
     signatures: bool,
     declared: bool,
+    unparseable: bool,
     /// The lines naming the profile's state and its unknown keys (SPC-1080).
     profile: Vec<String>,
 }
@@ -116,6 +170,7 @@ struct Policy {
 fn policy(root: &Path) -> Policy {
     let read = profile::read(root);
     let lines = profile::report(&read);
+    let unparseable = matches!(read, Profile::Unparseable(_));
     let data = match read {
         Profile::Parsed(data, _) => data,
         _ => toml::Table::new(),
@@ -135,6 +190,7 @@ fn policy(root: &Path) -> Policy {
             .and_then(|value| value.as_bool())
             == Some(true),
         declared: !table.is_empty(),
+        unparseable,
         profile: lines,
     }
 }
@@ -188,6 +244,12 @@ fn commit_guard(root: &Path) -> u8 {
     let policy = policy(root);
     for line in &policy.profile {
         println!("meow-git commit-guard: {line}");
+    }
+    if policy.unparseable {
+        eprintln!(
+            "meow-git: refused the commit because .meowpaw/profile.toml doesn't parse; fix the profile before committing"
+        );
+        return BLOCK;
     }
     let trunk = match policy.trunk {
         Some(trunk) => trunk,
@@ -259,7 +321,8 @@ fn stored_in_name(branch: &str, author: &str) -> Option<String> {
             && century
             && i + 7 <= chars.len()
             && !digits[i + 4]
-            && month(chars[i + 5], chars[i + 6]);
+            && month(chars[i + 5], chars[i + 6])
+            && (i + 7 == chars.len() || !digits[i + 7]);
         if packed || separated {
             return Some("a date".to_string());
         }
@@ -282,19 +345,119 @@ fn stored_in_name(branch: &str, author: &str) -> Option<String> {
         .map(|_| format!("the author's name, {author}"))
 }
 
-fn push_guard(root: &Path) -> u8 {
-    let policy = policy(root);
-    let (ok, listed) = git(
-        root,
-        &["rev-list", "--reverse", "HEAD", "--not", "--remotes"],
-    );
-    let commits: Vec<String> = if ok {
-        listed.split_whitespace().map(str::to_string).collect()
+/// Explicit source refs named by `git push` arguments, or every local branch
+/// when `--all`, `--branches` or `--mirror` is passed, or `HEAD` when none are
+/// given. Flags taking a separate value are skipped so they aren't misread as
+/// the remote or a refspec (BUG-1810).
+fn push_refs(root: &Path, args: &[String]) -> Vec<String> {
+    let mut positionals: Vec<&str> = Vec::new();
+    let mut all_branches = false;
+    let mut i = 0;
+    while i < args.len() {
+        let arg = args[i].as_str();
+        if arg == "--" {
+            positionals.extend(args[i + 1..].iter().map(String::as_str));
+            break;
+        }
+        if matches!(arg, "--all" | "--branches" | "--mirror") {
+            all_branches = true;
+            i += 1;
+            continue;
+        }
+        if matches!(
+            arg,
+            "-o" | "--push-option"
+                | "--repo"
+                | "--receive-pack"
+                | "--exec"
+                | "--recurse-submodules"
+        ) {
+            i += 2;
+            continue;
+        }
+        if arg.starts_with('-') {
+            i += 1;
+            continue;
+        }
+        positionals.push(arg);
+        i += 1;
+    }
+    if all_branches {
+        let (ok, listed) = git(
+            root,
+            &["for-each-ref", "--format=%(refname:short)", "refs/heads"],
+        );
+        if ok {
+            let branches: Vec<String> = listed
+                .lines()
+                .map(str::trim)
+                .filter(|b| !b.is_empty())
+                .map(str::to_string)
+                .collect();
+            if !branches.is_empty() {
+                return branches;
+            }
+        }
+    }
+    if positionals.len() <= 1 {
+        return vec!["HEAD".to_string()];
+    }
+    let mut refs = Vec::new();
+    for spec in &positionals[1..] {
+        let spec = spec.trim_start_matches('+');
+        let src = spec.split(':').next().unwrap_or(spec);
+        if !src.is_empty() {
+            refs.push(src.to_string());
+        }
+    }
+    if refs.is_empty() {
+        vec!["HEAD".to_string()]
     } else {
-        Vec::new()
-    };
+        refs
+    }
+}
+
+fn push_guard(root: &Path, push_args: &[String]) -> u8 {
+    let policy = policy(root);
     for line in &policy.profile {
         println!("meow-git push-guard: {line}");
+    }
+    if policy.unparseable {
+        eprintln!(
+            "meow-git: refused the push because .meowpaw/profile.toml doesn't parse; fix the profile before pushing"
+        );
+        return BLOCK;
+    }
+    let targets = push_refs(root, push_args);
+    let mut commits: Vec<String> = Vec::new();
+    let mut branches: Vec<String> = Vec::new();
+    for target in &targets {
+        let (ok, listed) = git(
+            root,
+            &["rev-list", "--reverse", target, "--not", "--remotes"],
+        );
+        if ok {
+            for commit in listed.split_whitespace() {
+                let commit = commit.to_string();
+                if !commits.contains(&commit) {
+                    commits.push(commit);
+                }
+            }
+        }
+        let branch = if target == "HEAD" || target == "@" {
+            git(root, &["symbolic-ref", "--short", "-q", "HEAD"])
+                .1
+                .trim()
+                .to_string()
+        } else {
+            target
+                .strip_prefix("refs/heads/")
+                .unwrap_or(target)
+                .to_string()
+        };
+        if !branch.is_empty() && !branches.contains(&branch) {
+            branches.push(branch);
+        }
     }
     let mut notes: Vec<String> = Vec::new();
     if !policy.declared {
@@ -305,16 +468,14 @@ fn push_guard(root: &Path) -> u8 {
         return ALLOW;
     }
 
-    let branch = git(root, &["symbolic-ref", "--short", "-q", "HEAD"])
-        .1
-        .trim()
-        .to_string();
     let author = git(root, &["config", "user.name"]).1.trim().to_string();
     let mut failures: Vec<String> = Vec::new();
-    if let Some(what) = stored_in_name(&branch, &author) {
-        failures.push(format!(
-            "the branch `{branch}`\n    branch name: it carries {what}, which the code host already stores; name the branch for the change"
-        ));
+    for branch in &branches {
+        if let Some(what) = stored_in_name(branch, &author) {
+            failures.push(format!(
+                "the branch `{branch}`\n    branch name: it carries {what}, which the code host already stores; name the branch for the change"
+            ));
+        }
     }
     let scm = find_meow_scm();
     if scm.is_none() {
@@ -331,17 +492,31 @@ fn push_guard(root: &Path) -> u8 {
             let message = git(root, &["log", "-1", "--format=%B", commit]).1;
             let author = git(root, &["log", "-1", "--format=%an%x00%ae", commit]).1;
             let (name, email) = author.trim_end().split_once('\0').unwrap_or(("", ""));
-            if let Some((code, stdout)) = run_check(scm, root, &message, (name, email)) {
-                if code == 1 {
+            match run_check(scm, root, &message, (name, email)) {
+                Some((0, _)) => {}
+                Some((1, stdout)) => {
                     let lines: Vec<String> = stdout
                         .lines()
                         .filter(|line| line.starts_with("line "))
                         .map(|line| format!("    {line}"))
                         .collect();
                     failures.push(format!("{subject}\n{}", lines.join("\n")));
-                } else if code == 3 && !notes.iter().any(|note| note.contains("convention")) {
-                    let last = stdout.trim().lines().last().unwrap_or_default().to_string();
-                    notes.push(format!("meow-scm: {last}"));
+                }
+                Some((3, stdout)) => {
+                    if !notes.iter().any(|note| note.contains("convention")) {
+                        let last = stdout.trim().lines().last().unwrap_or_default().to_string();
+                        notes.push(format!("meow-scm: {last}"));
+                    }
+                }
+                Some((code, _)) => {
+                    failures.push(format!(
+                        "{subject}\n    meow-scm: check-message exited {code}; fix the checker before pushing"
+                    ));
+                }
+                None => {
+                    failures.push(format!(
+                        "{subject}\n    meow-scm: check-message couldn't run"
+                    ));
                 }
             }
         }
@@ -466,37 +641,49 @@ pub fn main(args: &[String]) -> u8 {
             return 1;
         }
     };
-    let (mut start, command) = read_event();
+    let (base, command) = read_event();
     let verb = if name == "commit-guard" {
         "commit"
     } else {
         "push"
     };
-    if let Some(command) = &command {
-        match invocation(command, verb) {
-            None => {
+    let calls = match &command {
+        Some(command) => {
+            let calls = invocations(command, verb);
+            if calls.is_empty() {
                 println!("meow-git {name}: the command doesn't {verb}; nothing checked");
                 return ALLOW;
             }
-            // A directory that doesn't exist can't hold the commit, so the
-            // session's own is judged rather than letting the command through.
-            Some(Some(directory)) if start.join(&directory).is_dir() => {
-                start = start.join(directory)
-            }
-            Some(_) => {}
+            calls
+        }
+        None => vec![GitInvocation {
+            directory: None,
+            args: Vec::new(),
+        }],
+    };
+    for call in calls {
+        // A directory that doesn't exist can't hold the commit, so the
+        // session's own is judged rather than letting the command through.
+        let start = match &call.directory {
+            Some(directory) if base.join(directory).is_dir() => base.join(directory),
+            _ => base.clone(),
+        };
+        let (ok, top) = git(&start, &["rev-parse", "--show-toplevel"]);
+        if !ok {
+            println!("meow-git {name}: not inside a repository; checked nothing");
+            continue;
+        }
+        let root = PathBuf::from(top.trim());
+        let code = if name == "commit-guard" {
+            commit_guard(&root)
+        } else {
+            push_guard(&root, &call.args)
+        };
+        if code != ALLOW {
+            return code;
         }
     }
-    let (ok, top) = git(&start, &["rev-parse", "--show-toplevel"]);
-    if !ok {
-        println!("meow-git {name}: not inside a repository; checked nothing");
-        return ALLOW;
-    }
-    let root = PathBuf::from(top.trim());
-    if name == "commit-guard" {
-        commit_guard(&root)
-    } else {
-        push_guard(&root)
-    }
+    ALLOW
 }
 
 /// Asks the person about each push from a session they attend, once for
@@ -531,11 +718,17 @@ mod tests {
 
     #[test]
     fn a_relative_cd_joins_the_directory_before_it() {
-        // REQ-1292, BUG-1220: a subshell's relative cd stays in the work tree.
-        let command = with("cd /work/tree && (cd plugins/x && true)");
+        // REQ-1292, BUG-1220: a relative cd joins the directory before it, and
+        // a subshell's cd stays inside its subshell (BUG-1810).
+        let command = with("cd /work/tree && cd plugins/x");
         assert_eq!(
             invocation(&command, "commit"),
             Some(Some("/work/tree/plugins/x".to_string()))
+        );
+        let subshell = with("cd /work/tree && (cd /tmp && true)");
+        assert_eq!(
+            invocation(&subshell, "commit"),
+            Some(Some("/work/tree".to_string()))
         );
     }
 
@@ -546,5 +739,47 @@ mod tests {
             invocation(&command, "commit"),
             Some(Some("/other".to_string()))
         );
+    }
+
+    #[test]
+    fn git_guard_parses_paths_attached_c_subshells_and_quotes() {
+        // BUG-1810, REQ-1292, REQ-1420: path-qualified git, attached -C,
+        // relative git -C after cd, and subshells are parsed accurately, while
+        // quoted strings containing "git push" are not treated as git calls.
+        assert_eq!(invocation("/usr/bin/git commit -m m", "commit"), Some(None));
+        assert_eq!(invocation("git.exe push origin feat/x", "push"), Some(None));
+        assert_eq!(
+            invocation("git -C/other/repo commit -m m", "commit"),
+            Some(Some("/other/repo".to_string()))
+        );
+        assert_eq!(
+            invocation("cd /work/tree && git -C sub commit -m m", "commit"),
+            Some(Some("/work/tree/sub".to_string()))
+        );
+        assert_eq!(
+            invocation("(cd /tmp && true) && git commit -m m", "commit"),
+            Some(None)
+        );
+        assert_eq!(
+            invocation("(cd /tmp && true) && (git commit -m m)", "commit"),
+            Some(None)
+        );
+        assert_eq!(
+            invocation("echo $(git commit -m m) && cd /tmp", "commit"),
+            Some(None)
+        );
+        assert_eq!(invocation("echo \"git push\"", "push"), None);
+        assert_eq!(
+            push_refs(
+                Path::new("."),
+                &[
+                    "--recurse-submodules".to_string(),
+                    "on-demand".to_string(),
+                    "origin".to_string(),
+                ]
+            ),
+            vec!["HEAD".to_string()]
+        );
+        assert_eq!(invocation("git log --grep=\"git commit\"", "commit"), None);
     }
 }

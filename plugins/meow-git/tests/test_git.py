@@ -242,6 +242,57 @@ class GitPack(unittest.TestCase):
         self.assertIn("denied commit-guard", done.stderr)
         self.assertIn("claude plugin install meow-core@meowpaw", done.stderr)
 
+    def test_subshell_cd_and_path_qualified_git_cannot_bypass_commit_guard(self):
+        """BUG-1810, REQ-1292: a subshell cd to /tmp or a path-qualified git still refuses a trunk commit."""
+        repo = self.repo()
+        run(repo.root, "git", "checkout", "-q", "main")
+        for command in ("(cd /tmp && true) && git commit -m x", "/usr/bin/git commit -m x"):
+            done = repo.guard("commit-guard", command=command)
+            self.assertEqual(done.returncode, 2, command + done.stdout + done.stderr)
+            self.assertIn("refused a commit on `main`", done.stderr, command)
+
+    def test_push_guard_checks_explicit_refspec_not_only_head(self):
+        """BUG-1810, REQ-1314, REQ-2710: pushing a dirty branch or --all while HEAD is clean still refuses."""
+        repo = self.repo()
+        run(repo.root, "git", "checkout", "-q", "-b", "dirty")
+        repo.commit("not a conventional subject")
+        run(repo.root, "git", "checkout", "-q", "work")
+        for command in ("git push origin dirty", "git push --all origin"):
+            done = repo.guard("push-guard", command=command)
+            self.assertEqual(done.returncode, 2, command + done.stdout + done.stderr)
+            self.assertIn("refused the push", done.stderr, command)
+
+    def test_unparseable_profile_refuses_commit_and_push(self):
+        """BUG-1810, REQ-1292: a broken profile never fails open on commit-guard or push-guard."""
+        repo = self.repo(profile="[git\ntrunk = \"main\"\n")
+        for guard, command in (("commit-guard", "git commit -m x"), ("push-guard", "git push origin work")):
+            done = repo.guard(guard, command=command)
+            self.assertEqual(done.returncode, 2, guard + done.stdout + done.stderr)
+            self.assertIn("doesn't parse", done.stderr, guard)
+
+    def test_unexpected_meow_scm_exit_fails_closed(self):
+        """BUG-1810, REQ-1314: an unexpected meow-scm exit code refuses the push instead of passing."""
+        repo = self.repo()
+        repo.commit(f"fix: good message\n\n{SIGNED_OFF}")
+        broken = Path(repo.tmp.name) / "broken-scm"
+        broken.write_text("#!/bin/sh\nexit 2\n", encoding="utf-8")
+        broken.chmod(0o755)
+        done = repo.guard("push-guard", scm=broken)
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertIn("exited 2", done.stderr)
+
+    def test_hooks_do_not_gate_git_guards_behind_narrow_if_filters(self):
+        """BUG-1810, REQ-1292, REQ-2710: commit-guard and push-guard run on git -C and git -c too."""
+        hooks = json.loads((UNIT / "hooks" / "hooks.json").read_text(encoding="utf-8"))
+        entries = hooks["hooks"]["PreToolUse"][0]["hooks"]
+        for guard in ("commit-guard", "push-guard"):
+            matching = [h for h in entries if guard in h["command"]]
+            self.assertTrue(matching, f"{guard} missing from hooks.json")
+            self.assertTrue(
+                any("if" not in h for h in matching),
+                f"{guard} is gated behind narrow `if` filters that skip `git -C`/`git -c`",
+            )
+
 
 
 class Launcher(unittest.TestCase):

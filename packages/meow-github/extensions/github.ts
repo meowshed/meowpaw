@@ -64,7 +64,7 @@ export default async function (pi: ExtensionAPI) {
 
   /** The person's answer about one irreversible call, as a reason to block. */
   async function irreversible(command: string, ctx: { hasUI: boolean; ui: { confirm(q: string): Promise<boolean> } }): Promise<string | undefined> {
-    if (!ctx.hasUI || !/\b(?:gh|meow-github)\s/.test(command)) return undefined;
+    if (!ctx.hasUI || !/\b(?:gh|meow-github|paw)(?:\.exe)?\b/i.test(command)) return undefined;
 
     const { stdout } = await runGuard(
       join(binDir, "meow-github"), ["irreversible-guard"],

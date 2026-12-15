@@ -2,7 +2,7 @@
 id: SPC-1240
 artifact: spec
 status: live
-revised: 2026-12-06
+revised: 2026-12-13
 states:
   [
     REQ-1426,
@@ -151,7 +151,10 @@ still have changed the tree (REQ-2728).
 Where a blocking hook's launcher finds no binary for the machine, it denies
 with exit 2, and its reason names the unit, the machine's system and
 processor, and the command that installs the shared binary,
-`claude plugin install meow-core@meowpaw` (REQ-1426). It never reports the
+`claude plugin install meow-core@meowpaw` (REQ-1426). On a Claude Code older
+than the unit's `requires.toml` names, a blocking guard subcommand likewise
+stops with exit 2 after printing both versions, while non-hook commands exit 3
+(REQ-1738). It never reports the
 check as unrun and lets the call through, because a guard that lets a call
 through for a missing binary lets through the call it exists to stop. A
 launcher with no binary can't tell which call its program would have let

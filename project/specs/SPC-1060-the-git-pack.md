@@ -2,7 +2,7 @@
 id: SPC-1060
 artifact: spec
 status: live
-revised: 2026-12-06
+revised: 2026-12-13
 states:
   [
     REQ-0079,
@@ -99,33 +99,34 @@ the table of keys SPC-1080 states.
 
 ### The hooks
 
-Each hook is a `PreToolUse` command hook on the shell tool, matched by an `if`
-rule to its own command: `git commit` for the first, `git push` for the
-second. A hook blocks by exiting with status 2 and writing its reason to
-standard error, which reaches the model as the reason the command didn't run,
-and lets the command through by exiting 0.
+Each hook is a `PreToolUse` command hook on the shell tool. A hook blocks by
+exiting with status 2 and writing its reason to standard error, which reaches
+the model as the reason the command didn't run, and lets the command through
+by exiting 0.
 
-Claude Code runs a hook whenever it can't tell which commands a shell input
-runs, such as one holding `$()` or `$VAR`, so the `if` rule is a filter and
-never a promise. Each guard reads the command from the hook's input, and where
-the command doesn't run `git commit` or `git push` it checks nothing and says
-so. The scan errs towards finding the command: text that only mentions
-`git commit` inside quotes counts. Where the command runs git in another
-directory, through `cd <dir>` or `git -C <dir>`, the guard judges that
-directory's repository and branch, and it judges the session's directory where
-the named one doesn't exist.
+Each guard parses the command from the hook's input with the shared shell
+tokeniser, checking every `git commit` or `git push` invocation in the
+command across subshells, pipelines and global options such as `-C`, `-c`,
+`--git-dir` and path-qualified `git`. Where the command runs none, it checks
+nothing and says so. Where the command runs git in another directory, through
+`cd <dir>` or `git -C <dir>`, the guard judges that directory's repository
+and branch while keeping a subshell's `cd` scoped to its subshell, and it
+judges the session's directory where the named one doesn't exist. Where
+`.meowpaw/profile.toml` fails to parse, both guards refuse the command rather
+than letting it through.
 
 ### On commit
 
 `commit-guard` blocks when the current branch is the declared trunk, naming the
-trunk and saying to take a branch. Where no trunk is declared it blocks
-nothing.
+trunk and saying to take a branch. Where no trunk is declared and the profile
+parses, it blocks nothing.
 
 ### On push
 
 `push-guard` reads every commit the push would publish: each commit reachable
-from the current head that no remote-tracking branch already has. For each
-one:
+from each explicit source refspec the push names, or from the current head
+where the command names none, that no remote-tracking branch already has. For
+each one:
 
 - It passes the commit's full message to `meow-scm check-message`. A failure
   blocks the push, naming the commit, its subject and each line `meow-scm`

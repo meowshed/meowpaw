@@ -66,7 +66,7 @@ class Launcher:
         (self.unit / "requires.toml").write_text(f'claude_code = "{claude_code}"\n', encoding="utf-8")
 
     def run(self, *args):
-        return subprocess.run([str(self.launcher), *args], capture_output=True, text=True, env=self.env)
+        return subprocess.run([str(self.launcher), *args], input="", capture_output=True, text=True, env=self.env)
 
 
 class Stop(unittest.TestCase):
@@ -105,6 +105,25 @@ class Stop(unittest.TestCase):
         finished = done.run("check")
         self.assertIn("the-binary-ran", finished.stdout)
         self.assertIn("unknown", finished.stderr + finished.stdout)
+
+    def test_an_older_platform_denies_blocking_guard_subcommands_with_exit_2(self):
+        """BUG-1810, REQ-1738, REQ-2710: on an older platform, blocking guard
+        subcommands fail closed with exit 2 while CLI subcommands keep exit 3."""
+        for unit, guard, cli in (
+            ("meow-git", "commit-guard", "restack"),
+            ("meow-github", "governance-guard", "history"),
+            ("meow-loop", "guard", "purge"),
+            ("meow-prose-gate", "check", None),
+            ("meow-unattended", "guard", "plan"),
+        ):
+            with self.subTest(unit=unit):
+                done = self.launcher(source=unit, reported="2.1.200")
+                blocked = done.run(guard)
+                self.assertEqual(blocked.returncode, 2, blocked.stdout + blocked.stderr)
+                self.assertIn("2.1.200", blocked.stderr)
+                if cli is not None:
+                    cli_done = done.run(cli)
+                    self.assertEqual(cli_done.returncode, 3, cli_done.stdout + cli_done.stderr)
 
     def test_every_binary_unit_ships_the_stop(self):
         """REQ-1738: every unit with a launcher reads the platform version its requires.toml names."""

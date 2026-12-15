@@ -96,6 +96,17 @@ mod rust;
 mod scheme;
 #[cfg(feature = "scm")]
 mod scm;
+#[cfg(any(
+    feature = "git",
+    feature = "github",
+    feature = "unattended",
+    feature = "loop"
+))]
+#[cfg_attr(
+    not(any(feature = "git", feature = "github", feature = "loop")),
+    allow(dead_code)
+)]
+mod shell;
 #[cfg(feature = "starlark")]
 mod starlark;
 #[cfg(any(feature = "typescript", feature = "python"))]

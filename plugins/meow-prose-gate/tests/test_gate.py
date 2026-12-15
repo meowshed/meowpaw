@@ -167,8 +167,11 @@ GATED = {
     "gh pr edit": ('gh pr edit 5 --body "This is no silver bullet for slow pages."', "P1", "silver bullet"),
     "gh pr comment": ('gh pr comment 5 --body "Let us circle back after the release."', "P1", "circle back"),
     "gh pr review": ('gh pr review 5 --comment -b "A deep dive into the cache shows two misses."', "P1", "deep dive"),
+    "gh pr merge": ('gh pr merge 5 --squash --body "A silver bullet for slow pages."', "P1", "silver bullet"),
+    "gh pr close": ('gh pr close 5 --comment "Let us circle back after the release."', "P1", "circle back"),
     "gh issue edit": ('gh issue edit 7 --body "__Steps__:\n\nRun the server twice."', "P2", "__Steps__:"),
     "gh issue comment": ('gh issue comment 7 -b "The retry is under the hood of the worker."', "P1", "under the hood"),
+    "gh issue close": ('gh issue close 7 --comment "A deep dive showed the cache missed."', "P1", "deep dive"),
     "gh release create": ('gh release create v1.2.0 --title "1.2.0" --notes "Caching was the low-hanging fruit."', "P1", "low-hanging fruit"),
     "gh release edit": ('gh release edit v1.2.0 -n "A game changer for slow pages."', "P1", "game changer"),
     "gh -R": ('gh -R o/r pr create --title "Cache pages" --body "the low-hanging fruit"', "P1", "low-hanging fruit"),
@@ -202,11 +205,20 @@ class EveryGatedCommand(unittest.TestCase):
     def test_gh_pr_review(self):
         self.assert_blocks(*GATED["gh pr review"])
 
+    def test_gh_pr_merge(self):
+        self.assert_blocks(*GATED["gh pr merge"])
+
+    def test_gh_pr_close(self):
+        self.assert_blocks(*GATED["gh pr close"])
+
     def test_gh_issue_edit(self):
         self.assert_blocks(*GATED["gh issue edit"])
 
     def test_gh_issue_comment(self):
         self.assert_blocks(*GATED["gh issue comment"])
+
+    def test_gh_issue_close(self):
+        self.assert_blocks(*GATED["gh issue close"])
 
     def test_gh_release_create(self):
         self.assert_blocks(*GATED["gh release create"])

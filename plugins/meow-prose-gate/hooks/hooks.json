@@ -36,6 +36,18 @@
           },
           {
             "type": "command",
+            "if": "Bash(gh pr merge *)",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/bin/meow-prose-gate check",
+            "timeout": 120
+          },
+          {
+            "type": "command",
+            "if": "Bash(gh pr close *)",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/bin/meow-prose-gate check",
+            "timeout": 120
+          },
+          {
+            "type": "command",
             "if": "Bash(gh issue create *)",
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/bin/meow-prose-gate check",
             "timeout": 120
@@ -49,6 +61,12 @@
           {
             "type": "command",
             "if": "Bash(gh issue comment *)",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/bin/meow-prose-gate check",
+            "timeout": 120
+          },
+          {
+            "type": "command",
+            "if": "Bash(gh issue close *)",
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/bin/meow-prose-gate check",
             "timeout": 120
           },

@@ -273,10 +273,11 @@ fn problems_by(
             "the body follows the subject with no empty line between them".into(),
         ));
     }
+    let trailers = trailer_block(message);
     for trailer in &found.trailers {
         let pattern = Regex::new(&format!(r"^{}: \S", regex::escape(trailer)))
             .expect("a trailer pattern compiles");
-        if !lines[1..].iter().any(|line| pattern.is_match(line)) {
+        if !trailers.iter().any(|(_, line)| pattern.is_match(line)) {
             found_problems.push((
                 lines.len(),
                 "trailer".into(),
@@ -286,7 +287,7 @@ fn problems_by(
     }
     let person = Regex::new(PERSON).expect("the person pattern compiles");
     let mut first_sign_off = true;
-    for (number, line) in trailer_block(message) {
+    for (number, line) in trailers {
         let Some(parts) = person.captures(line) else {
             continue;
         };
@@ -677,6 +678,20 @@ mod tests {
                 .any(|line| line == "unknown key: commits.may_name"),
             "{:?}",
             found.profile
+        );
+    }
+
+    #[test]
+    fn a_required_trailer_in_the_body_does_not_satisfy_the_trailer_block() {
+        // BUG-1810, REQ-1314, REQ-2206: a Signed-off-by in the body cannot
+        // satisfy required trailers while skipping trailer-block sign-off checks.
+        let message = format!(
+            "fix: a change\n\nSigned-off-by: {ADA}\n\nA closing paragraph with no trailer.\n"
+        );
+        assert!(
+            rules(&message, &declared("")).contains(&"trailer".to_string()),
+            "{:?}",
+            problems(&message, &declared(""))
         );
     }
 }

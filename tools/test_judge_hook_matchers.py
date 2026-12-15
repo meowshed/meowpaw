@@ -17,8 +17,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 # The commands that publish text, and the wrappers one can hide in.
-PUBLISHING = ("git commit", "gh pr create", "gh pr edit", "gh pr comment", "gh pr review", "gh issue create",
-              "gh issue edit", "gh issue comment", "gh release create", "gh release edit")
+PUBLISHING = ("git commit", "gh pr create", "gh pr edit", "gh pr comment", "gh pr review", "gh pr merge",
+              "gh pr close", "gh issue create", "gh issue edit", "gh issue comment", "gh issue close",
+              "gh release create", "gh release edit")
 WRAPPERS = ("git -C", "git -c", "gh -R", "gh --repo")
 SHAPE = re.compile(r"^Bash\((.+) \*\)$")
 

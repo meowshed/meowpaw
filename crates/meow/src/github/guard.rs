@@ -12,7 +12,8 @@
 //! never the command, because a command can carry a token. For anything else
 //! it prints nothing and exits 0, so the platform's own rules decide.
 
-use super::request::{governance, path_of};
+use super::request::{governance, normalized_segments, path_of};
+use crate::shell::{EXPANDS, basename, command_of};
 use serde_json::{Value, json};
 use std::io::Read;
 
@@ -59,118 +60,20 @@ pub fn main() -> u8 {
     0
 }
 
-/// Marks, inside a word, a `$` or a backtick the shell expands, so a query the
-/// shell builds can be told from a GraphQL variable written in single quotes.
-const EXPANDS: char = '\u{1}';
-
-/// The command's words, grouped into the parts its separators divide it into.
-/// Quotes group words and are dropped, and a backslash outside single quotes
-/// keeps the next character as it is.
+/// The command's words, grouped into the simple commands its separators,
+/// subshells and command substitutions divide it into.
 fn parts(command: &str) -> Vec<Vec<String>> {
-    let mut parts = vec![Vec::new()];
-    let mut word = String::new();
-    let mut quoted = false;
-    let (mut single, mut double) = (false, false);
-    let mut chars = command.chars().peekable();
-    let end_word = |word: &mut String, quoted: &mut bool, parts: &mut Vec<Vec<String>>| {
-        if (!word.is_empty() || *quoted)
-            && let Some(part) = parts.last_mut()
-        {
-            part.push(std::mem::take(word));
-        }
-        *quoted = false;
-    };
-    while let Some(c) = chars.next() {
-        match c {
-            '\'' if !double => {
-                single = !single;
-                quoted = true;
-            }
-            '"' if !single => {
-                double = !double;
-                quoted = true;
-            }
-            // A backslash before a new line continues the line, as the shell
-            // reads it, so both go.
-            '\\' if !single => match chars.next() {
-                Some('\n') if !double => {}
-                Some(next) => word.push(next),
-                None => {}
-            },
-            '$' | '`' if !single => {
-                word.push(EXPANDS);
-                word.push(c);
-            }
-            c if single || double => word.push(c),
-            // `2>&1` and `&>` are redirects, not a command sent to the
-            // background.
-            '&' if word.ends_with(['>', '<']) || chars.peek() == Some(&'>') => word.push('&'),
-            c if c.is_whitespace() && c != '\n' => end_word(&mut word, &mut quoted, &mut parts),
-            ';' | '|' | '&' | '\n' => {
-                end_word(&mut word, &mut quoted, &mut parts);
-                if parts.last().is_some_and(|part| !part.is_empty()) {
-                    parts.push(Vec::new());
-                }
-            }
-            c => word.push(c),
-        }
-    }
-    end_word(&mut word, &mut quoted, &mut parts);
-    parts.retain(|part| !part.is_empty());
-    parts
-}
-
-fn assignment(word: &str) -> bool {
-    word.split_once('=').is_some_and(|(name, _)| {
-        !name.is_empty()
-            && name
-                .chars()
-                .next()
-                .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
-            && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
-    })
-}
-
-/// The shell words that can stand before a command and run it.
-const LEADS: [&str; 12] = [
-    "then", "do", "else", "elif", "if", "while", "until", "time", "!", "exec", "{", "nohup",
-];
-
-/// The words a part runs after any variable assignments, a leading `env` or
-/// `command` with its flags, and a shell word that runs what follows.
-fn command_of(part: &[String]) -> Vec<&str> {
-    let mut words = part.iter().map(String::as_str).peekable();
-    loop {
-        match words.peek() {
-            Some(w) if assignment(w) || LEADS.contains(w) => {
-                words.next();
-            }
-            Some(&"command") => {
-                words.next();
-                while words.peek().is_some_and(|w| w.starts_with('-')) {
-                    words.next();
-                }
-            }
-            Some(&"env") => {
-                words.next();
-                while words
-                    .peek()
-                    .is_some_and(|w| assignment(w) || w.starts_with('-'))
-                {
-                    words.next();
-                }
-            }
-            _ => break,
-        }
-    }
-    words.collect()
+    crate::shell::parts(command)
+        .into_iter()
+        .map(|part| part.words)
+        .collect()
 }
 
 /// The words after `gh` and its repository flag, where a part runs `gh`.
 fn gh_args(part: &[String]) -> Option<Vec<&str>> {
     let words = command_of(part);
     let (first, rest) = words.split_first()?;
-    if !(*first == "gh" || first.ends_with("/gh")) {
+    if !basename(first).eq_ignore_ascii_case("gh") {
         return None;
     }
     let mut rest = rest.to_vec();
@@ -178,7 +81,7 @@ fn gh_args(part: &[String]) -> Option<Vec<&str>> {
     while let Some(first) = rest.first() {
         if matches!(*first, "-R" | "--repo") && rest.len() > 1 {
             rest.drain(..2);
-        } else if first.starts_with("--repo=") {
+        } else if first.starts_with("--repo=") || (first.starts_with("-R") && first.len() > 2) {
             rest.remove(0);
         } else {
             break;
@@ -317,7 +220,15 @@ fn api_call(args: &[&str]) -> Option<ApiCall> {
     } else {
         "a method other than GET".to_string()
     };
-    let graphql = path == "graphql" || path == "api/graphql";
+    let segments = normalized_segments(&endpoint);
+    let graphql = matches!(
+        segments
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>()
+            .as_slice(),
+        ["graphql"] | ["api", "graphql"]
+    );
     // A query from a file, from standard input or from the shell can't be
     // read here, so it is asked about as a mutation would be.
     let mutates = graphql
@@ -366,13 +277,25 @@ pub fn irreversible_main() -> u8 {
 /// as the command's verbs or the method and the endpoint; `None` otherwise.
 fn irreversible(part: &[String]) -> Option<String> {
     let words = command_of(part);
-    // The pack's own writes: `project`, `sync`, `upgrade` and `retire` without `--check`.
+    // The pack's own writes: `project`, `sync`, `upgrade` and `retire` without
+    // `--check`, whether run through `meow-github` or `paw github`.
     if let [
         first,
         verb @ ("project" | "sync" | "upgrade" | "retire"),
         rest @ ..,
     ] = words.as_slice()
-        && first.ends_with("meow-github")
+        && basename(first).eq_ignore_ascii_case("meow-github")
+        && !rest.contains(&"--check")
+    {
+        return Some(format!("meow-github {verb}"));
+    }
+    if let [
+        first,
+        "github",
+        verb @ ("project" | "sync" | "upgrade" | "retire"),
+        rest @ ..,
+    ] = words.as_slice()
+        && basename(first).eq_ignore_ascii_case("paw")
         && !rest.contains(&"--check")
     {
         return Some(format!("meow-github {verb}"));
@@ -407,7 +330,7 @@ fn irreversible(part: &[String]) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{governs, parts};
+    use super::{governs, irreversible, parts};
 
     #[test]
     fn a_part_is_read_after_its_assignments() {
@@ -424,5 +347,58 @@ mod tests {
                 Some("gh repo rename".to_string())
             ]
         );
+    }
+
+    #[test]
+    fn governance_guard_catches_subshells_wrappers_and_attached_repo() {
+        // BUG-1810, REQ-2576: subshells, command substitutions, env flags,
+        // timeout, attached -R, Windows gh.exe and dot segments all govern.
+        for command in [
+            "(gh repo delete o/r --yes)",
+            "echo $(gh secret set TOKEN)",
+            "echo `gh secret delete TOKEN`",
+            "env -u FOO gh repo delete o/r --yes",
+            "timeout 30 gh repo archive o/r",
+            "gh -Ro/r repo delete o/r --yes",
+            "C:\\Tools\\gh.exe secret set TOKEN",
+            "gh api -X POST repos/o/r/issues/../rulesets",
+            "gh api -X PUT repos/o/r/./branches/main/protection",
+            "gh api ./graphql -f query='mutation { deleteRepository }'",
+            "gh api x/../graphql -f query='mutation { deleteRepository }'",
+            "gh api GraphQL -f query='mutation { deleteRepository }'",
+        ] {
+            let found: Vec<String> = parts(command)
+                .iter()
+                .filter_map(|part| governs(part))
+                .collect();
+            assert!(!found.is_empty(), "missed governance command: {command}");
+        }
+    }
+
+    #[test]
+    fn irreversible_guard_catches_subshells_attached_repo_and_paw_github() {
+        // BUG-1810, REQ-1420: subshells, attached -R and the unified paw binary
+        // cannot bypass irreversible-guard.
+        for command in [
+            "(gh pr merge 12 --squash)",
+            "gh -Ro/r pr merge 12 --squash",
+            "paw github project ADR-0001",
+            "/usr/local/bin/paw github retire --base HEAD",
+            "paw.exe github sync ADR-0001",
+            "env -u FOO gh release create v1 x.zip",
+        ] {
+            let found: Vec<String> = parts(command)
+                .iter()
+                .filter_map(|part| irreversible(part))
+                .collect();
+            assert!(!found.is_empty(), "missed irreversible command: {command}");
+        }
+        for safe in ["paw github project ADR-0001 --check", "paw github history"] {
+            let found: Vec<String> = parts(safe)
+                .iter()
+                .filter_map(|part| irreversible(part))
+                .collect();
+            assert!(found.is_empty(), "false positive on {safe}: {found:?}");
+        }
     }
 }
