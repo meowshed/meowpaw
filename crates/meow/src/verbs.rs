@@ -216,6 +216,12 @@ fn split_segments(command: &str) -> Vec<String> {
                         current.push(next);
                     }
                 }
+                '&' if current.ends_with('>')
+                    || current.ends_with('<')
+                    || chars.peek() == Some(&'>') =>
+                {
+                    current.push(c);
+                }
                 '&' | '|' | ';' | '\n' => {
                     let trimmed = current.trim();
                     if !trimmed.is_empty() {
@@ -234,7 +240,7 @@ fn split_segments(command: &str) -> Vec<String> {
     segments
 }
 
-/// Tokenizes one shell segment into unquoted words.
+/// Tokenises one shell segment into unquoted words.
 fn shell_words(segment: &str) -> Vec<String> {
     let mut words = Vec::new();
     let mut current = String::new();
@@ -382,26 +388,29 @@ fn machine_path(root: &Path, command: &str) -> Option<String> {
         let path = Path::new(&word);
         let is_sep = word.contains('/') || (cfg!(windows) && word.contains('\\'));
         let outside = if path.is_absolute() {
-            let in_lex = lexical(path).is_some_and(|r| r.starts_with(&root_lex));
-            let in_canon = root_canon.as_ref().is_some_and(|rc| {
-                path.canonicalize()
-                    .ok()
-                    .or_else(|| lexical(path))
-                    .is_some_and(|r| r.starts_with(rc))
-            });
-            !in_lex && !in_canon
+            if let (Some(rc), Ok(target)) = (root_canon.as_ref(), path.canonicalize()) {
+                !target.starts_with(rc)
+            } else {
+                let in_lex = lexical(path).is_some_and(|r| r.starts_with(&root_lex));
+                let in_canon = root_canon
+                    .as_ref()
+                    .is_some_and(|rc| lexical(path).is_some_and(|r| r.starts_with(rc)));
+                !in_lex && !in_canon
+            }
         } else if is_sep {
             if lexical(path).is_none() {
                 true
             } else {
                 let joined = root.join(path);
-                std::fs::read_link(&joined).is_ok()
-                    && root_canon.as_ref().is_some_and(|rc| {
-                        joined
-                            .canonicalize()
-                            .ok()
-                            .is_none_or(|target| !target.starts_with(rc))
-                    })
+                let canon_escapes = root_canon.as_ref().is_some_and(|rc| {
+                    joined
+                        .canonicalize()
+                        .ok()
+                        .is_some_and(|t| !t.starts_with(rc))
+                });
+                let dangling_symlink =
+                    std::fs::read_link(&joined).is_ok() && joined.canonicalize().is_err();
+                canon_escapes || dangling_symlink
             }
         } else {
             false
@@ -1028,15 +1037,15 @@ fn signal_code(_: std::process::ExitStatus) -> i32 {
     -1
 }
 
-/// The terminating signal number if `code` represents a stage killed by a
-/// signal (either negative `-sig` from `wait` or `/bin/sh` convention `128+sig`
-/// for `SIGINT`/`SIGTERM`, BUG-1840, REQ-2969).
+/// The terminating signal number if `code` represents a stage interrupted by
+/// `SIGINT` or `SIGTERM` (either negative `-sig` from `wait` or `/bin/sh`
+/// convention `128+sig`, BUG-1840, REQ-2969). Crash signals and Windows
+/// NTSTATUS exit codes remain failures rather than interruptions.
 fn interrupted_signal(code: i32) -> Option<i32> {
     match code {
         c if c == -SIGINT || c == -SIGTERM => Some(-c),
         130 => Some(SIGINT),
         143 => Some(SIGTERM),
-        c if c < 0 => Some(-c),
         _ => None,
     }
 }

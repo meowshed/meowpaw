@@ -453,3 +453,196 @@ fn verbs_signal_exit_130_and_machine_path_env_prefix() {
         said(&out2)
     );
 }
+
+/// BUG-1840: grouped requirement files with fenced code blocks close their
+/// fences cleanly so subsequent `## REQ-NNNN` parts remain visible and approvable.
+#[test]
+fn grouped_requirements_with_fenced_code_blocks_close_fences() {
+    let dir = base_repo("grouped-fenced", "");
+    write(
+        &dir.0,
+        "project/requirements/topic.md",
+        "---\nid: topic\nartifact: requirements\nstatus: live\nrevised: 2026-01-01\n---\n\n\
+         # Topic\n\n\
+         ## REQ-0001\n\n\
+         - status: approved\n\
+         - revised: 2026-01-01\n\
+         - topic: topic\n\
+         - class: functional\n\
+         - verification: static\n\
+         - elaborates: RES-0001\n\n\
+         The tool MUST handle fenced examples.\n\n\
+         ```toml\n\
+         ## REQ-9999\n\
+         key = \"value\"\n\
+         ```\n\n\
+         ## REQ-0002\n\n\
+         - status: draft\n\
+         - revised: 2026-01-01\n\
+         - topic: topic\n\
+         - class: functional\n\
+         - verification: static\n\
+         - elaborates: RES-0001\n\n\
+         The tool MUST parse the next requirement after a fenced block.\n",
+    );
+    let shown = paw(&dir.0, &["record", "show", "REQ-0002"]);
+    assert_eq!(shown.status.code(), Some(0), "{}", said(&shown));
+    assert!(said(&shown).contains("REQ-0002"), "{}", said(&shown));
+    let approved = paw(&dir.0, &["record", "approve", "REQ-0002"]);
+    assert_eq!(approved.status.code(), Some(0), "{}", said(&approved));
+    let updated = std::fs::read_to_string(dir.0.join("project/requirements/topic.md")).unwrap();
+    assert_eq!(
+        updated.matches("- status: approved").count(),
+        2,
+        "{updated}"
+    );
+}
+
+/// BUG-1840, REQ-5708: `paw approve` reports unavailable checks and refuses to
+/// mutate a draft when a required kind (such as specification) is disabled.
+#[test]
+fn approve_reports_unavailable_checks_when_specification_disabled() {
+    let dir = base_repo(
+        "approve-spec-disabled",
+        "[record.specification]\nenabled = false\n",
+    );
+    write(
+        &dir.0,
+        "project/adrs/ADR-0020-choice.md",
+        "---\nid: ADR-0020\nartifact: adr\nstatus: draft\nrevised: 2026-01-01\naddresses: [REQ-0001]\n---\n\n\
+         # 20. Choice\n\n## Decision\n\nKeep it.\n\n## Why\n\nSimple.\n\n## Alternatives\n\n\
+         | Option | Why it lost |\n| --- | --- |\n| Other | Slower. |\n\n\
+         ## What it costs\n\nLow.\n\n## What would reverse it\n\n\
+         New evidence.\n\n## Consequences\n\nNone.\n\n## How I will know it was realised\n\n\
+         Test passes.\n\n## What this does not settle\n\nNothing.\n\n## Plan\n\n1. Step.\n",
+    );
+    let done = paw(&dir.0, &["record", "approve", "ADR-0020"]);
+    let text = said(&done);
+    assert_eq!(done.status.code(), Some(3), "{text}");
+    assert!(text.contains("unavailable:"), "{text}");
+    let body = std::fs::read_to_string(dir.0.join("project/adrs/ADR-0020-choice.md")).unwrap();
+    assert!(body.contains("status: draft"), "draft was mutated: {body}");
+}
+
+/// BUG-1840, REQ-2946: `verbs doctor` does not treat `2>&1` redirection as a
+/// missing `1` binary, and catches symlink-directory `machine_path` escapes.
+#[test]
+fn verbs_doctor_ignores_fd_redirection_and_catches_symlink_machine_path() {
+    let dir = Dir::new("verbs-redir");
+    git(&dir.0, &["init", "-q", "--template="]);
+    write(
+        &dir.0,
+        ".meowpaw/profile.toml",
+        "[stages]\nformat = \"true\"\nlint = \"true\"\ncheck = \"true\"\ntest = \"true 2>&1\"\nbuild = \"true\"\n",
+    );
+    let out = paw(&dir.0, &["verbs", "doctor"]);
+    let text = said(&out);
+    assert_eq!(out.status.code(), Some(0), "{text}");
+    assert!(!text.contains("runs 1"), "{text}");
+
+    #[cfg(unix)]
+    {
+        let outside = Dir::new("verbs-outside");
+        write(&outside.0, "tool", "#!/bin/sh\n");
+        let repo = Dir::new("verbs-symlink-dir");
+        git(&repo.0, &["init", "-q", "--template="]);
+        std::os::unix::fs::symlink(&outside.0, repo.0.join("ext")).unwrap();
+        write(
+            &repo.0,
+            ".meowpaw/profile.toml",
+            "[stages]\nlint = \"true\"\n",
+        );
+        write(
+            &repo.0,
+            ".meowpaw/profile.local.toml",
+            "[stages]\nlint = \"./ext/tool\"\n",
+        );
+        let status = paw(&repo.0, &["verbs", "status"]);
+        assert!(
+            said(&status).contains("./ext/tool"),
+            "symlink dir escaped machine_path: {}",
+            said(&status)
+        );
+    }
+}
+
+/// BUG-1840, REQ-1556: `onboarding remove` allows `./`-prefixed in-repo files
+/// while refusing symlinks pointing outside the repository.
+#[test]
+fn onboarding_remove_allows_dot_slash_and_blocks_symlink_escape() {
+    let dir = base_repo("onboard-dotslash", "");
+    write(&dir.0, "docs/old.md", "legacy\n");
+    write(
+        &dir.0,
+        "project/onboarding.md",
+        "---\nid: onboarding\nartifact: onboarding\nstatus: approved\nrevised: 2026-01-01\n---\n\n\
+         # Onboarding\n\n## Verbs\n\nNone.\n\n## Conventions\n\nNone.\n\n\
+         ## Documents\n\n\
+         | Document | Outcome | Destination |\n\
+         | --- | --- | --- |\n\
+         | ./docs/old.md | discarded | none |\n\n\
+         ## Gaps\n\nNone.\n\n## Adoption\n\n1. Done.\n",
+    );
+    let done = paw(&dir.0, &["record", "onboarding", "remove"]);
+    assert_eq!(done.status.code(), Some(0), "{}", said(&done));
+    assert!(!dir.0.join("docs/old.md").exists());
+}
+
+/// BUG-1840, REQ-3176: `paw check frozen` catches an approved standalone
+/// requirement moved into a grouped topic file and modified.
+#[test]
+fn frozen_catches_standalone_to_grouped_move() {
+    let dir = base_repo("frozen-standalone-to-grouped", "");
+    write(
+        &dir.0,
+        "project/requirements/REQ-0002-solo.md",
+        "---\nid: REQ-0002\nartifact: requirement\nstatus: approved\nrevised: 2026-01-01\n\
+         topic: topic\nclass: functional\nverification: static\nelaborates: RES-0001\n---\n\n\
+         # REQ-0002\n\nThe tool MUST keep original wording.\n",
+    );
+    git(&dir.0, &["add", "."]);
+    git(
+        &dir.0,
+        &[
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.com",
+            "commit",
+            "-q",
+            "-m",
+            "seed",
+        ],
+    );
+    std::fs::remove_file(dir.0.join("project/requirements/REQ-0002-solo.md")).unwrap();
+    write(
+        &dir.0,
+        "project/requirements/topic.md",
+        "---\nid: topic\nartifact: requirements\nstatus: live\nrevised: 2026-01-01\n---\n\n\
+         # Topic\n\n\
+         ## REQ-0001\n\n\
+         - status: approved\n\
+         - revised: 2026-01-01\n\
+         - topic: topic\n\
+         - class: functional\n\
+         - verification: static\n\
+         - elaborates: RES-0001\n\n\
+         The system MUST work.\n\n\
+         ## REQ-0002\n\n\
+         - status: approved\n\
+         - revised: 2026-01-01\n\
+         - topic: topic\n\
+         - class: functional\n\
+         - verification: static\n\
+         - elaborates: RES-0001\n\n\
+         The tool MUST silently change its approved wording.\n",
+    );
+    let done = paw(&dir.0, &["record", "check", "frozen", "--base", "HEAD"]);
+    let text = said(&done);
+    assert_ne!(
+        done.status.code(),
+        Some(0),
+        "missed standalone->grouped edit: {text}"
+    );
+    assert!(text.contains("REQ-0002"), "{text}");
+}

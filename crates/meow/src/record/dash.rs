@@ -505,6 +505,7 @@ fn watch(
         if let Some(common_dir) = git_path("--git-common-dir")
             && common_dir != git_dir
         {
+            let _ = watcher.watch(&common_dir, RecursiveMode::NonRecursive);
             let common_refs = common_dir.join("refs");
             if common_refs.is_dir() {
                 let _ = watcher.watch(&common_refs, RecursiveMode::Recursive);
@@ -584,6 +585,7 @@ struct Screen {
     stale: bool,
     polling: bool,
     colour: bool,
+    detail_max_scroll: std::cell::Cell<usize>,
 }
 
 impl Screen {
@@ -607,8 +609,14 @@ impl Screen {
     }
 
     fn take(&mut self, snapshot: Snapshot) {
+        if snapshot.notice.is_some() && !self.stack.is_empty() {
+            self.snapshot = Some(snapshot);
+            self.stale = false;
+            return;
+        }
         let root_rows = snapshot.rows.clone();
         let wanted = self.filter.as_deref().unwrap_or("").to_lowercase();
+        let previous_depth = self.stack.len();
         if self.stack.is_empty() {
             self.stack.push(Level::List {
                 key: None,
@@ -681,15 +689,23 @@ impl Screen {
                         let Some(lines) = lines else {
                             break;
                         };
+                        let limit = self
+                            .detail_max_scroll
+                            .get()
+                            .max(lines.len().saturating_sub(1));
                         updated.push(Level::Detail {
                             source,
-                            scroll: scroll.min(lines.len().saturating_sub(1)),
+                            scroll: scroll.min(limit),
                             lines,
                         });
                     }
                 }
             }
             self.stack = updated;
+            if self.stack.len() < previous_depth {
+                self.filter = None;
+                self.clamp_selected();
+            }
         }
         self.snapshot = Some(snapshot);
         self.stale = false;
@@ -741,6 +757,8 @@ impl Screen {
                     self.help = false;
                 } else if self.stack.len() > 1 {
                     self.stack.pop();
+                    self.filter = None;
+                    self.clamp_selected();
                 } else {
                     self.filter = None;
                     self.clamp_selected();
@@ -765,8 +783,11 @@ impl Screen {
                 }
             }
             Some(Level::Detail { lines, scroll, .. }) => {
-                *scroll = (*scroll as isize + by).clamp(0, lines.len().saturating_sub(1) as isize)
-                    as usize;
+                let limit = self
+                    .detail_max_scroll
+                    .get()
+                    .max(lines.len().saturating_sub(1));
+                *scroll = (*scroll as isize + by).clamp(0, limit as isize) as usize;
             }
             None => {}
         }
@@ -777,9 +798,11 @@ impl Screen {
             return;
         };
         let visible = self.visible(rows);
-        let Some(row) = visible.get(*selected).copied().cloned() else {
+        if visible.is_empty() {
             return;
-        };
+        }
+        let idx = (*selected).min(visible.len().saturating_sub(1));
+        let row = visible[idx].clone();
         if !row.children.is_empty() {
             self.filter = None;
             self.stack.push(Level::List {
@@ -900,10 +923,18 @@ impl Screen {
             }
             Some(Level::Detail { lines, scroll, .. }) => {
                 let text: Vec<Line> = lines.iter().map(|l| Line::from(l.as_str())).collect();
+                let width = usize::from(body.width).max(1);
+                let visual: usize = lines
+                    .iter()
+                    .map(|l| l.chars().count().div_ceil(width).max(1))
+                    .sum();
+                let max_scroll = visual.saturating_sub(1);
+                self.detail_max_scroll.set(max_scroll);
+                let clamped = (*scroll).min(max_scroll);
                 frame.render_widget(
                     Paragraph::new(text)
                         .wrap(Wrap { trim: false })
-                        .scroll((*scroll as u16, 0)),
+                        .scroll((u16::try_from(clamped).unwrap_or(u16::MAX), 0)),
                     body,
                 );
             }
@@ -977,6 +1008,7 @@ fn run(terminal: &mut DefaultTerminal, view: &'static str) -> u8 {
         stale: false,
         polling,
         colour,
+        detail_max_scroll: std::cell::Cell::new(0),
     };
     let mut drawn: Option<Instant> = None;
     loop {

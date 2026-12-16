@@ -839,33 +839,43 @@ fn check_frozen(rest: &[String]) -> u8 {
                         })
                         .unwrap_or_default()
                 });
-                let found = if let Some(part_id) = &doc.part {
+                let within_prefix = format!("{}/", record.within.trim_end_matches('/'));
+                let kind_holds_candidate = |candidate: &str| {
+                    let rel = candidate.strip_prefix(&within_prefix).unwrap_or(candidate);
+                    let parent = rel.rsplit_once('/').map(|(p, _)| p).unwrap_or("");
+                    kind.holds(parent)
+                };
+                let prefix = format!("{id}-");
+                let standalone_hit = listed
+                    .iter()
+                    .find(|candidate| {
+                        candidate.as_str() != file
+                            && candidate.rsplit('/').next().is_some_and(|name| {
+                                name.starts_with(&prefix) && name.ends_with(".md")
+                            })
+                    })
+                    .and_then(|candidate| git_show(&mut base_files, candidate));
+                let found = if let Some(text) = standalone_hit {
+                    Some(text)
+                } else {
                     let mut hit = None;
                     for candidate in listed.iter() {
-                        if candidate == file || !candidate.ends_with(".md") {
+                        if candidate == file
+                            || !candidate.ends_with(".md")
+                            || !kind_holds_candidate(candidate)
+                        {
                             continue;
                         }
                         if let Some(whole) = git_show(&mut base_files, candidate)
                             && let Some((_, text)) = parts_of(&whole, &kind.artifact)
                                 .into_iter()
-                                .find(|(p, _)| p == part_id)
+                                .find(|(p, _)| p == id)
                         {
                             hit = Some(text);
                             break;
                         }
                     }
                     hit
-                } else {
-                    let prefix = format!("{id}-");
-                    listed
-                        .iter()
-                        .find(|candidate| {
-                            candidate.as_str() != file
-                                && candidate.rsplit('/').next().is_some_and(|name| {
-                                    name.starts_with(&prefix) && name.ends_with(".md")
-                                })
-                        })
-                        .and_then(|candidate| git_show(&mut base_files, candidate))
                 };
                 match found {
                     Some(text) => text,
@@ -1831,9 +1841,9 @@ fn parts_of(text: &str, artifact: &str) -> Vec<(String, String)> {
     let mut sections: Vec<(String, Vec<&str>)> = Vec::new();
     let mut fence: Option<(char, usize)> = None;
     for line in text.lines() {
-        if let Some((mark, len, has_info)) = fence_of(line) {
+        if let Some((mark, len, bare)) = fence_of(line) {
             match fence {
-                Some((open, open_len)) if open == mark && len >= open_len && !has_info => {
+                Some((open, open_len)) if open == mark && len >= open_len && bare => {
                     fence = None;
                 }
                 None => fence = Some((mark, len)),
@@ -1911,9 +1921,9 @@ fn with_part_field(text: &str, id: &str, key: &str, value: &str) -> Option<Strin
             }
             skip_continuations = false;
         }
-        if let Some((mark, len, has_info)) = fence_of(content) {
+        if let Some((mark, len, bare)) = fence_of(content) {
             match fence {
-                Some((open, open_len)) if open == mark && len >= open_len && !has_info => {
+                Some((open, open_len)) if open == mark && len >= open_len && bare => {
                     fence = None;
                 }
                 None => fence = Some((mark, len)),
@@ -1948,9 +1958,9 @@ fn without_part(text: &str, id: &str) -> String {
     let target_heading = format!("## {id}");
     for line in text.split_inclusive('\n') {
         let content = line.trim_end_matches(['\n', '\r']);
-        if let Some((mark, len, has_info)) = fence_of(content) {
+        if let Some((mark, len, bare)) = fence_of(content) {
             match fence {
-                Some((open, open_len)) if open == mark && len >= open_len && !has_info => {
+                Some((open, open_len)) if open == mark && len >= open_len && bare => {
                     fence = None;
                 }
                 None => fence = Some((mark, len)),
@@ -2895,9 +2905,15 @@ fn onboarding(rest: &[String]) -> u8 {
         if matches!(outcome.as_str(), "migrated" | "superseded" | "discarded") {
             let safe_rel = !path.is_empty()
                 && !Path::new(path).is_absolute()
+                && Path::new(path).components().all(|c| {
+                    matches!(
+                        c,
+                        std::path::Component::Normal(_) | std::path::Component::CurDir
+                    )
+                })
                 && Path::new(path)
                     .components()
-                    .all(|c| matches!(c, std::path::Component::Normal(_)));
+                    .any(|c| matches!(c, std::path::Component::Normal(_)));
             if !safe_rel {
                 refused.push(format!(
                     "{}:{line}: {path} lies outside the repository and can't be removed",
@@ -3308,13 +3324,25 @@ const VISION_WORDS: usize = 2000;
 /// The text with each fenced line blanked, so offsets and lines stay.
 fn without_fences(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
-    let mut inside = false;
+    let mut fence: Option<(char, usize)> = None;
     for line in text.split_inclusive('\n') {
-        let fence = line.trim_start().starts_with("```") || line.trim_start().starts_with("~~~");
-        if fence {
-            inside = !inside;
-        }
-        if fence || inside {
+        let content = line.trim_end_matches(['\n', '\r']);
+        let is_fence = if let Some((mark, len, bare)) = fence_of(content) {
+            match fence {
+                Some((open, open_len)) if open == mark && len >= open_len && bare => {
+                    fence = None;
+                    true
+                }
+                None => {
+                    fence = Some((mark, len));
+                    true
+                }
+                _ => false,
+            }
+        } else {
+            false
+        };
+        if is_fence || fence.is_some() {
             out.extend(line.chars().map(|c| if c == '\n' { '\n' } else { ' ' }));
         } else {
             out.push_str(line);
@@ -5527,15 +5555,11 @@ fn generate_index(record: &Record, k: usize) -> Option<String> {
             .or_default() += 1;
     }
     let counted: Vec<String> = statuses.iter().map(|(s, n)| format!("{n} {s}")).collect();
-    if counted.is_empty() {
-        out.push_str(&format!("{} in all.\n\n", count(docs.len(), &kind.name)));
-    } else {
-        out.push_str(&format!(
-            "{} in all: {}.\n\n",
-            count(docs.len(), &kind.name),
-            counted.join(", ")
-        ));
-    }
+    out.push_str(&format!(
+        "{} in all: {}.\n\n",
+        count(docs.len(), &kind.name),
+        counted.join(", ")
+    ));
     // A grouped kind lists its statements by topic with no padding, so the
     // index grows with what it lists and not with its longest line (ADR-4950).
     if kind.group.is_some() {
@@ -6051,8 +6075,11 @@ fn approve(rest: &[String]) -> u8 {
         }
     }
     let mut found = 0;
+    let mut unavailable = false;
     for check in CHECKS {
-        if unavailable_for(&record, check_needs(check)).is_some() {
+        if let Some(why) = unavailable_for(&record, check_needs(check)) {
+            say!("unavailable: {check}: {why}");
+            unavailable = true;
             continue;
         }
         for finding in run_check(check, &record, &root, &repository) {
@@ -6071,6 +6098,10 @@ fn approve(rest: &[String]) -> u8 {
             if found == 1 { "" } else { "s" }
         );
         return FOUND;
+    }
+    if unavailable {
+        say!("paw approve: a check couldn't run; nothing was changed");
+        return UNCHECKED;
     }
     for doc in &targets {
         let changed = match &doc.part {

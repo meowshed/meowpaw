@@ -347,34 +347,26 @@ mod tests {
         assert_eq!(scope(&parts, "."), "scope: .");
     }
 
-    /// BUG-1840: pre-release versions sort below their corresponding stable release.
+    /// BUG-1840: pre-release versions sort below their corresponding stable release
+    /// and follow SemVer 2.0.0 numeric/alphanumeric precedence without mutating process env.
     #[test]
     fn prerelease_sorts_below_stable_release() {
-        let root = std::env::temp_dir().join(format!("meow-semver-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        let unit = "meow-bug1840-semver-test";
-        let cache = root.join("plugins/cache/meowshed").join(unit);
-        for ver in ["1.0.0", "1.0.0-rc.1", "1.0.0-alpha.2"] {
-            let bin = cache.join(ver).join("bin").join(unit);
-            std::fs::create_dir_all(bin.parent().unwrap()).unwrap();
-            std::fs::write(&bin, "#!/bin/sh\n").unwrap();
-        }
-        let previous = std::env::var_os("CLAUDE_CONFIG_DIR");
-        // SAFETY: only this test reads CLAUDE_CONFIG_DIR in the detect unit tests.
-        unsafe { std::env::set_var("CLAUDE_CONFIG_DIR", &root) };
-        let picked = installed(unit);
-        match previous {
-            Some(v) => unsafe { std::env::set_var("CLAUDE_CONFIG_DIR", v) },
-            None => unsafe { std::env::remove_var("CLAUDE_CONFIG_DIR") },
-        }
-        let _ = std::fs::remove_dir_all(&root);
-        let picked = picked.expect("launcher found");
-        assert!(
-            picked
-                .to_string_lossy()
-                .contains(&format!("/1.0.0/bin/{unit}")),
-            "picked pre-release over stable: {}",
-            picked.display()
-        );
+        let mut versions = [
+            "1.0.0",
+            "1.0.0-rc.1",
+            "1.0.0-alpha.beta",
+            "1.0.0-alpha.11",
+            "1.0.0-alpha.2",
+            "1.0.0-alpha",
+            "1.0.0+build.42",
+        ];
+        versions.sort_by_key(|v| version_key(v));
+        assert_eq!(versions[0], "1.0.0-alpha");
+        assert_eq!(versions[1], "1.0.0-alpha.2");
+        assert_eq!(versions[2], "1.0.0-alpha.11");
+        assert_eq!(versions[3], "1.0.0-alpha.beta");
+        assert_eq!(versions[4], "1.0.0-rc.1");
+        assert_eq!(version_key("1.0.0"), version_key("1.0.0+build.42"));
+        assert!(version_key("1.0.0-rc.1") < version_key("1.0.0"));
     }
 }

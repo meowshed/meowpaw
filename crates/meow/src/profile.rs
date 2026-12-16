@@ -355,11 +355,12 @@ pub fn part_profile(root: &Path, part: &Part) -> PathBuf {
 
 /// The profile a part reads: the root's, with the part's own
 /// `.meowpaw/profile.toml` read over it where the part's directory holds one
-/// (REQ-3040). A key the part declares replaces the root's, and the part's
-/// stages are the ones it declares and never the root's. A `[record]` or
-/// `[parts]` in the part's profile is reported as an unknown key and the
-/// root's stands (REQ-3046). The tool reads both files itself and relies on no
-/// setting the platform inherits from a parent directory.
+/// (REQ-3040). A key the part declares replaces the root's; where the part
+/// declares its own `[stages]` or `[verbs]` table, those stages replace the
+/// root's, and where it declares none, the root's stages remain in effect. A
+/// `[record]` or `[parts]` in the part's profile is reported as an unknown key
+/// and the root's stands (REQ-3046). The tool reads both files itself and
+/// relies on no setting the platform inherits from a parent directory.
 pub fn read_part(root: &Path, part: &Part) -> Profile {
     let shared = read(root);
     let own = part_profile(root, part);

@@ -798,11 +798,12 @@ pub(crate) fn apply(root: &Path, fixes: &[Fix], mode: Mode) -> Vec<String> {
             (Mode::Check, Kind::Repair, _) => format!("finding: {at}"),
             (Mode::Fix, _, Safety::Unsafe) => format!("unsafe, not applied: {at}"),
             (Mode::Fix, _, Safety::Safe) => {
-                let Some(path) = contained_fix_path(root, &fix.path) else {
-                    lines.push(format!(
-                        "not applied, path lies outside the repository: {at}"
-                    ));
-                    continue;
+                let path = match contained_fix_path(root, &fix.path) {
+                    Ok(path) => path,
+                    Err(reason) => {
+                        lines.push(format!("not applied, {reason}: {at}"));
+                        continue;
+                    }
                 };
                 match std::fs::read_to_string(&path) {
                     Ok(text) if text.contains(&fix.from) => {
@@ -822,11 +823,13 @@ pub(crate) fn apply(root: &Path, fixes: &[Fix], mode: Mode) -> Vec<String> {
 }
 
 /// Resolves `raw` inside `root`, refusing absolute paths, `..` traversal,
-/// symlinks and any canonical path escaping `root` (BUG-1840, REQ-2430).
-fn contained_fix_path(root: &Path, raw: &str) -> Option<PathBuf> {
+/// symlinks and any canonical path escaping `root` (BUG-1840, REQ-2430), while
+/// preserving real I/O errors for missing in-repository files.
+fn contained_fix_path(root: &Path, raw: &str) -> Result<PathBuf, String> {
     use std::path::Component;
+    const OUTSIDE: &str = "path lies outside the repository";
     if raw.is_empty() {
-        return None;
+        return Err(OUTSIDE.to_string());
     }
     let rel = Path::new(raw);
     if rel.is_absolute()
@@ -837,17 +840,18 @@ fn contained_fix_path(root: &Path, raw: &str) -> Option<PathBuf> {
             )
         })
     {
-        return None;
+        return Err(OUTSIDE.to_string());
     }
     let joined = root.join(rel);
     if std::fs::read_link(&joined).is_ok() {
-        return None;
+        return Err(OUTSIDE.to_string());
     }
-    let root_canon = root.canonicalize().ok()?;
-    let target_canon = joined.canonicalize().ok()?;
-    target_canon
-        .starts_with(&root_canon)
-        .then_some(target_canon)
+    let root_canon = root.canonicalize().map_err(|e| e.to_string())?;
+    let target_canon = joined.canonicalize().map_err(|e| e.to_string())?;
+    if !target_canon.starts_with(&root_canon) {
+        return Err(OUTSIDE.to_string());
+    }
+    Ok(target_canon)
 }
 
 /// How a tool is told where to write.

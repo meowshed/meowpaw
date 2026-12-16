@@ -305,12 +305,17 @@ impl Declaration {
             return Vec::new();
         }
         let dir = kind.dir.value.trim_end_matches('/');
+        if !inside(dir) {
+            return Vec::new();
+        }
         std::iter::once(dir.to_string())
             .chain(
                 kind.areas
                     .value
                     .iter()
-                    .map(|area| format!("{dir}/{}", area.trim_end_matches('/'))),
+                    .map(|area| area.trim_end_matches('/'))
+                    .filter(|area| inside(area))
+                    .map(|area| format!("{dir}/{area}")),
             )
             .collect()
     }
