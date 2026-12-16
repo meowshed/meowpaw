@@ -96,6 +96,13 @@ fn refusals(kind: &Declared, connections: &[(String, String)]) -> Vec<String> {
             Some(_) => {}
         }
     }
+    let trimmed_dir = kind.dir.value.trim_end_matches('/');
+    if !inside(trimmed_dir) {
+        out.push(format!(
+            "record.{name}.dir: {} sits outside the record's root",
+            kind.dir.value
+        ));
+    }
     for area in kind.areas.value.iter().filter(|a| !inside(a)) {
         out.push(format!(
             "record.{name}.areas: {area} sits outside the kind's directory {}",
@@ -298,12 +305,17 @@ impl Declaration {
             return Vec::new();
         }
         let dir = kind.dir.value.trim_end_matches('/');
+        if !inside(dir) {
+            return Vec::new();
+        }
         std::iter::once(dir.to_string())
             .chain(
                 kind.areas
                     .value
                     .iter()
-                    .map(|area| format!("{dir}/{}", area.trim_end_matches('/'))),
+                    .map(|area| area.trim_end_matches('/'))
+                    .filter(|area| inside(area))
+                    .map(|area| format!("{dir}/{area}")),
             )
             .collect()
     }

@@ -416,11 +416,60 @@ fn in_directory(directory: &str, command: &str, several: bool) -> String {
     }
 }
 
-/// JSONC as JSON: comments and trailing commas outside strings removed, as
-/// the configuration files of several ecosystems allow them.
+/// JSONC as JSON: strips UTF-8 BOM, comments and trailing commas outside
+/// strings, as the configuration files of several ecosystems allow them.
 pub(crate) fn plain_json(text: &str) -> String {
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    // Pass 1: strip `//` and `/* ... */` comments outside strings, replacing
+    // block comments with whitespace so adjacent tokens never glue together.
     let chars: Vec<char> = text.chars().collect();
-    let mut out = String::with_capacity(text.len());
+    let mut no_comments = String::with_capacity(text.len());
+    let mut i = 0;
+    let mut in_string = false;
+    while i < chars.len() {
+        let c = chars[i];
+        let next = chars.get(i + 1).copied();
+        if in_string {
+            no_comments.push(c);
+            if c == '\\' {
+                if let Some(n) = next {
+                    no_comments.push(n);
+                    i += 1;
+                }
+            } else if c == '"' {
+                in_string = false;
+            }
+        } else if c == '"' {
+            in_string = true;
+            no_comments.push(c);
+        } else if c == '/' && next == Some('/') {
+            while i < chars.len() && chars[i] != '\n' {
+                i += 1;
+            }
+            continue;
+        } else if c == '/' && next == Some('*') {
+            i += 2;
+            let mut saw_newline = false;
+            while i < chars.len() && !(chars[i] == '*' && chars.get(i + 1) == Some(&'/')) {
+                if chars[i] == '\n' {
+                    no_comments.push('\n');
+                    saw_newline = true;
+                }
+                i += 1;
+            }
+            if !saw_newline {
+                no_comments.push(' ');
+            }
+            i += 2;
+            continue;
+        } else {
+            no_comments.push(c);
+        }
+        i += 1;
+    }
+    // Pass 2: drop trailing commas followed only by whitespace before `}` or `]`.
+    let chars: Vec<char> = no_comments.chars().collect();
+    let mut out = String::with_capacity(no_comments.len());
     let mut i = 0;
     let mut in_string = false;
     while i < chars.len() {
@@ -439,18 +488,6 @@ pub(crate) fn plain_json(text: &str) -> String {
         } else if c == '"' {
             in_string = true;
             out.push(c);
-        } else if c == '/' && next == Some('/') {
-            while i < chars.len() && chars[i] != '\n' {
-                i += 1;
-            }
-            continue;
-        } else if c == '/' && next == Some('*') {
-            i += 2;
-            while i < chars.len() && !(chars[i] == '*' && chars.get(i + 1) == Some(&'/')) {
-                i += 1;
-            }
-            i += 2;
-            continue;
         } else if c == ',' {
             let rest = chars[i + 1..].iter().find(|c| !c.is_whitespace());
             if !matches!(rest, Some('}') | Some(']')) {
@@ -761,7 +798,13 @@ pub(crate) fn apply(root: &Path, fixes: &[Fix], mode: Mode) -> Vec<String> {
             (Mode::Check, Kind::Repair, _) => format!("finding: {at}"),
             (Mode::Fix, _, Safety::Unsafe) => format!("unsafe, not applied: {at}"),
             (Mode::Fix, _, Safety::Safe) => {
-                let path = root.join(&fix.path);
+                let path = match contained_fix_path(root, &fix.path) {
+                    Ok(path) => path,
+                    Err(reason) => {
+                        lines.push(format!("not applied, {reason}: {at}"));
+                        continue;
+                    }
+                };
                 match std::fs::read_to_string(&path) {
                     Ok(text) if text.contains(&fix.from) => {
                         match std::fs::write(&path, text.replacen(&fix.from, &fix.to, 1)) {
@@ -777,6 +820,38 @@ pub(crate) fn apply(root: &Path, fixes: &[Fix], mode: Mode) -> Vec<String> {
         lines.push(line);
     }
     lines
+}
+
+/// Resolves `raw` inside `root`, refusing absolute paths, `..` traversal,
+/// symlinks and any canonical path escaping `root` (BUG-1840, REQ-2430), while
+/// preserving real I/O errors for missing in-repository files.
+fn contained_fix_path(root: &Path, raw: &str) -> Result<PathBuf, String> {
+    use std::path::Component;
+    const OUTSIDE: &str = "path lies outside the repository";
+    if raw.is_empty() {
+        return Err(OUTSIDE.to_string());
+    }
+    let rel = Path::new(raw);
+    if rel.is_absolute()
+        || rel.components().any(|c| {
+            matches!(
+                c,
+                Component::ParentDir | Component::RootDir | Component::Prefix(_)
+            )
+        })
+    {
+        return Err(OUTSIDE.to_string());
+    }
+    let joined = root.join(rel);
+    if std::fs::read_link(&joined).is_ok() {
+        return Err(OUTSIDE.to_string());
+    }
+    let root_canon = root.canonicalize().map_err(|e| e.to_string())?;
+    let target_canon = joined.canonicalize().map_err(|e| e.to_string())?;
+    if !target_canon.starts_with(&root_canon) {
+        return Err(OUTSIDE.to_string());
+    }
+    Ok(target_canon)
 }
 
 /// How a tool is told where to write.
@@ -1781,5 +1856,44 @@ mod tests {
             }
         }
         out
+    }
+
+    /// BUG-1840: `plain_json` handles UTF-8 BOM and trailing comma before comment.
+    #[test]
+    fn plain_json_handles_bom_and_trailing_comma_before_comment() {
+        let src = "\u{feff}{\n  \"a\": 1, // comment\n  \"b\": [2, /* block */ ]\n}\n";
+        let parsed: serde_json::Value =
+            serde_json::from_str(&plain_json(src)).unwrap_or_else(|e| {
+                panic!(
+                    "failed to parse plain_json output: {e}\n{}",
+                    plain_json(src)
+                )
+            });
+        assert_eq!(parsed["a"], 1);
+        assert_eq!(parsed["b"][0], 2);
+    }
+
+    /// BUG-1840, REQ-2430: `apply` refuses a fix path escaping the repository root.
+    #[test]
+    fn apply_refuses_path_escaping_repository() {
+        let parent = std::env::temp_dir().join(format!("meow-pack-escape-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&parent);
+        let root = parent.join("repo");
+        std::fs::create_dir_all(&root).unwrap();
+        let victim = parent.join("victim.txt");
+        std::fs::write(&victim, "original").unwrap();
+        let fix = Fix {
+            path: "../victim.txt".into(),
+            line: 1,
+            said: "escape".into(),
+            from: "original".into(),
+            to: "pwned".into(),
+            safety: Safety::Safe,
+            kind: Kind::Repair,
+        };
+        let notes = apply(&root, &[fix], Mode::Fix);
+        let content = std::fs::read_to_string(&victim).unwrap();
+        let _ = std::fs::remove_dir_all(&parent);
+        assert_eq!(content, "original", "apply wrote outside repo: {notes:?}");
     }
 }

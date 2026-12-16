@@ -179,16 +179,165 @@ fn resolve(root: &Path, scope: &Scope) -> Report {
     report
 }
 
-/// The word a command starts with, with its quotes taken off.
-fn first_word(command: &str) -> &str {
-    let command = command.trim_start();
-    match command.chars().next() {
-        Some(quote @ ('"' | '\'')) => {
-            let rest = &command[1..];
-            rest.split(quote).next().unwrap_or(rest)
+/// Splits a shell command line into segments separated by unquoted `&`, `|`,
+/// `;` or `\n`, respecting single quotes, double quotes and backslash escapes.
+fn split_segments(command: &str) -> Vec<String> {
+    let mut segments = Vec::new();
+    let mut current = String::new();
+    let mut chars = command.chars().peekable();
+    let mut quote: Option<char> = None;
+    while let Some(c) = chars.next() {
+        match quote {
+            Some('\'') => {
+                current.push(c);
+                if c == '\'' {
+                    quote = None;
+                }
+            }
+            Some('"') => {
+                current.push(c);
+                if c == '\\' {
+                    if let Some(next) = chars.next() {
+                        current.push(next);
+                    }
+                } else if c == '"' {
+                    quote = None;
+                }
+            }
+            Some(_) => {}
+            None => match c {
+                '\'' | '"' => {
+                    quote = Some(c);
+                    current.push(c);
+                }
+                '\\' => {
+                    current.push(c);
+                    if let Some(next) = chars.next() {
+                        current.push(next);
+                    }
+                }
+                '&' if current.ends_with('>')
+                    || current.ends_with('<')
+                    || chars.peek() == Some(&'>') =>
+                {
+                    current.push(c);
+                }
+                '&' | '|' | ';' | '\n' => {
+                    let trimmed = current.trim();
+                    if !trimmed.is_empty() {
+                        segments.push(trimmed.to_string());
+                    }
+                    current.clear();
+                }
+                _ => current.push(c),
+            },
         }
-        _ => command.split_whitespace().next().unwrap_or(""),
     }
+    let trimmed = current.trim();
+    if !trimmed.is_empty() {
+        segments.push(trimmed.to_string());
+    }
+    segments
+}
+
+/// Tokenises one shell segment into unquoted words.
+fn shell_words(segment: &str) -> Vec<String> {
+    let mut words = Vec::new();
+    let mut current = String::new();
+    let mut in_word = false;
+    let mut chars = segment
+        .trim_start_matches(['(', '{', ' ', '\t'])
+        .chars()
+        .peekable();
+    let mut quote: Option<char> = None;
+    while let Some(c) = chars.next() {
+        match quote {
+            Some('\'') => {
+                if c == '\'' {
+                    quote = None;
+                } else {
+                    current.push(c);
+                }
+            }
+            Some('"') => {
+                if c == '\\' {
+                    if let Some(next) = chars.next() {
+                        current.push(next);
+                    }
+                } else if c == '"' {
+                    quote = None;
+                } else {
+                    current.push(c);
+                }
+            }
+            Some(_) => {}
+            None => match c {
+                '\'' | '"' => {
+                    quote = Some(c);
+                    in_word = true;
+                }
+                '\\' => {
+                    in_word = true;
+                    if let Some(next) = chars.next() {
+                        current.push(next);
+                    }
+                }
+                c if c.is_whitespace() => {
+                    if in_word {
+                        words.push(std::mem::take(&mut current));
+                        in_word = false;
+                    }
+                }
+                _ => {
+                    in_word = true;
+                    current.push(c);
+                }
+            },
+        }
+    }
+    if in_word {
+        words.push(current);
+    }
+    words
+}
+
+fn is_env_assignment(word: &str) -> bool {
+    word.split_once('=').is_some_and(|(name, _)| {
+        !name.is_empty()
+            && !name.contains('/')
+            && !name.contains('\\')
+            && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+    })
+}
+
+/// The executable word of one shell segment, skipping leading `VAR=val`
+/// assignments and `env` wrappers (with `-u`/`-C`/`-S` flags and assignments).
+fn segment_command(segment: &str) -> Option<String> {
+    let words = shell_words(segment);
+    let mut i = 0;
+    while i < words.len() && is_env_assignment(&words[i]) {
+        i += 1;
+    }
+    if words.get(i).map(String::as_str) == Some("env") {
+        i += 1;
+        while i < words.len() {
+            let w = words[i].as_str();
+            if w == "--" {
+                i += 1;
+                break;
+            }
+            if matches!(w, "-u" | "-C" | "-S" | "--unset" | "--chdir") {
+                i += 2;
+                continue;
+            }
+            if w.starts_with('-') || is_env_assignment(w) {
+                i += 1;
+                continue;
+            }
+            break;
+        }
+    }
+    words.get(i).cloned()
 }
 
 /// Where `path` points once its `.` and `..` components are applied, or
@@ -217,22 +366,57 @@ fn lexical(path: &Path) -> Option<std::path::PathBuf> {
     Some(out)
 }
 
-/// The first word of a command, where it names a place on this machine and not
-/// a tool the toolchain provides: it starts with `~` or `$HOME`, or is a path
-/// that resolves outside the repository, however it is quoted or written with
-/// `..` (REQ-2946).
-fn machine_path<'a>(root: &Path, command: &'a str) -> Option<&'a str> {
-    let word = first_word(command);
-    if word.starts_with('~') || word.starts_with("$HOME") || word.starts_with("${HOME}") {
-        return Some(word);
+/// The first executable word of any segment in `command` that names a place on
+/// this machine rather than a tool the toolchain provides: it starts with `~`,
+/// `$HOME`, `${HOME}` or `%USERPROFILE%`, or resolves outside the repository
+/// however it is quoted, prefixed with `VAR=val`/`env`, or written with `..`
+/// (REQ-2946, BUG-1840).
+fn machine_path(root: &Path, base: &Path, command: &str) -> Option<String> {
+    let root_lex = lexical(root).unwrap_or_else(|| root.to_path_buf());
+    let root_canon = root.canonicalize().ok();
+    for segment in split_segments(command) {
+        let Some(word) = segment_command(&segment) else {
+            continue;
+        };
+        if word.starts_with('~')
+            || word.starts_with("$HOME")
+            || word.starts_with("${HOME}")
+            || word.to_ascii_uppercase().starts_with("%USERPROFILE%")
+        {
+            return Some(word);
+        }
+        let path = Path::new(&word);
+        let is_sep = word.contains('/') || (cfg!(windows) && word.contains('\\'));
+        let outside = if path.is_absolute() {
+            if let (Some(rc), Ok(target)) = (root_canon.as_ref(), path.canonicalize()) {
+                !target.starts_with(rc)
+            } else {
+                let in_lex = lexical(path).is_some_and(|r| r.starts_with(&root_lex));
+                let in_canon = root_canon
+                    .as_ref()
+                    .is_some_and(|rc| lexical(path).is_some_and(|r| r.starts_with(rc)));
+                !in_lex && !in_canon
+            }
+        } else if is_sep {
+            let joined = base.join(path);
+            let lex_outside = lexical(&joined).is_none_or(|r| !r.starts_with(&root_lex));
+            let canon_escapes = root_canon.as_ref().is_some_and(|rc| {
+                joined
+                    .canonicalize()
+                    .ok()
+                    .is_some_and(|t| !t.starts_with(rc))
+            });
+            let dangling_symlink =
+                std::fs::read_link(&joined).is_ok() && joined.canonicalize().is_err();
+            lex_outside || canon_escapes || dangling_symlink
+        } else {
+            false
+        };
+        if outside {
+            return Some(word);
+        }
     }
-    let path = Path::new(word);
-    let outside = if path.is_absolute() {
-        lexical(path).is_none_or(|resolved| !resolved.starts_with(root))
-    } else {
-        word.contains('/') && lexical(path).is_none()
-    };
-    outside.then_some(word)
+    None
 }
 
 /// Lets the personal profile's stages replace the shared ones on this machine
@@ -298,13 +482,28 @@ fn apply_personal(root: &Path, beside: &Path, report: &mut Report) {
                     },
                 };
                 *entry = match personal {
-                    Entry::Resolved { command, .. } if machine_path(root, &command).is_some() => {
-                        let word = machine_path(root, &command).unwrap_or_default();
-                        Entry::Unresolved {
-                            kind: "machine path",
-                            detail: format!(
-                                "{PERSONAL} runs {word}, a path on this machine; name the tool through the project's toolchain declaration"
-                            ),
+                    Entry::Resolved {
+                        command,
+                        subset,
+                        source,
+                    } => {
+                        if let Some(word) = machine_path(root, beside, &command).or_else(|| {
+                            subset
+                                .as_deref()
+                                .and_then(|s| machine_path(root, beside, s))
+                        }) {
+                            Entry::Unresolved {
+                                kind: "machine path",
+                                detail: format!(
+                                    "{PERSONAL} runs {word}, a path on this machine; name the tool through the project's toolchain declaration"
+                                ),
+                            }
+                        } else {
+                            Entry::Resolved {
+                                command,
+                                subset,
+                                source,
+                            }
                         }
                     }
                     other => other,
@@ -560,6 +759,48 @@ const SHELL_WORDS: [&str; 45] = [
     "shift", "test", "then", "times", "trap", "true", "type", "umask", "unset",
 ];
 
+fn is_executable_file(path: &Path) -> bool {
+    let Ok(meta) = std::fs::metadata(path) else {
+        return false;
+    };
+    if !meta.is_file() {
+        return false;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        meta.permissions().mode() & 0o111 != 0
+    }
+    #[cfg(not(unix))]
+    {
+        true
+    }
+}
+
+fn on_path(word: &str, dirs: &[PathBuf]) -> bool {
+    #[cfg(windows)]
+    {
+        let exts: Vec<String> = std::env::var("PATHEXT")
+            .unwrap_or_else(|_| ".COM;.EXE;.BAT;.CMD".to_string())
+            .split(';')
+            .filter(|e| !e.is_empty())
+            .map(str::to_string)
+            .collect();
+        let has_ext = Path::new(word).extension().is_some();
+        dirs.iter().any(|dir| {
+            if has_ext && is_executable_file(&dir.join(word)) {
+                return true;
+            }
+            exts.iter()
+                .any(|ext| is_executable_file(&dir.join(format!("{word}{ext}"))))
+        })
+    }
+    #[cfg(not(windows))]
+    {
+        dirs.iter().any(|dir| is_executable_file(&dir.join(word)))
+    }
+}
+
 /// What a resolved command needs that isn't here: each program it starts that
 /// no `PATH` directory holds, which is this machine's (REQ-3084), and each
 /// relative path that names nothing in `directory`, which is the repository's.
@@ -569,33 +810,30 @@ fn missing(command: &str, directory: &Path) -> Vec<(bool, String)> {
         .map(|p| std::env::split_paths(&p).collect())
         .unwrap_or_default();
     let mut found = Vec::new();
-    for segment in command.split(['&', '|', ';', '\n']) {
-        let words = segment
-            .trim()
-            .trim_start_matches(['(', '{'])
-            .split_whitespace()
-            .skip_while(|w| {
-                w.split_once('=')
-                    .is_some_and(|(name, _)| !name.is_empty() && !name.contains('/'))
-            });
-        let Some(word) = words.map(|w| w.trim_matches(['"', '\''])).next() else {
+    for segment in split_segments(command) {
+        let Some(word) = segment_command(&segment) else {
             continue;
         };
-        if word.is_empty() || SHELL_WORDS.contains(&word) || word.starts_with('$') {
+        if word.is_empty()
+            || SHELL_WORDS.contains(&word.as_str())
+            || word.starts_with('$')
+            || word == "{targets}"
+        {
             continue;
         }
-        if word.contains('/') {
-            let at = Path::new(word);
+        let has_sep = word.contains('/') || (cfg!(windows) && word.contains('\\'));
+        if has_sep {
+            let at = Path::new(&word);
             let here = if at.is_absolute() {
                 at.to_path_buf()
             } else {
                 directory.join(at)
             };
             if !here.exists() {
-                found.push((at.is_absolute(), word.to_string()));
+                found.push((at.is_absolute(), word));
             }
-        } else if !path.iter().any(|dir| dir.join(word).is_file()) {
-            found.push((true, word.to_string()));
+        } else if !on_path(&word, &path) {
+            found.push((true, word));
         }
     }
     found
@@ -610,15 +848,20 @@ fn missing(command: &str, directory: &Path) -> Vec<(bool, String)> {
 fn doctor(root: &Path) -> u8 {
     println!("meow-checks doctor, whether this repository can be worked on here");
     let mut scopes = vec![Scope::repository(root)];
-    scopes.extend(
-        declared_parts(root)
-            .into_iter()
-            .map(|part| Scope::of(root, part)),
-    );
+    let (parts_list, part_problems) = match profile::read(root) {
+        Profile::Parsed(table, _) => profile::parts(&table),
+        _ => (Vec::new(), Vec::new()),
+    };
+    scopes.extend(parts_list.into_iter().map(|part| Scope::of(root, part)));
     let mut findings: Vec<(bool, String)> = Vec::new();
+    for problem in part_problems {
+        findings.push((false, problem));
+    }
+    let mut root_unknown: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     for (n, scope) in scopes.iter().enumerate() {
         let report = resolve(root, scope);
         println!();
+        let label = scope.label();
         if n == 0 {
             for line in &report.profile {
                 println!("{line}");
@@ -627,29 +870,62 @@ fn doctor(root: &Path) -> u8 {
                 findings.push((false, format!("the profile is {}", report.state)));
             }
             for key in &report.unknown {
+                root_unknown.insert(key.clone());
                 findings.push((false, format!("the profile holds an unknown key, {key}")));
+            }
+        } else {
+            if report.state != "parsed" {
+                findings.push((
+                    false,
+                    format!("the profile for {label} is {}", report.state),
+                ));
+            }
+            for key in &report.unknown {
+                if !root_unknown.contains(key) {
+                    findings.push((
+                        false,
+                        format!("the profile for {label} holds an unknown key, {key}"),
+                    ));
+                }
             }
         }
         println!("{}", scope.line());
-        let label = scope.label();
         for (verb, entry) in &report.verbs {
             match entry {
                 Entry::Resolved {
-                    command, source, ..
+                    command,
+                    subset,
+                    source,
                 } => {
                     println!("{verb:<10} resolved    {command}   (from {source})");
-                    for (machine, word) in missing(command, &scope.directory) {
-                        findings.push(if machine {
-                            (
-                                true,
-                                format!("{verb} in {label} runs {word}, which isn't on this machine's PATH"),
-                            )
-                        } else {
-                            (
-                                false,
-                                format!("{verb} in {label} runs {word}, which the repository doesn't hold"),
-                            )
-                        });
+                    let mut cmds = vec![command.as_str()];
+                    if let Some(sub) = subset.as_deref() {
+                        cmds.push(sub);
+                    }
+                    let mut seen_missing = std::collections::BTreeSet::new();
+                    for cmd in cmds {
+                        for (machine, word) in missing(cmd, &scope.directory) {
+                            if !seen_missing.insert((machine, word.clone())) {
+                                continue;
+                            }
+                            let abs = Path::new(&word).is_absolute();
+                            findings.push(if machine && abs {
+                                (
+                                    true,
+                                    format!("{verb} in {label} runs {word}, which doesn't exist on this machine"),
+                                )
+                            } else if machine {
+                                (
+                                    true,
+                                    format!("{verb} in {label} runs {word}, which isn't on this machine's PATH"),
+                                )
+                            } else {
+                                (
+                                    false,
+                                    format!("{verb} in {label} runs {word}, which the repository doesn't hold"),
+                                )
+                            });
+                        }
                     }
                 }
                 Entry::Unresolved { kind, detail } => {
@@ -713,11 +989,15 @@ fn execute(root: &Path, command: &str) -> (i32, String) {
 fn try_execute(root: &Path, command: &str) -> std::result::Result<(i32, String), String> {
     let (mut reader, writer) =
         std::io::pipe().map_err(|error| format!("can't open a pipe: {error}"))?;
-    let mut shell = if cfg!(windows) {
+    #[cfg(windows)]
+    let mut shell = {
+        use std::os::windows::process::CommandExt;
         let mut shell = Command::new("cmd");
-        shell.args(["/C", command]);
+        shell.raw_arg(format!("/S /C \"{command}\""));
         shell
-    } else {
+    };
+    #[cfg(not(windows))]
+    let mut shell = {
         let mut shell = Command::new("/bin/sh");
         shell.args(["-c", command]);
         shell
@@ -748,12 +1028,25 @@ fn try_execute(root: &Path, command: &str) -> std::result::Result<(i32, String),
 #[cfg(unix)]
 fn signal_code(status: std::process::ExitStatus) -> i32 {
     use std::os::unix::process::ExitStatusExt;
-    -status.signal().unwrap_or(0)
+    -status.signal().unwrap_or(1)
 }
 
 #[cfg(not(unix))]
 fn signal_code(_: std::process::ExitStatus) -> i32 {
     -1
+}
+
+/// The terminating signal number if `code` represents a stage interrupted by
+/// `SIGINT` or `SIGTERM` (either negative `-sig` from `wait` or `/bin/sh`
+/// convention `128+sig`, BUG-1840, REQ-2969). Crash signals and Windows
+/// NTSTATUS exit codes remain failures rather than interruptions.
+fn interrupted_signal(code: i32) -> Option<i32> {
+    match code {
+        c if c == -SIGINT || c == -SIGTERM => Some(-c),
+        130 => Some(SIGINT),
+        143 => Some(SIGTERM),
+        _ => None,
+    }
 }
 
 /// What one recorded run of a stage's command left behind.
@@ -783,7 +1076,7 @@ pub(crate) fn run_recorded(
     let after = ledger::tree_id(root);
     let (outcome, status, output) = match &ran {
         Ok((0, output)) => ("passed", Some(0), output.as_str()),
-        Ok((c, output)) if *c == -SIGINT || *c == -SIGTERM => {
+        Ok((c, output)) if interrupted_signal(*c).is_some() => {
             ("interrupted", Some(*c), output.as_str())
         }
         Ok((c, output)) => ("failed", Some(*c), output.as_str()),
@@ -945,10 +1238,13 @@ fn run(root: &Path, scope: &Scope, args: &[String]) -> u8 {
         let after = ledger::tree_id(root);
         // A stage ended by an interrupt or a termination signal says the run
         // stopped, and nothing about the work (REQ-2969).
-        let outcome = match code {
-            0 => "passed",
-            c if c == -SIGINT || c == -SIGTERM => "interrupted",
-            _ => "failed",
+        let sig = interrupted_signal(code);
+        let outcome = if code == 0 {
+            "passed"
+        } else if sig.is_some() {
+            "interrupted"
+        } else {
+            "failed"
         };
         keep(
             ledger::Result {
@@ -969,10 +1265,9 @@ fn run(root: &Path, scope: &Scope, args: &[String]) -> u8 {
         if code == 0 {
             println!("passed, exit status 0 after {seconds:.1}s\n");
             outcomes.push((name.clone(), "passed"));
-        } else if outcome == "interrupted" {
+        } else if let Some(signal) = sig {
             println!(
-                "interrupted by signal {} after {seconds:.1}s; the run stopped, and this says nothing about the work\n",
-                -code
+                "interrupted by signal {signal} after {seconds:.1}s; the run stopped, and this says nothing about the work\n",
             );
             outcomes.push((name.clone(), "interrupted"));
         } else {
@@ -1201,9 +1496,7 @@ fn evidence(root: &Path, scope: &Scope, args: &[String]) -> u8 {
 /// nothing, and writes nothing where state writing is off (REQ-2724,
 /// REQ-2728).
 fn revision(root: &Path) -> u8 {
-    use std::io::Read;
-    let mut sink = Vec::new();
-    let _ = std::io::stdin().read_to_end(&mut sink);
+    let _ = std::io::copy(&mut std::io::stdin().lock(), &mut std::io::sink());
     match ledger::advance(root) {
         Ok(_) => PASSED,
         Err(_) if ledger::state_off() => PASSED,
@@ -1284,7 +1577,7 @@ fn local(root: &Path, args: &[&str]) -> u8 {
         eprintln!("meow-checks local: the command is empty; name the command {verb} runs");
         return USAGE;
     }
-    if let Some(word) = machine_path(root, command) {
+    if let Some(word) = machine_path(root, root, command) {
         eprintln!(
             "meow-checks local: {word} is a path on this machine, and nothing was written; name the tool through the project's toolchain declaration"
         );

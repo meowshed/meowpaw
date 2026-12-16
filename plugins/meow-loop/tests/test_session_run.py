@@ -698,7 +698,7 @@ class SessionSafety(Guarding):
         self.start()
         tricky_body = topic_draft.replace("- status: draft", "- status: approved") + "\n- status: draft\n"
         self.assertEqual(self.guard("Write", file_path=str(topic_path), content=tricky_body), "deny")
-        tricky_fence = topic_draft.replace("# Topic", "# Topic\n\n```").replace("- status: draft", "- status: approved")
+        tricky_fence = topic_draft.replace("# Topic", "# Topic\n\n```\nexample\n```").replace("- status: draft", "- status: approved")
         self.assertEqual(self.guard("Write", file_path=str(topic_path), content=tricky_fence), "deny")
 
     def test_approved_adr_marked_done_uses_implement_gate_not_design(self):

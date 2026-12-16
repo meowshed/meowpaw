@@ -30,33 +30,33 @@ profile declares no command, which is never a pass.
 
 ## The artifact kinds and their front matter
 
-- **vision** — `vision.md/`: 
+- **vision** — `vision.md`
   statuses: live
   sections: Who it is for, Quality goals, What it will not do, Risks
-- **mapping** — `reset.md/`: base
+- **mapping** — `reset.md`: base
   statuses: live
-- **onboarding** — `onboarding.md/`: 
+- **onboarding** — `onboarding.md`
   statuses: draft, approved, superseded
   sections: Verbs, Conventions, Documents, Gaps, Adoption
-- **specification** — `specs/``SPC-NNNN`, : states
+- **specification** — `specs/`, `SPC-NNNN`: states
   statuses: live
   sections: Scope, Boundary, Behaviour, Failure paths
-- **research** — `research/``RES-NNNN`, : 
+- **research** — `research/`, `RES-NNNN`
   statuses: draft, approved, withdrawn, rejected, superseded
   sections: Summary, Method, Conclusions, Sources
-- **requirement** — `requirements/``REQ-NNNN`, : topic, class, verification
+- **requirement** — `requirements/`, `REQ-NNNN`: topic, class, verification
   statuses: draft, approved, withdrawn, rejected, superseded
-- **decision** — `adrs/``ADR-NNNN`, : addresses
+- **decision** — `adrs/`, `ADR-NNNN`: addresses
   statuses: draft, approved, done, withdrawn, rejected, superseded
   sections: Decision, Why, Alternatives, What it costs, What would reverse it, Consequences
-- **epic** — `archive/epics/``EPC-NNNN`, : 
+- **epic** — `archive/epics/`, `EPC-NNNN`
   statuses: draft, approved, done, withdrawn, rejected, superseded
-- **task** — `archive/tasks/``TSK-NNNN`, : 
+- **task** — `archive/tasks/`, `TSK-NNNN`
   statuses: draft, approved, done, withdrawn, rejected, superseded
-- **defect** — `bugs/``BUG-NNNN`, : severity, found
+- **defect** — `bugs/`, `BUG-NNNN`: severity, found
   statuses: draft, approved, done, withdrawn, rejected, superseded
   sections: Reproduction, What the system does, What it should do, and why, Triage, Closed by
-- **insight** — `insights/``INS-NNNN`, : 
+- **insight** — `insights/`, `INS-NNNN`
   statuses: draft, approved, withdrawn, rejected, superseded
   sections: Evidence, What looked right, The pattern
 
@@ -122,6 +122,7 @@ Each key the profile may carry, with the reason the key exists:
 - `docs.diagrams` — The notation a repository draws diagrams in is its choice, and the blocks already written can't say which renderer it relies on
 - `markdown.target` — The renderer a document is written for is outside the repository, and the Markdown alone doesn't name it
 - `go.race` — Whether a repository accepts a test run without the race detector is its decision, and the tests alone can't show it
+- `lua.runtime` — Which Lua host evaluates the repository's code is its choice, and files alone don't distinguish Lua versions when no luarc declares one
 - `licence.header` — The header each new file carries is the project's legal choice, and a tool never picks a licence for it
 - `unattended.permission_mode` — The permission an unattended run gets is a person's grant, and nothing in the repository can infer one
 - `unattended.release` — The command that releases a merged change is the repository's, and a run never guesses one
@@ -278,7 +279,7 @@ person reads in its place:
 - `check` — whether each stage's Task task can run and isn't skipped as fresh
   By hand: read each stage's command in the profile, find the task it runs and read its `sources`, `generates` and `deps`
 
-### meow-prose
+### meow-prose-gate
 
 - `check` — whether a command a hook is about to run carries text that breaks the prose rules
   By hand: read the commit message, pull request body or issue text in the command against the rules of the `writing` skill
@@ -390,4 +391,4 @@ person reads in its place:
 
 ## The form of a piece of evidence
 
-A piece of evidence is one line of the ledger's JSON, whose keys are record, verb, command, outcome, status, time, before, after, output, targets, scope and directory: what ran, what it printed, the trees either side of it, the part it covered and the directory it started in. Cite the line `evidence` prints, which names the stage, the outcome, the record and the tree, and never restate it.
+A piece of evidence is one line of the ledger's JSON, whose keys are record, phase, verb, command, outcome, status, time, tree_before, tree, revision, targets, scope, directory, repository and work_tree (with the full command output written beside it in `<record>.log`): what ran, its exit status, the trees either side of it, the revision counter, the part it covered and the directory it started in. Cite the line `evidence` prints, which names the stage, the outcome, the record and the tree, and never restate it.

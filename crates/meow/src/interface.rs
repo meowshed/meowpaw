@@ -51,7 +51,7 @@ fn tables() -> Vec<(&'static str, Vec<Subcommand>)> {
     #[cfg(feature = "gotask")]
     out.push(("meow-gotask", entries(&crate::gotask::HELP)));
     #[cfg(feature = "prose")]
-    out.push(("meow-prose", entries(&crate::prose::HELP)));
+    out.push(("meow-prose-gate", entries(&crate::prose::HELP)));
     #[cfg(feature = "go")]
     out.push(("meow-go", entries(&crate::go::HELP)));
     #[cfg(feature = "rust")]
@@ -163,24 +163,24 @@ The five stages a repository declares, and the outcome each run records:
          ## The artifact kinds and their front matter\n\n",
     );
     for kind in &layout.kinds {
-        let place = kind
-            .dir
-            .as_ref()
-            .or(kind.file.as_ref())
-            .map(|d| format!("`{d}/`"))
-            .unwrap_or_else(|| "at the record's root".to_string());
+        let place = if let Some(d) = &kind.dir {
+            format!("`{d}/`")
+        } else if let Some(f) = &kind.file {
+            format!("`{f}`")
+        } else {
+            "at the record's root".to_string()
+        };
         let prefix = kind
             .prefix
             .as_ref()
-            .map(|p| format!("`{p}-NNNN`, "))
+            .map(|p| format!(", `{p}-NNNN`"))
             .unwrap_or_default();
-        out.push_str(&format!(
-            "- **{}** — {}{}: {}\n",
-            kind.name,
-            place,
-            prefix,
-            kind.fields.join(", ")
-        ));
+        let fields = if kind.fields.is_empty() {
+            String::new()
+        } else {
+            format!(": {}", kind.fields.join(", "))
+        };
+        out.push_str(&format!("- **{}** — {place}{prefix}{fields}\n", kind.name));
         if !kind.statuses.is_empty() {
             out.push_str(&format!("  statuses: {}\n", kind.statuses.join(", ")));
         }

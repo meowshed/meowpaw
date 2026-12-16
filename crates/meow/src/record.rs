@@ -171,10 +171,37 @@ pub(crate) struct Record {
     /// front matter check (REQ-0668).
     declarations: Vec<Finding>,
     docs: Vec<Doc>,
-    outside: Vec<Doc>,
+    repository: PathBuf,
+    root: PathBuf,
+    within: String,
+    outside: std::sync::OnceLock<Vec<Doc>>,
     ids: Regex,
     /// The kinds the profile declares, resolved against the layout (SPC-1410).
     declaration: declaration::Declaration,
+}
+
+impl Record {
+    /// Markdown files outside the record root, loaded lazily only by checks
+    /// and commands that inspect the rest of the repository (BUG-1840).
+    fn outside(&self) -> &[Doc] {
+        self.outside.get_or_init(|| {
+            let root_canonical = self
+                .root
+                .canonicalize()
+                .unwrap_or_else(|_| self.root.clone());
+            let mut others = Vec::new();
+            markdown_under(&self.repository, Some(&root_canonical), &mut others);
+            others
+                .into_iter()
+                .filter(|p| {
+                    !p.canonicalize()
+                        .map(|c| c.starts_with(&root_canonical))
+                        .unwrap_or(false)
+                })
+                .map(|p| read_doc(p, &self.repository))
+                .collect()
+        })
+    }
 }
 
 /// One subcommand: what it determines, what a person reads to reach the same
@@ -267,7 +294,7 @@ pub(crate) const COMMANDS: [Command; 18] = [
         run: approve,
         determines: "whether a draft passes the checks, and sets it approved where it does",
         by_hand: "run `paw check` and read what it reports about the draft, then change its `status:` to approved",
-        lines: "paw <path>",
+        lines: "paw <path> unavailable:",
     },
     Command {
         name: "withdraw",
@@ -425,7 +452,10 @@ pub(crate) fn open_counts(repository: &Path) -> Result<(usize, usize), String> {
 
 fn open_record(verb: &str) -> Result<(Record, PathBuf, PathBuf), u8> {
     let repository = profile::repository_root();
-    report_profile(&repository);
+    let parsed_profile = profile::read(&repository);
+    for line in profile::report(&parsed_profile) {
+        eprintln!("{line}");
+    }
     let layout = match load_layout() {
         Ok(layout) => layout,
         Err(reason) => {
@@ -433,13 +463,14 @@ fn open_record(verb: &str) -> Result<(Record, PathBuf, PathBuf), u8> {
             return Err(UNCHECKED);
         }
     };
-    let root = match record_root(&repository) {
-        Ok(root) => root,
+    let within = match declared_root_from(&parsed_profile) {
+        Ok(within) => within,
         Err(reason) => {
             say!("paw {verb}: {reason}");
             return Err(FOUND);
         }
     };
+    let root = repository.join(&within);
     if !root.is_dir() {
         say!(
             "paw {verb}: the record's root {} doesn't exist; nothing was checked",
@@ -451,7 +482,7 @@ fn open_record(verb: &str) -> Result<(Record, PathBuf, PathBuf), u8> {
         say!("paw {verb}: {OLD_FORM}");
         return Err(FOUND);
     }
-    let record = read_record(layout, &repository, &root);
+    let record = read_record_with_profile(layout, &repository, &root, &within, &parsed_profile);
     if !record.declaration.refused.is_empty() {
         for refusal in &record.declaration.refused {
             say!("paw {verb}: refused: {refusal}");
@@ -735,12 +766,34 @@ fn check_frozen(rest: &[String]) -> u8 {
         Ok(opened) => opened,
         Err(code) => return code,
     };
+    static AUTHORITY_WITH_RESET: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"(?:Amended|Corrected) by (?:(?:ADR|BUG|EPC)-\d{4}|the reset\b)")
+            .expect("authority pattern")
+    });
+    static AUTHORITY_PLAIN: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"(?:Amended|Corrected) by (?:ADR|BUG|EPC)-\d{4}").expect("authority pattern")
+    });
     let authority = if resets_since(&record, &repository, &base) {
-        r"(?:Amended|Corrected) by (?:(?:ADR|BUG|EPC)-\d{4}|the reset\b)"
+        &*AUTHORITY_WITH_RESET
     } else {
-        r"(?:Amended|Corrected) by (?:ADR|BUG|EPC)-\d{4}"
+        &*AUTHORITY_PLAIN
     };
-    let authority = Regex::new(authority).expect("authority pattern");
+    let mut base_files: BTreeMap<String, Option<String>> = BTreeMap::new();
+    let mut base_listed: Option<Vec<String>> = None;
+    let git_show = |cache: &mut BTreeMap<String, Option<String>>, path: &str| -> Option<String> {
+        if let Some(cached) = cache.get(path) {
+            return cached.clone();
+        }
+        let fetched = profile::reading_git()
+            .args(["show", &format!("{base}:{path}")])
+            .current_dir(&repository)
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned());
+        cache.insert(path.to_string(), fetched.clone());
+        fetched
+    };
     let mut findings = Vec::new();
     for doc in &record.docs {
         let Some(kind) = doc.kind.map(|k| &record.layout.kinds[k]) else {
@@ -754,28 +807,81 @@ fn check_frozen(rest: &[String]) -> u8 {
             continue;
         }
         let file = doc.shown.split('#').next().unwrap_or(&doc.shown);
-        let Ok(out) = profile::reading_git()
-            .args(["show", &format!("{base}:{file}")])
-            .current_dir(&repository)
-            .output()
-        else {
-            continue;
-        };
-        if !out.status.success() {
-            continue;
-        }
-        let whole = String::from_utf8_lossy(&out.stdout).into_owned();
-        // A part is compared with its own section at the base, so a change to
-        // one requirement names that requirement alone (ADR-4950).
-        let before = match &doc.part {
-            Some(id) => match parts_of(&whole, &kind.artifact)
+        // Look up the record at its current path first; if absent (or the part
+        // moved between grouped files), search `base` by identifier so renaming
+        // or moving an approved record cannot bypass the frozen check (BUG-1840).
+        let direct = git_show(&mut base_files, file).and_then(|whole| match &doc.part {
+            Some(id) => parts_of(&whole, &kind.artifact)
                 .into_iter()
                 .find(|(p, _)| p == id)
-            {
-                Some((_, text)) => text,
-                None => continue,
-            },
-            None => whole,
+                .map(|(_, text)| text),
+            None => Some(whole),
+        });
+        let before = match direct {
+            Some(text) => text,
+            None => {
+                let id = bare(doc.id());
+                if id.is_empty() || Path::new(&record.within).is_absolute() {
+                    continue;
+                }
+                let listed = base_listed.get_or_insert_with(|| {
+                    profile::reading_git()
+                        .args(["ls-tree", "-r", "--name-only", &base, "--", &record.within])
+                        .current_dir(&repository)
+                        .output()
+                        .ok()
+                        .filter(|o| o.status.success())
+                        .map(|o| {
+                            String::from_utf8_lossy(&o.stdout)
+                                .lines()
+                                .map(str::to_string)
+                                .collect()
+                        })
+                        .unwrap_or_default()
+                });
+                let within_prefix = format!("{}/", record.within.trim_end_matches('/'));
+                let kind_holds_candidate = |candidate: &str| {
+                    let rel = candidate.strip_prefix(&within_prefix).unwrap_or(candidate);
+                    let parent = rel.rsplit_once('/').map(|(p, _)| p).unwrap_or("");
+                    kind.holds(parent)
+                };
+                let prefix = format!("{id}-");
+                let standalone_hit = listed
+                    .iter()
+                    .find(|candidate| {
+                        candidate.as_str() != file
+                            && candidate.rsplit('/').next().is_some_and(|name| {
+                                name.starts_with(&prefix) && name.ends_with(".md")
+                            })
+                    })
+                    .and_then(|candidate| git_show(&mut base_files, candidate));
+                let found = if let Some(text) = standalone_hit {
+                    Some(text)
+                } else {
+                    let mut hit = None;
+                    for candidate in listed.iter() {
+                        if candidate == file
+                            || !candidate.ends_with(".md")
+                            || !kind_holds_candidate(candidate)
+                        {
+                            continue;
+                        }
+                        if let Some(whole) = git_show(&mut base_files, candidate)
+                            && let Some((_, text)) = parts_of(&whole, &kind.artifact)
+                                .into_iter()
+                                .find(|(p, _)| p == id)
+                        {
+                            hit = Some(text);
+                            break;
+                        }
+                    }
+                    hit
+                };
+                match found {
+                    Some(text) => text,
+                    None => continue,
+                }
+            }
         };
         if before == doc.text {
             continue;
@@ -880,10 +986,7 @@ fn changed_since(repository: &Path, base: &str, within: &str) -> BTreeSet<String
 /// Whether the change since `base` writes the reset's mapping, which makes
 /// the reset the authority for what it amends and deletes (REQ-5510).
 fn resets_since(record: &Record, repository: &Path, base: &str) -> bool {
-    let Ok(within) = declared_root(repository) else {
-        return false;
-    };
-    let changed = changed_since(repository, base, &within);
+    let changed = changed_since(repository, base, &record.within);
     record
         .docs
         .iter()
@@ -895,10 +998,8 @@ fn resets_since(record: &Record, repository: &Path, base: &str) -> bool {
 /// change to it (BUG-1760, REQ-0398). A record that moved keeps its identifier,
 /// so it isn't reported here.
 fn deleted_since(record: &Record, repository: &Path, base: &str) -> Vec<String> {
-    let Ok(within) = declared_root(repository) else {
-        return Vec::new();
-    };
-    if Path::new(&within).is_absolute() {
+    let within = record.within.as_str();
+    if Path::new(within).is_absolute() {
         return Vec::new();
     }
     let git = |args: &[&str]| {
@@ -910,7 +1011,7 @@ fn deleted_since(record: &Record, repository: &Path, base: &str) -> Vec<String> 
             .filter(|o| o.status.success())
             .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
     };
-    let Some(listed) = git(&["ls-tree", "-r", "--name-only", base, "--", &within]) else {
+    let Some(listed) = git(&["ls-tree", "-r", "--name-only", base, "--", within]) else {
         return Vec::new();
     };
     let carried: BTreeSet<&str> = record.docs.iter().map(|d| bare(d.id())).collect();
@@ -921,7 +1022,7 @@ fn deleted_since(record: &Record, repository: &Path, base: &str) -> Vec<String> 
         .collect();
     // A deletion a decision or the reset's mapping names in the same change has
     // its authority, so it passes (REQ-5510).
-    let changed = changed_since(repository, base, &within);
+    let changed = changed_since(repository, base, within);
     let authorised: BTreeSet<String> = record
         .docs
         .iter()
@@ -934,7 +1035,8 @@ fn deleted_since(record: &Record, repository: &Path, base: &str) -> Vec<String> 
                 .map(|m| m.as_str().to_string())
         })
         .collect();
-    let named = Regex::new(r"^[A-Z]{3}-\d{4}-").expect("named file pattern");
+    static NAMED: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^[A-Z][A-Z0-9]*-\d{4}-").expect("named file pattern"));
     let prefix = format!("{}/", within.trim_end_matches('/'));
     let mut findings = Vec::new();
     for shown in listed.lines() {
@@ -945,7 +1047,7 @@ fn deleted_since(record: &Record, repository: &Path, base: &str) -> Vec<String> 
         if !name.ends_with(".md") || name == record.layout.index_name {
             continue;
         }
-        if named.is_match(name) && present.contains(shown) {
+        if NAMED.is_match(name) && present.contains(shown) {
             continue;
         }
         let parent = relative.rsplit_once('/').map(|(dir, _)| dir).unwrap_or("");
@@ -1007,8 +1109,16 @@ fn deleted_since(record: &Record, repository: &Path, base: &str) -> Vec<String> 
 /// trunk, and the pull request that carried the change is what a record cites
 /// (REQ-3176). Only added lines are read, so a record keeps what it said.
 fn hash_citations(record: &Record, repository: &Path, base: &str) -> Vec<String> {
-    let cited = Regex::new(r"\b(?:at|revision)\s+`?([0-9a-f]{7,40})`?(?:[^0-9A-Za-z]|$)")
-        .expect("citation pattern");
+    static CITED: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"\b(?:at|revision)\s+`?([0-9a-f]{7,40})`?(?:[^0-9A-Za-z]|$)")
+            .expect("citation pattern")
+    });
+    let changed = if Path::new(&record.within).is_absolute() {
+        None
+    } else {
+        Some(changed_since(repository, base, &record.within))
+    };
+    let mut base_files: BTreeMap<String, String> = BTreeMap::new();
     let mut out = Vec::new();
     for doc in &record.docs {
         let Some(kind) = doc.kind.map(|k| &record.layout.kinds[k]) else {
@@ -1021,20 +1131,37 @@ fn hash_citations(record: &Record, repository: &Path, base: &str) -> Vec<String>
         {
             continue;
         }
-        let before = profile::reading_git()
-            .args(["show", &format!("{base}:{}", doc.shown)])
-            .current_dir(repository)
-            .output()
-            .ok()
-            .filter(|o| o.status.success())
-            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
-            .unwrap_or_default();
+        let file = doc.shown.split('#').next().unwrap_or(&doc.shown);
+        if let Some(ref set) = changed
+            && !set.contains(file)
+        {
+            continue;
+        }
+        let whole = base_files.entry(file.to_string()).or_insert_with(|| {
+            profile::reading_git()
+                .args(["show", &format!("{base}:{file}")])
+                .current_dir(repository)
+                .output()
+                .ok()
+                .filter(|o| o.status.success())
+                .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+                .unwrap_or_default()
+        });
+        let before = match &doc.part {
+            Some(id) => parts_of(whole, &kind.artifact)
+                .into_iter()
+                .find(|(p, _)| p == id)
+                .map(|(_, text)| text)
+                .unwrap_or_default(),
+            None => whole.clone(),
+        };
         let was: BTreeSet<&str> = before.lines().collect();
-        for (i, line) in doc.text.lines().enumerate().skip(body_start(doc)) {
+        let unfenced = without_fences(&doc.text);
+        for (i, line) in unfenced.lines().enumerate().skip(body_start(doc)) {
             if was.contains(line) {
                 continue;
             }
-            for c in cited.captures_iter(line) {
+            for c in CITED.captures_iter(line) {
                 let hash = &c[1];
                 if hash.chars().any(|ch| ch.is_ascii_digit())
                     && hash.chars().any(|ch| ch.is_ascii_alphabetic())
@@ -1295,10 +1422,9 @@ fn record_root(repository: &Path) -> Result<PathBuf, String> {
     Ok(repository.join(declared_root(repository)?))
 }
 
-/// The record's root as the profile declares it, `[record] root`, or
-/// `project`.
-pub(crate) fn declared_root(repository: &Path) -> Result<String, String> {
-    let declared = match profile::read(repository) {
+/// The record's root from an already-read profile, or `project`.
+fn declared_root_from(parsed: &Profile) -> Result<String, String> {
+    let declared = match parsed {
         Profile::Parsed(data, _) => data
             .get("record")
             .and_then(|r| r.as_table())
@@ -1309,6 +1435,12 @@ pub(crate) fn declared_root(repository: &Path) -> Result<String, String> {
         Profile::Absent => None,
     };
     Ok(declared.unwrap_or_else(|| "project".into()))
+}
+
+/// The record's root as the profile declares it, `[record] root`, or
+/// `project`.
+pub(crate) fn declared_root(repository: &Path) -> Result<String, String> {
+    declared_root_from(&profile::read(repository))
 }
 
 fn markdown_under(dir: &Path, leave_out: Option<&Path>, out: &mut Vec<PathBuf>) {
@@ -1330,17 +1462,25 @@ fn markdown_under(dir: &Path, leave_out: Option<&Path>, out: &mut Vec<PathBuf>) 
     }
 }
 
-/// A top-level key starts a field; an indented line continues its value, as a
-/// flowed list does.
+/// A top-level key starts a field; an indented line or YAML block-list item
+/// continues its value, as a flowed or block list does. Handles LF and CRLF
+/// line endings (BUG-1840).
 fn parse_front_matter(text: &str) -> Option<Vec<Field>> {
-    let rest = text.strip_prefix("---\n")?;
-    let end = rest
-        .find("\n---\n")
-        .map(|i| i + 1)
-        .or_else(|| rest.strip_suffix("\n---").map(str::len))?;
+    let mut lines = text.lines();
+    if lines.next()?.trim_end() != "---" {
+        return None;
+    }
     let mut fields: Vec<Field> = Vec::new();
-    for (i, line) in rest[..end].lines().enumerate() {
-        let continued = line.starts_with(' ') || line.starts_with('\t');
+    let mut closed = false;
+    for (i, line) in lines.enumerate() {
+        if line.trim_end() == "---" {
+            closed = true;
+            break;
+        }
+        let continued = line.starts_with(' ')
+            || line.starts_with('\t')
+            || line.starts_with("- ")
+            || line.trim() == "-";
         match (continued, line.split_once(':')) {
             (false, Some((key, value))) => fields.push(Field {
                 key: key.trim().to_string(),
@@ -1349,13 +1489,18 @@ fn parse_front_matter(text: &str) -> Option<Vec<Field>> {
             }),
             _ => {
                 if let Some(last) = fields.last_mut() {
-                    last.value.push(' ');
-                    last.value.push_str(line.trim());
+                    let trimmed = line.trim();
+                    if !trimmed.is_empty() {
+                        if !last.value.is_empty() {
+                            last.value.push(' ');
+                        }
+                        last.value.push_str(trimmed);
+                    }
                 }
             }
         }
     }
-    Some(fields)
+    closed.then_some(fields)
 }
 
 fn shown(path: &Path, repository: &Path) -> String {
@@ -1396,10 +1541,43 @@ const TEMPLATES_DIR: &str = ".meowpaw/templates/";
 /// lacks a fact or names a thing that doesn't exist. A kind whose prefix is
 /// unusable is left out, because no file can be told to belong to it
 /// (REQ-0666, REQ-0668, REQ-0670).
-fn declared_kinds(repository: &Path, layout: &Layout) -> (Vec<Kind>, Vec<Finding>) {
+/// Whether `raw` is a safe single relative path inside `base` (no absolute
+/// prefix, no `..`, not a symlink, and canonical path stays inside `base`).
+fn contained_in(base: &Path, raw: &str) -> Option<PathBuf> {
+    use std::path::Component;
+    if raw.is_empty() {
+        return None;
+    }
+    let rel = Path::new(raw);
+    if rel.is_absolute()
+        || rel.components().any(|c| {
+            matches!(
+                c,
+                Component::ParentDir | Component::RootDir | Component::Prefix(_)
+            )
+        })
+    {
+        return None;
+    }
+    let joined = base.join(rel);
+    if std::fs::read_link(&joined).is_ok() {
+        return None;
+    }
+    let base_canon = base.canonicalize().ok()?;
+    let target_canon = joined.canonicalize().ok()?;
+    target_canon
+        .starts_with(&base_canon)
+        .then_some(target_canon)
+}
+
+fn declared_kinds(
+    repository: &Path,
+    layout: &Layout,
+    parsed: &Profile,
+) -> (Vec<Kind>, Vec<Finding>) {
     let mut kinds: Vec<Kind> = Vec::new();
     let mut findings = Vec::new();
-    let Profile::Parsed(data, _) = profile::read(repository) else {
+    let Profile::Parsed(data, _) = parsed else {
         return (kinds, findings);
     };
     let Some(declared) = data
@@ -1409,7 +1587,10 @@ fn declared_kinds(repository: &Path, layout: &Layout) -> (Vec<Kind>, Vec<Finding
     else {
         return (kinds, findings);
     };
-    let prefix_shape = Regex::new(r"^[A-Z][A-Z0-9]*$").expect("prefix pattern");
+    static PREFIX_SHAPE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^[A-Z][A-Z0-9]*$").expect("prefix pattern"));
+    static KIND_NAME: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^[a-z][a-z0-9-]*$").expect("kind name pattern"));
     let finding = |message: String| Finding {
         shown: PROFILE_SHOWN.into(),
         line: None,
@@ -1417,6 +1598,12 @@ fn declared_kinds(repository: &Path, layout: &Layout) -> (Vec<Kind>, Vec<Finding
     };
     let mut outranks: Vec<(String, Vec<String>)> = Vec::new();
     for (name, declaration) in declared {
+        if !KIND_NAME.is_match(name) {
+            findings.push(finding(format!(
+                "the kind {name} has an invalid name; use lowercase letters, digits and hyphens"
+            )));
+            continue;
+        }
         let Some(declaration) = declaration.as_table() else {
             findings.push(finding(format!(
                 "the kind {name} is not a table; declare it as [record.kinds.{name}]"
@@ -1451,14 +1638,31 @@ fn declared_kinds(repository: &Path, layout: &Layout) -> (Vec<Kind>, Vec<Finding
                 "the kind {name} declares no template; state a path under {TEMPLATES_DIR}"
             ))),
             Some(template) => {
-                if !template.starts_with(TEMPLATES_DIR) || template.contains("..") {
+                let normalized = template.replace('\\', "/");
+                let under = normalized.strip_prefix(TEMPLATES_DIR);
+                let safe_rel = under.is_some_and(|rest| {
+                    !rest.is_empty()
+                        && Path::new(rest)
+                            .components()
+                            .all(|c| matches!(c, std::path::Component::Normal(_)))
+                });
+                if !safe_rel {
                     findings.push(finding(format!(
                         "the kind {name} declares the template {template}, which is not a path under {TEMPLATES_DIR}"
                     )));
-                } else if !repository.join(template).is_file() {
-                    findings.push(finding(format!(
-                        "the kind {name} declares the template {template}, which doesn't exist"
-                    )));
+                } else {
+                    let templates_root = repository.join(TEMPLATES_DIR.trim_end_matches('/'));
+                    let rest = under.unwrap_or_default();
+                    let target = templates_root.join(rest);
+                    if !target.is_file() {
+                        findings.push(finding(format!(
+                            "the kind {name} declares the template {template}, which doesn't exist"
+                        )));
+                    } else if contained_in(&templates_root, rest).is_none() {
+                        findings.push(finding(format!(
+                            "the kind {name} declares the template {template}, which is not a path under {TEMPLATES_DIR}"
+                        )));
+                    }
                 }
             }
         }
@@ -1478,7 +1682,7 @@ fn declared_kinds(repository: &Path, layout: &Layout) -> (Vec<Kind>, Vec<Finding
             )));
             continue;
         };
-        if !prefix_shape.is_match(prefix) {
+        if !PREFIX_SHAPE.is_match(prefix) {
             findings.push(finding(format!(
                 "the kind {name} declares the prefix {prefix}, which is not capital letters and digits"
             )));
@@ -1540,10 +1744,26 @@ fn declared_kinds(repository: &Path, layout: &Layout) -> (Vec<Kind>, Vec<Finding
     (kinds, findings)
 }
 
-fn read_record(mut layout: Layout, repository: &Path, root: &Path) -> Record {
-    let declaration = declaration::read(repository, &layout);
+fn read_record(layout: Layout, repository: &Path, root: &Path) -> Record {
+    let parsed = profile::read(repository);
+    let within = declared_root_from(&parsed).unwrap_or_else(|_| "project".into());
+    read_record_with_profile(layout, repository, root, &within, &parsed)
+}
+
+fn read_record_with_profile(
+    mut layout: Layout,
+    repository: &Path,
+    root: &Path,
+    within: &str,
+    parsed: &Profile,
+) -> Record {
+    let table = match parsed {
+        Profile::Parsed(table, _) => Some(table),
+        _ => None,
+    };
+    let declaration = declaration::resolve(table, &layout);
     declaration.apply(&mut layout);
-    let (declared, declarations) = declared_kinds(repository, &layout);
+    let (declared, declarations) = declared_kinds(repository, &layout, parsed);
     layout.kinds.extend(declared);
     let mut paths = Vec::new();
     markdown_under(root, None, &mut paths);
@@ -1582,19 +1802,6 @@ fn read_record(mut layout: Layout, repository: &Path, root: &Path) -> Record {
         docs.push(doc);
     }
 
-    let root_canonical = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
-    let mut others = Vec::new();
-    markdown_under(repository, Some(&root_canonical), &mut others);
-    let outside = others
-        .into_iter()
-        .filter(|p| {
-            !p.canonicalize()
-                .map(|c| c.starts_with(&root_canonical))
-                .unwrap_or(false)
-        })
-        .map(|p| read_doc(p, repository))
-        .collect();
-
     let prefixes: Vec<&str> = layout
         .kinds
         .iter()
@@ -1606,19 +1813,25 @@ fn read_record(mut layout: Layout, repository: &Path, root: &Path) -> Record {
         layout,
         declarations,
         docs,
-        outside,
+        repository: repository.to_path_buf(),
+        root: root.to_path_buf(),
+        within: within.to_string(),
+        outside: std::sync::OnceLock::new(),
         ids,
         declaration,
     }
 }
 
 /// The sections of a grouped file, each a `## <id>` heading, the `- key: value`
-/// lines under it and the text after them, written out as a record of its own
-/// that carries the file's topic, so every check reads it as it reads a file
-/// (ADR-4950).
+/// lines under it (including indented continuations) and the text after them,
+/// written out as a record of its own that carries the file's topic, so every
+/// check reads it as it reads a file (ADR-4950, BUG-1840).
 fn parts_of(text: &str, artifact: &str) -> Vec<(String, String)> {
-    let heading = Regex::new(r"^## ([A-Z]{3}-\d{4})\s*$").expect("part heading pattern");
-    let field = Regex::new(r"^- ([a-z][a-z0-9_-]*): ?(.*)$").expect("part field pattern");
+    static HEADING: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"^## ([A-Z][A-Z0-9]*-\d{4})\s*$").expect("part heading pattern")
+    });
+    static FIELD: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^- ([a-z][a-z0-9_-]*): ?(.*)$").expect("part field pattern"));
     let topic = parse_front_matter(text)
         .unwrap_or_default()
         .into_iter()
@@ -1626,12 +1839,32 @@ fn parts_of(text: &str, artifact: &str) -> Vec<(String, String)> {
         .map(|f| f.value)
         .unwrap_or_default();
     let mut sections: Vec<(String, Vec<&str>)> = Vec::new();
+    let mut fence: Option<(char, usize)> = None;
     for line in text.lines() {
-        if let Some(c) = heading.captures(line) {
-            sections.push((c[1].to_string(), Vec::new()));
-        } else if line.starts_with("# ") || line.starts_with("## ") {
-            sections.push((String::new(), Vec::new()));
-        } else if let Some((_, lines)) = sections.last_mut() {
+        if let Some((mark, len, bare)) = fence_of(line) {
+            match fence {
+                Some((open, open_len)) if open == mark && len >= open_len && bare => {
+                    fence = None;
+                }
+                None => fence = Some((mark, len)),
+                _ => {}
+            }
+            if let Some((_, lines)) = sections.last_mut() {
+                lines.push(line);
+            }
+            continue;
+        }
+        if fence.is_none() {
+            if let Some(c) = HEADING.captures(line) {
+                sections.push((c[1].to_string(), Vec::new()));
+                continue;
+            }
+            if line.starts_with("# ") || line.starts_with("## ") {
+                sections.push((String::new(), Vec::new()));
+                continue;
+            }
+        }
+        if let Some((_, lines)) = sections.last_mut() {
             lines.push(line);
         }
     }
@@ -1641,9 +1874,25 @@ fn parts_of(text: &str, artifact: &str) -> Vec<(String, String)> {
         .map(|(id, lines)| {
             let mut fields = format!("---\nid: {id}\nartifact: {artifact}\ntopic: {topic}\n");
             let mut rest = lines.iter().skip_while(|l| l.trim().is_empty()).peekable();
-            while let Some(c) = rest.peek().and_then(|l| field.captures(l)) {
-                fields.push_str(&format!("{}: {}\n", &c[1], &c[2]));
+            while let Some(c) = rest.peek().and_then(|l| FIELD.captures(l)) {
+                let key = c[1].to_string();
+                let mut val = c[2].trim_end().to_string();
                 rest.next();
+                // Indented continuation lines (e.g. Prettier wrapping a long
+                // `- imposed:` line) belong to the preceding field value.
+                while let Some(next) = rest.peek() {
+                    if (next.starts_with("  ") || next.starts_with('\t')) && !next.trim().is_empty()
+                    {
+                        if !val.is_empty() {
+                            val.push(' ');
+                        }
+                        val.push_str(next.trim());
+                        rest.next();
+                    } else {
+                        break;
+                    }
+                }
+                fields.push_str(&format!("{key}: {val}\n"));
             }
             let body: Vec<&str> = rest.copied().collect();
             let text = format!("{fields}---\n\n# {id}\n\n{}\n", trimmed(&body));
@@ -1658,14 +1907,43 @@ fn with_part_field(text: &str, id: &str, key: &str, value: &str) -> Option<Strin
     let mut out = String::with_capacity(text.len() + 16);
     let mut inside = false;
     let mut replaced = false;
-    let prefix = format!("- {key}: ");
+    let mut skip_continuations = false;
+    let mut fence: Option<(char, usize)> = None;
+    let prefix = format!("- {key}:");
+    let target_heading = format!("## {id}");
     for line in text.split_inclusive('\n') {
         let content = line.trim_end_matches(['\n', '\r']);
-        if content.starts_with("## ") || content.starts_with("# ") {
-            inside = content == format!("## {id}");
-        } else if inside && !replaced && content.starts_with(&prefix) {
-            out.push_str(&format!("{prefix}{value}{}", &line[content.len()..]));
+        if skip_continuations {
+            if (content.starts_with("  ") || content.starts_with('\t'))
+                && !content.trim().is_empty()
+            {
+                continue;
+            }
+            skip_continuations = false;
+        }
+        if let Some((mark, len, bare)) = fence_of(content) {
+            match fence {
+                Some((open, open_len)) if open == mark && len >= open_len && bare => {
+                    fence = None;
+                }
+                None => fence = Some((mark, len)),
+                _ => {}
+            }
+            out.push_str(line);
+            continue;
+        }
+        if fence.is_none() && (content.starts_with("## ") || content.starts_with("# ")) {
+            inside = content.trim_end() == target_heading;
+        } else if fence.is_none()
+            && inside
+            && !replaced
+            && content
+                .strip_prefix(&prefix)
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with(' '))
+        {
+            out.push_str(&format!("{prefix} {value}{}", &line[content.len()..]));
             replaced = true;
+            skip_continuations = true;
             continue;
         }
         out.push_str(line);
@@ -1677,10 +1955,20 @@ fn with_part_field(text: &str, id: &str, key: &str, value: &str) -> Option<Strin
 fn without_part(text: &str, id: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut inside = false;
+    let mut fence: Option<(char, usize)> = None;
+    let target_heading = format!("## {id}");
     for line in text.split_inclusive('\n') {
         let content = line.trim_end_matches(['\n', '\r']);
-        if content.starts_with("## ") || content.starts_with("# ") {
-            inside = content == format!("## {id}");
+        if let Some((mark, len, bare)) = fence_of(content) {
+            match fence {
+                Some((open, open_len)) if open == mark && len >= open_len && bare => {
+                    fence = None;
+                }
+                None => fence = Some((mark, len)),
+                _ => {}
+            }
+        } else if fence.is_none() && (content.starts_with("## ") || content.starts_with("# ")) {
+            inside = content.trim_end() == target_heading;
         }
         if !inside {
             out.push_str(line);
@@ -1701,8 +1989,11 @@ fn history_ids(repository: &Path) -> BTreeSet<String> {
     if Path::new(&within).is_absolute() {
         return out;
     }
-    let named = Regex::new(r"^([A-Z]{3}-\d{4})-").expect("named file pattern");
-    let section = Regex::new(r"^[-+]## ([A-Z]{3}-\d{4})\s*$").expect("section pattern");
+    static NAMED: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^([A-Z][A-Z0-9]*-\d{4})-").expect("named file pattern"));
+    static SECTION: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"^[-+]## ([A-Z][A-Z0-9]*-\d{4})\s*$").expect("section pattern")
+    });
     let git = |args: &[&str]| {
         profile::reading_git()
             .args(args)
@@ -1715,7 +2006,7 @@ fn history_ids(repository: &Path) -> BTreeSet<String> {
     };
     for path in git(&["log", "--all", "--format=", "--name-only", "--", &within]).lines() {
         let name = path.rsplit('/').next().unwrap_or(path);
-        if let Some(c) = named.captures(name) {
+        if let Some(c) = NAMED.captures(name) {
             out.insert(c[1].to_string());
         }
     }
@@ -1724,12 +2015,12 @@ fn history_ids(repository: &Path) -> BTreeSet<String> {
         "--all",
         "--format=",
         "-p",
-        "-G^## [A-Z]{3}-[0-9]{4}",
+        "-G^## [A-Z][A-Z0-9]*-[0-9]{4}",
         "--",
         &within,
     ]);
     for line in patches.lines() {
-        if let Some(c) = section.captures(line) {
+        if let Some(c) = SECTION.captures(line) {
             out.insert(c[1].to_string());
         }
     }
@@ -1772,7 +2063,7 @@ fn deleted_at(repository: &Path, id: &str) -> Option<(String, String)> {
             return Some((line.to_string(), commit));
         }
     }
-    let pattern = format!("^-## {id}\\s*$");
+    let pattern = Regex::new(&format!("^-## {}\\s*$", regex::escape(id))).ok()?;
     let mut path = String::new();
     for line in git(&[
         "log",
@@ -1789,7 +2080,7 @@ fn deleted_at(repository: &Path, id: &str) -> Option<(String, String)> {
             commit = hash.to_string();
         } else if let Some(file) = line.strip_prefix("--- a/") {
             path = file.to_string();
-        } else if Regex::new(&pattern).is_ok_and(|r| r.is_match(line)) {
+        } else if pattern.is_match(line) {
             return Some((path, commit));
         }
     }
@@ -1853,20 +2144,18 @@ fn state_of(record: &Record, id: &str) -> &'static str {
 fn mapping_findings(record: &Record, doc: &Doc, known: &BTreeMap<String, &Doc>) -> Vec<Finding> {
     let mut out = Vec::new();
     let base = bare(doc.value("base")).to_string();
-    let repository = profile::repository_root();
-    let Ok(within) = declared_root(&repository) else {
-        return out;
-    };
+    let repository = &record.repository;
+    let within = &record.within;
     let git = |args: &[&str]| {
         profile::reading_git()
             .args(args)
-            .current_dir(&repository)
+            .current_dir(repository)
             .output()
             .ok()
             .filter(|o| o.status.success())
             .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
     };
-    let Some(listed) = git(&["ls-tree", "-r", "--name-only", &base, "--", &within]) else {
+    let Some(listed) = git(&["ls-tree", "-r", "--name-only", &base, "--", within]) else {
         out.push(Finding::at(
             doc,
             doc.field("base").map(|f| f.line),
@@ -1874,11 +2163,13 @@ fn mapping_findings(record: &Record, doc: &Doc, known: &BTreeMap<String, &Doc>) 
         ));
         return out;
     };
-    let named = Regex::new(r"^([A-Z]{3}-\d{4})-[^/]*\.md$").expect("named file pattern");
+    static NAMED: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"^([A-Z][A-Z0-9]*-\d{4})-[^/]*\.md$").expect("named file pattern")
+    });
     let mut held: BTreeSet<String> = BTreeSet::new();
     for path in listed.lines() {
         let name = path.rsplit('/').next().unwrap_or(path);
-        if let Some(c) = named.captures(name) {
+        if let Some(c) = NAMED.captures(name) {
             held.insert(c[1].to_string());
         } else if name.ends_with(".md")
             && let Some(kind) = record.layout.kinds.iter().find(|k| {
@@ -1896,13 +2187,15 @@ fn mapping_findings(record: &Record, doc: &Doc, known: &BTreeMap<String, &Doc>) 
             );
         }
     }
-    let row = Regex::new(
-        r"^- ([A-Z]{3}-\d{4}): (kept|merged into ([A-Z]{3}-\d{4})|moved to ([A-Z]{3}-\d{4})|dropped)(?:: (.*))?$",
-    )
-    .expect("mapping row pattern");
+    static ROW: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(
+            r"^- ([A-Z][A-Z0-9]*-\d{4}): (kept|merged into ([A-Z][A-Z0-9]*-\d{4})|moved to ([A-Z][A-Z0-9]*-\d{4})|dropped)(?:: (.*))?$",
+        )
+        .expect("mapping row pattern")
+    });
     let mut given: BTreeSet<String> = BTreeSet::new();
     for (i, line) in doc.text.lines().enumerate() {
-        let Some(c) = row.captures(line) else {
+        let Some(c) = ROW.captures(line) else {
             continue;
         };
         let id = c[1].to_string();
@@ -2119,10 +2412,11 @@ fn known(record: &Record) -> BTreeMap<String, &Doc> {
 fn identifiers(record: &Record) -> Vec<Finding> {
     let mut out = Vec::new();
     // A project has one vision, wherever a second would sit (REQ-0614).
+    let outside = record.outside();
     let mut visions = record
         .docs
         .iter()
-        .chain(&record.outside)
+        .chain(outside)
         .filter(|d| bare(d.value("artifact")) == "vision" && bare(d.id()) == "vision");
     if let Some(first) = visions.next() {
         for other in visions {
@@ -2187,9 +2481,11 @@ fn identifiers(record: &Record) -> Vec<Finding> {
     // prose of a living document or the repository's other Markdown, resolves
     // to an artifact or to one git history holds (ADR-4950).
     let known = known(record);
-    let span = Regex::new(r"`[^`]*`").expect("code span pattern");
+    static SPAN: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"`[^`]*`").expect("code span pattern"));
+    let span = &*SPAN;
     let mut unresolved: Vec<(&Doc, usize, String)> = Vec::new();
-    for doc in record.docs.iter().chain(&record.outside) {
+    for doc in record.docs.iter().chain(outside) {
         let mut cited = BTreeSet::new();
         for found in record
             .ids
@@ -2607,6 +2903,34 @@ fn onboarding(rest: &[String]) -> u8 {
     let rows = placements(report);
     let mut refused = Vec::new();
     for (line, path, outcome, destination) in &rows {
+        if matches!(outcome.as_str(), "migrated" | "superseded" | "discarded") {
+            let safe_rel = !path.is_empty()
+                && !Path::new(path).is_absolute()
+                && Path::new(path).components().all(|c| {
+                    matches!(
+                        c,
+                        std::path::Component::Normal(_) | std::path::Component::CurDir
+                    )
+                })
+                && Path::new(path)
+                    .components()
+                    .any(|c| matches!(c, std::path::Component::Normal(_)));
+            if !safe_rel {
+                refused.push(format!(
+                    "{}:{line}: {path} lies outside the repository and can't be removed",
+                    report.shown
+                ));
+                continue;
+            }
+            let joined = repository.join(path);
+            if joined.exists() && contained_in(&repository, path).is_none() {
+                refused.push(format!(
+                    "{}:{line}: {path} resolves outside the repository and can't be removed",
+                    report.shown
+                ));
+                continue;
+            }
+        }
         if outcome != "migrated" && outcome != "superseded" {
             continue;
         }
@@ -2617,7 +2941,8 @@ fn onboarding(rest: &[String]) -> u8 {
             .collect();
         let named = destination.trim_matches('`');
         let exists = if ids.is_empty() {
-            !named.is_empty() && (root.join(named).is_file() || repository.join(named).is_file())
+            contained_in(&root, named).is_some_and(|p| p.is_file())
+                || contained_in(&repository, named).is_some_and(|p| p.is_file())
         } else {
             ids.iter().all(|id| known.contains_key(*id))
         };
@@ -2638,7 +2963,9 @@ fn onboarding(rest: &[String]) -> u8 {
         if !matches!(outcome.as_str(), "migrated" | "superseded" | "discarded") {
             continue;
         }
-        let file = repository.join(path);
+        let Some(file) = contained_in(&repository, path) else {
+            continue;
+        };
         if !file.is_file() {
             continue;
         }
@@ -2998,13 +3325,25 @@ const VISION_WORDS: usize = 2000;
 /// The text with each fenced line blanked, so offsets and lines stay.
 fn without_fences(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
-    let mut inside = false;
+    let mut fence: Option<(char, usize)> = None;
     for line in text.split_inclusive('\n') {
-        let fence = line.trim_start().starts_with("```") || line.trim_start().starts_with("~~~");
-        if fence {
-            inside = !inside;
-        }
-        if fence || inside {
+        let content = line.trim_end_matches(['\n', '\r']);
+        let is_fence = if let Some((mark, len, bare)) = fence_of(content) {
+            match fence {
+                Some((open, open_len)) if open == mark && len >= open_len && bare => {
+                    fence = None;
+                    true
+                }
+                None => {
+                    fence = Some((mark, len));
+                    true
+                }
+                _ => false,
+            }
+        } else {
+            false
+        };
+        if is_fence || fence.is_some() {
             out.extend(line.chars().map(|c| if c == '\n' { '\n' } else { ' ' }));
         } else {
             out.push_str(line);
@@ -3024,18 +3363,54 @@ fn has_word(text: &str, phrase: &str) -> bool {
 
 /// The named rules a section or a field can't express (ADR-1140).
 fn rules(record: &Record) -> Vec<Finding> {
-    let date = Regex::new(r"\d{4}-\d{2}-\d{2}").expect("date pattern");
-    let requirement = Regex::new(r"REQ-\d{4}").expect("requirement pattern");
+    static DATE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"\d{4}-\d{2}-\d{2}").expect("date pattern"));
+    static REQUIREMENT: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"\bREQ-\d{4}\b").expect("requirement pattern"));
     // RES-0254: two keywords can't be cited by one check, "such a record" breaks
     // when its neighbour moves, and "No X MUST Y" negates a requirement.
-    let keyword = Regex::new(r"\b(?:MUST|SHALL|SHOULD|MAY)(?: NOT)?\b").expect("keyword pattern");
-    let neighbour = Regex::new(r"(?i)\b(?:such an? \w+|the (?:above|previous|preceding|following) \w+|that (?:command|record|artifact|check|step|file|document|unit|requirement))\b").expect("neighbour pattern");
-    let negated = Regex::new(r"\bNo\b[^.]*?\bMUST\b(?: NOT)?").expect("negation pattern");
-    let numbered = Regex::new(r"^\d+\. ").expect("step pattern");
-    let dated = Regex::new(r"\d{4}-\d{2}-\d{2}|\b(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{4}\b|\bQ[1-4] \d{4}\b").expect("date pattern");
-    let sentences = Regex::new(r"[^.!?]*(?:[.!?]+(?:\s|$)|$)").expect("sentence pattern");
-    let struck = Regex::new(r"~~[^~\s][^~]*~~").expect("struck pattern");
-    let inline_code = Regex::new(r"`[^`]*`").expect("code span pattern");
+    static KEYWORD: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"\b(?:MUST|SHALL|SHOULD|MAY)(?: NOT)?\b").expect("keyword pattern")
+    });
+    static NEIGHBOUR: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"(?i)\b(?:such an? \w+|the (?:above|previous|preceding|following) \w+|that (?:command|record|artifact|check|step|file|document|unit|requirement))\b").expect("neighbour pattern")
+    });
+    static NEGATED: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"\bNo\b[^.]*?\bMUST\b(?: NOT)?").expect("negation pattern"));
+    static NUMBERED: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^\d+\. ").expect("step pattern"));
+    static DATED: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"\d{4}-\d{2}-\d{2}|\b(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{4}\b|\bQ[1-4] \d{4}\b").expect("date pattern")
+    });
+    static SENTENCES: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"[^.!?]*(?:[.!?]+(?:\s|$)|$)").expect("sentence pattern"));
+    static STRUCK: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"~~[^~\s][^~]*~~").expect("struck pattern"));
+    static INLINE_CODE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"`[^`]*`").expect("code span pattern"));
+    let (
+        date,
+        requirement,
+        keyword,
+        neighbour,
+        negated,
+        numbered,
+        dated,
+        sentences,
+        struck,
+        inline_code,
+    ) = (
+        &*DATE,
+        &*REQUIREMENT,
+        &*KEYWORD,
+        &*NEIGHBOUR,
+        &*NEGATED,
+        &*NUMBERED,
+        &*DATED,
+        &*SENTENCES,
+        &*STRUCK,
+        &*INLINE_CODE,
+    );
     let known = known(record);
     let mut out = Vec::new();
     for doc in &record.docs {
@@ -3064,13 +3439,8 @@ fn rules(record: &Record) -> Vec<Finding> {
                     }
                 }
                 "cites-no-requirement" => {
-                    let body_start = doc
-                        .fields
-                        .as_ref()
-                        .map(|f| f.last().map(|l| l.line).unwrap_or(0))
-                        .unwrap_or(0)
-                        + 1;
-                    for (i, text) in doc.text.lines().enumerate().skip(body_start) {
+                    let masked = without_fences(&doc.text);
+                    for (i, text) in masked.lines().enumerate().skip(body_start(doc)) {
                         for found in requirement.find_iter(text) {
                             out.push(Finding::at(
                                 doc,
@@ -3377,7 +3747,7 @@ fn rules(record: &Record) -> Vec<Finding> {
                     let body = &masked[start..];
                     match rule.as_str() {
                         "vision-no-date" => {
-                            for (i, text) in doc.text.lines().enumerate().skip(body_start(doc)) {
+                            for (i, text) in masked.lines().enumerate().skip(body_start(doc)) {
                                 for found in dated.find_iter(text) {
                                     out.push(Finding::at(
                                         doc,
@@ -4744,8 +5114,8 @@ pub(crate) fn show_lines(record: &Record, repository: &Path, id: &str) -> (Vec<S
     if heading != id {
         out!("{heading}");
     }
-    let first = doc
-        .text
+    let normalized_text = doc.text.replace("\r\n", "\n");
+    let first = normalized_text
         .split("\n\n")
         .find(|p| !(p.starts_with("---") || p.trim_start().starts_with('#') || p.trim().is_empty()))
         .map(|p| p.split_whitespace().collect::<Vec<_>>().join(" "))
@@ -5079,8 +5449,9 @@ fn conclusion(record: &Record, doc: &Doc) -> String {
             .map(|p| p.split_whitespace().collect::<Vec<_>>().join(" "))
             .unwrap_or_default()
     };
+    let normalized_doc = doc.text.replace("\r\n", "\n");
     let text = match kind {
-        "requirement" => paragraph(doc.text.splitn(3, "\n---\n").last().unwrap_or("")),
+        "requirement" => paragraph(normalized_doc.splitn(3, "\n---\n").last().unwrap_or("")),
         "research" => {
             let summary: Vec<&str> = section_lines(doc, "Summary")
                 .into_iter()
@@ -5451,7 +5822,7 @@ fn new_identifier(rest: &[String]) -> u8 {
     // Taken: every identifier of the kind that any file names, withdrawn ones
     // and citations of missing ones included, because a cited number is spent.
     let mut taken = BTreeSet::new();
-    for doc in record.docs.iter().chain(&record.outside) {
+    for doc in record.docs.iter().chain(record.outside()) {
         for c in number.captures_iter(&doc.text) {
             if let Ok(n) = c[1].parse::<u32>() {
                 taken.insert(n);
@@ -5683,6 +6054,12 @@ fn approve(rest: &[String]) -> u8 {
     let known = known(&record);
     let mut targets: Vec<&Doc> = Vec::new();
     for id in rest {
+        if let Some(kind) = kind_of_id(&record, id)
+            && let Some(reason) = record.declaration.unavailable(kind)
+        {
+            say!("unavailable: {reason}");
+            return UNCHECKED;
+        }
         match known.get(id.as_str()) {
             None => {
                 say!("paw approve: {id} names no record");
@@ -5699,7 +6076,13 @@ fn approve(rest: &[String]) -> u8 {
         }
     }
     let mut found = 0;
+    let mut unavailable = false;
     for check in CHECKS {
+        if let Some(why) = unavailable_for(&record, check_needs(check)) {
+            say!("unavailable: {check}: {why}");
+            unavailable = true;
+            continue;
+        }
         for finding in run_check(check, &record, &root, &repository) {
             if targets.iter().any(|doc| doc.shown == finding.shown) {
                 match finding.line {
@@ -5716,6 +6099,10 @@ fn approve(rest: &[String]) -> u8 {
             if found == 1 { "" } else { "s" }
         );
         return FOUND;
+    }
+    if unavailable {
+        say!("paw approve: a check couldn't run; nothing was changed");
+        return UNCHECKED;
     }
     for doc in &targets {
         let changed = match &doc.part {
@@ -5797,12 +6184,13 @@ fn withdraw(rest: &[String]) -> u8 {
     }
     // The statement a tombstone quotes: the first paragraph after the heading,
     // leaving out the comment line templates carry.
+    let normalized_withdraw = doc.text.replace("\r\n", "\n");
     let heading = format!("\n# {id}");
-    let Some(at) = doc.text.find(&heading) else {
+    let Some(at) = normalized_withdraw.find(&heading) else {
         say!("paw withdraw: {} has no heading `# {id}`", doc.shown);
         return FOUND;
     };
-    let after = &doc.text[at + heading.len()..];
+    let after = &normalized_withdraw[at + heading.len()..];
     let after = after.split_once('\n').map(|(_, rest)| rest).unwrap_or("");
     let statement: Vec<&str> = after
         .lines()
@@ -5813,7 +6201,7 @@ fn withdraw(rest: &[String]) -> u8 {
     if let Some(first) = quoted.chars().next() {
         quoted = format!("{}{}", first.to_lowercase(), &quoted[first.len_utf8()..]);
     }
-    let head = &doc.text[..at + heading.len()];
+    let head = &normalized_withdraw[..at + heading.len()];
     let body = format!(
         "{head}\n\n**Withdrawn. Replaced by {}.**\n\nIt read: {quoted}\n\nWithdrawn by {by}.\n",
         named_list(replaced)
