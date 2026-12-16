@@ -1,7 +1,8 @@
 ---
 id: BUG-1840
 artifact: bug
-status: approved
+status: done
+pr: 1188
 severity: major
 violates:
   [
@@ -74,7 +75,7 @@ Enters at `implement`: every issue violates existing requirements in force (`REQ
 
 ## Closed by
 
-Not yet closed.
+Pull request #1188. Guarded by the 17 integration tests in `crates/meow/tests/bug_1840_core_defects.rs` (path containment, CRLF/wrapped grouped fields, fenced grouped blocks, frozen-record rename and standalone-to-grouped moves, disabled-kind `paw approve`, `profile.rs`, `interface.rs`, `verbs.rs` signals, redirections and `machine_path`), unit tests in `crates/meow/src/pack.rs`, `crates/meow/src/detect.rs`, and `crates/meow/src/verbs/ledger.rs`, `crates/meow/tests/writes.rs`, `crates/meow/tests/dash_terminal.rs`, and `plugins/meow-checks/tests/test_verbs.py`.
 
 ## Plan
 
