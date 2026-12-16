@@ -1934,7 +1934,8 @@ fn with_part_field(text: &str, id: &str, key: &str, value: &str) -> Option<Strin
         }
         if fence.is_none() && (content.starts_with("## ") || content.starts_with("# ")) {
             inside = content.trim_end() == target_heading;
-        } else if inside
+        } else if fence.is_none()
+            && inside
             && !replaced
             && content
                 .strip_prefix(&prefix)

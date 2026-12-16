@@ -447,10 +447,10 @@ fn verbs_signal_exit_130_and_machine_path_env_prefix() {
         "[stages]\nlint = \"FOO=1 /opt/private/tool\"\n",
     );
     let out2 = paw(&dir2.0, &["verbs", "status"]);
+    let text2 = said(&out2);
     assert!(
-        said(&out2).contains("/opt/private/tool"),
-        "VAR=val /abs/path bypassed machine_path check: {}",
-        said(&out2)
+        text2.contains("machine path") && text2.contains("/opt/private/tool"),
+        "VAR=val /abs/path bypassed machine_path check: {text2}"
     );
 }
 
@@ -558,10 +558,10 @@ fn verbs_doctor_ignores_fd_redirection_and_catches_symlink_machine_path() {
             "[stages]\nlint = \"./ext/tool\"\n",
         );
         let status = paw(&repo.0, &["verbs", "status"]);
+        let status_text = said(&status);
         assert!(
-            said(&status).contains("./ext/tool"),
-            "symlink dir escaped machine_path: {}",
-            said(&status)
+            status_text.contains("machine path") && status_text.contains("./ext/tool"),
+            "symlink dir escaped machine_path: {status_text}"
         );
     }
 }

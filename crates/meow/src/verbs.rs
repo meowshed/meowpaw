@@ -371,7 +371,7 @@ fn lexical(path: &Path) -> Option<std::path::PathBuf> {
 /// `$HOME`, `${HOME}` or `%USERPROFILE%`, or resolves outside the repository
 /// however it is quoted, prefixed with `VAR=val`/`env`, or written with `..`
 /// (REQ-2946, BUG-1840).
-fn machine_path(root: &Path, command: &str) -> Option<String> {
+fn machine_path(root: &Path, base: &Path, command: &str) -> Option<String> {
     let root_lex = lexical(root).unwrap_or_else(|| root.to_path_buf());
     let root_canon = root.canonicalize().ok();
     for segment in split_segments(command) {
@@ -398,20 +398,17 @@ fn machine_path(root: &Path, command: &str) -> Option<String> {
                 !in_lex && !in_canon
             }
         } else if is_sep {
-            if lexical(path).is_none() {
-                true
-            } else {
-                let joined = root.join(path);
-                let canon_escapes = root_canon.as_ref().is_some_and(|rc| {
-                    joined
-                        .canonicalize()
-                        .ok()
-                        .is_some_and(|t| !t.starts_with(rc))
-                });
-                let dangling_symlink =
-                    std::fs::read_link(&joined).is_ok() && joined.canonicalize().is_err();
-                canon_escapes || dangling_symlink
-            }
+            let joined = base.join(path);
+            let lex_outside = lexical(&joined).is_none_or(|r| !r.starts_with(&root_lex));
+            let canon_escapes = root_canon.as_ref().is_some_and(|rc| {
+                joined
+                    .canonicalize()
+                    .ok()
+                    .is_some_and(|t| !t.starts_with(rc))
+            });
+            let dangling_symlink =
+                std::fs::read_link(&joined).is_ok() && joined.canonicalize().is_err();
+            lex_outside || canon_escapes || dangling_symlink
         } else {
             false
         };
@@ -490,9 +487,11 @@ fn apply_personal(root: &Path, beside: &Path, report: &mut Report) {
                         subset,
                         source,
                     } => {
-                        if let Some(word) = machine_path(root, &command)
-                            .or_else(|| subset.as_deref().and_then(|s| machine_path(root, s)))
-                        {
+                        if let Some(word) = machine_path(root, beside, &command).or_else(|| {
+                            subset
+                                .as_deref()
+                                .and_then(|s| machine_path(root, beside, s))
+                        }) {
                             Entry::Unresolved {
                                 kind: "machine path",
                                 detail: format!(
@@ -1578,7 +1577,7 @@ fn local(root: &Path, args: &[&str]) -> u8 {
         eprintln!("meow-checks local: the command is empty; name the command {verb} runs");
         return USAGE;
     }
-    if let Some(word) = machine_path(root, command) {
+    if let Some(word) = machine_path(root, root, command) {
         eprintln!(
             "meow-checks local: {word} is a path on this machine, and nothing was written; name the tool through the project's toolchain declaration"
         );
