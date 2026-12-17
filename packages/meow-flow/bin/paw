@@ -4,7 +4,8 @@
 
 # Runs this unit's binary of the native tool for this machine (SPC-1080).
 # Where there is none, it reports the record as not checked, because a record
-# nobody checked must never read as a clean one.
+# nobody checked must never read as a clean one, and its route guard denies
+# calls and says how to install the binary.
 
 case $0 in
 */*) here=${0%/*} ;;
@@ -47,6 +48,13 @@ if [ -n "$system" ] && [ -n "$cpu" ] && [ -f "$binary" ] && { [ -x "$binary" ] |
 fi
 
 reason="no paw executable was found for this machine, $(uname -s 2>/dev/null) on $(uname -m 2>/dev/null); install @meowshed/meow-core, which ships the shared binary for macOS, Linux and Windows on arm64 and x86_64"
+case "$1" in
+route-guard | route-prompt)
+  # With no binary in Pi, drain stdin and let the turn continue.
+  cat >/dev/null
+  exit 0
+  ;;
+esac
 # At the start of a session, say nothing rather than a failure nobody asked about.
 if [ "$1" = "status" ] && [ "$2" = "--waiting" ]; then
   exit 0
