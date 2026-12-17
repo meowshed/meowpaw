@@ -11,7 +11,7 @@
 
 use crate::detect::{self, Marker};
 use crate::pack::{self, Binding, Candidate, Host, STAGES};
-use crate::perdir::{self, FOUND, Tree, UNRESOLVED, in_dir, join, runs, words};
+use crate::perdir::{self, FOUND, Tree, UNRESOLVED, in_dir, join};
 use std::collections::BTreeSet;
 
 const LANGUAGE: &str = "Starlark";
@@ -282,10 +282,6 @@ fn bind() -> u8 {
     }
 }
 
-fn has_word(command: &str, wanted: &[&str]) -> bool {
-    words(command).iter().any(|w| wanted.contains(w))
-}
-
 fn check() -> u8 {
     println!("{UNIT} check");
     let tree = match read(|line| println!("{line}")) {
@@ -303,25 +299,55 @@ fn check() -> u8 {
     let mut unresolved = Vec::new();
     let mut bazel_in_tree = false;
     for (stage, command) in tree.commands() {
-        if runs(&command, "buildifier") {
-            if words(&command)
-                .iter()
-                .any(|w| w.starts_with("--format") || w.starts_with("-format"))
-            {
-                findings.push(format!(
-                    "{stage} runs buildifier with --format; its exit status is 0 whatever it finds"
-                ));
+        let mut bad_format = false;
+        let mut bad_mode = false;
+        let mut bad_bazel = false;
+        for part in crate::shell::parts(&command) {
+            let cmd = crate::shell::command_of(&part.words);
+            let Some((&first, args)) = cmd.split_first() else {
+                continue;
+            };
+            let prog = crate::shell::basename(first);
+            if prog.eq_ignore_ascii_case("buildifier") {
+                if args.iter().any(|w| {
+                    matches!(*w, "--format" | "-format")
+                        || w.starts_with("--format=")
+                        || w.starts_with("-format=")
+                }) {
+                    bad_format = true;
+                }
+                let check_mode = args
+                    .iter()
+                    .any(|w| matches!(*w, "--mode=check" | "-mode=check"))
+                    || args
+                        .windows(2)
+                        .any(|pair| matches!(pair[0], "--mode" | "-mode") && pair[1] == "check");
+                if !check_mode {
+                    bad_mode = true;
+                }
             }
-            if !has_word(&command, &["--mode=check", "-mode=check"]) {
-                findings.push(format!(
-                    "{stage} runs buildifier without --mode=check, which rewrites the files"
-                ));
+            if prog.eq_ignore_ascii_case("bazel") {
+                let sub = args.iter().find(|w| !w.starts_with('-')).copied();
+                let has_prefix = args.contains(&"--symlink_prefix=/")
+                    || args
+                        .windows(2)
+                        .any(|pair| pair[0] == "--symlink_prefix" && pair[1] == "/");
+                if matches!(sub, Some("build" | "test")) && !has_prefix {
+                    bad_bazel = true;
+                }
             }
         }
-        if runs(&command, "bazel")
-            && has_word(&command, &["build", "test"])
-            && !has_word(&command, &["--symlink_prefix=/"])
-        {
+        if bad_format {
+            findings.push(format!(
+                "{stage} runs buildifier with --format; its exit status is 0 whatever it finds"
+            ));
+        }
+        if bad_mode {
+            findings.push(format!(
+                "{stage} runs buildifier without --mode=check, which rewrites the files"
+            ));
+        }
+        if bad_bazel {
             bazel_in_tree = true;
             findings.push(format!("{stage} runs bazel without --symlink_prefix=/"));
         }

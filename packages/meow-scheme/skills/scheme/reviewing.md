@@ -22,3 +22,8 @@ can't see.
   implementation that runs it, because a script under one implementation is a
   library under another and never runs its body.
 </rules>
+<example>
+A failing review approves a recursive loop over an unbounded list whose recursive call sits inside `(cons x (walk rest))`.
+
+A corrected review flags the non-tail recursion that overflows the stack on large inputs (R1) and lists the undeclared SRFIs the module imports (R5).
+</example>

@@ -362,7 +362,7 @@ The ledger of recorded results is `<state>/meowpaw/evidence/<key>.jsonl`, outsid
 
 ### What crosses a trust boundary
 
-unanswered
+Repository-declared shell commands under `[stages]` in `.meowpaw/profile.toml` (or `.meowpaw/profile.local.toml`) execute as subprocesses with the caller's environment and working tree; command outputs and tree hashes are recorded only in the local ledger under the run state directory outside the repository.
 
 ### How it fails
 

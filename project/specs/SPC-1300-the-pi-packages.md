@@ -198,10 +198,12 @@ the model reads. A guard that answers `ask` or `deny` prints the permission
 decision as JSON, and the handler reads it: on `ask` it asks the person
 through `ctx.ui.confirm`, and on `deny` it blocks. No handler re-implements a
 guard's judgement, so an extension can't weaken what the tested binary holds.
-`meow-prose-gate`'s handlers run `meow-prose-gate check`, `meow-git`'s run
-`commit-guard`, `push-guard` and `irreversible-guard`, and `meow-github`'s run
-`governance-guard` on every bash call, as the Claude Code hook does, and
-`irreversible-guard`. `meow-checks`' `tool_result` handler runs
+`meow-prose-gate`'s handlers run `meow-prose-gate check`, `meow-flow`'s `input`
+and `tool_call` handlers run `paw route-prompt` and `paw route-guard` (passing
+the current turn's assistant text blocks from `ctx.sessionManager.getBranch()`),
+`meow-git`'s run `commit-guard`, `push-guard` and `irreversible-guard`, and
+`meow-github`'s run `governance-guard` on every bash call, as the Claude Code
+hook does, and `irreversible-guard`. `meow-checks`' `tool_result` handler runs
 `meow-checks revision` after each bash, edit or write call, whether it passed
 or failed, because Pi runs `tool_result` for both and a failed call can still
 have changed the tree.
@@ -309,11 +311,6 @@ runs before `@meowshed/meow-git`, so a message the prose gate blocks never
 reaches the commit convention check, and both pages say to list them in that
 order (REQ-4126).
 
-### Not built yet
-
-These are required and not built. Each waits on the condition it names, and
-the record reads it as open until this section stops listing it.
-
 ## Failure paths
 
 | Condition                                             | What happens                                                                                       |
@@ -355,7 +352,7 @@ Under `packages/` in this repository; an installed package lives where Pi instal
 
 ### What crosses a trust boundary
 
-unanswered
+Extension hooks receive untrusted user prompts, tool inputs and session transcripts and pass JSON on stdin to the local `paw` binary; nested model calls (`meow-research`, `meow-prose-review`) send gathered repository material to the configured model provider; and git-source installs fetch release binaries from GitHub Releases over HTTPS with SHA-256 verification.
 
 ### How it fails
 

@@ -16,11 +16,11 @@ pi install npm:@meowshed/meow-git
 ```
 
 List `@meowshed/meow-prose-gate` before `@meowshed/meow-git` in the
-settings' `packages` list where you install both (REQ-4126). Pi runs
+settings' `packages` list where you install both. Pi runs
 handlers in load order and a blocking handler stops the later ones, so a
 message the prose gate blocks never reaches the commit convention check.
 
-The paw executable ships with `@meowshed/meow-core` alone (REQ-4612): this
+The paw executable ships with `@meowshed/meow-core` alone: this
 package's launchers run their subcommands through it, so install the core
 package beside this one for the binary-backed checks. Without it, every
 check reports unrun and lets the command through.
@@ -84,4 +84,4 @@ subcommand's output to those words.
 
 `commit-guard` stops a commit on the declared trunk; the `meow-scm:commit` skill says why, and `mise run layers` fails a trunk with a commit GitHub didn't make.
 `push-guard` stops a push of a commit whose message or signature fails the declared convention; the `meow-scm:commit` skill says why, and `mise run layers` fails a branch whose commits fail it.
-`irreversible-guard` asks the person before each push in a session they attend, and never answers for them; rule M25 of the `meow-flow:method` skill says why, and `mise run test-crate` fails a guard whose second push doesn't ask again.
+`irreversible-guard` asks the person before each push in a session they attend, and never answers for them; rule M24 of the `meow-flow:method` skill says why, and `mise run test-crate` fails a guard whose second push doesn't ask again.

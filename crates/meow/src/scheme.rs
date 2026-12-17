@@ -10,7 +10,7 @@
 
 use crate::detect::{self, Marker};
 use crate::pack::{self, Binding, Candidate, Host, STAGES};
-use crate::perdir::{self, FOUND, Tree, UNRESOLVED, in_dir, join, runs, words};
+use crate::perdir::{self, FOUND, Tree, UNRESOLVED, in_dir, join};
 use std::collections::BTreeSet;
 
 const LANGUAGE: &str = "Scheme";
@@ -183,19 +183,113 @@ fn status() -> u8 {
 fn definitions(text: &str) -> Vec<String> {
     let mut tokens: Vec<String> = Vec::new();
     let mut chars = text.chars().peekable();
+    let skip_ws_and_comments = |chars: &mut std::iter::Peekable<std::str::Chars<'_>>| loop {
+        while chars.peek().is_some_and(|c| c.is_whitespace()) {
+            chars.next();
+        }
+        if chars.peek() == Some(&';') {
+            for c in chars.by_ref() {
+                if c == '\n' {
+                    break;
+                }
+            }
+            continue;
+        }
+        break;
+    };
+    let mut skip_datum: usize = 0;
     while let Some(c) = chars.next() {
-        match c {
-            ';' => {
-                for c in chars.by_ref() {
-                    if c == '\n' {
+        if c == ';' {
+            for ch in chars.by_ref() {
+                if ch == '\n' {
+                    break;
+                }
+            }
+            continue;
+        }
+        if c == '#' && chars.peek() == Some(&'|') {
+            chars.next();
+            let mut depth = 1usize;
+            while let Some(ch) = chars.next() {
+                if ch == '#' && chars.peek() == Some(&'|') {
+                    chars.next();
+                    depth += 1;
+                } else if ch == '|' && chars.peek() == Some(&'#') {
+                    chars.next();
+                    depth -= 1;
+                    if depth == 0 {
                         break;
                     }
                 }
             }
+            continue;
+        }
+        if c == '#' && chars.peek() == Some(&';') {
+            chars.next();
+            skip_datum += 1;
+            continue;
+        }
+        if c.is_whitespace() {
+            continue;
+        }
+        if skip_datum > 0 {
+            skip_datum -= 1;
+            if matches!(c, '(' | '[') {
+                let mut depth = 1usize;
+                while let Some(ch) = chars.next() {
+                    match ch {
+                        ';' => {
+                            for nl in chars.by_ref() {
+                                if nl == '\n' {
+                                    break;
+                                }
+                            }
+                        }
+                        '"' => {
+                            let mut esc = false;
+                            for s in chars.by_ref() {
+                                match s {
+                                    '\\' if !esc => esc = true,
+                                    '"' if !esc => break,
+                                    _ => esc = false,
+                                }
+                            }
+                        }
+                        '(' | '[' => depth += 1,
+                        ')' | ']' => {
+                            depth -= 1;
+                            if depth == 0 {
+                                break;
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+            } else if c == '"' {
+                let mut esc = false;
+                for s in chars.by_ref() {
+                    match s {
+                        '\\' if !esc => esc = true,
+                        '"' if !esc => break,
+                        _ => esc = false,
+                    }
+                }
+            } else {
+                while let Some(&n) = chars.peek() {
+                    if n.is_whitespace() || "()[]\";".contains(n) {
+                        break;
+                    }
+                    chars.next();
+                }
+            }
+            skip_ws_and_comments(&mut chars);
+            continue;
+        }
+        match c {
             '"' => {
                 let mut escaped = false;
-                for c in chars.by_ref() {
-                    match c {
+                for ch in chars.by_ref() {
+                    match ch {
                         '\\' if !escaped => escaped = true,
                         '"' if !escaped => break,
                         _ => escaped = false,
@@ -205,7 +299,6 @@ fn definitions(text: &str) -> Vec<String> {
             }
             '(' | '[' => tokens.push("(".into()),
             ')' | ']' => tokens.push(")".into()),
-            c if c.is_whitespace() => {}
             c => {
                 let mut word = c.to_string();
                 while let Some(&n) = chars.peek() {
@@ -317,9 +410,15 @@ fn check() -> u8 {
     let mut findings = Vec::new();
     let mut unresolved = Vec::new();
     for (stage, command) in tree.commands() {
-        let w = words(&command);
-        let makes = runs(&command, "raco")
-            && (w.contains(&"make") || w.contains(&"--make") || w.contains(&"-y"));
+        let makes = crate::shell::parts(&command).iter().any(|part| {
+            let cmd = crate::shell::command_of(&part.words);
+            let Some((&first, args)) = cmd.split_first() else {
+                return false;
+            };
+            let prog = crate::shell::basename(first);
+            prog.eq_ignore_ascii_case("raco")
+                && args.iter().any(|w| matches!(*w, "make" | "--make" | "-y"))
+        });
         if makes {
             findings.push(format!(
                 "{stage} runs raco make or --make, which writes compiled/ into the tree"
@@ -367,4 +466,21 @@ fn check() -> u8 {
         Err(reason) => println!("unresolved: {reason}"),
     }
     0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn definitions_skips_racket_block_and_datum_comments() {
+        // BUG-1870, REQ-2424, REQ-1756: `#| ... |#` and `#;(...)` comments must not be parsed as live definitions.
+        let text = "#lang info\n#| (define test-omit-paths 'all) |#\n#;(define test-omit-paths 'all)\n(define collection \"demo\")\n";
+        let defs = definitions(text);
+        assert!(
+            !defs.iter().any(|k| k == "test-omit-paths"),
+            "commented definitions must be ignored: {defs:?}"
+        );
+        assert!(defs.iter().any(|k| k == "collection"));
+    }
 }

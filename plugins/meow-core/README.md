@@ -8,8 +8,9 @@ description: "Shapes every reply Claude Code makes to you: the action first, a f
 
 # meow-core
 
-`meow-core` is the kernel of the `meowpaw` harness. It ships one thing: the
-shape of every reply Claude Code makes to you.
+`meow-core` is the kernel of the `meowpaw` harness. It ships two things: the
+shape of every reply Claude Code makes to you, and the shared `paw` native
+binary that other units run.
 
 ## What you get
 
@@ -44,11 +45,13 @@ never yields, and the block a subordinate agent is given carries it too.
 
 ## What it costs you
 
+<!-- host-specific: claude -->
+
 The unit declares its style as one that replaces the output style you
 selected for yourself, because a reply shape that a person can switch off is
-switched off in the report that most needs it. Claude Code discovers the
-style but doesn't yet apply it by itself, so select it once with
-`/output-style meow-core:meow`, and it stays selected across sessions.
+switched off in the report that most needs it. Its `SessionStart` hook delivers
+the reply shape automatically on start, resume, clear and compaction, and you
+can also select the output style directly with `/output-style meow-core:meow`.
 
 It keeps the platform's own software engineering instructions, so you lose none
 of them by enabling it.
@@ -67,29 +70,6 @@ Check what you got:
 ```bash
 claude plugin details meow-core@meowpaw
 ```
-
-## Measure it
-
-<!-- host-specific: claude -->
-
-The shape is measured by running its cases with the plugin and without it. Each
-run is a real model call, so nothing runs it automatically. You run it by hand:
-
-```bash
-mise run eval                              # Sonnet 5 and Opus 5.5, judged by Opus 5.5
-mise run eval -- --model claude-haiku-4-5-20251001  # the same cases on one other model
-```
-
-Each unit prints a table with the difference the plugin makes on each case and
-what its text costs in tokens. A fall in that difference is a regression. A
-fall in the absolute score isn't, because a weaker model lowers both arms.
-
-Run it again when a new model comes out. A rule written to correct an older
-model's habit becomes dead weight once the new model stops having that habit,
-and only a run on the new model shows which rules those are.
-
-A usage limit or a cost ceiling shows up as a run error in the table, and never
-as a lower score.
 
 ## Hooks
 

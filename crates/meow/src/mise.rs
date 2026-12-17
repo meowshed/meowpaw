@@ -103,10 +103,19 @@ fn committed_configuration(tree: &Tree) -> Vec<&String> {
         .collect()
 }
 
+static ENVIRONMENT_RE: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| {
+    Regex::new(r"^\.?mise\.[^/]+\.toml$").expect("environment pattern")
+});
+static FLAG_RE: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| {
+    Regex::new(r"unexpected argument '([^']+)'").expect("flag pattern")
+});
+static CONFIRM_RE: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| {
+    Regex::new(r"^\s*(?:#|//)\s*(?:\[MISE\]|MISE)\s+confirm\s*=").expect("confirm pattern")
+});
+
 fn is_configuration(path: &str) -> bool {
-    let environment = Regex::new(r"^\.?mise\.[^/]+\.toml$").expect("environment pattern");
     CONFIGURATION.contains(&path)
-        || environment.is_match(path)
+        || ENVIRONMENT_RE.is_match(path)
         || CONF_D.iter().any(|d| {
             path.starts_with(d) && path.ends_with(".toml") && !path[d.len()..].contains('/')
         })
@@ -116,7 +125,6 @@ fn is_configuration(path: &str) -> bool {
 /// configuration file, an environment's file, or a task or `conf.d` directory,
 /// named once (REQ-0133, REQ-3048). It reads paths alone, so no mise starts.
 pub(crate) fn markers(tracked: &BTreeSet<String>) -> Vec<Marker> {
-    let environment = Regex::new(r"^\.?mise\.[^/]+\.toml$").expect("environment pattern");
     let mut files: Vec<&str> = CONFIGURATION.to_vec();
     files.sort_by_key(|file| std::cmp::Reverse(file.len()));
     let directories: Vec<&str> = TASK_DIRECTORIES
@@ -155,7 +163,7 @@ pub(crate) fn markers(tracked: &BTreeSet<String>) -> Vec<Marker> {
         };
         let named = || {
             let name = path.rsplit('/').next().unwrap_or(path);
-            environment.is_match(name).then(|| Marker {
+            ENVIRONMENT_RE.is_match(name).then(|| Marker {
                 file: path.clone(),
                 directory: detect::directory_of(path),
             })
@@ -171,7 +179,6 @@ pub(crate) fn markers(tracked: &BTreeSet<String>) -> Vec<Marker> {
 
 /// A static read for the markers, so a tree without one starts no mise (REQ-2472).
 fn detected(root: &Path) -> bool {
-    let environment = Regex::new(r"^\.?mise\.[^/]+\.toml$").expect("environment pattern");
     CONFIGURATION.iter().any(|p| root.join(p).is_file())
         || TASK_DIRECTORIES.iter().any(|d| root.join(d).is_dir())
         || CONF_D.iter().any(|d| root.join(d).is_dir())
@@ -179,7 +186,7 @@ fn detected(root: &Path) -> bool {
             .map(|entries| {
                 entries
                     .flatten()
-                    .any(|e| environment.is_match(&e.file_name().to_string_lossy()))
+                    .any(|e| ENVIRONMENT_RE.is_match(&e.file_name().to_string_lossy()))
             })
             .unwrap_or(false)
 }
@@ -276,8 +283,7 @@ fn listing_failure(stderr: &str, version: &str, code: Option<i32>) -> String {
     if stderr.contains("not trusted") {
         return format!("untrusted: {}", last_lines(stderr));
     }
-    let flag = Regex::new(r"unexpected argument '([^']+)'").expect("flag pattern");
-    if let Some(found) = flag.captures(stderr) {
+    if let Some(found) = FLAG_RE.captures(stderr) {
         let flag = &found[1];
         let number = version.split_whitespace().next().unwrap_or("unknown");
         return match version_of(version) {
@@ -330,11 +336,29 @@ fn declared_by_commits(tree: &Tree) -> BTreeMap<String, Vec<String>> {
     }
     for file in &tree.tracked {
         if let Some(directory) = TASK_DIRECTORIES.iter().find(|d| file.starts_with(*d)) {
-            let name = file[directory.len()..].replace('/', ":");
+            let name = file_task_name(&file[directory.len()..]);
             declared.entry(name).or_default().push(file.clone());
         }
     }
     declared
+}
+
+/// The task name mise assigns to a file inside a task directory: the leaf
+/// extension is stripped (preserving dotfiles) and `/` becomes `:`.
+fn file_task_name(relative: &str) -> String {
+    let (parent, leaf) = match relative.rsplit_once('/') {
+        Some((p, l)) => (Some(p), l),
+        None => (None, relative),
+    };
+    let stem = match leaf.rsplit_once('.') {
+        Some((s, _)) if !s.is_empty() => s,
+        _ => leaf,
+    };
+    match (parent, stem) {
+        (Some(p), "_default") => p.replace('/', ":"),
+        (Some(p), s) => format!("{}:{s}", p.replace('/', ":")),
+        (None, s) => s.to_string(),
+    }
 }
 
 fn task(
@@ -418,9 +442,7 @@ fn asks_for_a_person(tree: &Tree, file: &str, name: &str) -> bool {
             .and_then(toml::Value::as_table)
             .is_some_and(|t| t.contains_key("confirm"));
     }
-    let header =
-        Regex::new(r"^\s*(?:#|//)\s*(?:\[MISE\]|MISE)\s+confirm\s*=").expect("confirm pattern");
-    text.lines().any(|line| header.is_match(line))
+    text.lines().any(|line| CONFIRM_RE.is_match(line))
 }
 
 /// The task's required arguments and flags, read from `mise tasks info`,

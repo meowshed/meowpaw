@@ -96,9 +96,11 @@ usage = 'meow-csharp status | bind | check'
 [launcher.meow-flow]
 file = 'paw'
 subcommand = 'record'
+guards = 'route-guard'
 comment = [
   "Where there is none, it reports the record as not checked, because a record",
-  "nobody checked must never read as a clean one.",
+  "nobody checked must never read as a clean one, and its route guard denies",
+  "calls and says how to install the binary.",
 ]
 prologue = '''
   # A layout the caller named wins, because a test or a script pointing at
@@ -110,6 +112,21 @@ prologue = '''
 '''
 tail = '''
 @REASON@
+case "$1" in
+route-guard)
+  # A launcher with no binary can't check whether the route report was written,
+  # so the guard denies every call it matches and says how to install (ADR-5010).
+  cat >/dev/null
+  echo "paw: denied $1 because $reason, with this command in a terminal outside the session: $fix" >&2
+  exit 2
+  ;;
+route-prompt)
+  # A prompt hook that denies erases what the person typed, so with no binary
+  # it drains stdin and lets the turn begin (SPC-1240).
+  cat >/dev/null
+  exit 0
+  ;;
+esac
 # The session-start hook blocks nothing, so with no binary it says the record
 # wasn't checked and how to install the binary, and the session begins
 # (SPC-1240).
@@ -121,8 +138,20 @@ echo "paw: the record was not checked: $reason"
 exit 3
 '''
 [launcher.meow-flow.pi]
+comment = [
+  "Where there is none, it reports the record as not checked, because a record",
+  "nobody checked must never read as a clean one, and lets its hooks pass",
+  "through rather than blocking every turn.",
+]
 tail = '''
 @REASON@
+case "$1" in
+route-guard | route-prompt)
+  # With no binary in Pi, drain stdin and let the turn continue.
+  cat >/dev/null
+  exit 0
+  ;;
+esac
 # At the start of a session, say nothing rather than a failure nobody asked about.
 if [ "$1" = "status" ] && [ "$2" = "--waiting" ]; then
   exit 0

@@ -42,12 +42,19 @@ fn deleted(
             .iter()
             .map(|folder| {
                 let within = format!("{record_root}/{folder}");
-                git(&["ls-tree", "--name-only", base, "--", &format!("{within}/")])
-                    .ok_or_else(|| format!("{within} can't be read from git at {base}"))
+                git(&[
+                    "ls-tree",
+                    "-z",
+                    "--name-only",
+                    base,
+                    "--",
+                    &format!("{within}/"),
+                ])
+                .ok_or_else(|| format!("{within} can't be read from git at {base}"))
             })
             .collect::<Result<Vec<_>, _>>()?
             .concat();
-        for path in listed.lines() {
+        for path in listed.split('\0').filter(|p| !p.is_empty()) {
             let name = path.rsplit('/').next().unwrap_or(path);
             if !name.starts_with(prefix) || !name.ends_with(".md") {
                 continue;

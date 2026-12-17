@@ -66,7 +66,7 @@ Where a tool call is denied, such as a read of a path your settings refuse,
 it makes no second attempt, asks nobody, and ends the review as `BLOCKED`,
 naming the tool and the path, so a review that didn't happen never reads as
 one that found nothing.
-It runs on `sonnet` at `high` effort for at most 20 turns, preloads the
+It runs on `haiku` at `high` effort for at most 20 turns, preloads the
 writing standard and leaves out your repository's `CLAUDE.md`, because it
 judges against the standard and not against your repository's rules.
 
@@ -91,6 +91,8 @@ the unit's `meow-prose:prose`, and keeps both: a dispatch that names
 you ask for `prose` by name when you want yours.
 
 ## Tools
+
+<!-- host-specific: claude -->
 
 The `prose` agent holds three tools, each for one step of its procedure:
 

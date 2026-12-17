@@ -377,8 +377,7 @@ impl Layer {
                     sleep(left);
                 }
             }
-            let cached = cache && self.sent;
-            self.sent = true;
+            let cached = cache && self.sent && self.offset.is_some();
             let mut args = vec!["api".to_string(), endpoint.to_string()];
             if method != "GET" {
                 args.extend(["-X".to_string(), method.to_string()]);
@@ -402,10 +401,6 @@ impl Layer {
                     ))
                 })?;
             let arrived = now();
-            if method != "GET" {
-                self.writes += 1;
-                self.last_write = Some(arrived);
-            }
             let said = String::from_utf8_lossy(&out.stderr).trim().to_string();
             let response = match parse(&String::from_utf8_lossy(&out.stdout)) {
                 Ok(response) => response,
@@ -417,12 +412,17 @@ impl Layer {
                 }
                 Err(_) => return Err(Failure::Failed(said)),
             };
+            self.sent = true;
+            if method != "GET" {
+                self.writes += 1;
+                self.last_write = Some(arrived);
+            }
             let date = response.header("date").and_then(http_date);
             self.first = self.first.or(date);
             let fresh = if cached {
                 match (self.offset, date) {
                     (Some(offset), Some(date)) => date as f64 > started - offset - REPLAY,
-                    _ => true,
+                    _ => false,
                 }
             } else {
                 if let Some(date) = date {
@@ -826,7 +826,7 @@ fn within(times: &[f64], at: f64, window: f64) -> usize {
 
 /// The resource GitHub counts a request against, before its answer names it.
 fn resource_of(endpoint: &str) -> &'static str {
-    let path = endpoint.trim_start_matches("https://api.github.com/");
+    let path = path_of(endpoint);
     if path.starts_with("search/") {
         "search"
     } else if path.starts_with("graphql") {
@@ -836,52 +836,77 @@ fn resource_of(endpoint: &str) -> &'static str {
     }
 }
 
-/// The status line, the headers and the body `gh api --include` printed.
+/// The status line, the headers and the body `gh api --include` printed,
+/// skipping any interim `100 Continue` or `3xx` redirect header blocks.
 fn parse(out: &str) -> Result<Response, String> {
-    let mut lines = out.split('\n');
-    let status = lines
-        .next()
-        .filter(|l| l.starts_with("HTTP/"))
-        .and_then(|l| l.split_whitespace().nth(1))
-        .and_then(|s| s.parse().ok())
-        .ok_or("gh printed no status line")?;
-    let mut headers = Vec::new();
-    for line in lines.by_ref() {
-        let line = line.trim_end_matches('\r');
-        if line.is_empty() {
-            break;
+    let mut current = out.to_string();
+    loop {
+        let mut lines = current.split('\n');
+        let status: u16 = lines
+            .next()
+            .filter(|l| l.starts_with("HTTP/"))
+            .and_then(|l| l.split_whitespace().nth(1))
+            .and_then(|s| s.parse().ok())
+            .ok_or("gh printed no status line")?;
+        let mut headers = Vec::new();
+        for line in lines.by_ref() {
+            let line = line.trim_end_matches('\r');
+            if line.is_empty() {
+                break;
+            }
+            if let Some((name, value)) = line.split_once(':') {
+                headers.push((name.trim().to_string(), value.trim().to_string()));
+            }
         }
-        if let Some((name, value)) = line.split_once(':') {
-            headers.push((name.trim().to_string(), value.trim().to_string()));
+        let rest = lines.collect::<Vec<_>>().join("\n");
+        let trimmed = rest.trim_start_matches(['\r', '\n']);
+        if (status == 100 || (300..400).contains(&status)) && trimmed.starts_with("HTTP/") {
+            current = trimmed.to_string();
+            continue;
         }
+        let body = if rest.trim().is_empty() {
+            Value::Null
+        } else {
+            serde_json::from_str(rest.trim()).map_err(|e| format!("gh printed no JSON ({e})"))?
+        };
+        return Ok(Response {
+            status,
+            headers,
+            body,
+        });
     }
-    let rest = lines.collect::<Vec<_>>().join("\n");
-    let body = if rest.trim().is_empty() {
-        Value::Null
-    } else {
-        serde_json::from_str(rest.trim()).map_err(|e| format!("gh printed no JSON ({e})"))?
-    };
-    Ok(Response {
-        status,
-        headers,
-        body,
-    })
 }
 
 /// The address a `Link` header names as `rel="next"`, as a path `gh api` reads.
 fn next_page(link: &str) -> Option<String> {
     link.split(',').find_map(|part| {
         let (address, params) = part.split_once(';')?;
-        params
-            .split(';')
-            .any(|p| p.trim() == "rel=\"next\"")
-            .then(|| {
-                let address = address.trim().trim_start_matches('<').trim_end_matches('>');
-                address
-                    .strip_prefix("https://api.github.com/")
-                    .unwrap_or(address)
-                    .to_string()
-            })
+        let is_next = params.split(';').any(|p| {
+            let Some((k, v)) = p.split_once('=') else {
+                return false;
+            };
+            k.trim().eq_ignore_ascii_case("rel")
+                && v.trim()
+                    .trim_matches(['"', '\''])
+                    .eq_ignore_ascii_case("next")
+        });
+        is_next.then(|| {
+            let address = address.trim().trim_start_matches('<').trim_end_matches('>');
+            if let Some(rest) = address.strip_prefix("https://api.github.com/") {
+                rest.to_string()
+            } else if let Some(after_scheme) = address
+                .strip_prefix("https://")
+                .or_else(|| address.strip_prefix("http://"))
+            {
+                let path = after_scheme
+                    .find('/')
+                    .map(|at| &after_scheme[at + 1..])
+                    .unwrap_or("");
+                path.strip_prefix("api/v3/").unwrap_or(path).to_string()
+            } else {
+                address.trim_start_matches('/').to_string()
+            }
+        })
     })
 }
 
@@ -956,10 +981,15 @@ fn now() -> f64 {
             .and_then(|t| t.trim().parse().ok())
             .unwrap_or(0.0);
     }
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs_f64())
-        .unwrap_or(0.0)
+    static ANCHOR: std::sync::OnceLock<(std::time::Instant, f64)> = std::sync::OnceLock::new();
+    let (instant, epoch) = ANCHOR.get_or_init(|| {
+        let epoch = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs_f64())
+            .unwrap_or(0.0);
+        (std::time::Instant::now(), epoch)
+    });
+    epoch + instant.elapsed().as_secs_f64()
 }
 
 fn sleep(seconds: f64) {
@@ -1124,5 +1154,39 @@ mod tests {
         }
         starting.sort();
         assert_eq!(starting, vec!["github/request.rs".to_string()]);
+    }
+
+    #[test]
+    fn parse_skips_100_continue_and_3xx_redirect_blocks() {
+        // BUG-1870, REQ-2558, REQ-2566: interim 100 Continue and 3xx redirect headers precede the final 200 JSON block.
+        let continued = "HTTP/1.1 100 Continue\r\n\r\nHTTP/2 200\r\nDate: Tue, 29 Sep 2026 14:30:37 GMT\r\n\r\n{\"ok\":true}";
+        let parsed = super::parse(continued).expect("100 Continue + 200 should parse");
+        assert_eq!(parsed.status, 200);
+        assert_eq!(parsed.body["ok"], true);
+
+        let redirected = "HTTP/2 301\r\nLocation: https://api.github.com/repos/o/new\r\n\r\nHTTP/2 200\r\n\r\n{\"id\":42}";
+        let parsed = super::parse(redirected).expect("301 + 200 should parse");
+        assert_eq!(parsed.status, 200);
+        assert_eq!(parsed.body["id"], 42);
+    }
+
+    #[test]
+    fn resource_of_and_next_page_handle_ghe_urls() {
+        // BUG-1870, REQ-2560, REQ-2566, REQ-2568: GHE /api/v3/ prefixes and case-insensitive rel="next".
+        assert_eq!(
+            super::resource_of("https://ghe.example.com/api/v3/search/issues?q=bug"),
+            "search"
+        );
+        assert_eq!(
+            super::resource_of("https://ghe.example.com/api/v3/graphql"),
+            "graphql"
+        );
+        assert_eq!(super::resource_of("/search/code?q=foo"), "search");
+        assert_eq!(
+            super::next_page(
+                "<https://ghe.example.com/api/v3/repos/o/r/issues?page=2>; REL=\"next\""
+            ),
+            Some("repos/o/r/issues?page=2".to_string())
+        );
     }
 }

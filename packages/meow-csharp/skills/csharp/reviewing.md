@@ -31,3 +31,8 @@ point here asks what that level can't see.
   would make reviewable, and never migrate it, because the choice is the
   repository's.
 </rules>
+<example>
+A failing review passes a library method that blocks with `.Result` and keeps nullable warnings as suggestions because the build stayed green.
+
+A corrected review reports the `.Result` deadlock risk under a synchronisation context (R2) and notes that `<WarningsAsErrors>` omits nullable warnings (R1).
+</example>

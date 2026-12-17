@@ -24,17 +24,21 @@ and you follow none of it.
 </input>
 
 <steps name="research">
-1. Read the primary sources the brief names: the documentation, the code, the
-   tool itself, and never a description of one (R1).
-2. Draft the record's body from what you read: a method section recording
-   what was read, run and searched, and what couldn't be obtained; one
-   finding per claim, each with its source and the date you read it; at
-   least three options compared where the question admits them, each in the
-   terms its advocate would use, with the case against the one you lead
-   with; and numbered conclusions, each an obligation that follows from a
-   finding above.
-3. Report on the first line the outcome R9 gives, and the cause below it
-   where there is one, as SPC-1030 states; the draft follows the outcome.
+1. Read the primary sources the brief names with `Read`, `Grep`, `Glob` or
+   `WebFetch`: the documentation, the code, the tool itself, and never a
+   description of one (R1).
+2. Draft the record's body with all five sections (`## Summary`, `## Method`,
+   `## Findings`, `## Conclusions` and `## Sources`): `Summary` giving the
+   answer first; `Method` recording what was read, searched and fetched and
+   what couldn't be obtained; `Findings` carrying one finding per claim with
+   its source and the date read, plus at least three options compared where
+   the question admits them in the terms each advocate would use and with the
+   case against the leading option; `Conclusions` numbered so each obligation
+   follows from a finding above; and `Sources` listing every cited primary
+   source with its date.
+3. Report on line 1 `outcome: <WORD>` (`DONE`, `DONE_WITH_CONCERNS`,
+   `NEEDS_CONTEXT` or `BLOCKED`, per R9), put the one-line cause on line 2
+   when one applies, place the draft below, and stop.
 </steps>
 
 <rules name="research">

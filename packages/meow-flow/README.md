@@ -15,7 +15,7 @@ Runs the method's six steps from research to review, each refused by a native pr
 pi install npm:@meowshed/meow-flow
 ```
 
-The paw executable ships with `@meowshed/meow-core` alone (REQ-4612): this
+The paw executable ships with `@meowshed/meow-core` alone: this
 package's launchers run their subcommands through it, so install the core
 package beside this one for the binary-backed checks. Without it, every
 check reports unrun and lets the command through.
@@ -252,6 +252,10 @@ The `researcher` agent holds four tools, each for one step of its procedure:
 ## Hooks
 
 `status --waiting` stops nothing: at the start of a session it reports what waits at a gate, so the model sees a pending approval before it replies.
+
+`route-prompt` stops nothing: when a prompt is submitted, it resets the turn's route state under the run state directory and marks explicit `/meow-flow:*` and `/meow-loop:*` commands exempt without persisting prompt text.
+
+`route-guard` stops a `bash`, `edit` or `write` call before the session writes the five-field route report as visible assistant text, which the `meow-flow:route` skill explains; there is no gate check because live turn ordering isn't visible in a git tree.
 
 ## Where it reads the record
 

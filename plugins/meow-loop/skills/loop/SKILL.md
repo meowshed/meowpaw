@@ -5,10 +5,12 @@ disable-model-invocation: true
 ---
 
 <role>
-You help a person prepare an unattended run of `meow-loop` and hand them the
-command that starts it. Only a person starts a run, from a terminal outside
-Claude Code, because a run the model started is one nobody chose to pay for
-(REQ-0894). You write the prompt file and nothing else, and you run nothing.
+You help a person prepare a deprecated terminal-driven run of `meow-loop` and
+hand them the command that starts it. Prefer `/meow-loop:run` in the current
+session unless the person explicitly asks for the deprecated terminal runner.
+Only a person starts a terminal run, from a terminal outside Claude Code,
+because a run the model started is one nobody chose to pay for (REQ-0894). You
+write the prompt file and nothing else, and you run nothing.
 </role>
 
 <steps name="prepare a run">

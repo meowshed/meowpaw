@@ -15,7 +15,7 @@ Checks a commit message against the convention the repository declares in .meowp
 pi install npm:@meowshed/meow-scm
 ```
 
-The paw executable ships with `@meowshed/meow-core` alone (REQ-4612): this
+The paw executable ships with `@meowshed/meow-core` alone: this
 package's launchers run their subcommands through it, so install the core
 package beside this one for the binary-backed checks. Without it, every
 check reports unrun and lets the command through.
@@ -49,8 +49,9 @@ you name must appear on every message. `may_name` lists each person, as
 `Name <address>`, who agreed to be named in a trailer, and
 `meow-scm convention` prints the list.
 
-## What it costs you The
+## What it costs you
 
+The
 program is a native binary shipped inside the unit, so it needs nothing
 installed on the machine. On a machine the unit carries no binary for, the
 check reports the message as unchecked and exits 3.

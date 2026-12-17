@@ -244,7 +244,10 @@ impl Workspace<'_> {
     fn scope(&self) -> String {
         let mut words = String::new();
         if self.top.directory != "." {
-            words.push_str(&format!(" --manifest-path {}", self.top.file));
+            words.push_str(&format!(
+                " --manifest-path {}",
+                pack::sh_quote(&self.top.file)
+            ));
         }
         if self.declares_workspace() {
             words.push_str(" --workspace");
@@ -259,7 +262,7 @@ impl Workspace<'_> {
         let manifest = if self.top.directory == "." {
             String::new()
         } else {
-            format!(" --manifest-path {}", self.top.file)
+            format!(" --manifest-path {}", pack::sh_quote(&self.top.file))
         };
         let all = if self.declares_workspace() {
             " --all"
@@ -290,9 +293,14 @@ fn clippy_groups(top: &Manifest) -> Vec<String> {
             .or_else(|| inherited.and_then(|t| t.get(group)))
             .and_then(level)
     };
+    let all_allowed = set("all") == Some("allow");
     let mut groups: Vec<String> = DEFAULT_GROUPS
         .iter()
-        .filter(|group| set(group) != Some("allow"))
+        .filter(|group| match set(group) {
+            Some("allow") => false,
+            Some(_) => true,
+            None => !all_allowed,
+        })
         .map(|group| group.to_string())
         .collect();
     groups.extend(
@@ -328,18 +336,21 @@ fn pinned(repo: &Repo, directory: &str) -> Option<(String, Option<String>)> {
 }
 
 /// The `channel` of a toolchain file: the key of its `[toolchain]` table, or
-/// the first line of a file that isn't TOML.
+/// the first line of a plain (non-TOML) file.
 fn channel(text: &str) -> Option<String> {
     match text.parse::<toml::Table>() {
         Ok(table) => table_of(&table, "toolchain")
             .and_then(|t| t.get("channel"))
             .and_then(toml::Value::as_str)
             .map(str::to_string),
-        Err(_) => text
-            .lines()
-            .map(str::trim)
-            .find(|line| !line.is_empty())
-            .map(str::to_string),
+        Err(_) => {
+            let first = text.lines().map(str::trim).find(|line| !line.is_empty())?;
+            if first.starts_with('[') || first.contains('=') {
+                None
+            } else {
+                Some(first.to_string())
+            }
+        }
     }
 }
 
@@ -713,11 +724,8 @@ fn toolchain() -> u8 {
             return UNRESOLVED;
         }
     };
-    let installed = version
-        .split('.')
-        .take(precision)
-        .collect::<Vec<_>>()
-        .join(".");
+    let _ = precision;
+    let installed = pack::at_precision(version, &pin.pinned);
     match pin.against(Some(&installed)) {
         Ok(line) => {
             println!("{line}");
@@ -751,5 +759,11 @@ mod tests {
             Some("stable")
         );
         assert_eq!(channel("[toolchain]\nprofile = \"minimal\"\n"), None);
+    }
+
+    #[test]
+    fn malformed_rust_toolchain_toml_does_not_return_table_header_as_channel() {
+        // BUG-1870, REQ-2424, REQ-2428: a broken TOML file must not fall back to returning `[toolchain]` as a channel.
+        assert_eq!(channel("[toolchain]\nchannel = \"unclosed\n"), None);
     }
 }

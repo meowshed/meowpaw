@@ -27,3 +27,8 @@ on, and each point here asks about a rule it didn't.
   for a dependency declared and unused, or used and undeclared, or for
   definitions nothing references.
 </rules>
+<example>
+A failing review passes `def collect(item, seen=[]):` and a bare `except:` block because tests passed.
+
+A corrected review flags the mutable default argument and the broad `except:` swallowing `KeyboardInterrupt` and `SystemExit`.
+</example>

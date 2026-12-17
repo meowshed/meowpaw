@@ -23,3 +23,8 @@ here asks whether the design serves its callers.
 - R6. Check what `pub` exposes, because everything public is something the
   crate will have to keep.
 </rules>
+<example>
+A failing review passes a library function calling `.unwrap()` on external input and an `unsafe` block with no comment because `cargo clippy` was clean under default settings.
+
+A corrected review flags the library `.unwrap()` (R3) and asks for a `// SAFETY:` comment stating the invariant the `unsafe` block relies on (R5).
+</example>

@@ -227,6 +227,12 @@ pub(super) fn record_mapping(
         }
         out.push(line.to_string());
     }
+    if fences < 2 {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "record has no closing front matter delimiter",
+        ));
+    }
     let mut text = out.join("\n");
     if task.text.ends_with('\n') {
         text.push('\n');
@@ -265,13 +271,29 @@ impl Tracker {
     }
 }
 
+/// Validates that `issue` is a positive ASCII decimal issue number before
+/// interpolating it into a GitHub API path (REQ-2576, REQ-4002).
+pub(super) fn valid_issue(issue: &str) -> Result<u64, Failure> {
+    if issue.is_empty() || !issue.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(Failure::Failed(format!(
+            "issue `{issue}` isn't a positive issue number"
+        )));
+    }
+    issue
+        .parse::<u64>()
+        .ok()
+        .filter(|n| *n > 0)
+        .ok_or_else(|| Failure::Failed(format!("issue `{issue}` isn't a positive issue number")))
+}
+
 /// Reads the issue through the layer.
 pub(super) fn read_tracker(
     layer: &mut Layer,
     repository: &str,
     issue: &str,
 ) -> Result<Tracker, Failure> {
-    let read = layer.get_mapped(&format!("repos/{repository}/issues/{issue}"))?;
+    let number = valid_issue(issue)?;
+    let read = layer.get_mapped(&format!("repos/{repository}/issues/{number}"))?;
     let lacks = || Failure::Failed("the issue lacks the field `title`".to_string());
     let title = read
         .get("title")
@@ -828,5 +850,33 @@ mod tests {
         let base = record_root("disabled", &[("bugs", "BUG-0001-b.md")]);
         let table: toml::Table = "[record.defect]\nenabled = false\n".parse().unwrap();
         assert!(found(&base, &table, "defect", "BUG-").is_empty());
+    }
+
+    #[test]
+    fn record_mapping_errors_without_closing_front_matter_delimiter() {
+        // BUG-1870, REQ-4002, REQ-4704: missing closing `---` must return Err rather than silently succeeding.
+        let path = std::env::temp_dir().join(format!("meow-map-bug1870-{}.md", std::process::id()));
+        let record = Record {
+            path: path.clone(),
+            text: "---\nid: BUG-9999\nstatus: approved\n# Missing closing fence\n".to_string(),
+        };
+        let err = record_mapping(&record, 42, "abcdef012345", "abcdef012345");
+        let _ = std::fs::remove_file(&path);
+        assert!(err.is_err(), "unclosed front matter must return Err");
+    }
+
+    #[test]
+    fn read_tracker_rejects_non_numeric_issue_before_calling_gh() {
+        // BUG-1870, REQ-2576, REQ-4002: non-numeric issue identifiers must be rejected before API path interpolation.
+        let mut layer = Layer::new(false);
+        let result = read_tracker(&mut layer, "o/r", "../pulls/1");
+        let msg = match result {
+            Err(Failure::Refused(m)) | Err(Failure::Failed(m)) => m,
+            _ => String::new(),
+        };
+        assert!(
+            msg.contains("number"),
+            "expected numeric validation error, got: {msg}"
+        );
     }
 }

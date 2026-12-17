@@ -147,10 +147,12 @@ fn has_tool(table: &toml::Table, path: &[&str]) -> bool {
 /// Each environment tool the project declares, with the file that declares
 /// it, in the order of those files.
 fn environments(tree: &Tree, directory: &str, table: &toml::Table) -> Vec<(&'static str, String)> {
+    let up = tree::ancestors(directory);
     let mut found: Vec<(&'static str, String)> = ENVIRONMENTS
         .iter()
         .filter_map(|(name, lock, key)| {
-            tree.here(directory, lock)
+            up.iter()
+                .find_map(|dir| tree.here(dir, lock))
                 .or_else(|| {
                     has_tool(table, &[key])
                         .then(|| tree.here(directory, "pyproject.toml"))
@@ -303,12 +305,12 @@ fn ini_value(text: &str, section: &str, key: &str) -> Option<String> {
             inside = trimmed[1..trimmed.len() - 1].trim() == section;
             continue;
         }
-        if !inside || trimmed.starts_with('#') || trimmed.starts_with(';') {
+        if !inside || trimmed.is_empty() || trimmed.starts_with('#') || trimmed.starts_with(';') {
             continue;
         }
         let indented = line.starts_with([' ', '\t']);
         match value.as_mut() {
-            Some(found) if indented && !trimmed.is_empty() => {
+            Some(found) if indented => {
                 found.push(' ');
                 found.push_str(trimmed);
             }
@@ -562,24 +564,81 @@ fn bindings(
 struct Run {
     /// The tool, where the command names one.
     tool: Option<String>,
+    /// Index of the resolved tool word inside `words`.
+    tool_index: Option<usize>,
     /// The tool is run by its bare name, outside any environment tool.
     bare: bool,
     words: Vec<String>,
 }
 
-/// The tool a word names, or the module `python -m` runs.
-fn tool_of(words: &[&str]) -> Option<String> {
-    let word = words.iter().find(|w| !w.starts_with('-'))?;
-    if matches!(program(word), "python" | "python3") {
-        return module(words);
+fn is_python_interpreter(name: &str) -> bool {
+    if matches!(name, "python" | "python3") {
+        return true;
     }
-    Some(program(word).to_string())
+    name.strip_prefix("python3.")
+        .is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit()))
 }
 
-/// The word after `-m` in a `python` command.
-fn module(words: &[&str]) -> Option<String> {
-    let at = words.iter().position(|w| *w == "-m")?;
-    words.get(at + 1).map(|w| program(w).to_string())
+fn runner_takes_value(runner: &str, flag: &str) -> bool {
+    match runner {
+        "uv" => matches!(
+            flag,
+            "-p" | "--python"
+                | "--with"
+                | "--with-editable"
+                | "--with-requirements"
+                | "--directory"
+                | "--project"
+                | "--group"
+                | "--extra"
+                | "--env-file"
+                | "--cache-dir"
+                | "--config-file"
+        ),
+        "poetry" => matches!(flag, "-C" | "--directory" | "-P" | "--project"),
+        "pdm" => matches!(flag, "-p" | "--project" | "-G" | "--group"),
+        _ => false,
+    }
+}
+
+/// The tool a word names (and its offset inside `words`), or the module `python -m` runs.
+fn tool_of(runner: &str, words: &[&str]) -> Option<(String, usize)> {
+    let mut i = 0;
+    while i < words.len() {
+        let w = words[i];
+        if w == "--" {
+            i += 1;
+            break;
+        }
+        if w.starts_with('-') {
+            if runner_takes_value(runner, w) {
+                i += 2;
+            } else {
+                i += 1;
+            }
+            continue;
+        }
+        break;
+    }
+    let rest = words.get(i..)?;
+    let word = *rest.first()?;
+    if is_python_interpreter(program(word)) {
+        return module(rest).map(|(name, off)| (name, i + off));
+    }
+    Some((program(word).to_string(), i))
+}
+
+/// The word after `-m` (or a combined short flag ending with `m`, such as `-Bm`) in a `python` command.
+fn module(words: &[&str]) -> Option<(String, usize)> {
+    let at = words.iter().position(|w| {
+        *w == "-m"
+            || (w.starts_with('-')
+                && !w.starts_with("--")
+                && w.len() > 2
+                && w.ends_with('m')
+                && w[1..].bytes().all(|b| b.is_ascii_alphabetic()))
+    })?;
+    words.get(at + 1).map(|w| (program(w).to_string(), at + 1))
 }
 
 /// Each simple command of `command`, as the tool it runs. A word after an
@@ -596,29 +655,67 @@ fn runs(command: &str) -> Vec<Run> {
             let rest = &words[start..];
             let first = program(rest[0]);
             Some(if matches!(first, "uv" | "poetry" | "pdm") {
-                let tool = (rest.get(1) == Some(&"run"))
-                    .then(|| tool_of(&rest[2..]))
+                let mut idx = 1;
+                while idx < rest.len() && rest[idx].starts_with('-') {
+                    if runner_takes_value(first, rest[idx]) {
+                        idx += 2;
+                    } else {
+                        idx += 1;
+                    }
+                }
+                let found = (rest.get(idx) == Some(&"run"))
+                    .then(|| tool_of(first, &rest[idx + 1..]))
                     .flatten();
+                let (tool, tool_index) = match found {
+                    Some((name, off)) => (Some(name), Some(start + idx + 1 + off)),
+                    None => (None, None),
+                };
                 Run {
                     tool,
+                    tool_index,
                     bare: false,
                     words: owned,
                 }
-            } else if matches!(first, "python" | "python3") {
+            } else if is_python_interpreter(first) {
+                let (tool, tool_index) = match module(rest) {
+                    Some((name, off)) => (Some(name), Some(start + off)),
+                    None => (None, None),
+                };
                 Run {
-                    tool: module(rest),
-                    bare: true,
+                    tool,
+                    tool_index,
+                    bare: !rest[0].contains(['/', '\\']),
                     words: owned,
                 }
             } else {
                 Run {
                     tool: Some(first.to_string()),
-                    bare: !rest[0].contains('/'),
+                    tool_index: Some(start),
+                    bare: !rest[0].contains(['/', '\\']),
                     words: owned,
                 }
             })
         })
         .collect()
+}
+
+/// The first subcommand word following `ruff` (ignoring leading flags and their values).
+fn ruff_subcommand(run: &Run) -> Option<&str> {
+    let at = run.tool_index?;
+    let mut i = at + 1;
+    while i < run.words.len() {
+        let w = run.words[i].as_str();
+        if matches!(w, "--config" | "--cache-dir") {
+            i += 2;
+            continue;
+        }
+        if w.starts_with('-') {
+            i += 1;
+            continue;
+        }
+        return Some(w);
+    }
+    None
 }
 
 fn names(run: &Run, tool: &str) -> bool {
@@ -776,20 +873,20 @@ fn findings(
                 ));
             }
             if names(&run, "ruff") {
-                let fixing = matches!(stage, "format" | "lint");
                 if has_flag(&run, "--unsafe-fixes") {
                     push("ruff would apply unsafe fixes: remove --unsafe-fixes".into());
                 }
-                if fixing && has_flag(&run, "--fix") {
+                if has_flag(&run, "--fix") || has_flag(&run, "--fix-only") {
                     push("ruff applies fixes in a check: remove --fix".into());
                 }
-                if run.words.iter().any(|w| w == "format")
+                if ruff_subcommand(&run) == Some("format")
                     && !has_flag(&run, "--check")
                     && !has_flag(&run, "--diff")
                 {
                     push("ruff format rewrites the tree: pass --check".into());
                 }
                 let moved = has_flag(&run, "--cache-dir")
+                    || has_flag(&run, "--no-cache")
                     || run.words.iter().any(|w| w.starts_with("RUFF_CACHE_DIR="));
                 if !moved && in_tree(".ruff_cache") {
                     push("ruff writes .ruff_cache into the tree: pass --cache-dir".into());
@@ -865,5 +962,28 @@ mod tests {
             [(Some("ruff".into()), false)]
         );
         assert_eq!(tools(".venv/bin/pytest"), [(Some("pytest".into()), false)]);
+    }
+
+    #[test]
+    fn versioned_python_combined_short_flags_uv_flags_and_windows_venv_parse() {
+        // BUG-1870, REQ-2426, REQ-2434: python3.12 -Bm, uv --frozen run --python 3.12, and Windows venv paths.
+        let tools = |command: &str| -> Vec<(Option<String>, bool)> {
+            runs(command)
+                .into_iter()
+                .map(|r| (r.tool, r.bare))
+                .collect()
+        };
+        assert_eq!(
+            tools("python3.12 -Bm pytest"),
+            [(Some("pytest".into()), true)]
+        );
+        assert_eq!(
+            tools("uv --frozen run --python 3.12 ruff check ."),
+            [(Some("ruff".into()), false)]
+        );
+        assert_eq!(
+            tools(r".venv\Scripts\pytest.exe"),
+            [(Some("pytest".into()), false)]
+        );
     }
 }

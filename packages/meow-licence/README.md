@@ -15,7 +15,7 @@ Adds the licence header a repository declares to each file Pi creates, never rew
 pi install npm:@meowshed/meow-licence
 ```
 
-The paw executable ships with `@meowshed/meow-core` alone (REQ-4612): this
+The paw executable ships with `@meowshed/meow-core` alone: this
 package's launchers run their subcommands through it, so install the core
 package beside this one for the binary-backed checks. Without it, every
 check reports unrun and lets the command through.
@@ -59,8 +59,9 @@ declare none, copies the header your files already carry. It skips a file an
 annotation in `REUSE.toml` covers, never changes a header a file already
 carries, and where you declare nothing, writes nothing and says so.
 
-## What it costs you The
+## What it costs you
 
+The
 check is a native binary shipped inside
 the unit, so it needs nothing installed on the machine except git, which it
 reads the tracked files through. On a machine the unit carries no binary for,

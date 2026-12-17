@@ -77,7 +77,7 @@ nothing about the part. Each ledger record keeps its scope and the directory
 the run started in. A `--part` that names no declared part exits 2, names the
 parts the profile declares and runs nothing.
 
-## What Pi does with them
+## What Claude Code does with them
 
 <!-- host-specific: claude -->
 
@@ -229,8 +229,9 @@ this machine, such as a stage whose program isn't on your `PATH`, and
 and 3 where every finding is marked `machine`. It runs no stage, repairs
 nothing and writes nothing, the ledger included.
 
-## What it costs you The
+## What it costs you
 
+The
 program is a native binary shipped inside the unit, so it needs nothing
 installed on the machine. On a machine the unit carries no binary for, every
 stage is reported unresolved, as "no interpreter".

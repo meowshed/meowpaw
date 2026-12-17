@@ -37,7 +37,7 @@ profile declares no command, which is never a pass.
   statuses: live
 - **onboarding** — `onboarding.md`
   statuses: draft, approved, superseded
-  sections: Verbs, Conventions, Documents, Gaps, Adoption
+  sections: Stages, Conventions, Documents, Gaps, Adoption
 - **specification** — `specs/`, `SPC-NNNN`: states
   statuses: live
   sections: Scope, Boundary, Behaviour, Failure paths
@@ -229,6 +229,10 @@ person reads in its place:
   By hand: run `paw status`, `paw ready implement <id>` for each open decision and defect, and `paw check`, read what each prints, and run them again whenever the record or git's refs change
 - `onboarding` — what an approved onboarding report placed, and removes it
   By hand: check the report is approved and each migrated or superseded destination exists, then delete each file whose outcome is migrated, superseded or discarded
+- `route-prompt` — resets the per-session route-guard turn state when a prompt is submitted
+  By hand: note the current transcript position and whether the prompt opens with `/meow-flow:` or `/meow-loop:`
+- `route-guard` — whether visible assistant text in the current turn carries the five-field route report before a Bash, Edit, Write or NotebookEdit call
+  By hand: check that the assistant wrote `size:`, `shape:`, `reason:`, `ambiguous:` and `override words:` as visible text since the turn began
 
 ### meow-licence
 

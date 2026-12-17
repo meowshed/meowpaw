@@ -15,7 +15,7 @@ Detects Scheme projects from the manifests git tracks, names the implementation 
 pi install npm:@meowshed/meow-scheme
 ```
 
-The paw executable ships with `@meowshed/meow-core` alone (REQ-4612): this
+The paw executable ships with `@meowshed/meow-core` alone: this
 package's launchers run their subcommands through it, so install the core
 package beside this one for the binary-backed checks. Without it, every
 check reports unrun and lets the command through.

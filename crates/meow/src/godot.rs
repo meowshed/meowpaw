@@ -120,18 +120,24 @@ fn engine(text: &str) -> Option<(u32, Option<u32>)> {
             section = l;
             return None;
         }
-        (section == "[application]")
-            .then(|| l.strip_prefix("config/features="))
-            .flatten()
+        if section != "[application]" {
+            return None;
+        }
+        let (key, value) = l.split_once('=')?;
+        (key.trim() == "config/features").then(|| value.trim())
     })?;
-    let first = line.split('"').nth(1)?;
-    let mut parts = first.split('.');
-    let major = parts.next()?.parse().ok()?;
-    let minor = match parts.next() {
-        Some(minor) => Some(minor.parse().ok()?),
-        None => None,
-    };
-    Some((major, minor))
+    line.split('"').skip(1).step_by(2).find_map(|entry| {
+        let mut parts = entry.split('.');
+        let major: u32 = parts.next()?.parse().ok()?;
+        let minor = match parts.next() {
+            Some(minor) => Some(minor.parse().ok()?),
+            None => None,
+        };
+        if parts.next().is_some() {
+            return None;
+        }
+        Some((major, minor))
+    })
 }
 
 fn projects(tree: &Tree) -> Vec<Project> {
@@ -327,16 +333,21 @@ fn build_binding(tree: &Tree, dir: &str, out: &str, path: &str, import: &str) ->
             "export_presets.cfg names no preset with an export_path",
         );
     };
-    let target = export.rsplit('/').next().unwrap_or("");
-    if target.is_empty() {
+    let target = export.rsplit(['/', '\\']).next().unwrap_or("");
+    if target.is_empty() || matches!(target, "." | "..") {
         return Binding::unbound("build", "the first preset's export_path names no file");
     }
+    let escaped_target = target
+        .replace('\\', "\\\\")
+        .replace('"', "\\\"")
+        .replace('$', "\\$")
+        .replace('`', "\\`");
     let mut binding = pack::choose(
         "build",
         &[Candidate::new(
             "godot",
             &format!(
-                "mkdir -p \"{out}\" && godot --headless --path {path} --export-release {} \"{out}/{target}\"",
+                "mkdir -p \"{out}\" && godot --headless --path {path} --export-release {} \"{out}/{escaped_target}\"",
                 sh(name)
             ),
             vec![file],
@@ -431,7 +442,21 @@ fn check() -> u8 {
         }
     }
     for (stage, command) in tree.commands() {
-        if command.contains("--export-release") && !command.contains("--import") {
+        let mut saw_import = false;
+        let mut unimported_export = false;
+        for part in crate::shell::parts(&command) {
+            let cmd = crate::shell::command_of(&part.words);
+            let Some((_, args)) = cmd.split_first() else {
+                continue;
+            };
+            if args.contains(&"--import") {
+                saw_import = true;
+            }
+            if args.contains(&"--export-release") && !saw_import {
+                unimported_export = true;
+            }
+        }
+        if unimported_export {
             findings.push(format!(
                 "{stage} exports with --export-release and imports nothing first"
             ));
@@ -512,4 +537,16 @@ fn toolchain() -> u8 {
         }
     }
     code
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn engine_finds_version_regardless_of_spaces_or_feature_order() {
+        // BUG-1870, REQ-2424, REQ-2446: `config/features = PackedStringArray("C#", "4.3", "Forward Plus")` yields 4.3.
+        let text = "[application]\nconfig/features = PackedStringArray(\"C#\", \"4.3\", \"Forward Plus\")\n";
+        assert_eq!(engine(text), Some((4, Some(3))));
+    }
 }

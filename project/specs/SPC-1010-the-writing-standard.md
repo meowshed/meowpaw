@@ -296,7 +296,7 @@ A repository's replacement standard lives in `.meowpaw/prose/`.
 
 ### What crosses a trust boundary
 
-unanswered
+Untrusted repository prose and optional `.meowpaw/prose/` style files are read into the session or into the `prose` reviewer's context (or Pi's `meow-prose-review` nested model call), and the reviewer writes nothing to disk or the network beyond the model provider API.
 
 ### How it fails
 

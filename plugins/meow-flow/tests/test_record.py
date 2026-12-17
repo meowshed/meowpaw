@@ -462,7 +462,7 @@ class Checks(unittest.TestCase):
         self.assertIn("coverage: 1 of 1 requirements in force land in a record\n", done.stdout)
 
     REPORT = ("---\nid: onboarding\nartifact: onboarding\nstatus: draft\nrevised: 2026-01-01\n---\n\n# Onboarding\n\nText.\n\n"
-              "## Verbs\n\nText.\n\n## Conventions\n\nText.\n\n## Documents\n\n"
+              "## Stages\n\nText.\n\n## Conventions\n\nText.\n\n## Documents\n\n"
               "| Document | Outcome | Where, or why |\n| --- | --- | --- |\n"
               "| `docs/guide.md` | migrated | SPC-0001 |\n| `notes.txt` | discarded | a scratch list nobody reads |\n\n"
               "## Gaps\n\nText.\n\n## Adoption\n\n1. Declare the verbs.\n")

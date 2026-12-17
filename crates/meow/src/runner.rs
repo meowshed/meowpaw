@@ -90,7 +90,7 @@ impl Tree {
         let path = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
         path.strip_prefix(&self.root)
             .ok()
-            .map(|p| p.to_string_lossy().into_owned())
+            .map(|p| p.to_string_lossy().replace('\\', "/"))
     }
 
     pub fn display(&self, path: &Path) -> String {
@@ -104,7 +104,7 @@ impl Tree {
         let relative = path
             .strip_prefix(&self.top)
             .ok()
-            .map(|p| p.to_string_lossy().into_owned());
+            .map(|p| p.to_string_lossy().replace('\\', "/"));
         match relative {
             Some(r) if self.everything.contains(&r) => "repository",
             Some(_) => "work tree only",
@@ -229,29 +229,170 @@ pub fn bind(runner: &Runner, resolve: impl Fn(&Path) -> Result<Resolved, Unresol
     0
 }
 
+fn is_force_flag(flag: &str) -> bool {
+    flag == "--force"
+        || (flag.starts_with('-')
+            && !flag.starts_with("--")
+            && flag.len() > 1
+            && flag[1..].bytes().any(|b| b == b'f'))
+}
+
+fn takes_value(runner: &str, flag: &str) -> bool {
+    match runner {
+        "mise" => matches!(
+            flag,
+            "-j" | "--jobs"
+                | "-C"
+                | "--cd"
+                | "-E"
+                | "--env"
+                | "-o"
+                | "--output"
+                | "-t"
+                | "--tool"
+                | "--prefix"
+                | "--shell"
+                | "--timeout"
+        ),
+        "task" => matches!(
+            flag,
+            "-t" | "--taskfile"
+                | "-d"
+                | "--dir"
+                | "-o"
+                | "--output"
+                | "-c"
+                | "--concurrency"
+                | "-i"
+                | "--interval"
+                | "--output-group-begin"
+                | "--output-group-end"
+        ),
+        _ => false,
+    }
+}
+
 /// Every task a stage's command runs through the runner, with whether it forces the run.
 pub fn bound_tasks(command: &str, runs: &[&str]) -> Vec<(String, bool)> {
     let mut found = Vec::new();
-    for part in command
-        .split("&&")
-        .flat_map(|p| p.split("||"))
-        .flat_map(|p| p.split(';'))
-    {
-        let words: Vec<&str> = part.split_whitespace().collect();
-        if words.len() < runs.len() || words[..runs.len()] != *runs {
+    let Some(&runner_name) = runs.first() else {
+        return found;
+    };
+    for part in crate::shell::parts(command) {
+        let cmd = crate::shell::command_of(&part.words);
+        let Some((&first, args)) = cmd.split_first() else {
+            continue;
+        };
+        let program = crate::shell::basename(first);
+        if !program.eq_ignore_ascii_case(runner_name) {
             continue;
         }
-        let rest = &words[runs.len()..];
-        let flags: Vec<&str> = rest
-            .iter()
-            .take_while(|w| w.starts_with('-'))
-            .copied()
-            .collect();
-        if let Some(name) = rest.iter().find(|w| !w.starts_with('-')) {
-            found.push((
-                name.to_string(),
-                flags.iter().any(|f| *f == "--force" || *f == "-f"),
-            ));
+        let mut idx = 0;
+        let mut sub_matched = runs.len() == 1;
+        let mut pre_forced = false;
+        if !sub_matched {
+            while idx < args.len() {
+                let w = args[idx];
+                if w == "--" {
+                    break;
+                }
+                if w.starts_with('-') {
+                    if is_force_flag(w) {
+                        pre_forced = true;
+                    }
+                    if takes_value(runner_name, w) && idx + 1 < args.len() {
+                        idx += 2;
+                    } else {
+                        idx += 1;
+                    }
+                    continue;
+                }
+                let sub = &runs[1..];
+                if idx + sub.len() <= args.len()
+                    && args[idx..idx + sub.len()]
+                        .iter()
+                        .zip(sub.iter())
+                        .all(|(a, b)| a == b)
+                {
+                    idx += sub.len();
+                    sub_matched = true;
+                }
+                break;
+            }
+        }
+        if !sub_matched {
+            continue;
+        }
+        let rest = &args[idx..];
+        if runner_name == "mise" {
+            let mut global_forced = pre_forced;
+            for segment in rest.split(|w| *w == ":::") {
+                let mut i = 0;
+                let mut forced = global_forced;
+                let mut name: Option<String> = None;
+                while i < segment.len() {
+                    let w = segment[i];
+                    if w == "--" {
+                        break;
+                    }
+                    if w.starts_with('-') {
+                        if is_force_flag(w) {
+                            forced = true;
+                            if name.is_none() {
+                                global_forced = true;
+                            }
+                        }
+                        if takes_value("mise", w) && i + 1 < segment.len() {
+                            i += 2;
+                        } else {
+                            i += 1;
+                        }
+                        continue;
+                    }
+                    if name.is_none() {
+                        name = Some(w.to_string());
+                        break;
+                    }
+                    i += 1;
+                }
+                if let Some(task) = name
+                    && !task.contains("{targets}")
+                {
+                    found.push((task, forced));
+                }
+            }
+        } else {
+            let mut forced = pre_forced;
+            let mut tasks = Vec::new();
+            let mut i = 0;
+            while i < rest.len() {
+                let w = rest[i];
+                if w == "--" {
+                    break;
+                }
+                if w.starts_with('-') {
+                    if is_force_flag(w) {
+                        forced = true;
+                    }
+                    if takes_value(runner_name, w) && i + 1 < rest.len() {
+                        i += 2;
+                    } else {
+                        i += 1;
+                    }
+                    continue;
+                }
+                if w.contains('=') {
+                    i += 1;
+                    continue;
+                }
+                tasks.push(w.to_string());
+                i += 1;
+            }
+            for task in tasks {
+                if !task.contains("{targets}") {
+                    found.push((task, forced));
+                }
+            }
         }
     }
     found
@@ -297,16 +438,23 @@ pub fn check(
     }
     let mut bound = Vec::new();
     for (verb, value) in &verbs {
-        let command = match value {
-            toml::Value::String(c) => Some(c.as_str()),
-            toml::Value::Table(t) => t.get("command").and_then(toml::Value::as_str),
-            _ => None,
-        };
-        for (task, forced) in command
-            .map(|c| bound_tasks(c, runner.runs))
-            .unwrap_or_default()
-        {
-            bound.push((verb.clone(), task, forced));
+        let mut commands = Vec::new();
+        match value {
+            toml::Value::String(c) => commands.push(c.as_str()),
+            toml::Value::Table(t) => {
+                if let Some(c) = t.get("command").and_then(toml::Value::as_str) {
+                    commands.push(c);
+                }
+                if let Some(s) = t.get("subset").and_then(toml::Value::as_str) {
+                    commands.push(s);
+                }
+            }
+            _ => {}
+        }
+        for c in commands {
+            for (task, forced) in bound_tasks(c, runner.runs) {
+                bound.push((verb.clone(), task, forced));
+            }
         }
     }
     if bound.is_empty() {
@@ -351,4 +499,30 @@ pub fn check(
     }
     println!("{findings} findings in {checked} task runs the profile's stages name");
     if findings > 0 { 1 } else { 0 }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bound_tasks_handles_valued_flags_combined_short_flags_env_and_multi_tasks() {
+        // BUG-1870, REQ-2468, REQ-2474: valued flags, -fv, env prefixes, and multiple tasks.
+        assert_eq!(
+            bound_tasks("CI=1 mise run -j 4 --force test", &["mise", "run"]),
+            vec![("test".to_string(), true)]
+        );
+        assert_eq!(
+            bound_tasks("task -t Taskfile.yml -fv fmt lint", &["task"]),
+            vec![("fmt".to_string(), true), ("lint".to_string(), true)]
+        );
+        assert_eq!(
+            bound_tasks("mise run --force fmt ::: lint", &["mise", "run"]),
+            vec![("fmt".to_string(), true), ("lint".to_string(), true)]
+        );
+        assert_eq!(
+            bound_tasks("mise run test-{targets}", &["mise", "run"]),
+            Vec::<(String, bool)>::new()
+        );
+    }
 }

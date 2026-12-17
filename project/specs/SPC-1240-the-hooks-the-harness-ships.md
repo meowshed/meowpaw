@@ -49,22 +49,24 @@ to the specification of the Pi packages.
 
 The hooks the units declare:
 
-| Unit              | Event                                  | Subcommand           | What it stops                                                                                                     |
-| ----------------- | -------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `meow-core`       | `SessionStart`                         | `write-root`         | Nothing: it records where the unit is installed                                                                   |
-| `meow-core`       | `SessionStart`                         | `reply-shape`        | Nothing: it hands the model the reply shape                                                                       |
-| `meow-flow`       | `SessionStart`                         | `status --waiting`   | Nothing: it reports what waits at a gate                                                                          |
-| `meow-git`        | `PreToolUse` on Bash                   | `commit-guard`       | A commit on the declared trunk                                                                                    |
-| `meow-git`        | `PreToolUse` on Bash                   | `push-guard`         | A push of a commit whose message or signature fails                                                               |
-| `meow-git`        | `PreToolUse` on Bash                   | `irreversible-guard` | A push in an attended session, until a person answers for that push                                               |
-| `meow-github`     | `PreToolUse` on Bash                   | `governance-guard`   | A `gh` command that changes governance, until a person answers                                                    |
-| `meow-github`     | `PreToolUse` on Bash                   | `irreversible-guard` | A merge, a release or an issue or pull request write in an attended session, until a person answers for that call |
-| `meow-loop`       | `UserPromptSubmit`                     | `prompt`             | Nothing: it starts or cancels a run from the prompt typed                                                         |
-| `meow-loop`       | `Stop`                                 | `stop`               | The end of a turn, while the run has work left                                                                    |
-| `meow-loop`       | `PreToolUse` on Bash, Edit and Write   | `guard`              | A write into a run's own state, or a status the run can't give                                                    |
-| `meow-prose-gate` | `PreToolUse` on Bash                   | `check`              | A publish whose text breaks a rule the gate holds                                                                 |
-| `meow-checks`     | `PostToolUse` and `PostToolUseFailure` | `revision`           | Nothing: it advances the revision counter                                                                         |
-| `meow-unattended` | `PreToolUse` on AskUserQuestion        | `guard`              | A question to a person while a run holds the session                                                              |
+| Unit              | Event                                           | Subcommand           | What it stops                                                                                                     |
+| ----------------- | ----------------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `meow-core`       | `SessionStart`                                  | `write-root`         | Nothing: it records where the unit is installed                                                                   |
+| `meow-core`       | `SessionStart`                                  | `reply-shape`        | Nothing: it hands the model the reply shape                                                                       |
+| `meow-flow`       | `SessionStart`                                  | `status --waiting`   | Nothing: it reports what waits at a gate                                                                          |
+| `meow-flow`       | `UserPromptSubmit`                              | `route-prompt`       | Nothing: it marks the turn boundary and slash-command exemptions for `route-guard`                                |
+| `meow-flow`       | `PreToolUse` on Bash, Edit, Write, NotebookEdit | `route-guard`        | A write or Bash call before visible assistant text in the current turn reports the route                          |
+| `meow-git`        | `PreToolUse` on Bash                            | `commit-guard`       | A commit on the declared trunk                                                                                    |
+| `meow-git`        | `PreToolUse` on Bash                            | `push-guard`         | A push of a commit whose message or signature fails                                                               |
+| `meow-git`        | `PreToolUse` on Bash                            | `irreversible-guard` | A push in an attended session, until a person answers for that push                                               |
+| `meow-github`     | `PreToolUse` on Bash                            | `governance-guard`   | A `gh` command that changes governance, until a person answers                                                    |
+| `meow-github`     | `PreToolUse` on Bash                            | `irreversible-guard` | A merge, a release or an issue or pull request write in an attended session, until a person answers for that call |
+| `meow-loop`       | `UserPromptSubmit`                              | `prompt`             | Nothing: it starts or cancels a run from the prompt typed                                                         |
+| `meow-loop`       | `Stop`                                          | `stop`               | The end of a turn, while the run has work left                                                                    |
+| `meow-loop`       | `PreToolUse` on Bash, Edit and Write            | `guard`              | A write into a run's own state, or a status the run can't give                                                    |
+| `meow-prose-gate` | `PreToolUse` on Bash                            | `check`              | A publish whose text breaks a rule the gate holds                                                                 |
+| `meow-checks`     | `PostToolUse` and `PostToolUseFailure`          | `revision`           | Nothing: it advances the revision counter                                                                         |
+| `meow-unattended` | `PreToolUse` on AskUserQuestion                 | `guard`              | A question to a person while a run holds the session                                                              |
 
 ## Behaviour
 
@@ -174,6 +176,9 @@ A hook that blocks nothing keeps the session going with no binary:
 
 - `meow-flow`'s `paw status --waiting` prints that the record wasn't checked,
   with the reason and the install command, and exits 0, so the session starts.
+- `meow-flow`'s `route-prompt` prints nothing and exits 0, so a missing binary
+  never erases what the person typed, while `route-guard` denies every call it
+  matches with exit 2.
 - `meow-checks revision` prints that the revision wasn't counted, with the
   reason, and exits 0, because a `PostToolUse` hook can't stop a call that
   already ran.
@@ -218,24 +223,24 @@ tree, or that writes its input into the run state. The same test fails
 These are required and not built. Each waits on the condition it names, and
 the record reads it as open until this section stops listing it.
 
-- A design MUST NOT be safe only because a hook blocks something. (REQ-2712) It waits until a check in the gate finds what `meow-loop`'s `guard`, `meow-loop`'s `stop` and `meow-unattended`'s `guard` stop: a run's own state edited by hand, a run whose turn ended with work left, and a question a run put to a person. Until then those three hooks hold their rules alone.
+- A design MUST NOT be safe only because a hook blocks something. (REQ-2712) It waits until a check in the gate finds what `meow-flow`'s `route-guard`, `meow-loop`'s `guard`, `meow-loop`'s `stop` and `meow-unattended`'s `guard` stop: a tool call made before the turn's route report, a run's own state edited by hand, a run whose turn ended with work left, and a question a run put to a person. Until then those four hooks hold their rules alone.
 
 ## Failure paths
 
-| Condition                                              | What happens                                                                                    |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| A hook crashes, times out or exits other than 0 and 2  | The call goes through the repository's permission flow; nothing is approved                     |
-| A blocking hook's binary is missing                    | Every call it matches is denied, exit 2, naming the unit and the install command                |
-| The binary is missing from an install with no binaries | The denial names the `github` source as the cause and the marketplace that carries the binaries |
-| `meow-flow`'s binary is missing                        | The session starts, with a line saying the record wasn't checked                                |
-| `meow-checks`' binary is missing                       | The counter doesn't advance, and the hook says so; nothing is blocked                           |
-| `meow-loop`'s binary is missing                        | `guard` denies every call it matches; `prompt` and `stop` say nothing and start or end no run   |
-| The platform is older than the unit's `requires.toml`  | The launcher prints the version it needs and exits 3, which the platform reads as abstention    |
-| A hook answers `allow` or rewrites its input           | `meow-author check` fails in the gate, naming the file and the hook                             |
-| A hook names a network command                         | `meow-author check` fails, unless it is the prose gate's judge inside its bound                 |
-| The prose gate's hook has no timeout, or one over 120  | `meow-author check` fails the judge call, because the exception rests on that bound             |
-| A hook has no sentence in its README                   | `meow-author check` fails, naming the unit and the hook                                         |
-| A hook builds a network call at run time               | The check can't see it, and review holds it                                                     |
+| Condition                                              | What happens                                                                                                                              |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| A hook crashes, times out or exits other than 0 and 2  | The call goes through the repository's permission flow; nothing is approved                                                               |
+| A blocking hook's binary is missing                    | Every call it matches is denied, exit 2, naming the unit and the install command                                                          |
+| The binary is missing from an install with no binaries | The denial names the `github` source as the cause and the marketplace that carries the binaries                                           |
+| `meow-flow`'s binary is missing                        | `status --waiting` says the record wasn't checked and exits 0; `route-prompt` exits 0; `route-guard` denies every call it matches, exit 2 |
+| `meow-checks`' binary is missing                       | The counter doesn't advance, and the hook says so; nothing is blocked                                                                     |
+| `meow-loop`'s binary is missing                        | `guard` denies every call it matches; `prompt` and `stop` say nothing and start or end no run                                             |
+| The platform is older than the unit's `requires.toml`  | The launcher prints the version it needs and exits 3, which the platform reads as abstention                                              |
+| A hook answers `allow` or rewrites its input           | `meow-author check` fails in the gate, naming the file and the hook                                                                       |
+| A hook names a network command                         | `meow-author check` fails, unless it is the prose gate's judge inside its bound                                                           |
+| The prose gate's hook has no timeout, or one over 120  | `meow-author check` fails the judge call, because the exception rests on that bound                                                       |
+| A hook has no sentence in its README                   | `meow-author check` fails, naming the unit and the hook                                                                                   |
+| A hook builds a network call at run time               | The check can't see it, and review holds it                                                                                               |
 
 ## Questions
 
@@ -261,7 +266,7 @@ unanswered
 
 ### What crosses a trust boundary
 
-unanswered
+Host platforms pass untrusted hook JSON (prompts, tool names, tool inputs, session IDs and transcript paths) on stdin to local hook launchers; no hook reaches the network except `meow-prose-gate check` invoking the bounded `claude -p` judge, and no hook persists prompt text, transcript text or tool input to disk.
 
 ### How it fails
 

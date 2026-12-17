@@ -136,21 +136,33 @@ fn read_taskfiles(tree: &Tree, root_file: &Path) -> Result<Taskfiles, String> {
         namespaces: Vec::new(),
         remote: Vec::new(),
     };
-    let mut pending = vec![(root_file.to_path_buf(), String::new())];
+    let mut pending = vec![(
+        root_file.to_path_buf(),
+        String::new(),
+        Vec::<PathBuf>::new(),
+    )];
     let mut seen = BTreeSet::new();
-    while let Some((file, namespace)) = pending.pop() {
+    while let Some((file, namespace, chain)) = pending.pop() {
         let file = std::fs::canonicalize(&file).unwrap_or(file);
-        if !seen.insert(file.clone()) {
+        if chain.contains(&file) || !seen.insert((file.clone(), namespace.clone())) {
             continue;
         }
         let shown = tree.display(&file);
-        let text =
-            std::fs::read_to_string(&file).map_err(|e| format!("{shown} can't be read: {e}"))?;
-        let doc = YamlLoader::load_from_str(&text)
-            .map_err(|e| format!("{shown} doesn't parse: {e}"))?
-            .into_iter()
-            .next()
-            .unwrap_or(Yaml::Null);
+        let doc = if let Some(cached) = found.parsed.get(&file) {
+            cached.clone()
+        } else {
+            let text = std::fs::read_to_string(&file)
+                .map_err(|e| format!("{shown} can't be read: {e}"))?;
+            let parsed = YamlLoader::load_from_str(&text)
+                .map_err(|e| format!("{shown} doesn't parse: {e}"))?
+                .into_iter()
+                .next()
+                .unwrap_or(Yaml::Null);
+            found.parsed.insert(file.clone(), parsed.clone());
+            parsed
+        };
+        let mut next_chain = chain;
+        next_chain.push(file.clone());
         if let Some(includes) = doc["includes"].as_hash() {
             for (name, include) in includes {
                 let name = name.as_str().unwrap_or_default();
@@ -159,9 +171,10 @@ fn read_taskfiles(tree: &Tree, root_file: &Path) -> Result<Taskfiles, String> {
                     .or_else(|| include["taskfile"].as_str())
                     .unwrap_or_default();
                 if is_remote(source) {
-                    found
-                        .remote
-                        .push(format!("remote include {name}: {source} ({shown})"));
+                    let note = format!("remote include {name}: {source} ({shown})");
+                    if !found.remote.contains(&note) {
+                        found.remote.push(note);
+                    }
                 } else if let Some(next) =
                     taskfile_in(&file.parent().unwrap_or(Path::new(".")).join(source))
                 {
@@ -171,12 +184,11 @@ fn read_taskfiles(tree: &Tree, root_file: &Path) -> Result<Taskfiles, String> {
                     } else {
                         format!("{namespace}{name}:")
                     };
-                    pending.push((next, inner));
+                    pending.push((next, inner, next_chain.clone()));
                 }
             }
         }
-        found.namespaces.push((file.clone(), namespace));
-        found.parsed.insert(file, doc);
+        found.namespaces.push((file, namespace));
     }
     found.remote.sort();
     Ok(found)
@@ -208,13 +220,32 @@ struct Temporary(PathBuf);
 
 impl Temporary {
     fn new() -> std::io::Result<Temporary> {
-        let stamp = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_nanos())
-            .unwrap_or(0);
-        let path = std::env::temp_dir().join(format!("meow-gotask-{}-{stamp}", std::process::id()));
-        std::fs::create_dir_all(&path)?;
-        Ok(Temporary(path))
+        static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let base = std::env::temp_dir();
+        let pid = std::process::id();
+        for _ in 0..64 {
+            let stamp = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0);
+            let seq = COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let path = base.join(format!("meow-gotask-{pid}-{stamp}-{seq}"));
+            let mut builder = std::fs::DirBuilder::new();
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::DirBuilderExt;
+                builder.mode(0o700);
+            }
+            match builder.create(&path) {
+                Ok(()) => return Ok(Temporary(path)),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => return Err(e),
+            }
+        }
+        Err(std::io::Error::new(
+            std::io::ErrorKind::AlreadyExists,
+            "could not allocate exclusive temporary directory",
+        ))
     }
 }
 
@@ -307,9 +338,10 @@ fn listing_failure(stderr: &str, version: &str, code: Option<i32>) -> String {
         // Neither says the person didn't trust it: the listing reads no trust or cache (RES-0127).
         return "a remote Taskfile this listing can't see, since it reads no trust or cache".into();
     }
-    let flag =
-        Regex::new(r"unknown (?:shorthand )?flag: '?(-{1,2}[A-Za-z0-9-]+)").expect("flag pattern");
-    if let Some(found) = flag.captures(stderr) {
+    static FLAG_RE: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| {
+        Regex::new(r"unknown (?:shorthand )?flag: '?(-{1,2}[A-Za-z0-9-]+)").expect("flag pattern")
+    });
+    if let Some(found) = FLAG_RE.captures(stderr) {
         let flag = &found[1];
         let number = version.split_whitespace().last().unwrap_or("unknown");
         return match version_of(version) {

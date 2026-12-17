@@ -22,3 +22,8 @@ nothing in what they check, and each point here asks what they can't see.
 - R7. Read a file that is Python-shaped as Starlark, because it has no
   user-defined types, no exceptions, no reflection and no iterable strings.
 </rules>
+<example>
+A failing review approves a `.bzl` module that appends to a top-level list inside a rule implementation because `buildifier` reported no formatting issues.
+
+A corrected review flags the post-load mutation of a frozen module-level value (R1) and asks whether the macro should instead be a rule (R6).
+</example>

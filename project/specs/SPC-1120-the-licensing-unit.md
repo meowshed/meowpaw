@@ -67,13 +67,14 @@ header = [
 
 The third is headers the files already carry. A header is an
 `SPDX-FileCopyrightText` line and an `SPDX-License-Identifier` line within a
-file's first 20 lines, a limit I chose because a header sits at a file's top,
-after at most an interpreter line and a short preamble, in whatever comment
-form the file's format permits. A file that can't carry a comment is covered by
-an annotation, or by a file beside it named `<file>.license` that carries the
-header. A licence text is the licence itself and needs no declaration, a
-choice I made because a licence text declaring its own licence tells a reader
-nothing. A licence text is any file in `LICENSES/`, and any file named
+file's first 20 lines (read with a 64 KiB cap so large tracked files are never
+loaded into memory), in whatever comment form the file's format permits. A file
+that can't carry a comment is covered by an annotation, or by a file beside it
+named `<file>.license` that carries the header. `REUSE.toml` annotations honour
+`precedence` (`closest`, `aggregate`, `toml`, `override`), combining file
+headers and annotations under `aggregate` and ignoring overridden file headers
+when collecting identifiers in use. A licence text is the licence itself and
+needs no declaration. A licence text is any file in `LICENSES/`, and any file named
 `LICENSE`, `LICENCE` or `COPYING`, in any case and optionally followed by `-`
 and a suffix, with no extension or one of `txt`, `md`, `rst` or `html`.
 `REUSE.toml` and a `.license` file are declarations themselves, and need none
@@ -97,13 +98,15 @@ reports what the check printed.
 
 ### The check
 
-`meow-licence check` reads the files git tracks under the repository's root and
-prints one line per finding, then a count. A finding is one of:
+`meow-licence check` reads the regular files git tracks under the repository's
+root (excluding gitlink submodule entries of mode `160000`) and prints one line
+per finding, then a count. A finding is one of:
 
 - a file that no annotation covers and that carries no header, directly or
   in a `.license` file beside it (REQ-3058);
 - a header or an annotation carrying the copyright without the licence
-  identifier, or the identifier without the copyright (REQ-1022);
+  identifier, or the identifier without the copyright (including when
+  aggregated annotations and file headers still miss one of the two, REQ-1022);
 - a text in `LICENSES/` whose identifier no declaration uses, or an identifier
   in use whose text `LICENSES/` lacks, where the repository keeps that
   directory (REQ-3062).

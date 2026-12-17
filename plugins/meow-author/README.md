@@ -155,8 +155,9 @@ platform's cap of 1,536 characters, which the platform sets. How
 often each skill is used comes from `/skill-doctor` in Claude Code; the unit
 reads none of Claude Code's own files.
 
-## What it costs you The
+## What it costs you
 
+The
 check is a native binary shipped inside
 the unit, so it needs nothing installed on the machine.
 

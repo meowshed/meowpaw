@@ -595,7 +595,7 @@ The record under the root `[record] root` names, `project/` by default, read by 
 
 ### What crosses a trust boundary
 
-unanswered
+Repository Markdown files, `.meowpaw/profile.toml` and git object history (`git show`, `git ls-files`) are read as untrusted data by `paw`; read-only checks write nothing, and mutating commands (`approve`, `done`, `withdraw`, `upgrade`, `reset`, `onboarding remove`) write only inside the declared record root and repository.
 
 ### How it fails
 

@@ -69,11 +69,12 @@ pub fn run(layer: &mut Layer, repository: Option<&str>) -> u8 {
             return UNREAD;
         }
     };
+    let encoded_trunk = encode_segment(&trunk);
     let mut stopped = false;
     let classic = report(
         classic(
             layer,
-            &format!("repos/{repository}/branches/{trunk}/protection"),
+            &format!("repos/{repository}/branches/{encoded_trunk}/protection"),
         ),
         &mut stopped,
     );
@@ -83,7 +84,7 @@ pub fn run(layer: &mut Layer, repository: Option<&str>) -> u8 {
         report(
             rules(
                 layer,
-                &format!("repos/{repository}/rules/branches/{trunk}?per_page=100"),
+                &format!("repos/{repository}/rules/branches/{encoded_trunk}?per_page=100"),
             ),
             &mut stopped,
         )
@@ -173,4 +174,17 @@ fn rules(layer: &mut Layer, endpoint: &str) -> Result<[bool; 6], Failure> {
         next = following;
     }
     Ok(shown)
+}
+
+/// Percent-encodes a branch name as a single RFC 3986 path segment (REQ-2194).
+fn encode_segment(segment: &str) -> String {
+    let mut out = String::with_capacity(segment.len());
+    for byte in segment.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~') {
+            out.push(byte as char);
+        } else {
+            out.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    out
 }

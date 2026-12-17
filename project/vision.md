@@ -121,53 +121,55 @@ route around, and then it reports a process it never performed.
 - **Oblige a repository to keep the record.** Three levels of adoption, each
   complete on its own.
 - **Know what you're building.** Nothing that carries the method names a
-  language, a framework or a build tool, and review checks that, because no
-  program does yet.
+  language, a framework or a build tool, and an automated check enforces that
+  across every method file.
 - **Invent the intent behind code it's given.** Onboarding an existing
   repository recovers the specification, the constitution and most of the
   vision, because those describe what is and the code is right there. It
-  recovers no requirements and no decisions, because code says what it does and
-  never what it must do or which alternatives lost. Whatever it couldn't
-  determine arrives as a gap list, which is a deliverable and not an omission.
+  recovers no requirements and no decisions from code alone, because code says
+  what it does and never what it must do or which alternatives lost. Whatever
+  it couldn't determine arrives as a gap list, which is a deliverable and not
+  an omission.
 - **Delete anything it hasn't placed.** Every existing document gets one of
   four outcomes - migrated, cited as a source, superseded, or discarded with
   the reason recorded - and a document with no outcome is one nobody read.
 - **Ship personas.** A role that changes neither the tool set, the context nor
   the stopping point changes only the prose.
-- **Put a dashboard in front of the record.** The artifacts are readable and a
-  status command prints them. A separate tool beside the harness can render
-  them as elaborately as it likes.
+- **Put a web dashboard in front of the record.** The artifacts stay plain
+  readable files, and `paw status` or the read-only terminal view `paw dash`
+  inspects them without introducing a separate database or web service.
 
 ## Risks
 
-- **The reply shape is opt-in today.** It is meant to apply to every reply of
-  every plugin, and the platform doesn't yet hold it that way, which BUG-1040
-  records. A report that hides the unresolved stage is the one that gets
-  approved.
-- **No prompt is measured.** ADR-2980 removed the harness's own runs and case
-  sets, so review is all that holds a change to what a prompt says until a
-  redesigned evaluation exists.
-- **The test of success hasn't run.** The six repositories this came from are
-  meant to drop their private copies and lose nothing, and no repository has
-  yet been moved with its gate run before and after (ADR-2690).
-- **An unattended run decides its own gates.** A run `meow-loop` holds approves,
-  merges and releases without a person (ADR-2380), so the principles it decides
-  against are the only gate left.
-- **The catalogue of units isn't decided.** A claim about how many units exist
-  goes stale, so none is made here.
+- **Reply-shape delivery depends on host hooks.** While `meow-core` injects the
+  reply shape on session start, resume, clear and compaction, a host whose
+  session hooks are disabled can still drop it, and a report that hides an
+  unresolved stage is the one that gets approved.
+- **No automated model-evaluation suite runs today.** Deterministic tests and
+  independent code reviews hold prompt and hook changes until a redesigned
+  evaluation harness exists.
+- **The test of success hasn't run end to end.** The six repositories this came
+  from are meant to drop their private copies and lose nothing, and full
+  migration with before-and-after gate runs still lies ahead.
+- **An unattended run decides its own gates.** A run `meow-loop` holds can
+  approve, merge and release within its declared posture without a person
+  watching, so the principles it decides against are the only gate left.
+- **The catalogue of units evolves over time.** A fixed claim about how many
+  units exist goes stale as new packs or host adapters arrive, so none is made
+  here.
 
 ## Where it is going
 
-The harness ships as a marketplace of small plugins, and you install what you
-want. A project can declare artifact kinds of its own - a game's narrative
-documents, a regulator's evidence files - with a prefix, a lifetime and a
-template, and a declared kind inherits every obligation a built-in kind
-carries, so declaring one buys no exemptions.
+The harness ships as a marketplace of small plugins and Pi packages, and you
+install what you want. A project can declare artifact kinds of its own - a
+game's narrative documents, a regulator's evidence files - with a prefix, a
+lifetime and a template, and a declared kind inherits every obligation a
+built-in kind carries, so declaring one buys no exemptions.
 
 The record stays plain files, and `paw`, the one native tool every unit
-shares, makes it cheap to query and write (ADR-2880). `meow-github` projects a
-decision or a defect onto its GitHub issue for people who want that (ADR-3090),
-and where it's missing the method works the same.
+shares, makes it cheap to query and write. `meow-github` projects a decision or
+a defect onto its GitHub issue for people who want that, and where it's missing
+the method works the same.
 
 One test decides whether this succeeded: **the six repositories it came from
 drop their private copies and lose nothing.** Not that it's elegant, not that

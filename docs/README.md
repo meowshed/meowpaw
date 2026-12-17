@@ -93,16 +93,17 @@ Every page, who it is for and what it answers:
 
 ## Adopt any part of it
 
-You can install any combination of units, and no unit needs another to work. A
-unit that does more with another installed says so, and reports what it can't
-do without it: `meow-git` checks commit messages with `meow-scm` where that
-unit is installed, and reports the check as unrun where it isn't. Nothing a
-unit installs changes your repository: the only files the harness writes there
-are ones you ask for, such as `.meowpaw/profile.toml`, and keeping a record of
-decisions with `meow-flow` is optional.
+You can install any combination of units. Every unit that runs a native
+program depends on `meow-core` for the shared `paw` binary, and no unit needs
+any other sibling to work. A unit that does more with another installed says
+so, and reports what it can't do without it: `meow-git` checks commit messages
+with `meow-scm` where that unit is installed, and reports the check as unrun
+where it isn't. Nothing a unit installs changes your repository: the only files
+the harness writes there are ones you ask for, such as `.meowpaw/profile.toml`,
+and keeping a record of decisions with `meow-flow` is optional.
 
-Each unit that runs a program ships it for macOS, Linux and Windows on arm64
-and x86_64, so it needs nothing else installed. A later release reaches you
+`meow-core` ships the shared `paw` binary for macOS, Linux and Windows on arm64
+and x86_64, so you need nothing else installed. A later release reaches you
 when you run `claude plugin marketplace update meowpaw`, or by itself once you
 turn on auto-update for `meowpaw` in the **Marketplaces** tab of `/plugin`.
 
@@ -111,10 +112,10 @@ names the workflow run and the commit that built it. To check an archive you
 downloaded without trusting the publisher, run this with the GitHub CLI, `gh`:
 
 ```bash
-gh attestation verify meow-core-0.9.0.zip --repo meowshed/meowpaw
+gh attestation verify meow-core-0.12.0.zip --repo meowshed/meowpaw
 ```
 
-Replace `meow-core-0.9.0.zip` with the archive's file name. The command exits 0
+Replace `meow-core-0.12.0.zip` with the archive's file name. The command exits 0
 and prints the run that built the archive when it verifies, and fails
 otherwise. Releases published before the attestation existed carry none, so
 the command fails for them.
@@ -149,16 +150,13 @@ serve it, and a `postponed` row one nobody is building yet.
 
 ## Planned
 
-These parts are planned, and no unit ships them yet, so no page describes
-them:
+These parts are postponed or not yet built, so no unit ships them yet:
 
-- the language packs the supported set lists as planned, which resolve the
-  five stages `meow-checks` runs, `format`, `lint`, `check`, `test` and
-  `build`, without your declaring each command;
 - packs for version control tools other than git, and for trackers other than
   GitHub;
-- runs that carry the method forward unattended, within the gates a
-  repository declares.
+- remote record sources beyond local repository files (such as Jira,
+  Confluence or cross-repository record links);
+- additional coding-agent hosts beyond Claude Code and Pi.
 
 ## Not written
 

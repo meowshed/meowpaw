@@ -107,9 +107,11 @@ don't overrule it.
 - M18. Run `paw count` before and after a migration and put both
   outputs in its pull request, because a record the migration lost fails no other
   check.
-- M19. Dispatch no agent to review a record you wrote, because the person
-  approving its pull request is its reader, and an agent's review of a record
-  was a step nobody could act on.
+- M19. Dispatch no agent to review a record you wrote in an attended session,
+  because the person approving its pull request is its reader, and an agent's
+  review of a record was a step nobody could act on. Inside an unattended
+  `meow-loop` run whose posture permits crossing a gate, follow the run
+  driver's gate-decision rules instead.
 - M20. Where a person asks for a decision's whole cycle in one pull request,
   write its research, requirements, decision record with its plan and
   specification changes in turn, implement that plan on the same branch,
@@ -125,22 +127,22 @@ don't overrule it.
   rules an approved record is excused from and `paw ready implement` refuses
   a draft. The statuses land in that pull request's commits, and no commit of
   their own.
-- M23. Cite a subcommand's output as evidence with the command, its exit
+- M22. Cite a subcommand's output as evidence with the command, its exit
   status, its output and the tree revision it ran at, in your report or the
   pull request and never in a file of the repository (I19), because output
   without its command and its tree can't be told from the output of another
   state.
-- M24. Where a subcommand's output contradicts what you otherwise see in the
+- M23. Where a subcommand's output contradicts what you otherwise see in the
   tree, report both and never defer to the subcommand, because it reads only
   the files it reads, and the contradiction is as likely a defect in it as in
   the tree.
-- M25. In a session a person attends, run each push, merge, release, issue
+- M24. In a session a person attends, run each push, merge, release, issue
   write and governance change as its own command and let the platform ask for
   it, and never ask for a standing approval or an allow rule that covers the
   next one, because an approval carried to a later action approves an action
   nobody saw (SPC-1090). A run `meow-loop` holds keeps the authority SPC-1200
   gives it.
-- M26. Where a step needs a capability the harness doesn't have, write a
+- M25. Where a step needs a capability the harness doesn't have, write a
   defect or a postponement for the gap and never work round it unrecorded,
   because a gap bridged in silence is one nobody sees, so the harness never
   gains what it lacked.

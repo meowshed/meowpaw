@@ -21,6 +21,7 @@ PLUGINS = ROOT / "plugins"
 
 # Each hook that stops a call, from SPC-1240's table: the unit and the subcommand.
 BLOCKING = [
+    ("meow-flow", "route-guard"),
     ("meow-git", "commit-guard"),
     ("meow-git", "push-guard"),
     ("meow-github", "governance-guard"),
@@ -141,8 +142,9 @@ class Abstention(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             bin_dir = Path(tmp) / "bin"
             (bin_dir / self.machine()).mkdir(parents=True)
-            launcher = bin_dir / unit
-            launcher.write_text((PLUGINS / unit / "bin" / unit).read_text(encoding="utf-8"), encoding="utf-8")
+            name = "paw" if unit == "meow-flow" else unit
+            launcher = bin_dir / name
+            launcher.write_text((PLUGINS / unit / "bin" / name).read_text(encoding="utf-8"), encoding="utf-8")
             launcher.chmod(0o755)
             fake = bin_dir / self.machine() / "paw"
             fake.write_text(body, encoding="utf-8")

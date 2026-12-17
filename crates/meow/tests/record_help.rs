@@ -366,6 +366,8 @@ fn every_subcommand_names_what_a_person_reads_in_its_place() {
         "done",
         "onboarding",
         "brief",
+        "route-prompt",
+        "route-guard",
     ] {
         assert!(
             verbs.iter().any(|v| v == expected),

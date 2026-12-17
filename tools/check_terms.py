@@ -37,11 +37,7 @@ SKIPPED_PREFIXES = {
     "crates/": "Rust identifiers and module names, which no reader of the harness meets",
 }
 SKIPPED_FILES = {
-    "plugins/meow-flow/lib/layout.toml": "the onboarding section name `Verbs` is record shape and needs a migration",
     "docs/interface.md": "the page is generated from the tool's own keys, and the profile's stage keys carry the old word until a decision renames them",
-    "packages/meow-flow/lib/layout.toml": "the mirror of the onboarding section name `Verbs`",
-    "plugins/meow-loop/lib/layout.toml": "the onboarding section name `Verbs` is record shape and needs a migration",
-    "packages/meow-loop/lib/layout.toml": "the mirror of the onboarding section name `Verbs`",
     "tools/check_subagent_shape.py": "a grammatical use: the verb of a sentence",
     "tools/check_gate_covers_verbs.py": "a file name and a local variable",
     "tools/launchers.toml": "holds the text of bin/meow-checks, whose shell variables and `verbs` subcommand keep the word",

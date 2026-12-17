@@ -1,23 +1,41 @@
 # meowpaw
 
-> A harness for Claude Code: units that make it report what it checked, what it couldn't check and what it decided. Each unit installs on its own, and its page says what it does, what it adds to a session and how to run it.
+> A harness for Claude Code and Pi: twenty-five units that make the agent report what it checked, what it couldn't check and what it decided. Each unit installs on its own, and its page says what it does, what it adds to a session and how to run it.
 
 ## Documentation
 
 - [Introduction](docs/README.md): what meowpaw is, a quick start, and every page with its reader
 - [Tutorial](docs/tutorial.md): from an empty repository to a first check Claude Code runs and reports
 - [Troubleshooting](docs/troubleshooting.md): what each message a unit prints means, and what fixes it
+- [Interface](docs/interface.md): the public interface of every unit's native subcommands and profile keys
 
 ## Units
 
-- [meow-core](plugins/meow-core/README.md): the shape of every reply
+- [meow-core](plugins/meow-core/README.md): the shape of every reply and the shared `paw` native binary
+- [meow-flow](plugins/meow-flow/README.md): runs the method's six steps, guards the route report and checks the record they write
+- [meow-author](plugins/meow-author/README.md): checks skills, agents and hooks against the harness's authoring rules
+- [meow-checks](plugins/meow-checks/README.md): the five verification stages, run as the repository declares them
+- [meow-code](plugins/meow-code/README.md): coding and debugging discipline for changes and defect reproductions
+- [meow-licence](plugins/meow-licence/README.md): checks SPDX and REUSE licence coverage across tracked files
+- [meow-loop](plugins/meow-loop/README.md): drives unattended method runs inside declared gates and budgets
 - [meow-prose](plugins/meow-prose/README.md): the writing standard, loaded before Claude Code writes
 - [meow-prose-gate](plugins/meow-prose-gate/README.md): a hook that blocks a publish carrying a defect any reader can point to
-- [meow-checks](plugins/meow-checks/README.md): the five verification stages, run as the repository declares them
 - [meow-scm](plugins/meow-scm/README.md): the commit convention, checked before a message is used
+- [meow-unattended](plugins/meow-unattended/README.md): plans and guards unattended permission posture
 - [meow-git](plugins/meow-git/README.md): refuses a commit on the trunk and checks a branch before it is pushed
-- [meow-flow](plugins/meow-flow/README.md): runs the method's six steps and checks the record they write
-- [meow-github](plugins/meow-github/README.md): reads a GitHub repository's history, and writes nothing
+- [meow-github](plugins/meow-github/README.md): reads GitHub history, projects and syncs records onto issues, and guards governance and irreversible calls
+- [meow-mise](plugins/meow-mise/README.md): binds and checks tasks declared in `mise.toml`
+- [meow-gotask](plugins/meow-gotask/README.md): binds and checks tasks declared in `Taskfile.yml`
+- [meow-csharp](plugins/meow-csharp/README.md): language pack for C# repositories
+- [meow-go](plugins/meow-go/README.md): language pack for Go repositories
+- [meow-godot](plugins/meow-godot/README.md): language pack for Godot and GDScript projects
+- [meow-lua](plugins/meow-lua/README.md): language pack for Lua and Neovim repositories
+- [meow-markdown](plugins/meow-markdown/README.md): language pack for Markdown structure, links and diagrams
+- [meow-python](plugins/meow-python/README.md): language pack for Python repositories
+- [meow-rust](plugins/meow-rust/README.md): language pack for Rust repositories
+- [meow-scheme](plugins/meow-scheme/README.md): language pack for Scheme and Racket repositories
+- [meow-starlark](plugins/meow-starlark/README.md): language pack for Starlark and Bazel repositories
+- [meow-typescript](plugins/meow-typescript/README.md): language pack for TypeScript and JavaScript repositories
 
 ## Optional
 

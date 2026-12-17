@@ -2,7 +2,7 @@
 id: SPC-1090
 artifact: spec
 status: live
-revised: 2026-12-06
+revised: 2026-12-17
 states:
   [
     REQ-0080,
@@ -112,10 +112,13 @@ states:
     REQ-0358,
     REQ-0360,
     REQ-0364,
+    REQ-0366,
     REQ-0368,
     REQ-0370,
     REQ-0372,
     REQ-0374,
+    REQ-0376,
+    REQ-0378,
     REQ-0390,
     REQ-0392,
     REQ-0394,
@@ -357,6 +360,7 @@ SPC-1060 and SPC-1080.
 | `/meow-flow:upgrade`, `paw upgrade`        | The command that moves a repository's record to the form the harness holds |
 | `/meow-flow:reset`, `paw reset`            | The skill that resets the record, and the program that maps and deletes    |
 | The `SessionStart` hook                    | Runs `paw status --waiting`, so a session opens with the pending approval  |
+| `paw route-prompt`, `paw route-guard`      | Hooks (`UserPromptSubmit`, `PreToolUse`) that enforce the route report     |
 
 `init`, `onboard`, `upgrade` and `reset` set `disable-model-invocation: true`,
 so only a person invokes them.
@@ -651,7 +655,23 @@ Before any work on a request to change the repository, the `route` skill
 classifies the change in the session (REQ-0330) and reports the route and its
 reason as the first thing in the reply. Until the report is written it reads
 only with Read, Grep and Glob, and runs no Write, Edit, NotebookEdit or Bash
-call (REQ-0332). A route has a size and a shape.
+call (REQ-0332). Two native hooks hold that boundary mechanically across both
+Claude Code and Pi (REQ-0366, REQ-0376):
+
+- `paw route-prompt` runs on prompt submission (`UserPromptSubmit` in Claude
+  Code, `input` in Pi), resetting the per-session turn state under the run state
+  directory and marking explicit `/meow-flow:*` and `/meow-loop:*` commands
+  exempt while never persisting prompt text, transcript text or tool input
+  (REQ-0378).
+- `paw route-guard` runs before `Bash`, `Edit`, `Write` and `NotebookEdit`
+  (`PreToolUse` in Claude Code, `tool_call` in Pi). It checks visible assistant
+  `text` blocks written since the turn began (ignoring `thinking`, `tool_use`
+  and `tool_result` entries) for all five route fields (`size:`, `shape:`,
+  `reason:`, `ambiguous:` and `override words:`), abstains silently on exempt
+  turns, active `meow-loop` runs, already-reported turns or missing conversation
+  context, and denies the tool call otherwise (REQ-0366, REQ-0376, REQ-0378).
+
+A route has a size and a shape.
 
 | Size      | What it writes                                                   | Where it enters                                                                                  |
 | --------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
@@ -836,7 +856,7 @@ repository-local writes.
 These are required and not built. Each waits on the condition it names, and
 the record reads it as open until this section stops listing it.
 
-- The six source harnesses MUST be able to migrate onto the harness without losing behaviour they rely on, demonstrated and not asserted. (REQ-1666) It waits until: I would rebuild the machinery before the redesign if a review missed a regression in what a prompt produces — a shipped rule change whose behaviour a reader faulted and review had passed — because that is the failure the case set existed to catch.
+- The six source harnesses MUST be able to migrate onto the harness without losing behaviour they rely on, demonstrated and not asserted. (REQ-1666) It waits until: each of the six source repositories migrates onto the shipped units and runs its gate before and after.
 - A unit of work MUST mark any condition it adds to the repository's definition of done as an addition. (REQ-0305) It waits until: a decision addresses it, because no step file or check holds it.
 - A unit of work MUST NOT remove a condition from the repository's definition of done. (REQ-3534) It waits until: a decision addresses it, because no step file or check holds it.
 - A plan MUST mark a step that follows another only for convenience as not blocking. (REQ-1358) It waits until: a decision addresses it, because neither the design step nor the templates ask for the mark.
@@ -905,7 +925,7 @@ In the record, `project/` by default, from which `status` computes the chain's s
 
 ### What crosses a trust boundary
 
-unanswered
+Untrusted repository text (files, issues, pull requests and user prompts) enters model context through skills, hooks and the researcher subagent, while native `paw` commands read local files, git history and hook JSON on stdin and write only under the declared record root or the run state directory outside the repository.
 
 ### How it fails
 

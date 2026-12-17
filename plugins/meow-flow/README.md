@@ -213,7 +213,7 @@ branch and names that. Merging it is your approval, and work done before you
 merge is at risk if you reject the decision.
 
 To run one step yourself, ask for it by name, such as "run the design step for
-`REQ-0190`", and Claude loads the `method` skill. The steps, in order:
+`REQ-NNNN`", and Claude loads the `method` skill. The steps, in order:
 
 | Step           | Reads                                      | Writes                          |
 | -------------- | ------------------------------------------ | ------------------------------- |
@@ -531,7 +531,13 @@ each documented by Claude Code:
 
 ## Hooks
 
+<!-- host-specific: claude -->
+
 `status --waiting` stops nothing: at the start of a session it reports what waits at a gate, so the model sees a pending approval before it replies.
+
+`route-prompt` stops nothing: when a prompt is submitted, it resets the turn's route state under the run state directory and marks explicit `/meow-flow:*` and `/meow-loop:*` commands exempt without persisting prompt text.
+
+`route-guard` stops a `Bash`, `Edit`, `Write` or `NotebookEdit` call before the session writes the five-field route report as visible assistant text, which the `meow-flow:route` skill explains; there is no gate check because live turn ordering isn't visible in a git tree.
 
 ## Where it reads the record
 
