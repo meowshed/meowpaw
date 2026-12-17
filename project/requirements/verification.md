@@ -351,3 +351,75 @@ Amended by ADR-4990: drops its sunset, which passed with meow-checks 0.13.0, the
 The `test` stage MUST finish within 300 seconds on the owner's machine, with the units' binaries already built.
 
 The bound sits above the slowest suite, 162 seconds, and below every duration measured on 2026-10-09 and 2026-10-10.
+
+## REQ-4304
+
+- class: functional
+- status: approved
+- revised: 2026-12-17
+- verification: static
+- elaborates: SPC-1070
+
+The record layout MUST allow an optional language-neutral `tests` field on requirements holding one or more repository-relative paths (`<path>` or `<path>#<test-name>`) without conflicting with retired `checked-at` or relation fields.
+
+Explicit test references connect a requirement directly to the test files, fixture directories or test cases that verify it without tying the record to any language or runner.
+
+## REQ-4306
+
+- class: functional
+- status: approved
+- revised: 2026-12-17
+- verification: behavioural
+- elaborates: SPC-1070
+
+`paw check` MUST reject an empty `tests` list, a `tests` field on a requirement whose `verification` is `judgement`, a malformed or out-of-repository path, a missing path, or a `#<test-name>` whose target is not a UTF-8 file containing `<test-name>`.
+
+Mechanical validation ensures deleted, moved or renamed tests surface as record check findings instead of decaying silently.
+
+## REQ-4308
+
+- class: functional
+- status: approved
+- revised: 2026-12-17
+- verification: behavioural
+- elaborates: SPC-1070
+
+`paw check frozen` MUST allow adding, updating or removing only the `tests` and `revised` fields of an approved requirement without invalidating its approval while continuing to report any change to its statement, status or other fields.
+
+Test paths and case names change during implementation and refactoring after a requirement is approved, while the approved obligation itself remains frozen.
+
+## REQ-4310
+
+- class: functional
+- status: approved
+- revised: 2026-12-17
+- verification: behavioural
+- elaborates: SPC-1100
+
+`paw show` and `paw status` MUST surface linked requirement tests, with `paw show` printing a `Tests` section on requirements carrying `tests` and `paw status` reporting how many closed non-judgement requirements carry linked `tests` and how many lack them.
+
+Surfacing test links in `show` and `status` lets a reader jump straight from a requirement to its proof and see traceability coverage at a glance.
+
+## REQ-4312
+
+- class: functional
+- status: approved
+- revised: 2026-12-17
+- verification: behavioural
+- elaborates: SPC-1400
+
+`paw dash requirements` MUST show per-topic linked-test counts for closed non-judgement requirements alongside topic status counts and show a requirement's `Tests` section when opened.
+
+Consistent traceability counts across the terminal view and CLI avoid drift between what `paw status` and `paw dash requirements` report.
+
+## REQ-4314
+
+- class: functional
+- status: approved
+- revised: 2026-12-17
+- verification: static
+- elaborates: SPC-1090
+
+The `implement` and `review` method skills MUST instruct agents to record verifying tests in `tests` on closed non-judgement requirements and verify those links during review using language-neutral terms across all hosts.
+
+Embedding test-link maintenance into the implement and review steps keeps requirement traceability current without language bias.

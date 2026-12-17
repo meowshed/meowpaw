@@ -313,6 +313,7 @@ states:
     REQ-5502,
     REQ-5508,
     REQ-5542,
+    REQ-4314,
   ]
 ---
 
@@ -471,7 +472,10 @@ and each stage's outcome, and where `meow-checks` isn't installed it names each
 command and its exit status (REQ-0450). It keeps no run output, in a file or in
 the record (REQ-3614). It runs `paw done <record> --pr <number>` last, only in
 a change whose stages all passed, which stores `done` and `pr:` on the record,
-so the merge closes the record and the requirements it addresses.
+so the merge closes the record and the requirements it addresses. Before
+closing, the implement step records the verifying tests in each closed
+non-judgement requirement's `tests` field using language-neutral paths, and the
+review step verifies those links beside the tests themselves (REQ-4314).
 
 ### A defect's path
 
