@@ -23,7 +23,7 @@ resolved_now='' cached_claude_sig='' cached_claude_ver=''
 if [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
   cache="$CLAUDE_PLUGIN_DATA/binary-meow-unattended"
   if [ -r "$cache" ]; then
-    {
+    if {
       IFS= read -r cached_here &&
         IFS= read -r cached_path &&
         IFS= read -r cached_binary &&
@@ -32,21 +32,24 @@ if [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
         IFS= read -r cached_root &&
         IFS= read -r cached_claude_sig &&
         IFS= read -r cached_claude_ver
-    } <"$cache" 2>/dev/null
-    if [ "$cached_here" = "$here" ] && [ "$cached_path" = "$PATH" ] && [ -f "$cached_binary" ]; then
-      stale=''
-      if [ -n "$cached_beside" ] && [ "$cached_binary" != "$cached_beside" ] && [ -f "$cached_beside" ]; then
-        stale=1
-      elif [ -n "$cached_core" ] && [ -r "$cached_core" ]; then
-        IFS= read -r current_root <"$cached_core" 2>/dev/null
-        [ "$current_root" = "$cached_root" ] || stale=1
+    } <"$cache" 2>/dev/null; then
+      if [ "$cached_here" = "$here" ] && [ "$cached_path" = "$PATH" ] && [ -f "$cached_binary" ]; then
+        stale=''
+        if [ -n "$cached_beside" ] && [ "$cached_binary" != "$cached_beside" ] && [ -f "$cached_beside" ]; then
+          stale=1
+        elif [ -n "$cached_core" ] && [ -r "$cached_core" ]; then
+          IFS= read -r current_root <"$cached_core" 2>/dev/null
+          [ "$current_root" = "$cached_root" ] || stale=1
+        fi
+        if [ -z "$stale" ]; then
+          binary=$cached_binary
+          beside=$cached_beside
+          core_file=$cached_core
+          root=$cached_root
+        fi
       fi
-      if [ -z "$stale" ]; then
-        binary=$cached_binary
-        beside=$cached_beside
-        core_file=$cached_core
-        root=$cached_root
-      fi
+    else
+      cached_claude_sig='' cached_claude_ver=''
     fi
   fi
 fi
@@ -113,7 +116,7 @@ required='' claude_sig='' reported='' cache_dirty=''
 if [ -r "$here/../requires.toml" ]; then
   while IFS= read -r line || [ -n "$line" ]; do
     case $line in
-    claude_code*=*\"*\"*)
+    claude_code=*\"*\"* | claude_code[[:blank:]]*=*\"*\"*)
       rest=${line#*\"}
       required=${rest%%\"*}
       break
@@ -124,7 +127,7 @@ fi
 if [ -n "$required" ]; then
   claude_bin=$(command -v claude 2>/dev/null || true)
   if [ -n "$claude_bin" ]; then
-    claude_sig="$claude_bin|$(ls -l "$claude_bin" 2>/dev/null || true)"
+    claude_sig="$claude_bin|$(ls -dlLi "$claude_bin" 2>/dev/null || true)"
   fi
   if [ -n "$claude_sig" ] && [ "$claude_sig" = "$cached_claude_sig" ] && [ -n "$cached_claude_ver" ]; then
     reported=$cached_claude_ver
@@ -175,7 +178,7 @@ if [ -n "$required" ]; then
     fi
   fi
 fi
-if [ -n "$binary" ]; then
+if [ -n "$binary" ] && { [ -x "$binary" ] || chmod +x "$binary" 2>/dev/null; } && [ -x "$binary" ]; then
   if [ -n "$cache" ] && { [ -n "$resolved_now" ] || [ -n "$cache_dirty" ]; }; then
     tmp_cache="$cache.tmp.$$"
     if { mkdir -p "$CLAUDE_PLUGIN_DATA" && printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' \
@@ -186,7 +189,6 @@ if [ -n "$binary" ]; then
       rm -f "$tmp_cache" 2>/dev/null
     fi
   fi
-  [ -x "$binary" ] || chmod +x "$binary" 2>/dev/null
   exec "$binary" unattended "$@"
 fi
 

@@ -37,7 +37,7 @@ case "$1" in
 status)
   case " $* " in
   *" --json "*)
-    reason_json=$(printf '%s' "$reason" | awk 'BEGIN { ORS = "" } { if (NR > 1) printf "\\n"; gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); gsub(/\r/, "\\r"); gsub(/\t/, "\\t"); print }')
+    reason_json=$(printf '%s' "$reason" | awk 'BEGIN { ORS = "" } { if (NR > 1) printf "\\n"; gsub(/\\/, "&&"); gsub(/"/, "\\\""); gsub(/\r/, "\\r"); gsub(/\t/, "\\t"); print }')
     printf '{"profile": null, "profile_state": "unknown", "error": "%s", "verbs": {' "$reason_json"
     sep=""
     for verb in $verbs; do
@@ -212,7 +212,7 @@ project | sync | upgrade | retire | protections)
   exit 3
   ;;
 esac
-echo "usage: meow-github history [--wait] [<owner>/<name>] | project <decision|defect> [--check] [--wait] [<owner>/<name>] | sync <decision|defect> [--check] [--wait] [<owner>/<name>] | upgrade [--check] [--wait] [<owner>/<name>] | retire --base <rev> [--check] [--wait] [<owner>/<name>] | protections [--check] [--wait] [<owner>/<name>] | governance-guard | irreversible-guard" >&2
+echo "usage: meow-github history [--wait] [<owner>/<name>] | project <decision|defect> [--check] [--wait] [<owner>/<name>] | sync <decision|defect> [--check] [--wait] [<owner>/<name>] | upgrade [--check] [--wait] [<owner>/<name>] | retire --base <rev> [--check] [--wait] [<owner>/<name>] | protections [--wait] [<owner>/<name>] | governance-guard | irreversible-guard" >&2
 exit 2
 '''
 [launcher.meow-github.pi]
@@ -240,7 +240,7 @@ project | sync | upgrade | retire | protections)
   exit 3
   ;;
 esac
-echo "usage: meow-github history [--wait] [<owner>/<name>] | project <decision|defect> [--check] [--wait] [<owner>/<name>] | sync <decision|defect> [--check] [--wait] [<owner>/<name>] | upgrade [--check] [--wait] [<owner>/<name>] | retire --base <rev> [--check] [--wait] [<owner>/<name>] | protections [--check] [--wait] [<owner>/<name>] | governance-guard | irreversible-guard" >&2
+echo "usage: meow-github history [--wait] [<owner>/<name>] | project <decision|defect> [--check] [--wait] [<owner>/<name>] | sync <decision|defect> [--check] [--wait] [<owner>/<name>] | upgrade [--check] [--wait] [<owner>/<name>] | retire --base <rev> [--check] [--wait] [<owner>/<name>] | protections [--wait] [<owner>/<name>] | governance-guard | irreversible-guard" >&2
 exit 2
 '''
 

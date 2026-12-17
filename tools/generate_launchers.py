@@ -62,7 +62,7 @@ resolved_now='' cached_claude_sig='' cached_claude_ver=''
 if [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
   cache="$CLAUDE_PLUGIN_DATA/binary-@NAME@"
   if [ -r "$cache" ]; then
-    {
+    if {
       IFS= read -r cached_here &&
         IFS= read -r cached_path &&
         IFS= read -r cached_binary &&
@@ -71,21 +71,24 @@ if [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
         IFS= read -r cached_root &&
         IFS= read -r cached_claude_sig &&
         IFS= read -r cached_claude_ver
-    } <"$cache" 2>/dev/null
-    if [ "$cached_here" = "$here" ] && [ "$cached_path" = "$PATH" ] && [ -f "$cached_binary" ]; then
-      stale=''
-      if [ -n "$cached_beside" ] && [ "$cached_binary" != "$cached_beside" ] && [ -f "$cached_beside" ]; then
-        stale=1
-      elif [ -n "$cached_core" ] && [ -r "$cached_core" ]; then
-        IFS= read -r current_root <"$cached_core" 2>/dev/null
-        [ "$current_root" = "$cached_root" ] || stale=1
+    } <"$cache" 2>/dev/null; then
+      if [ "$cached_here" = "$here" ] && [ "$cached_path" = "$PATH" ] && [ -f "$cached_binary" ]; then
+        stale=''
+        if [ -n "$cached_beside" ] && [ "$cached_binary" != "$cached_beside" ] && [ -f "$cached_beside" ]; then
+          stale=1
+        elif [ -n "$cached_core" ] && [ -r "$cached_core" ]; then
+          IFS= read -r current_root <"$cached_core" 2>/dev/null
+          [ "$current_root" = "$cached_root" ] || stale=1
+        fi
+        if [ -z "$stale" ]; then
+          binary=$cached_binary
+          beside=$cached_beside
+          core_file=$cached_core
+          root=$cached_root
+        fi
       fi
-      if [ -z "$stale" ]; then
-        binary=$cached_binary
-        beside=$cached_beside
-        core_file=$cached_core
-        root=$cached_root
-      fi
+    else
+      cached_claude_sig='' cached_claude_ver=''
     fi
   fi
 fi
@@ -147,7 +150,7 @@ required='' claude_sig='' reported='' cache_dirty=''
 if [ -r "$here/../requires.toml" ]; then
   while IFS= read -r line || [ -n "$line" ]; do
     case $line in
-    claude_code*=*\"*\"*)
+    claude_code=*\"*\"* | claude_code[[:blank:]]*=*\"*\"*)
       rest=${line#*\"}
       required=${rest%%\"*}
       break
@@ -158,7 +161,7 @@ fi
 if [ -n "$required" ]; then
   claude_bin=$(command -v claude 2>/dev/null || true)
   if [ -n "$claude_bin" ]; then
-    claude_sig="$claude_bin|$(ls -l "$claude_bin" 2>/dev/null || true)"
+    claude_sig="$claude_bin|$(ls -dlLi "$claude_bin" 2>/dev/null || true)"
   fi
   if [ -n "$claude_sig" ] && [ "$claude_sig" = "$cached_claude_sig" ] && [ -n "$cached_claude_ver" ]; then
     reported=$cached_claude_ver
@@ -205,7 +208,7 @@ if [ -n "$required" ]; then
 fi
 """
 
-CLAUDE_RUN = r"""if [ -n "$binary" ]; then
+CLAUDE_RUN = r"""if [ -n "$binary" ] && { [ -x "$binary" ] || chmod +x "$binary" 2>/dev/null; } && [ -x "$binary" ]; then
   if [ -n "$cache" ] && { [ -n "$resolved_now" ] || [ -n "$cache_dirty" ]; }; then
     tmp_cache="$cache.tmp.$$"
     if { mkdir -p "$CLAUDE_PLUGIN_DATA" && printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' \
@@ -216,24 +219,23 @@ CLAUDE_RUN = r"""if [ -n "$binary" ]; then
       rm -f "$tmp_cache" 2>/dev/null
     fi
   fi
-  [ -x "$binary" ] || chmod +x "$binary" 2>/dev/null
 @PROLOGUE@  exec "$binary" @SUBCOMMAND@ "$@"
 fi
 
 """
 
 PI_RUN_ENV = """# The core extension exports the shared executable path for this wrapper.
-if [ -n "${MEOWPAW_BINARY:-}" ] && [ -f "$MEOWPAW_BINARY" ]; then
-  [ -x "$MEOWPAW_BINARY" ] || chmod +x "$MEOWPAW_BINARY" 2>/dev/null
+if [ -n "${MEOWPAW_BINARY:-}" ] && [ -f "$MEOWPAW_BINARY" ] && { [ -x "$MEOWPAW_BINARY" ] || chmod +x "$MEOWPAW_BINARY" 2>/dev/null; } && [ -x "$MEOWPAW_BINARY" ]; then
 @PROLOGUE@  exec "$MEOWPAW_BINARY" @SUBCOMMAND@ "$@"
 fi
 
 """
 
 PI_RUN = """beside="$here/../../meow-core/bin/$cpu-$system/paw$exe"
-[ -n "$system" ] && [ -n "$cpu" ] && [ -f "$beside" ] && binary=$beside
-if [ -n "$system" ] && [ -n "$cpu" ] && [ -f "$binary" ]; then
-  [ -x "$binary" ] || chmod +x "$binary" 2>/dev/null
+if [ -n "$system" ] && [ -n "$cpu" ]; then
+  [ -f "$beside" ] && { [ -x "$beside" ] || chmod +x "$beside" 2>/dev/null; } && [ -x "$beside" ] && binary=$beside
+fi
+if [ -n "$system" ] && [ -n "$cpu" ] && [ -f "$binary" ] && { [ -x "$binary" ] || chmod +x "$binary" 2>/dev/null; } && [ -x "$binary" ]; then
 @PROLOGUE@  exec "$binary" @SUBCOMMAND@ "$@"
 fi
 
@@ -373,7 +375,7 @@ def differing(root: Path = ROOT, facts: Path = FACTS) -> list[Path]:
             same = path.read_text(encoding="utf-8") == text
             if same and os.name != "nt" and path.parent.name == "bin":
                 mode = stat.S_IMODE(path.stat().st_mode)
-                same = (mode & 0o755) == 0o755 and (mode & 0o002) == 0
+                same = bool(mode & stat.S_IXUSR) and (mode & 0o002) == 0
         except OSError:
             same = False
         if not same:

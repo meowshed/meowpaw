@@ -12,8 +12,7 @@ case $0 in
 *) here=$(command -v "$0") && here=${here%/*} ;;
 esac
 # The core extension exports the shared executable path for this wrapper.
-if [ -n "${MEOWPAW_BINARY:-}" ] && [ -f "$MEOWPAW_BINARY" ]; then
-  [ -x "$MEOWPAW_BINARY" ] || chmod +x "$MEOWPAW_BINARY" 2>/dev/null
+if [ -n "${MEOWPAW_BINARY:-}" ] && [ -f "$MEOWPAW_BINARY" ] && { [ -x "$MEOWPAW_BINARY" ] || chmod +x "$MEOWPAW_BINARY" 2>/dev/null; } && [ -x "$MEOWPAW_BINARY" ]; then
   exec "$MEOWPAW_BINARY" git "$@"
 fi
 
@@ -29,9 +28,10 @@ x86_64 | amd64) cpu=x86_64 ;;
 esac
 binary="$here/$cpu-$system/paw$exe"
 beside="$here/../../meow-core/bin/$cpu-$system/paw$exe"
-[ -n "$system" ] && [ -n "$cpu" ] && [ -f "$beside" ] && binary=$beside
-if [ -n "$system" ] && [ -n "$cpu" ] && [ -f "$binary" ]; then
-  [ -x "$binary" ] || chmod +x "$binary" 2>/dev/null
+if [ -n "$system" ] && [ -n "$cpu" ]; then
+  [ -f "$beside" ] && { [ -x "$beside" ] || chmod +x "$beside" 2>/dev/null; } && [ -x "$beside" ] && binary=$beside
+fi
+if [ -n "$system" ] && [ -n "$cpu" ] && [ -f "$binary" ] && { [ -x "$binary" ] || chmod +x "$binary" 2>/dev/null; } && [ -x "$binary" ]; then
   exec "$binary" git "$@"
 fi
 

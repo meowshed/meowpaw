@@ -314,11 +314,59 @@ class Bug1850LaunchersAndBuildUnits(unittest.TestCase):
             self.assertIn('Weird "OS"\\Name', parsed["error"])
 
     def test_build_units_linux_musl_target_and_native_windows(self):
-        """BUG-1850, REQ-4142, REQ-4610: build-units passes --target on Linux musl, avoids cargo-xwin on native Windows, and removes stale meow."""
-        text = (ROOT / "crates" / "meow" / "build-units").read_text(encoding="utf-8")
-        self.assertIn("host_os=", text)
-        self.assertIn('built="$target/release"', text)
-        self.assertIn('rm -f "$root/plugins/meow-core/bin/$target/meow$exe"', text)
+        """BUG-1850, REQ-4142, REQ-4610: build-units passes --target on Linux musl when installed, clears empty args on fallback, avoids cargo-xwin on native Windows, and removes stale meow."""
+        src = (ROOT / "crates" / "meow" / "build-units").read_text(encoding="utf-8")
+        for case_name, uname_s, uname_m, musl_installed, arg, want_cmd, want_rel in (
+            ("linux-musl", "Linux", "x86_64", True, None, "cargo build", "x86_64-unknown-linux-musl/release/paw"),
+            ("linux-fallback-empty-arg", "Linux", "x86_64", False, "", "cargo build", "release/paw"),
+            ("native-windows", "MINGW64_NT-10.0", "x86_64", False, None, "cargo build", "release/paw.exe"),
+        ):
+            with self.subTest(case=case_name), tempfile.TemporaryDirectory() as tmp:
+                repo = Path(tmp)
+                script = repo / "crates" / "meow" / "build-units"
+                script.parent.mkdir(parents=True)
+                script.write_text(src, encoding="utf-8")
+                script.chmod(0o755)
+                stubs = repo / "stubs"
+                stubs.mkdir()
+                log = repo / "cargo.log"
+                uname = stubs / "uname"
+                uname.write_text(
+                    f'#!/bin/sh\nif [ "$1" = "-m" ]; then echo "{uname_m}"; else echo "{uname_s}"; fi\n',
+                    encoding="utf-8",
+                )
+                uname.chmod(0o755)
+                rustup = stubs / "rustup"
+                rustup.write_text(
+                    '#!/bin/sh\necho "x86_64-unknown-linux-musl"\n' if musl_installed else '#!/bin/sh\nexit 0\n',
+                    encoding="utf-8",
+                )
+                rustup.chmod(0o755)
+                cargo = stubs / "cargo"
+                cargo.write_text(
+                    f'#!/bin/sh\nprintf "cargo %s\\n" "$*" >>"{log}"\n'
+                    f'out="{repo}/target/full/{want_rel}"\n'
+                    'mkdir -p "$(dirname "$out")"\n'
+                    'printf "bin" >"$out"\n',
+                    encoding="utf-8",
+                )
+                cargo.chmod(0o755)
+                # Seed an obsolete meow binary to prove build-units removes it.
+                exe = ".exe" if "MINGW" in uname_s else ""
+                triple = f"{uname_m}-{'pc-windows-msvc' if exe else 'unknown-linux-musl'}"
+                stale = repo / "plugins" / "meow-core" / "bin" / triple / f"meow{exe}"
+                stale.parent.mkdir(parents=True)
+                stale.write_text("old", encoding="utf-8")
+                argv = ["sh", str(script)] if arg is None else ["sh", str(script), arg]
+                done = subprocess.run(argv, capture_output=True, text=True, env={"PATH": f"{stubs}:{os.environ['PATH']}"})
+                self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+                recorded = log.read_text(encoding="utf-8")
+                self.assertIn(want_cmd, recorded)
+                self.assertNotIn("cargo xwin", recorded)
+                if musl_installed:
+                    self.assertIn(f"--target {triple}", recorded)
+                self.assertFalse(stale.exists(), "stale meow binary was not removed")
+                self.assertTrue((stale.parent / f"paw{exe}").is_file())
 
 
 if __name__ == "__main__":

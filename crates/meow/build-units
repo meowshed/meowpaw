@@ -39,6 +39,7 @@ if [ -z "$target" ]; then
     set -- --target "$target"
   else
     built=release
+    set --
   fi
 else
   built="$target/release"

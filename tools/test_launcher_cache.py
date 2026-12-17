@@ -181,6 +181,16 @@ class Cache(unittest.TestCase):
         self.assertIn("install meow-core", done.stdout)
         self.assertNotIn("source github", done.stdout)
 
+    def test_legacy_three_line_cache_re_resolves_and_upgrades_to_eight_lines(self):
+        """BUG-1850, REQ-4510: an old 3-line binary cache is treated as stale and upgraded so meow-root invalidation stays active."""
+        first = self.shared_binary("first")
+        cache = self.data / f"binary-{UNIT}"
+        cache.write_text(f"{self.launcher.parent}\n{self.env['PATH']}\n{first}\n", encoding="utf-8")
+        self.shared_binary("second")
+        done = self.run_launcher()
+        self.assertIn("ran-second", done.stdout)
+        self.assertEqual(8, len(cache.read_text(encoding="utf-8").splitlines()))
+
 
 if __name__ == "__main__":
     unittest.main()
