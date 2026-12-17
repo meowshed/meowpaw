@@ -3,6 +3,7 @@
 
 """A unit's launcher and Pi extension equal what its generator writes (TSK-5683, REQ-4624)."""
 
+import json
 import os
 import subprocess
 import sys
@@ -26,6 +27,8 @@ class Generated(unittest.TestCase):
         for path, text in gen.expected(root).items():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")
+            if path.parent.name == "bin":
+                path.chmod(0o755)
         return root
 
     def test_committed_files_equal_the_generator(self):
@@ -161,8 +164,8 @@ class Unresolved(unittest.TestCase):
     """BUG-1710, REQ-4506: with no binary, a meow-github command reports itself unresolved and not as misused."""
 
     def test_each_command_exits_3_naming_the_core_unit(self):
-        for tree, reason in (("plugins", "install meow-core"), ("packages", "reinstall the unit")):
-            for command in ("project", "sync", "upgrade"):
+        for tree, reason in (("plugins", "install meow-core"), ("packages", "install @meowshed/meow-core")):
+            for command in ("project", "sync", "upgrade", "retire", "protections"):
                 with self.subTest(tree=tree, command=command), tempfile.TemporaryDirectory() as tmp:
                     launcher = Path(tmp) / "meow-github"
                     launcher.write_text(gen.expected()[ROOT / tree / "meow-github" / "bin" / "meow-github"], encoding="utf-8")
@@ -178,7 +181,7 @@ class UnresolvedChecks(unittest.TestCase):
     """BUG-1720, REQ-4506: with no binary, a meow-checks command reports itself unresolved and not as misused."""
 
     def test_each_command_exits_3_naming_the_core_unit(self):
-        for tree, reason in (("plugins", "install meow-core"), ("packages", "reinstall the unit")):
+        for tree, reason in (("plugins", "install meow-core"), ("packages", "install @meowshed/meow-core")):
             for command in ("evidence", "state", "tree", "local", "doctor"):
                 with self.subTest(tree=tree, command=command), tempfile.TemporaryDirectory() as tmp:
                     launcher = Path(tmp) / "meow-checks"
@@ -189,6 +192,182 @@ class UnresolvedChecks(unittest.TestCase):
                     self.assertEqual(3, done.returncode, done.stdout + done.stderr)
                     self.assertIn(f"meow-checks {command}: unresolved", done.stdout)
                     self.assertIn(reason, done.stdout)
+
+
+class Bug1850LaunchersAndBuildUnits(unittest.TestCase):
+    """BUG-1850: generator permissions/CLI, Pi binary ordering & fallbacks, JSON escaping and build-units."""
+
+    def test_non_executable_launcher_is_flagged_by_differing(self):
+        """BUG-1850, REQ-4624, REQ-1186: --check catches launchers that lost executable permissions."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for path, text in gen.expected(root).items():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8")
+                if path.parent.name == "bin":
+                    path.chmod(0o755)
+            target = root / "plugins" / "meow-go" / "bin" / "meow-go"
+            target.chmod(0o644)
+            self.assertEqual([target], gen.differing(root))
+
+    def test_unknown_cli_flag_exits_2(self):
+        """BUG-1850, REQ-4624: generate_launchers.py rejects unknown flags instead of silently writing."""
+        done = subprocess.run([sys.executable, str(ROOT / "tools" / "generate_launchers.py"), "--chec"], capture_output=True, text=True)
+        self.assertEqual(2, done.returncode, done.stdout + done.stderr)
+
+    def test_pi_launcher_checks_meowpaw_binary_before_uname_and_supports_sibling_core(self):
+        """BUG-1850, REQ-4612, REQ-4510: Pi launchers exec MEOWPAW_BINARY before calling uname and fall back to sibling meow-core."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            launcher = root / "packages" / "meow-scm" / "bin" / "meow-scm"
+            launcher.parent.mkdir(parents=True)
+            launcher.write_text(gen.expected()[ROOT / "packages" / "meow-scm" / "bin" / "meow-scm"], encoding="utf-8")
+            launcher.chmod(0o755)
+            fake = root / "fake-paw"
+            fake.write_text('#!/bin/sh\necho "ran-env:$*"\n', encoding="utf-8")
+            fake.chmod(0o755)
+            stubs = root / "stubs"
+            stubs.mkdir()
+            calls = root / "uname-calls"
+            real = subprocess.run(["which", "uname"], capture_output=True, text=True).stdout.strip()
+            stub = stubs / "uname"
+            stub.write_text(f'#!/bin/sh\necho x >>"{calls}"\nexec {real} "$@"\n', encoding="utf-8")
+            stub.chmod(0o755)
+            env = {"PATH": f"{stubs}:{os.environ['PATH']}", "MEOWPAW_BINARY": str(fake)}
+            done = subprocess.run([str(launcher), "convention"], capture_output=True, text=True, env=env)
+            self.assertEqual(0, done.returncode, done.stderr)
+            self.assertIn("ran-env:scm convention", done.stdout)
+            self.assertFalse(calls.exists(), "Pi launcher ran uname before checking MEOWPAW_BINARY")
+
+            # Without MEOWPAW_BINARY, sibling packages/meow-core/bin/<target>/paw is used.
+            system = {"Darwin": "apple-darwin", "Linux": "unknown-linux-musl"}[os.uname().sysname]
+            cpu = {"arm64": "aarch64", "aarch64": "aarch64", "x86_64": "x86_64"}[os.uname().machine]
+            sibling = root / "packages" / "meow-core" / "bin" / f"{cpu}-{system}" / "paw"
+            sibling.parent.mkdir(parents=True)
+            sibling.write_text('#!/bin/sh\necho "ran-sibling:$*"\n', encoding="utf-8")
+            sibling.chmod(0o755)
+            env2 = {"PATH": os.environ["PATH"]}
+            done2 = subprocess.run([str(launcher), "convention"], capture_output=True, text=True, env=env2)
+            self.assertEqual(0, done2.returncode, done2.stderr)
+            self.assertIn("ran-sibling:scm convention", done2.stdout)
+
+    def test_pi_paw_preserves_caller_meow_layout(self):
+        """BUG-1850, REQ-4612: packages/meow-flow/bin/paw preserves a caller-supplied MEOW_LAYOUT."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            launcher = root / "packages" / "meow-flow" / "bin" / "paw"
+            launcher.parent.mkdir(parents=True)
+            launcher.write_text(gen.expected()[ROOT / "packages" / "meow-flow" / "bin" / "paw"], encoding="utf-8")
+            launcher.chmod(0o755)
+            fake = root / "fake-paw"
+            fake.write_text('#!/bin/sh\necho "$MEOW_LAYOUT"\n', encoding="utf-8")
+            fake.chmod(0o755)
+            env = {**os.environ, "MEOWPAW_BINARY": str(fake), "MEOW_LAYOUT": "/custom/layout.toml"}
+            done = subprocess.run([str(launcher), "status"], capture_output=True, text=True, env=env)
+            self.assertEqual(0, done.returncode, done.stderr)
+            self.assertEqual("/custom/layout.toml", done.stdout.strip())
+
+    def test_missing_fallback_arms_and_pi_reason(self):
+        """BUG-1850, REQ-4506, REQ-1426: every declared subcommand has a matching fallback arm and Pi names @meowshed/meow-core."""
+        cases = [
+            ("plugins", "meow-godot", "meow-godot", ["toolchain"], 3, "unresolved"),
+            ("packages", "meow-godot", "meow-godot", ["toolchain"], 3, "install @meowshed/meow-core"),
+            ("plugins", "meow-markdown", "meow-markdown", ["diagrams"], 3, "unresolved"),
+            ("packages", "meow-markdown", "meow-markdown", ["diagrams"], 3, "install @meowshed/meow-core"),
+            ("plugins", "meow-python", "meow-python", ["toolchain"], 3, "unresolved"),
+            ("plugins", "meow-typescript", "meow-typescript", ["toolchain"], 3, "unresolved"),
+            ("packages", "meow-loop", "meow-loop", ["prompt"], 0, ""),
+            ("packages", "meow-loop", "meow-loop", ["stop"], 0, ""),
+            ("packages", "meow-loop", "meow-loop", ["purge"], 3, "unresolved"),
+            ("plugins", "meow-git", "meow-git", ["restack"], 3, "unresolved"),
+            ("packages", "meow-git", "meow-git", ["restack"], 3, "unresolved"),
+            ("packages", "meow-author", "meow-author", ["cost"], 2, "usage:"),
+            ("packages", "meow-flow", "paw", ["status"], 3, "install @meowshed/meow-core"),
+            ("packages", "meow-git", "meow-git", ["commit-guard"], 0, "install @meowshed/meow-core"),
+        ]
+        for tree, unit, name, args, code, needle in cases:
+            with self.subTest(tree=tree, unit=unit, args=args), tempfile.TemporaryDirectory() as tmp:
+                launcher = Path(tmp) / name
+                launcher.write_text(gen.expected()[ROOT / tree / unit / "bin" / name], encoding="utf-8")
+                env = {**os.environ, "CLAUDE_PLUGIN_DATA": f"{tmp}/data/unit", "HOME": tmp}
+                env.pop("MEOWPAW_BINARY", None)
+                done = subprocess.run(["sh", str(launcher), *args], input="", capture_output=True, text=True, env=env)
+                self.assertEqual(code, done.returncode, f"{tree}/{unit} {args}: {done.stdout}{done.stderr}")
+                if needle:
+                    self.assertIn(needle, done.stdout + done.stderr)
+
+    def test_meow_checks_json_fallback_escapes_special_characters(self):
+        """BUG-1850, REQ-4506: meow-checks status --json escapes quotes and backslashes in $reason."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            launcher = root / "meow-checks"
+            launcher.write_text(gen.expected()[ROOT / "plugins" / "meow-checks" / "bin" / "meow-checks"], encoding="utf-8")
+            stubs = root / "stubs"
+            stubs.mkdir()
+            uname = stubs / "uname"
+            uname.write_text('#!/bin/sh\nprintf \'Weird "OS"\\\\Name\\n\'\n', encoding="utf-8")
+            uname.chmod(0o755)
+            env = {**os.environ, "PATH": f"{stubs}:{os.environ['PATH']}", "CLAUDE_PLUGIN_DATA": f"{tmp}/data/unit", "HOME": tmp}
+            done = subprocess.run(["sh", str(launcher), "status", "--json"], capture_output=True, text=True, env=env)
+            self.assertEqual(0, done.returncode, done.stderr)
+            parsed = json.loads(done.stdout)
+            self.assertIn('Weird "OS"\\Name', parsed["error"])
+
+    def test_build_units_linux_musl_target_and_native_windows(self):
+        """BUG-1850, REQ-4142, REQ-4610: build-units passes --target on Linux musl when installed, clears empty args on fallback, avoids cargo-xwin on native Windows, and removes stale meow."""
+        src = (ROOT / "crates" / "meow" / "build-units").read_text(encoding="utf-8")
+        for case_name, uname_s, uname_m, musl_installed, arg, want_cmd, want_rel in (
+            ("linux-musl", "Linux", "x86_64", True, None, "cargo build", "x86_64-unknown-linux-musl/release/paw"),
+            ("linux-fallback-empty-arg", "Linux", "x86_64", False, "", "cargo build", "release/paw"),
+            ("native-windows", "MINGW64_NT-10.0", "x86_64", False, None, "cargo build", "release/paw.exe"),
+        ):
+            with self.subTest(case=case_name), tempfile.TemporaryDirectory() as tmp:
+                repo = Path(tmp)
+                script = repo / "crates" / "meow" / "build-units"
+                script.parent.mkdir(parents=True)
+                script.write_text(src, encoding="utf-8")
+                script.chmod(0o755)
+                stubs = repo / "stubs"
+                stubs.mkdir()
+                log = repo / "cargo.log"
+                uname = stubs / "uname"
+                uname.write_text(
+                    f'#!/bin/sh\nif [ "$1" = "-m" ]; then echo "{uname_m}"; else echo "{uname_s}"; fi\n',
+                    encoding="utf-8",
+                )
+                uname.chmod(0o755)
+                rustup = stubs / "rustup"
+                rustup.write_text(
+                    '#!/bin/sh\necho "x86_64-unknown-linux-musl"\n' if musl_installed else '#!/bin/sh\nexit 0\n',
+                    encoding="utf-8",
+                )
+                rustup.chmod(0o755)
+                cargo = stubs / "cargo"
+                cargo.write_text(
+                    f'#!/bin/sh\nfor a in "$@"; do [ -n "$a" ] || {{ echo "empty arg" >&2; exit 99; }}; done\n'
+                    f'printf "cargo %s\\n" "$*" >>"{log}"\n'
+                    f'out="{repo}/target/full/{want_rel}"\n'
+                    'mkdir -p "$(dirname "$out")"\n'
+                    'printf "bin" >"$out"\n',
+                    encoding="utf-8",
+                )
+                cargo.chmod(0o755)
+                # Seed an obsolete meow binary to prove build-units removes it.
+                exe = ".exe" if "MINGW" in uname_s else ""
+                triple = f"{uname_m}-{'pc-windows-msvc' if exe else 'unknown-linux-musl'}"
+                stale = repo / "plugins" / "meow-core" / "bin" / triple / f"meow{exe}"
+                stale.parent.mkdir(parents=True)
+                stale.write_text("old", encoding="utf-8")
+                argv = ["sh", str(script)] if arg is None else ["sh", str(script), arg]
+                done = subprocess.run(argv, capture_output=True, text=True, env={"PATH": f"{stubs}:{os.environ['PATH']}"})
+                self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+                recorded = log.read_text(encoding="utf-8")
+                self.assertIn(want_cmd, recorded)
+                self.assertNotIn("cargo xwin", recorded)
+                if musl_installed:
+                    self.assertIn(f"--target {triple}", recorded)
+                self.assertFalse(stale.exists(), "stale meow binary was not removed")
+                self.assertTrue((stale.parent / f"paw{exe}").is_file())
 
 
 if __name__ == "__main__":

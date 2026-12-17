@@ -10,6 +10,11 @@ case $0 in
 */*) here=${0%/*} ;;
 *) here=$(command -v "$0") && here=${here%/*} ;;
 esac
+# The core extension exports the shared executable path for this wrapper.
+if [ -n "${MEOWPAW_BINARY:-}" ] && [ -f "$MEOWPAW_BINARY" ] && { [ -x "$MEOWPAW_BINARY" ] || chmod +x "$MEOWPAW_BINARY" 2>/dev/null; } && [ -x "$MEOWPAW_BINARY" ]; then
+  exec "$MEOWPAW_BINARY" rust "$@"
+fi
+
 system='' cpu='' exe=''
 case $(uname -s 2>/dev/null) in
 Darwin) system=apple-darwin ;;
@@ -21,17 +26,15 @@ arm64 | aarch64) cpu=aarch64 ;;
 x86_64 | amd64) cpu=x86_64 ;;
 esac
 binary="$here/$cpu-$system/paw$exe"
-if [ -n "$system" ] && [ -n "$cpu" ] && [ -f "$binary" ]; then
-  [ -x "$binary" ] || chmod +x "$binary" 2>/dev/null
+beside="$here/../../meow-core/bin/$cpu-$system/paw$exe"
+if [ -n "$system" ] && [ -n "$cpu" ]; then
+  [ -f "$beside" ] && { [ -x "$beside" ] || chmod +x "$beside" 2>/dev/null; } && [ -x "$beside" ] && binary=$beside
+fi
+if [ -n "$system" ] && [ -n "$cpu" ] && [ -f "$binary" ] && { [ -x "$binary" ] || chmod +x "$binary" 2>/dev/null; } && [ -x "$binary" ]; then
   exec "$binary" rust "$@"
 fi
 
-# The core extension exports the shared executable path for this wrapper.
-if [ -n "${MEOWPAW_BINARY:-}" ] && [ -x "$MEOWPAW_BINARY" ]; then
-  exec "$MEOWPAW_BINARY" rust "$@"
-fi
-
-reason="no paw executable was found for this machine, $(uname -s 2>/dev/null) on $(uname -m 2>/dev/null); reinstall the unit, which ships one for macOS, Linux and Windows on arm64 and x86_64"
+reason="no paw executable was found for this machine, $(uname -s 2>/dev/null) on $(uname -m 2>/dev/null); install @meowshed/meow-core, which ships the shared binary for macOS, Linux and Windows on arm64 and x86_64"
 case "$1" in
 status | bind | check | toolchain)
   echo "meow-rust $1: unresolved: $reason"

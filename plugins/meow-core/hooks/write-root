@@ -9,6 +9,11 @@
 
 [ -n "$CLAUDE_PLUGIN_DATA" ] && [ -n "$CLAUDE_PLUGIN_ROOT" ] || exit 0
 mkdir -p "$CLAUDE_PLUGIN_DATA" 2>/dev/null || exit 0
-printf '%s\n' "$CLAUDE_PLUGIN_ROOT" >"$CLAUDE_PLUGIN_DATA/meow-root.tmp" 2>/dev/null &&
-  mv -f "$CLAUDE_PLUGIN_DATA/meow-root.tmp" "$CLAUDE_PLUGIN_DATA/meow-root" 2>/dev/null
+tmp="$CLAUDE_PLUGIN_DATA/meow-root.tmp.$$"
+if printf '%s\n' "$CLAUDE_PLUGIN_ROOT" >"$tmp" 2>/dev/null &&
+  mv -f "$tmp" "$CLAUDE_PLUGIN_DATA/meow-root" 2>/dev/null; then
+  :
+else
+  rm -f "$tmp" 2>/dev/null
+fi
 exit 0

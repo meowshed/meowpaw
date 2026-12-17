@@ -12,14 +12,15 @@
 
 set -e
 root=$(cd "$(dirname "$0")/../.." && pwd)
+host_os=$(uname -s)
 target=$1
 if [ -z "$target" ]; then
-  case $(uname -s) in
+  case $host_os in
   Darwin) system=apple-darwin ;;
   Linux) system=unknown-linux-musl ;;
   MINGW* | MSYS* | CYGWIN*) system=pc-windows-msvc ;;
   *)
-    echo "build-units: no target for $(uname -s)" >&2
+    echo "build-units: no target for $host_os" >&2
     exit 1
     ;;
   esac
@@ -32,9 +33,16 @@ if [ -z "$target" ]; then
     ;;
   esac
   target="$cpu-$system"
-  built=release
+  if [ "$system" = "unknown-linux-musl" ] &&
+    rustup target list --installed 2>/dev/null | grep -qx "$target"; then
+    built="$target/release"
+    set -- --target "$target"
+  else
+    built=release
+    set --
+  fi
 else
-  built=$target/release
+  built="$target/release"
   set -- --target "$target"
 fi
 case $target in
@@ -44,8 +52,12 @@ esac
 
 # The core unit ships the one build, with every unit's program in it, which the
 # units' launchers find through the core unit's data directory (REQ-4500).
-case $target in
-*-windows-msvc)
+case "$target:$host_os" in
+*-windows-msvc:MINGW* | *-windows-msvc:MSYS* | *-windows-msvc:CYGWIN*)
+  cargo build --quiet --release --manifest-path "$root/crates/meow/Cargo.toml" \
+    --all-features --target-dir "$root/target/full" "$@"
+  ;;
+*-windows-msvc:*)
   cargo xwin build --quiet --release --manifest-path "$root/crates/meow/Cargo.toml" \
     --all-features --target-dir "$root/target/full" --target "$target"
   ;;
@@ -56,5 +68,6 @@ case $target in
 esac
 mkdir -p "$root/plugins/meow-core/bin/$target"
 rm -f "$root/plugins/meow-core/bin/$target/paw$exe"
+rm -f "$root/plugins/meow-core/bin/$target/meow$exe"
 cp "$root/target/full/$built/paw$exe" "$root/plugins/meow-core/bin/$target/paw$exe"
 echo "built meow-core for $target"
