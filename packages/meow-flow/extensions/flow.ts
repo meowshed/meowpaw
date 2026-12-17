@@ -404,6 +404,19 @@ export default async function (pi: ExtensionAPI) {
           }
           return;
         }
+        const sessionId = ctx.sessionManager?.getSessionId?.() ?? "";
+        await runHook(
+          join(binDir, "paw"),
+          ["route-prompt"],
+          {
+            hook_event_name: "UserPromptSubmit",
+            session_id: sessionId,
+            prompt: `/${name}${args ? ` ${args}` : ""}`,
+            cwd: ctx.cwd,
+          },
+          10_000,
+          ctx.cwd,
+        );
         pi.sendUserMessage(
           `${body}\n\nYou are running this skill from the /${name} command. Its arguments, as the person typed them: ${args || "(none)"}. Carry out the skill's instructions now.`,
         );

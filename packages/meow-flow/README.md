@@ -255,7 +255,7 @@ The `researcher` agent holds four tools, each for one step of its procedure:
 
 `route-prompt` stops nothing: when a prompt is submitted, it resets the turn's route state under the run state directory and marks explicit `/meow-flow:*` and `/meow-loop:*` commands exempt without persisting prompt text.
 
-`route-guard` stops a `Bash`, `Edit`, `Write` or `NotebookEdit` call before the session writes the five-field route report as visible assistant text, which the `meow-flow:route` skill explains; there is no gate check because live turn ordering isn't visible in a git tree.
+`route-guard` stops a `bash`, `edit` or `write` call before the session writes the five-field route report as visible assistant text, which the `meow-flow:route` skill explains; there is no gate check because live turn ordering isn't visible in a git tree.
 
 ## Where it reads the record
 

@@ -355,7 +355,9 @@ pub fn bound_tasks(command: &str, runs: &[&str]) -> Vec<(String, bool)> {
                     }
                     i += 1;
                 }
-                if let Some(task) = name {
+                if let Some(task) = name
+                    && !task.contains("{targets}")
+                {
                     found.push((task, forced));
                 }
             }
@@ -387,7 +389,9 @@ pub fn bound_tasks(command: &str, runs: &[&str]) -> Vec<(String, bool)> {
                 i += 1;
             }
             for task in tasks {
-                found.push((task, forced));
+                if !task.contains("{targets}") {
+                    found.push((task, forced));
+                }
             }
         }
     }
@@ -515,6 +519,10 @@ mod tests {
         assert_eq!(
             bound_tasks("mise run --force fmt ::: lint", &["mise", "run"]),
             vec![("fmt".to_string(), true), ("lint".to_string(), true)]
+        );
+        assert_eq!(
+            bound_tasks("mise run test-{targets}", &["mise", "run"]),
+            Vec::<(String, bool)>::new()
         );
     }
 }

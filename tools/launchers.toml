@@ -138,6 +138,11 @@ echo "paw: the record was not checked: $reason"
 exit 3
 '''
 [launcher.meow-flow.pi]
+comment = [
+  "Where there is none, it reports the record as not checked, because a record",
+  "nobody checked must never read as a clean one, and lets its hooks pass",
+  "through rather than blocking every turn.",
+]
 tail = '''
 @REASON@
 case "$1" in

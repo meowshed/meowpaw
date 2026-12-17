@@ -686,13 +686,23 @@ fn runs(command: &str) -> Vec<Run> {
         .collect()
 }
 
-/// The first subcommand word following `ruff` (ignoring leading flags).
+/// The first subcommand word following `ruff` (ignoring leading flags and their values).
 fn ruff_subcommand(run: &Run) -> Option<&str> {
     let at = run.words.iter().position(|w| program(w) == "ruff")?;
-    run.words[at + 1..]
-        .iter()
-        .find(|w| !w.starts_with('-'))
-        .map(String::as_str)
+    let mut i = at + 1;
+    while i < run.words.len() {
+        let w = run.words[i].as_str();
+        if matches!(w, "--config" | "--cache-dir") {
+            i += 2;
+            continue;
+        }
+        if w.starts_with('-') {
+            i += 1;
+            continue;
+        }
+        return Some(w);
+    }
+    None
 }
 
 fn names(run: &Run, tool: &str) -> bool {

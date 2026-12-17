@@ -145,7 +145,10 @@ fn read_stdin_json() -> Option<Value> {
 
 fn is_exempt_prompt(prompt: &str) -> bool {
     let trimmed = prompt.trim_start();
-    trimmed.starts_with("/meow-flow:") || trimmed.starts_with("/meow-loop:")
+    trimmed.starts_with("/meow-flow:")
+        || trimmed.starts_with("/meow-loop:")
+        || trimmed.contains("<command-name>/meow-flow:")
+        || trimmed.contains("<command-name>/meow-loop:")
 }
 
 /// `paw route-prompt`: resets per-session turn state on prompt submission.
@@ -197,46 +200,91 @@ fn loop_is_active(event: &Value) -> bool {
 fn read_bounded_transcript(path: &Path, saved_offset: Option<u64>) -> Option<String> {
     let mut file = File::open(path).ok()?;
     let file_len = file.metadata().ok()?.len();
-    let (start, truncated) = match saved_offset {
-        Some(off) if file_len >= off && file_len - off <= MAX_TRANSCRIPT_READ => (off, false),
-        _ => {
-            let s = file_len.saturating_sub(MAX_TRANSCRIPT_READ);
-            (s, s > 0)
+    match saved_offset {
+        Some(off) if file_len >= off && file_len - off <= MAX_TRANSCRIPT_READ => {
+            file.seek(SeekFrom::Start(off)).ok()?;
+            let mut buf = Vec::new();
+            file.take(MAX_TRANSCRIPT_READ).read_to_end(&mut buf).ok()?;
+            Some(String::from_utf8_lossy(&buf).into_owned())
         }
-    };
-    file.seek(SeekFrom::Start(start)).ok()?;
-    let mut buf = Vec::new();
-    file.take(MAX_TRANSCRIPT_READ).read_to_end(&mut buf).ok()?;
-    let mut text = String::from_utf8_lossy(&buf).into_owned();
-    if truncated {
-        if let Some(idx) = text.find('\n') {
-            text = text[idx + 1..].to_string();
-        } else {
-            text.clear();
+        Some(off) if file_len > off => {
+            // Large single-turn reads (> 512 KiB): inspect both the turn's head
+            // (where an early route report lives) and its tail within the 512 KiB budget.
+            let half = MAX_TRANSCRIPT_READ / 2;
+            file.seek(SeekFrom::Start(off)).ok()?;
+            let mut head_buf = Vec::new();
+            (&mut file).take(half).read_to_end(&mut head_buf).ok()?;
+            let mut head = String::from_utf8_lossy(&head_buf).into_owned();
+            if let Some(last_nl) = head.rfind('\n') {
+                head.truncate(last_nl + 1);
+            }
+
+            let tail_start = file_len.saturating_sub(half);
+            file.seek(SeekFrom::Start(tail_start)).ok()?;
+            let mut tail_buf = Vec::new();
+            (&mut file).take(half).read_to_end(&mut tail_buf).ok()?;
+            let mut tail = String::from_utf8_lossy(&tail_buf).into_owned();
+            if let Some(idx) = tail.find('\n') {
+                tail = tail[idx + 1..].to_string();
+            } else {
+                tail.clear();
+            }
+            Some(format!("{head}{tail}"))
+        }
+        _ => {
+            let start = file_len.saturating_sub(MAX_TRANSCRIPT_READ);
+            file.seek(SeekFrom::Start(start)).ok()?;
+            let mut buf = Vec::new();
+            file.take(MAX_TRANSCRIPT_READ).read_to_end(&mut buf).ok()?;
+            let mut text = String::from_utf8_lossy(&buf).into_owned();
+            if start > 0 {
+                if let Some(idx) = text.find('\n') {
+                    text = text[idx + 1..].to_string();
+                } else {
+                    text.clear();
+                }
+            }
+            Some(text)
         }
     }
-    Some(text)
 }
 
-fn is_human_user_entry(entry: &Value) -> bool {
+fn human_user_prompt(entry: &Value) -> Option<String> {
+    if entry.get("isMeta").and_then(Value::as_bool) == Some(true) {
+        return None;
+    }
     let role = entry
         .get("message")
         .and_then(|m| m.get("role"))
         .and_then(Value::as_str)
         .or_else(|| entry.get("type").and_then(Value::as_str));
     if role != Some("user") {
-        return false;
+        return None;
     }
     let content = entry
         .get("message")
         .and_then(|m| m.get("content"))
         .or_else(|| entry.get("content"));
     match content {
-        Some(Value::String(s)) => !s.trim().is_empty(),
-        Some(Value::Array(items)) => items
-            .iter()
-            .any(|item| item.get("type").and_then(Value::as_str) != Some("tool_result")),
-        _ => false,
+        Some(Value::String(s)) if !s.trim().is_empty() => Some(s.clone()),
+        Some(Value::Array(items)) => {
+            let mut parts = Vec::new();
+            let mut has_non_tool_result = false;
+            for item in items {
+                if item.get("type").and_then(Value::as_str) != Some("tool_result") {
+                    has_non_tool_result = true;
+                    if let Some(text) = item.get("text").and_then(Value::as_str) {
+                        parts.push(text);
+                    }
+                }
+            }
+            if has_non_tool_result {
+                Some(parts.join("\n"))
+            } else {
+                None
+            }
+        }
+        _ => None,
     }
 }
 
@@ -273,8 +321,9 @@ fn extract_assistant_texts(entry: &Value, out: &mut Vec<String>) {
     }
 }
 
-fn current_turn_assistant_texts(jsonl: &str) -> Vec<String> {
+fn current_turn_from_transcript(jsonl: &str) -> (Vec<String>, bool) {
     let mut texts = Vec::new();
+    let mut exempt = false;
     for line in jsonl.lines() {
         let trimmed = line.trim();
         if trimmed.is_empty() {
@@ -283,13 +332,26 @@ fn current_turn_assistant_texts(jsonl: &str) -> Vec<String> {
         let Ok(entry) = serde_json::from_str::<Value>(trimmed) else {
             continue;
         };
-        if is_human_user_entry(&entry) {
+        if let Some(prompt) = human_user_prompt(&entry) {
             texts.clear();
+            exempt = is_exempt_prompt(&prompt);
             continue;
         }
         extract_assistant_texts(&entry, &mut texts);
     }
-    texts
+    (texts, exempt)
+}
+
+fn has_override_word(val: &str) -> bool {
+    let lower = val.to_ascii_lowercase();
+    let tokens: Vec<String> = lower
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .collect();
+    tokens
+        .windows(2)
+        .any(|w| w[0] == "route" && matches!(w[1].as_str(), "none" | "reduced" | "full" | "one"))
 }
 
 fn strip_markdown_decorations(s: &str) -> String {
@@ -353,7 +415,7 @@ fn has_valid_route_report<S: AsRef<str>>(texts: &[S]) -> bool {
                         has_ambiguous = true;
                     }
                 }
-                "override words" if val.to_ascii_lowercase().contains("route ") => {
+                "override words" if has_override_word(&val) => {
                     has_override = true;
                 }
                 _ => {}
@@ -410,10 +472,9 @@ pub(crate) fn route_guard(_rest: &[String]) -> u8 {
     let tool_name = event.get("tool_name").and_then(Value::as_str).unwrap_or("");
 
     // Pi path: assistant_texts array passed directly by the extension.
+    // Evaluate directly in memory rather than trusting cached `reported`, so a
+    // new turn whose `route-prompt` didn't run cannot bypass the guard.
     if let Some(arr) = event.get("assistant_texts").and_then(Value::as_array) {
-        if state.is_some_and(|s| s.reported) {
-            return CLEAN;
-        }
         let texts: Vec<&str> = arr.iter().filter_map(Value::as_str).collect();
         if has_valid_route_report(&texts) {
             if !session_id.is_empty() {
@@ -451,11 +512,15 @@ pub(crate) fn route_guard(_rest: &[String]) -> u8 {
     let Some(jsonl) = read_bounded_transcript(path, state.map(|s| s.offset)) else {
         return CLEAN;
     };
-    let texts = current_turn_assistant_texts(&jsonl);
-    if has_valid_route_report(&texts) {
+    let (texts, transcript_exempt) = current_turn_from_transcript(&jsonl);
+    if transcript_exempt || has_valid_route_report(&texts) {
         if !session_id.is_empty() {
             let mut next = state.unwrap_or_default();
-            next.reported = true;
+            if transcript_exempt {
+                next.exempt = true;
+            } else {
+                next.reported = true;
+            }
             write_state(session_id, next);
         }
         return CLEAN;

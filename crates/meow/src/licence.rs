@@ -106,10 +106,10 @@ fn check(root: &Path) -> u8 {
             .iter()
             .filter(|a| a.paths.iter().any(|glob| glob.is_match(file)))
             .collect();
-        let all_overridden = matching
-            .last()
-            .is_some_and(|a| a.precedence == Precedence::Override);
-        let header = if all_overridden {
+        let overridden = matching
+            .iter()
+            .any(|a| a.precedence == Precedence::Override);
+        let header = if overridden {
             Header::default()
         } else {
             header(root, file)
@@ -118,7 +118,7 @@ fn check(root: &Path) -> u8 {
         headed |= header_present;
         let mut copyright = false;
         let mut ids: BTreeSet<String> = BTreeSet::new();
-        let mut include_header = true;
+        let mut include_header = !overridden;
         for annotation in &matching {
             match annotation.precedence {
                 Precedence::Closest => {
@@ -135,7 +135,6 @@ fn check(root: &Path) -> u8 {
                 Precedence::Aggregate => {
                     copyright |= annotation.copyright;
                     ids.extend(annotation.identifiers.iter().cloned());
-                    include_header = true;
                 }
             }
         }
@@ -147,18 +146,14 @@ fn check(root: &Path) -> u8 {
         if copyright && !ids.is_empty() {
             continue;
         }
-        if include_header && header_present {
-            out.push(half(&format!("{file}: the header"), copyright));
-        } else if matching.is_empty() {
+        if !copyright && ids.is_empty() {
             out.push(format!("{file}: no licensing declaration covers it"));
-        } else if copyright || !ids.is_empty() {
-            // Partial aggregate annotation with no header completing the other half.
-            if matching
-                .iter()
-                .all(|a| a.precedence == Precedence::Aggregate)
-            {
-                out.push(half(&format!("{file}: REUSE.toml"), copyright));
-            }
+        } else if include_header && header_present {
+            out.push(half(&format!("{file}: the header"), copyright));
+        } else if !matching.iter().any(|a| {
+            a.precedence != Precedence::Aggregate && a.copyright != !a.identifiers.is_empty()
+        }) {
+            out.push(half(&format!("{file}: REUSE.toml"), copyright));
         }
     }
     if annotations.is_empty() && !declared && !headed {
@@ -500,6 +495,69 @@ SPDX-License-Identifier = "Apache-2.0"
         assert_eq!(
             code, CLEAN,
             "override annotation should supersede GPL-3.0-only header and later annotation should supersede MIT"
+        );
+    }
+
+    #[test]
+    fn empty_annotation_and_override_plus_aggregate_are_handled_strictly() {
+        let dir = std::env::temp_dir().join(format!("meow-licence-r1-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("LICENSES")).unwrap();
+        std::fs::write(dir.join("LICENSES/Apache-2.0.txt"), "Apache 2.0\n").unwrap();
+        std::fs::write(
+            dir.join("REUSE.toml"),
+            r#"version = 1
+
+[[annotations]]
+path = "empty.txt"
+
+[[annotations]]
+path = "both.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Author"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = "both.txt"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Co-Author"
+"#,
+        )
+        .unwrap();
+        std::fs::write(dir.join("empty.txt"), "no header\n").unwrap();
+        std::fs::write(
+            dir.join("both.txt"),
+            "// SPDX-FileCopyrightText: 2026 Other\n// SPDX-License-Identifier: GPL-3.0-only\n",
+        )
+        .unwrap();
+        let git = |args: &[&str]| {
+            assert!(
+                profile::reading_git()
+                    .current_dir(&dir)
+                    .args(args)
+                    .status()
+                    .unwrap()
+                    .success()
+            );
+        };
+        git(&["init", "-q"]);
+        git(&["add", "-A"]);
+        // empty.txt must fail (not silently pass), while both.txt must not leak GPL-3.0-only.
+        let code = check(&dir);
+        assert_eq!(
+            code, FOUND,
+            "empty annotation must report an unlicensed file"
+        );
+        std::fs::write(
+            dir.join("empty.txt"),
+            "// SPDX-FileCopyrightText: 2026 Author\n// SPDX-License-Identifier: Apache-2.0\n",
+        )
+        .unwrap();
+        let code2 = check(&dir);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(
+            code2, CLEAN,
+            "override followed by aggregate must not re-enable overridden GPL-3.0-only header"
         );
     }
 }

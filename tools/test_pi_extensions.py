@@ -204,11 +204,14 @@ class Researcher(unittest.TestCase):
 
     def test_the_step_dispatches_and_writes_back(self):
         """TSK-5480 criterion 2: the step states the dispatch and the write-back."""
-        step = (ROOT / "plugins" / "meow-flow" / "skills" / "method" / "steps" / "research.md").read_text(encoding="utf-8")
-        self.assertIn("meow-flow:researcher", step, "the step dispatches no researcher")
-        self.assertIn("meow-research", step, "the step names no Pi tool")
-        self.assertIn("paw template research", step, "the step writes from no template")
-        self.assertIn("paw check", step, "the step runs no check")
+        claude_step = (ROOT / "plugins" / "meow-flow" / "skills" / "method" / "steps" / "research.md").read_text(encoding="utf-8")
+        pi_step = (ROOT / "packages" / "meow-flow" / "skills" / "method" / "steps" / "research.md").read_text(encoding="utf-8")
+        self.assertIn("meow-flow:researcher", claude_step, "the Claude step dispatches no researcher")
+        self.assertNotIn("meow-research", claude_step, "the Claude step leaks the Pi tool")
+        self.assertIn("meow-research", pi_step, "the Pi step names no Pi tool")
+        for label, step in (("Claude", claude_step), ("Pi", pi_step)):
+            self.assertIn("paw template research", step, f"the {label} step writes from no template")
+            self.assertIn("paw check", step, f"the {label} step runs no check")
 
 
 class StyleParity(unittest.TestCase):
@@ -361,7 +364,7 @@ class PiSecurityAndWindows(unittest.TestCase):
         self.assertIn("{ timeout, cwd, env }", ext)
 
     def test_flow_enforces_route_guard_on_input_and_tool_call(self):
-        """BUG-1360, ADR-5010, REQ-0376: flow.ts forwards input to route-prompt and tool_call to route-guard."""
+        """BUG-1360, ADR-5010, REQ-0376: flow.ts forwards input and /meow-flow:* commands to route-prompt and tool_call to route-guard."""
         ext = (FLOW / "extensions" / "flow.ts").read_text(encoding="utf-8")
         self.assertIn('pi.on("input"', ext)
         self.assertIn('pi.on("tool_call"', ext)
@@ -369,6 +372,9 @@ class PiSecurityAndWindows(unittest.TestCase):
         self.assertIn("route-guard", ext)
         self.assertIn("assistant_texts", ext)
         self.assertIn('event.source === "extension"', ext)
+        cmd_section = ext.split("pi.registerCommand(", 1)[1]
+        self.assertIn('["route-prompt"]', cmd_section)
+        self.assertLess(cmd_section.index('["route-prompt"]'), cmd_section.index("pi.sendUserMessage("))
 
     def test_every_extension_uses_path_delimiter_and_supports_direct_binary(self):
         """REQ-4106, REQ-4132, REQ-4610, REQ-4612: no hardcoded ':' PATH join, Windows dedup, direct MEOWPAW_BINARY,

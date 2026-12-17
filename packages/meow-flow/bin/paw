@@ -4,8 +4,8 @@
 
 # Runs this unit's binary of the native tool for this machine (SPC-1080).
 # Where there is none, it reports the record as not checked, because a record
-# nobody checked must never read as a clean one, and its route guard denies
-# calls and says how to install the binary.
+# nobody checked must never read as a clean one, and lets its hooks pass
+# through rather than blocking every turn.
 
 case $0 in
 */*) here=${0%/*} ;;

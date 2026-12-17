@@ -31,14 +31,12 @@ never yields, and the block a subordinate agent is given carries it too.
 
 ## What it costs you
 
-The unit declares its style as one that replaces the output style you
-selected for yourself, because a reply shape that a person can switch off is
-switched off in the report that most needs it. Its `SessionStart` hook delivers
-the reply shape automatically on start, resume, clear and compaction, and you
-can also select the output style directly with `/output-style meow-core:meow`.
+The extension injects `prompts/reply-shape.md` on every `before_agent_start`
+event, so replies follow the reply shape automatically across sessions without
+touching your repository.
 
-It keeps the platform's own software engineering instructions, so you lose none
-of them by enabling it.
+It keeps Pi's own software engineering instructions, so you lose none of them
+by enabling it.
 
 ## Install it
 

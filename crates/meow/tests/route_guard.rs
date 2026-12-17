@@ -406,3 +406,118 @@ fn bounded_tail_read_and_state_off() {
         "MEOWPAW_STATE=off must write no state files"
     );
 }
+
+#[test]
+fn r1_edge_cases_pi_stale_state_large_turn_is_meta_and_state_off_exempt() {
+    let dir = Dir::new("r1-edges");
+    let state = Dir::new("r1-edges-state");
+
+    // 1. Pi path must not trust cached `reported = true` when new turn has empty assistant_texts.
+    let pi_ok = json!({
+        "hook_event_name": "PreToolUse",
+        "session_id": "sess-pi-stale",
+        "cwd": dir.0.display().to_string(),
+        "tool_name": "Edit",
+        "assistant_texts": [valid_route()]
+    });
+    assert_silent_ok(&run(&dir.0, &state.0, "route-guard", &pi_ok, &[]));
+    let pi_new_turn_empty = json!({
+        "hook_event_name": "PreToolUse",
+        "session_id": "sess-pi-stale",
+        "cwd": dir.0.display().to_string(),
+        "tool_name": "Edit",
+        "assistant_texts": []
+    });
+    assert_denied(
+        &run(&dir.0, &state.0, "route-guard", &pi_new_turn_empty, &[]),
+        "Edit",
+    );
+
+    // 2. "reroute none" must not satisfy override words.
+    let bad_override = json!({
+        "hook_event_name": "PreToolUse",
+        "session_id": "sess-reroute",
+        "cwd": dir.0.display().to_string(),
+        "tool_name": "Bash",
+        "assistant_texts": ["size: none\nshape: new work\nreason: typo\nambiguous: no\noverride words: reroute none\n"]
+    });
+    assert_denied(
+        &run(&dir.0, &state.0, "route-guard", &bad_override, &[]),
+        "Bash",
+    );
+
+    // 3. Large single-turn reads (> 512 KiB) after an early route report still pass,
+    //    and `isMeta: true` user entries (e.g. Skill injections) do not wipe the route report.
+    let transcript = dir.0.join("big-turn.jsonl");
+    std::fs::write(&transcript, format!("{}\n", user_text_line("do a task"))).unwrap();
+    let prompt = json!({
+        "hook_event_name": "UserPromptSubmit",
+        "session_id": "sess-big-turn",
+        "transcript_path": transcript.display().to_string(),
+        "cwd": dir.0.display().to_string(),
+        "prompt": "do a task"
+    });
+    assert_silent_ok(&run(&dir.0, &state.0, "route-prompt", &prompt, &[]));
+    {
+        let mut f = std::fs::OpenOptions::new()
+            .append(true)
+            .open(&transcript)
+            .unwrap();
+        writeln!(f, "{}", assistant_text_line(valid_route())).unwrap();
+        writeln!(
+            f,
+            "{}",
+            json!({
+                "type": "user",
+                "isMeta": true,
+                "message": {"role": "user", "content": "injected skill instructions"}
+            })
+        )
+        .unwrap();
+        let big_read = "r".repeat(4096);
+        for _ in 0..160 {
+            writeln!(
+                f,
+                "{}",
+                json!({
+                    "type": "user",
+                    "message": {"role": "user", "content": [{"type": "tool_result", "content": big_read}]}
+                })
+            )
+            .unwrap();
+        }
+    }
+    let guard_big = json!({
+        "hook_event_name": "PreToolUse",
+        "session_id": "sess-big-turn",
+        "transcript_path": transcript.display().to_string(),
+        "cwd": dir.0.display().to_string(),
+        "tool_name": "Edit"
+    });
+    assert_silent_ok(&run(&dir.0, &state.0, "route-guard", &guard_big, &[]));
+
+    // 4. Exempt /meow-flow:* command still abstains under MEOWPAW_STATE=off.
+    let exempt_t = dir.0.join("exempt-off.jsonl");
+    std::fs::write(
+        &exempt_t,
+        format!(
+            "{}\n",
+            user_text_line("<command-name>/meow-flow:run</command-name>")
+        ),
+    )
+    .unwrap();
+    let guard_off = json!({
+        "hook_event_name": "PreToolUse",
+        "session_id": "sess-off-exempt",
+        "transcript_path": exempt_t.display().to_string(),
+        "cwd": dir.0.display().to_string(),
+        "tool_name": "Bash"
+    });
+    assert_silent_ok(&run(
+        &dir.0,
+        &state.0,
+        "route-guard",
+        &guard_off,
+        &[("MEOWPAW_STATE", "off")],
+    ));
+}

@@ -837,23 +837,37 @@ fn findings(corpus: &Corpus) -> Vec<String> {
                 .collect(),
             _ => Vec::new(),
         };
-    let lint = lint_commands.join(" && ");
-    let programs = programs(&lint);
     let configurations = corpus.markdownlint();
-    if programs.contains(&"markdownlint-cli2")
-        && configurations.is_empty()
-        && !names_a_config(&words(&lint))
-    {
+    let at_root = corpus.at_root(|n| n.starts_with(".markdownlint.") || n == ".markdownlintrc");
+    let mut cli2_defaults = false;
+    let mut cli_defaults = false;
+    let mut cli_used = false;
+    for cmd in &lint_commands {
+        let progs = programs(cmd);
+        let cmd_words = words(cmd);
+        if progs.contains(&"markdownlint-cli2")
+            && configurations.is_empty()
+            && !names_a_config(&cmd_words)
+        {
+            cli2_defaults = true;
+        }
+        let uses_cli = progs
+            .iter()
+            .any(|p| matches!(*p, "markdownlint" | "markdownlint-cli"));
+        if uses_cli {
+            cli_used = true;
+            if at_root.is_empty() && !names_a_cli_config(&cmd_words) {
+                cli_defaults = true;
+            }
+        }
+    }
+    if cli2_defaults {
         found.push("markdownlint-cli2 runs its defaults: no configuration file".to_string());
     }
-    let cli = programs
-        .iter()
-        .any(|p| matches!(*p, "markdownlint" | "markdownlint-cli"));
-    let at_root = corpus.at_root(|n| n.starts_with(".markdownlint.") || n == ".markdownlintrc");
-    if cli && at_root.is_empty() && !names_a_cli_config(&words(&lint)) {
+    if cli_defaults {
         found.push("markdownlint runs its defaults: no configuration file".to_string());
     }
-    if cli {
+    if cli_used {
         for file in configurations.iter().filter(|p| is_cli2(p)) {
             found.push(format!("markdownlint ignores {file}"));
         }

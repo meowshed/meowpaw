@@ -37,7 +37,7 @@ profile declares no command, which is never a pass.
   statuses: live
 - **onboarding** — `onboarding.md`
   statuses: draft, approved, superseded
-  sections: Verbs, Conventions, Documents, Gaps, Adoption
+  sections: Stages, Conventions, Documents, Gaps, Adoption
 - **specification** — `specs/`, `SPC-NNNN`: states
   statuses: live
   sections: Scope, Boundary, Behaviour, Failure paths

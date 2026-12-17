@@ -45,6 +45,8 @@ never yields, and the block a subordinate agent is given carries it too.
 
 ## What it costs you
 
+<!-- host-specific: claude -->
+
 The unit declares its style as one that replaces the output style you
 selected for yourself, because a reply shape that a person can switch off is
 switched off in the report that most needs it. Its `SessionStart` hook delivers
