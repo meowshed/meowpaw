@@ -283,6 +283,10 @@ class Bug1850LaunchersAndBuildUnits(unittest.TestCase):
             ("packages", "meow-git", "meow-git", ["restack"], 3, "unresolved"),
             ("packages", "meow-author", "meow-author", ["cost"], 2, "usage:"),
             ("packages", "meow-flow", "paw", ["status"], 3, "install @meowshed/meow-core"),
+            ("plugins", "meow-flow", "paw", ["route-guard"], 2, "claude plugin install meow-core@meowpaw"),
+            ("plugins", "meow-flow", "paw", ["route-prompt"], 0, ""),
+            ("packages", "meow-flow", "paw", ["route-guard"], 0, ""),
+            ("packages", "meow-flow", "paw", ["route-prompt"], 0, ""),
             ("packages", "meow-git", "meow-git", ["commit-guard"], 0, "install @meowshed/meow-core"),
         ]
         for tree, unit, name, args, code, needle in cases:
