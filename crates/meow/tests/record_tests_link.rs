@@ -90,9 +90,15 @@ fn scaffold_repo(dir: &Path, reqs_md: &str, spec_states: &str) {
     std::fs::create_dir_all(dir.join("tests/fixtures")).unwrap();
     std::fs::write(
         dir.join("tests/suite.txt"),
-        "case_alpha verifies requirement one\ncase_beta verifies requirement two\n",
+        "case_alpha verifies requirement one\ncase_beta verifies requirement two\ncase_it's_ok handles apostrophes\n",
     )
     .unwrap();
+    std::fs::write(
+        dir.join("tests/a - b.txt"),
+        "case_spaced verifies spacing\n",
+    )
+    .unwrap();
+    std::fs::write(dir.join("tests/binary.bin"), [0xff_u8, 0xfe, 0x00, 0x80]).unwrap();
     std::fs::write(dir.join("tests/fixtures/sample.txt"), "fixture\n").unwrap();
     std::fs::write(dir.join("project/requirements/core.md"), reqs_md).unwrap();
     std::fs::write(
@@ -138,8 +144,35 @@ The parser MUST accept valid inputs.
 - tests: tests/suite.txt#case_beta
 
 The checker MUST report missing inputs.
+
+## REQ-0003
+
+- class: functional
+- status: approved
+- revised: 2026-12-17
+- verification: behavioural
+- elaborates: SPC-0001
+- tests: # block list with inline comments and quoted dash path
+  - tests/suite.txt#case_it's_ok # proves apostrophe handling
+  - \"tests/a - b.txt#case_spaced\" # preserves space-dash-space inside quotes
+
+The parser MUST support block lists with comments and quoted paths.
+
+## REQ-0004
+
+- class: functional
+- status: approved
+- revised: 2026-12-17
+- verification: behavioural
+- elaborates: SPC-0001
+- tests: [
+    tests/suite.txt#case_alpha, # trailing comment on flow line
+    tests/fixtures,
+  ]
+
+The parser MUST support wrapped flow lists with trailing commas.
 ";
-    scaffold_repo(tmp.path(), reqs, "REQ-0002");
+    scaffold_repo(tmp.path(), reqs, "REQ-0002, REQ-0003, REQ-0004");
     let (code, stdout, stderr) = paw(tmp.path(), &["check"]);
     assert_eq!(
         code, 0,
@@ -178,7 +211,44 @@ fn invalid_tests_links_fail_check() {
             "[tests/fixtures#case_alpha]",
             "not a file",
         ),
-        ("empty-symbol", "behavioural", "[tests/suite.txt#]", "empty"),
+        (
+            "empty-symbol",
+            "behavioural",
+            "[tests/suite.txt#]",
+            "invalid test name",
+        ),
+        (
+            "double-hash-symbol",
+            "behavioural",
+            "[tests/suite.txt##]",
+            "invalid test name",
+        ),
+        (
+            "extra-hash-symbol",
+            "behavioural",
+            "[tests/suite.txt#case_alpha#extra]",
+            "invalid test name",
+        ),
+        ("curdir-dot", "behavioural", "[.]", "relative"),
+        ("curdir-dot-slash", "behavioural", "[./]", "relative"),
+        (
+            "curdir-prefix",
+            "behavioural",
+            "[./tests/suite.txt]",
+            "relative",
+        ),
+        (
+            "backslash-path",
+            "behavioural",
+            r"[tests\suite.txt]",
+            "relative",
+        ),
+        (
+            "windows-drive",
+            "behavioural",
+            "[C:/tests/suite.txt]",
+            "relative",
+        ),
         (
             "path-traversal",
             "behavioural",
@@ -186,6 +256,49 @@ fn invalid_tests_links_fail_check() {
             "relative",
         ),
         ("absolute-path", "behavioural", "[/etc/hosts]", "relative"),
+        (
+            "non-utf8-target",
+            "behavioural",
+            "[tests/binary.bin#case_alpha]",
+            "utf-8",
+        ),
+        ("leading-comment-only", "behavioural", "# todo", "empty"),
+        (
+            "block-comment-drops-nothing",
+            "behavioural",
+            "\n  - tests/suite.txt#case_alpha # proves alpha\n  - tests/does-not-exist.txt",
+            "does not exist",
+        ),
+        (
+            "unterminated-quote-scalar",
+            "behavioural",
+            "\"tests/suite.txt",
+            "unterminated quote",
+        ),
+        (
+            "missing-comma-in-flow",
+            "behavioural",
+            "[\"tests/suite.txt\" \"tests/fixtures\"]",
+            "expected `,` or `]`",
+        ),
+        (
+            "trailing-tokens-after-flow",
+            "behavioural",
+            "[tests/suite.txt], [tests/fixtures]",
+            "unexpected text after `]`",
+        ),
+        (
+            "empty-slot-in-flow",
+            "behavioural",
+            "[tests/suite.txt, , tests/fixtures]",
+            "empty entry",
+        ),
+        (
+            "leading-comma-in-flow",
+            "behavioural",
+            "[, tests/suite.txt]",
+            "empty entry",
+        ),
     ];
 
     for (name, verification, tests_val, needle) in cases {
@@ -227,6 +340,39 @@ The tool MUST reject broken test references.
             stdout.to_ascii_lowercase().contains(needle),
             "case {name}: expected {needle:?} in:\n{stdout}"
         );
+    }
+
+    #[cfg(unix)]
+    {
+        let tmp = TempDir::new("symlink-escape");
+        let outside = TempDir::new("outside-target");
+        let secret = outside.path().join("outside.txt");
+        std::fs::write(&secret, "case_escape\n").unwrap();
+        let reqs = "\
+---
+artifact: requirements
+topic: core
+revised: 2026-12-17
+---
+
+# Core
+
+## REQ-0001
+
+- class: functional
+- status: approved
+- revised: 2026-12-17
+- verification: behavioural
+- elaborates: SPC-0001
+- tests: [tests/escape.txt#case_escape]
+
+The tool MUST reject symlinks escaping the repository root.
+";
+        scaffold_repo(tmp.path(), reqs, "REQ-0001");
+        std::os::unix::fs::symlink(&secret, tmp.path().join("tests/escape.txt")).unwrap();
+        let (code, stdout, _) = paw(tmp.path(), &["check", "rules"]);
+        assert_eq!(code, 1, "symlink escape must fail:\n{stdout}");
+        assert!(stdout.contains("escapes the repository root"), "{stdout}");
     }
 }
 
@@ -288,16 +434,42 @@ The tool MUST preserve approved obligations.
         "adding tests + revised should pass frozen;\nstdout:\n{stdout}\nstderr:\n{stderr}"
     );
 
-    // 2. Updating tests to another valid value also passes frozen.
-    let updated = added.replace("case_alpha", "case_beta");
+    // 2. Updating tests to another valid value (including multi-line wrap) passes frozen.
+    let updated = added.replace(
+        "- tests: [tests/suite.txt#case_alpha]",
+        "- tests: [\n    tests/suite.txt#case_beta,\n  ]",
+    );
     std::fs::write(tmp.path().join("project/requirements/core.md"), &updated).unwrap();
     let (code, stdout, stderr) = paw(tmp.path(), &["check", "frozen", "--base", "HEAD"]);
     assert_eq!(
         code, 0,
-        "updating tests should pass frozen;\nstdout:\n{stdout}\nstderr:\n{stderr}"
+        "updating and wrapping tests should pass frozen;\nstdout:\n{stdout}\nstderr:\n{stderr}"
     );
 
-    // 3. Changing obligation text alongside tests MUST still fail frozen.
+    // 3. Removing tests from an approved requirement that carried tests passes frozen.
+    git(tmp.path(), &["add", "project/requirements/core.md"]);
+    git(tmp.path(), &["commit", "-m", "spec: link tests"]);
+    std::fs::write(tmp.path().join("project/requirements/core.md"), initial).unwrap();
+    let (code, stdout, stderr) = paw(tmp.path(), &["check", "frozen", "--base", "HEAD"]);
+    assert_eq!(
+        code, 0,
+        "removing tests should pass frozen;\nstdout:\n{stdout}\nstderr:\n{stderr}"
+    );
+
+    // 4. Changing revised ALONE without changing tests MUST fail frozen.
+    let revised_only = updated.replace("revised: 2026-12-17", "revised: 2026-12-18");
+    std::fs::write(
+        tmp.path().join("project/requirements/core.md"),
+        revised_only,
+    )
+    .unwrap();
+    let (code, stdout, _) = paw(tmp.path(), &["check", "frozen", "--base", "HEAD"]);
+    assert_eq!(
+        code, 1,
+        "changing revised alone must fail frozen;\nstdout:\n{stdout}"
+    );
+
+    // 5. Tampering with statement or another field alongside tests MUST fail frozen.
     let tampered = updated.replace(
         "The tool MUST preserve approved obligations.",
         "The tool MUST change approved obligations.",
@@ -309,6 +481,63 @@ The tool MUST preserve approved obligations.
         "tampering with statement must still fail frozen;\nstdout:\n{stdout}"
     );
     assert!(stdout.contains("REQ-0001"), "{stdout}");
+
+    let tampered_field = updated.replace("- verification: behavioural", "- verification: static");
+    std::fs::write(
+        tmp.path().join("project/requirements/core.md"),
+        tampered_field,
+    )
+    .unwrap();
+    let (code, stdout, _) = paw(tmp.path(), &["check", "frozen", "--base", "HEAD"]);
+    assert_eq!(
+        code, 1,
+        "tampering with verification alongside tests must fail frozen;\nstdout:\n{stdout}"
+    );
+
+    // 6. Changing tests on an approved non-requirement (a done ADR) MUST fail frozen.
+    std::fs::write(tmp.path().join("project/requirements/core.md"), &updated).unwrap();
+    std::fs::create_dir_all(tmp.path().join("project/adrs")).unwrap();
+    let adr = "\
+---
+id: ADR-0001
+artifact: adr
+status: done
+revised: 2026-12-17
+addresses: [REQ-0001]
+---
+
+# Decision
+
+## Context
+
+Context.
+
+## Decision
+
+Decision.
+
+## Consequences
+
+Consequences.
+";
+    std::fs::write(tmp.path().join("project/adrs/ADR-0001-decision.md"), adr).unwrap();
+    git(tmp.path(), &["add", "."]);
+    git(tmp.path(), &["commit", "-m", "spec: add done adr"]);
+    let adr_with_tests = adr.replace(
+        "addresses: [REQ-0001]",
+        "addresses: [REQ-0001]\ntests: [tests/suite.txt]",
+    );
+    std::fs::write(
+        tmp.path().join("project/adrs/ADR-0001-decision.md"),
+        adr_with_tests,
+    )
+    .unwrap();
+    let (code, stdout, _) = paw(tmp.path(), &["check", "frozen", "--base", "HEAD"]);
+    assert_eq!(
+        code, 1,
+        "adding tests to a done ADR must fail frozen;\nstdout:\n{stdout}"
+    );
+    assert!(stdout.contains("ADR-0001"), "{stdout}");
 }
 
 #[test]
@@ -363,6 +592,13 @@ The third behaviour MUST remain clear to a reviewer.
     assert!(
         stdout.contains("Tests\n  tests/suite.txt#case_alpha\n  tests/fixtures\n"),
         "expected Tests section in paw show:\n{stdout}"
+    );
+
+    let (code, stdout, stderr) = paw(tmp.path(), &["show", "REQ-0002"]);
+    assert_eq!(code, 0, "stderr={stderr}");
+    assert!(
+        !stdout.contains("\nTests\n"),
+        "expected no Tests section when tests is absent:\n{stdout}"
     );
 
     let (code, stdout, stderr) = paw(tmp.path(), &["status"]);

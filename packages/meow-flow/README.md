@@ -229,7 +229,7 @@ Open each view in a terminal pane of your own:
 ```sh
 paw dash attention     # what waits for your approval, then what fails, then each next step
 paw dash chain         # each open decision and defect, its step and what paw ready says
-paw dash requirements  # the requirements by topic, closed, not built yet, postponed and reopened
+paw dash requirements  # the requirements by topic, closed, not built yet, postponed, reopened and linked tests
 ```
 
 `?` lists the keys: `j`, `k` and the arrows move, Enter opens the selection,

@@ -3218,5 +3218,60 @@ class OnDemandIndex(unittest.TestCase):
         self.assertIn("0 research records in all.", empty_out.stdout)
 
 
+class RequirementTestsLinks(unittest.TestCase):
+    """ADR-5040: requirements may carry optional `tests` links verified by `paw check`,
+    permitted on approved requirements by `paw check frozen`, and displayed by `paw show`
+    and `paw status`."""
+
+    def test_valid_and_invalid_tests_links_and_frozen_exception(self):
+        repository = Repository()
+        self.addCleanup(repository.tmp.cleanup)
+        test_file = repository.path / "tests" / "suite.txt"
+        test_file.parent.mkdir(parents=True, exist_ok=True)
+        test_file.write_text("case_alpha verifies obligation\n", encoding="utf-8")
+
+        # Initial commit with approved REQ-0001 without tests.
+        for cmd in (
+            ["git", "config", "user.name", "Test"],
+            ["git", "config", "user.email", "test@example.com"],
+            ["git", "add", "."],
+            ["git", "commit", "-q", "-m", "chore: init"],
+        ):
+            subprocess.run(
+                cmd,
+                cwd=repository.path,
+                check=True,
+                capture_output=True,
+                env={**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"},
+            )
+
+        # Adding a valid `tests` link + bumping `revised` passes both `check` and `check frozen`.
+        repository.edit(
+            "requirements/REQ-0001-an-obligation.md",
+            "revised: 2026-01-01",
+            "revised: 2026-02-02\ntests: [tests/suite.txt#case_alpha]",
+        )
+        repository.edit("specs/SPC-0001-a-part.md", "revised: 2026-01-01", "revised: 2026-02-02")
+        checked = repository.run("check")
+        self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
+        frozen = repository.run("check", "frozen", "--base", "HEAD")
+        self.assertEqual(frozen.returncode, 0, frozen.stdout + frozen.stderr)
+
+        # `paw show` prints the Tests section and `paw status` counts linked closed requirements.
+        shown = repository.run("show", "REQ-0001")
+        self.assertEqual(shown.returncode, 0, shown.stdout)
+        self.assertIn("Tests\n  tests/suite.txt#case_alpha\n", shown.stdout)
+
+        # A missing test name fails `paw check rules`.
+        repository.edit(
+            "requirements/REQ-0001-an-obligation.md",
+            "tests/suite.txt#case_alpha",
+            "tests/suite.txt#missing_case",
+        )
+        broken = repository.run("check", "rules")
+        self.assertEqual(broken.returncode, 1, broken.stdout)
+        self.assertIn("missing_case", broken.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

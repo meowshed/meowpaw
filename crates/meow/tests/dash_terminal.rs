@@ -612,6 +612,25 @@ fn the_topics_add_up_to_what_status_counts() {
         .filter_map(|head| head.rsplit(' ').next()?.parse::<usize>().ok())
         .sum();
     assert_eq!(sum, figure, "{shown}");
+
+    if let Some((status_linked, status_closed)) = text.lines().find_map(|l| {
+        let rest = l.trim().strip_prefix("tests linked: ")?;
+        let (linked, tail) = rest.split_once(" of ")?;
+        let (closed, _) = tail.split_once(" closed requirements")?;
+        Some((linked.parse::<usize>().ok()?, closed.parse::<usize>().ok()?))
+    }) {
+        let (dash_linked, dash_closed) = shown
+            .lines()
+            .filter_map(|l| {
+                let (head, _) = l.split_once(" tests linked")?;
+                let pair = head.rsplit(' ').next()?;
+                let (linked, closed) = pair.split_once('/')?;
+                Some((linked.parse::<usize>().ok()?, closed.parse::<usize>().ok()?))
+            })
+            .fold((0usize, 0usize), |(al, ac), (l, c)| (al + l, ac + c));
+        assert_eq!(dash_linked, status_linked, "{shown}");
+        assert_eq!(dash_closed, status_closed, "{shown}");
+    }
 }
 
 /// Whether `bytes` hold a colour escape sequence: a foreground or background

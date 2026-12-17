@@ -432,7 +432,12 @@ pub(super) fn check_frozen(rest: &[String]) -> u8 {
                 }
             }
             "requirement" => {
-                frozen_text(&before, &[], &req_tests) == frozen_text(&after, &[], &req_tests)
+                // `revised` alone is still a frozen change (REQ-4308); it may
+                // move only when `tests` itself changed.
+                let tests_changed = frozen_text(&before, &[], &["revised"])
+                    != frozen_text(&after, &[], &["revised"]);
+                tests_changed
+                    && frozen_text(&before, &[], &req_tests) == frozen_text(&after, &[], &req_tests)
             }
             _ => false,
         };
@@ -2215,7 +2220,14 @@ pub(super) fn rules(record: &Record) -> Vec<Finding> {
                         ));
                         continue;
                     }
-                    let repo_canon = record.repository.canonicalize().ok();
+                    let Ok(repo_canon) = record.repository.canonicalize() else {
+                        out.push(Finding::at(
+                            doc,
+                            Some(field.line),
+                            "could not resolve the repository root while verifying tests".into(),
+                        ));
+                        continue;
+                    };
                     for entry in entries {
                         let (raw_path, symbol) = match entry.split_once('#') {
                             Some((p, s)) => (p, Some(s)),
@@ -2223,15 +2235,20 @@ pub(super) fn rules(record: &Record) -> Vec<Finding> {
                         };
                         let has_drive = raw_path.len() >= 2 && raw_path.as_bytes()[1] == b':';
                         let rel = Path::new(raw_path);
+                        let has_normal = rel
+                            .components()
+                            .any(|c| matches!(c, std::path::Component::Normal(_)));
                         let bad_rel = raw_path.is_empty()
                             || raw_path.contains('\\')
                             || has_drive
                             || raw_path.starts_with('/')
                             || rel.is_absolute()
+                            || !has_normal
                             || rel.components().any(|c| {
                                 matches!(
                                     c,
-                                    std::path::Component::ParentDir
+                                    std::path::Component::CurDir
+                                        | std::path::Component::ParentDir
                                         | std::path::Component::RootDir
                                         | std::path::Component::Prefix(_)
                                 )
@@ -2241,7 +2258,7 @@ pub(super) fn rules(record: &Record) -> Vec<Finding> {
                                 doc,
                                 Some(field.line),
                                 format!(
-                                    "tests entry `{entry}` must be a repository-relative path without `..` or a leading `/`"
+                                    "tests entry `{entry}` must be a repository-relative path without `.`, `..` or a leading `/`"
                                 ),
                             ));
                             continue;
@@ -2257,9 +2274,15 @@ pub(super) fn rules(record: &Record) -> Vec<Finding> {
                             ));
                             continue;
                         }
-                        if let (Some(base), Ok(canon)) = (&repo_canon, full.canonicalize())
-                            && !canon.starts_with(base)
-                        {
+                        let Ok(canon) = full.canonicalize() else {
+                            out.push(Finding::at(
+                                doc,
+                                Some(field.line),
+                                format!("tests entry `{entry}` could not be resolved"),
+                            ));
+                            continue;
+                        };
+                        if !canon.starts_with(&repo_canon) {
                             out.push(Finding::at(
                                 doc,
                                 Some(field.line),
@@ -2268,17 +2291,17 @@ pub(super) fn rules(record: &Record) -> Vec<Finding> {
                             continue;
                         }
                         if let Some(sym) = symbol {
-                            if sym.is_empty() {
+                            if sym.trim().is_empty() || sym.contains('#') {
                                 out.push(Finding::at(
                                     doc,
                                     Some(field.line),
                                     format!(
-                                        "tests entry `{entry}` has an empty test name after `#`"
+                                        "tests entry `{entry}` has an invalid test name after `#`"
                                     ),
                                 ));
                                 continue;
                             }
-                            if !full.is_file() {
+                            if !canon.is_file() {
                                 out.push(Finding::at(
                                     doc,
                                     Some(field.line),
@@ -2288,7 +2311,7 @@ pub(super) fn rules(record: &Record) -> Vec<Finding> {
                                 ));
                                 continue;
                             }
-                            match std::fs::read_to_string(&full) {
+                            match std::fs::read_to_string(&canon) {
                                 Ok(content) => {
                                     if !content.contains(sym) {
                                         out.push(Finding::at(
@@ -2300,12 +2323,21 @@ pub(super) fn rules(record: &Record) -> Vec<Finding> {
                                         ));
                                     }
                                 }
-                                Err(_) => {
+                                Err(err) if err.kind() == std::io::ErrorKind::InvalidData => {
                                     out.push(Finding::at(
                                         doc,
                                         Some(field.line),
                                         format!(
                                             "tests names `{entry}`, and `{raw_path}` could not be read as UTF-8"
+                                        ),
+                                    ));
+                                }
+                                Err(err) => {
+                                    out.push(Finding::at(
+                                        doc,
+                                        Some(field.line),
+                                        format!(
+                                            "tests names `{entry}`, and `{raw_path}` could not be read: {err}"
                                         ),
                                     ));
                                 }

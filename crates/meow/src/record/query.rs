@@ -220,10 +220,18 @@ pub(super) fn status(rest: &[String]) -> u8 {
         .into_iter()
         .filter(|r| approved(r))
         .collect();
+    let mut closed_mechanical = 0usize;
+    let mut tests_linked = 0usize;
     for requirement in &in_force {
         let id = bare(requirement.id());
         let state = state_of(&record, id);
         tally[states.iter().position(|s| *s == state).unwrap_or(5)] += 1;
+        if state == "closed" && bare(requirement.value("verification")) != "judgement" {
+            closed_mechanical += 1;
+            if test_links(requirement).is_some_and(|t| !t.is_empty()) {
+                tests_linked += 1;
+            }
+        }
     }
     let parts: Vec<String> = states
         .iter()
@@ -236,22 +244,10 @@ pub(super) fn status(rest: &[String]) -> u8 {
     } else {
         say!("  {} in force: {}", in_force.len(), parts.join(", "));
         verification_share(&in_force);
-        let closed_mechanical: Vec<&&Doc> = in_force
-            .iter()
-            .filter(|r| {
-                bare(r.value("verification")) != "judgement"
-                    && state_of(&record, bare(r.id())) == "closed"
-            })
-            .collect();
-        if !closed_mechanical.is_empty() {
-            let linked = closed_mechanical
-                .iter()
-                .filter(|r| test_links(r).is_some_and(|t| !t.is_empty()))
-                .count();
-            let without = closed_mechanical.len() - linked;
+        if closed_mechanical > 0 {
+            let without = closed_mechanical - tests_linked;
             say!(
-                "  tests linked: {linked} of {} closed requirements ({without} without linked tests)",
-                closed_mechanical.len()
+                "  tests linked: {tests_linked} of {closed_mechanical} closed requirements ({without} without linked tests)"
             );
         }
     }
