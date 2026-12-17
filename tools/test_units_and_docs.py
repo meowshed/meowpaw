@@ -41,12 +41,12 @@ LANG_PACKS = [
 ]
 
 KERNEL_PIN_UNITS = [
-    "meow-author",
     "meow-csharp",
+    "meow-git",
+    "meow-github",
     "meow-go",
     "meow-godot",
     "meow-gotask",
-    "meow-licence",
     "meow-lua",
     "meow-markdown",
     "meow-mise",

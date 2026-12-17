@@ -77,7 +77,7 @@ nothing about the part. Each ledger record keeps its scope and the directory
 the run started in. A `--part` that names no declared part exits 2, names the
 parts the profile declares and runs nothing.
 
-## What Pi does with them
+## What Claude Code does with them
 
 <!-- host-specific: claude -->
 

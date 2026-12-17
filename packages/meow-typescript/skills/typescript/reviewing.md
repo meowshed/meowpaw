@@ -28,3 +28,8 @@ rules the project turned on, and each point here asks about a rule it didn't.
   say the repository has no mechanical architecture check, because the check
   is cheap and almost nobody has it.
 </rules>
+<example>
+A failing review passes `items[0].name` and an unawaited `saveRecord(entry)` call because `tsc` exited 0 without `noUncheckedIndexedAccess`.
+
+A corrected review notes that `noUncheckedIndexedAccess` is disabled in `tsconfig.json` (R1) and flags the floating promise on `saveRecord` (R4).
+</example>

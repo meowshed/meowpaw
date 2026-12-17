@@ -213,7 +213,7 @@ branch and names that. Merging it is your approval, and work done before you
 merge is at risk if you reject the decision.
 
 To run one step yourself, ask for it by name, such as "run the design step for
-`REQ-0190`", and Claude loads the `method` skill. The steps, in order:
+`REQ-NNNN`", and Claude loads the `method` skill. The steps, in order:
 
 | Step           | Reads                                      | Writes                          |
 | -------------- | ------------------------------------------ | ------------------------------- |

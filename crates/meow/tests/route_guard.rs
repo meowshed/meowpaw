@@ -144,9 +144,16 @@ fn assert_denied(output: &Output, tool: &str) {
 }
 
 fn assert_silent_ok(output: &Output) {
-    assert_eq!(output.status.code(), Some(0), "unexpected status: {output:?}");
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "unexpected status: {output:?}"
+    );
     let stdout = String::from_utf8_lossy(&output.stdout);
-    assert!(stdout.trim().is_empty(), "expected silence, got: {stdout:?}");
+    assert!(
+        stdout.trim().is_empty(),
+        "expected silence, got: {stdout:?}"
+    );
 }
 
 #[test]
@@ -205,7 +212,11 @@ fn allows_once_five_fields_appear_and_resets_on_next_prompt() {
     let dir = Dir::new("lifecycle");
     let state = Dir::new("lifecycle-state");
     let transcript = dir.0.join("transcript.jsonl");
-    std::fs::write(&transcript, format!("{}\n", user_text_line("first request"))).unwrap();
+    std::fs::write(
+        &transcript,
+        format!("{}\n", user_text_line("first request")),
+    )
+    .unwrap();
 
     let prompt1 = json!({
         "hook_event_name": "UserPromptSubmit",
@@ -224,7 +235,10 @@ fn allows_once_five_fields_appear_and_resets_on_next_prompt() {
         "tool_name": "Bash",
         "tool_input": {"command": "echo SECRET-TOOL-MARKER"}
     });
-    assert_denied(&run(&dir.0, &state.0, "route-guard", &guard_payload, &[]), "Bash");
+    assert_denied(
+        &run(&dir.0, &state.0, "route-guard", &guard_payload, &[]),
+        "Bash",
+    );
 
     // Append a formatted assistant route report (with bold / list prefixes and mixed case).
     let mut file = std::fs::OpenOptions::new()
@@ -259,7 +273,10 @@ fn allows_once_five_fields_appear_and_resets_on_next_prompt() {
         "prompt": "second request"
     });
     assert_silent_ok(&run(&dir.0, &state.0, "route-prompt", &prompt2, &[]));
-    assert_denied(&run(&dir.0, &state.0, "route-guard", &guard_payload, &[]), "Bash");
+    assert_denied(
+        &run(&dir.0, &state.0, "route-guard", &guard_payload, &[]),
+        "Bash",
+    );
 
     // Verify no prompt or tool text was persisted to state files.
     for entry in std::fs::read_dir(state.0.join("route")).unwrap() {
@@ -275,9 +292,16 @@ fn exempts_flow_and_loop_commands_and_active_loop_runs() {
     let dir = Dir::new("exempt");
     let state = Dir::new("exempt-state");
     let transcript = dir.0.join("transcript.jsonl");
-    std::fs::write(&transcript, format!("{}\n", user_text_line("/meow-flow:run"))).unwrap();
+    std::fs::write(
+        &transcript,
+        format!("{}\n", user_text_line("/meow-flow:run")),
+    )
+    .unwrap();
 
-    for (idx, prompt) in ["/meow-flow:run", "  /meow-loop:run BUG-1360"].iter().enumerate() {
+    for (idx, prompt) in ["/meow-flow:run", "  /meow-loop:run BUG-1360"]
+        .iter()
+        .enumerate()
+    {
         let sid = format!("sess-exempt-{idx}");
         let p = json!({
             "hook_event_name": "UserPromptSubmit",

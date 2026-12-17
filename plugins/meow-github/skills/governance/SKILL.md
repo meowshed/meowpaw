@@ -23,7 +23,7 @@ merging a change to the rules that bind them.
   The guard sees a `gh` command and no edit of a workflow file or a `curl`, so
   those need the person's approval from you before they are made.
 - G3. Write no workflow that changes governance, because a run no person
-  watches changes the rules with nobody looking, and `mise run test-tools`
+  watches changes the rules with nobody looking, and a workflow check
   fails a workflow step that runs a `gh` command the guard asks about.
 - G4. Say which command the guard asked about by what it changes, such as a
   method and an endpoint or a subcommand, and never by its text, because a

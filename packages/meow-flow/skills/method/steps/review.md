@@ -93,6 +93,8 @@ finds. The step that picks it up is none, the chain ends here.
   and report each finding still open after the second to the person in your
   reply, because a bound is what makes repair end and a dropped finding is
   one nobody decided.
-- W17. Dispatch no agent to review a record, because the person approving the
-  pull request reads it.
+- W17. Dispatch no agent to review a record in an attended session, because
+  the person approving the pull request reads it. Inside an unattended
+  `meow-loop` run whose posture permits crossing a gate, follow the run
+  driver's gate-decision rules instead.
 </rules>

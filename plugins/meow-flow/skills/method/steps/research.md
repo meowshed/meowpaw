@@ -11,12 +11,9 @@ picks it up is requirements.
    explore any alternative, because an assumption every option shares turns
    invisible once the options exist. Take the record's identifier from
    `paw new research`.
-2. Dispatch the researcher — the `meow-flow:researcher` agent on Claude Code,
-   the `meow-research` tool on Pi — with the question, the sources the person
-   named and, on Pi, the material the call drafts from: the template
-   `paw template research` prints, the record searches and the sources' text,
-   because a nested call reads nothing (REQ-3526). The researcher reads the
-   primary sources and returns the draft, and writes nothing.
+2. Dispatch the `meow-flow:researcher` agent with the question and the sources
+   the person named (REQ-3526). The researcher reads the primary sources,
+   returns the draft and writes nothing.
 3. Write the artifact from `paw template research`: the front matter with the
    identifier, and the body from the researcher's draft, held to the rules
    below, because the rules bind the record however it was drafted.

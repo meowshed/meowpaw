@@ -51,6 +51,10 @@ def host(text: str) -> str:
 SKILL_HOST = [
     ("\nuser-invocable: false\n", "\n"),
     ("reach it through `${CLAUDE_SKILL_DIR}` or\n  `${CLAUDE_PLUGIN_ROOT}`, because", "reach it through its relative path from this file, because"),
+    (
+        "2. Dispatch the `meow-flow:researcher` agent with the question and the sources\n   the person named (REQ-3526). The researcher reads the primary sources,\n   returns the draft and writes nothing.",
+        "2. Gather the template `paw template research` prints, the record searches and\n   the text of every source the person named, then call the `meow-research`\n   tool with the question and that material, because a nested call reads\n   nothing (REQ-3526). The researcher returns the draft and writes nothing.",
+    ),
     ("${CLAUDE_SKILL_DIR}/../../bin/", ""),
     ("${CLAUDE_SKILL_DIR}/", ""),
 ]

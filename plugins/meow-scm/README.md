@@ -48,7 +48,7 @@ you name must appear on every message. `may_name` lists each person, as
 `Name <address>`, who agreed to be named in a trailer, and
 `meow-scm convention` prints the list.
 
-## What Pi does with it
+## What Claude Code does with it
 
 <!-- host-specific: claude -->
 

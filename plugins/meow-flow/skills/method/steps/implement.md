@@ -159,36 +159,36 @@ declares none. The step that picks it up is review.
   run `meow-github sync <record>` again after the last plan step, so the issue
   takes what the record now says, and never run it in the background, because a
   run no person starts writes into the record with nobody looking.
-- I42. Rely on no read denial in settings to keep a file from an agent, and
+- I36. Rely on no read denial in settings to keep a file from an agent, and
   keep what an agent must not read out of its working tree, because a shell
   search over a directory holding denied files still returns them.
-- I43. Write `Closes #<issue>` in the pull request body where the record names
+- I37. Write `Closes #<issue>` in the pull request body where the record names
   an issue, because the merge is what closes that one issue, and an issue left
   open reads as work still to do.
 </rules>
 
 <rules name="delegated work">
-- I36. Delegate a plan step to another agent only to keep this context clean or
+- I38. Delegate a plan step to another agent only to keep this context clean or
   to run independent tracks at once (REQ-0826), and never because the step is
   large, because a large step split across agents shares a context nobody
   isolated.
-- I37. Give a delegated agent the output of `paw brief <record>` as its brief,
+- I39. Give a delegated agent the output of `paw brief <record>` as its brief,
   built from the record and never from this conversation (REQ-0810), because
   a constraint retold from a conversation loses the clause the work turns on.
   Pass `--agent <unit>:<agent>` where you dispatch an agent definition a unit
   ships.
-- I38. Where agents implement in parallel, declare `isolation: worktree` in
+- I40. Where agents implement in parallel, declare `isolation: worktree` in
   each dispatch and never have one arrange a working directory for itself
   (REQ-2980), because the platform makes and removes the tree it declares.
-- I39. Have delegated work reviewed by a fresh agent, dispatched on its own
+- I41. Have delegated work reviewed by a fresh agent, dispatched on its own
   with the brief and the difference, and never forked from the conversation
   that produced the work (REQ-0818), because a fork has already seen whose
   work it is. The review step's rules hold for that review.
-- I40. Where the implementer and the reviewer disagree, dispatch a third
+- I42. Where the implementer and the reviewer disagree, dispatch a third
   fresh agent with both positions and the brief, and act on what it decides
   (REQ-0824), because an argument settled inside itself favours whoever spoke
   last.
-- I41. Name in a delegated record's pull request the record and the command
+- I43. Name in a delegated record's pull request the record and the command
   that prints its brief, `paw brief <record>`, and name no agent, model or
   vendor (REQ-1764, REQ-1294), because the brief names the agent definition and
   the repository's attribution ban holds for every pull request.

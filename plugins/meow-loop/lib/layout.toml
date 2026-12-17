@@ -72,8 +72,8 @@ name = "onboarding"
 artifact = "onboarding"
 file = "onboarding.md"
 statuses = ["draft", "approved", "superseded"]
-sections = ["Verbs", "Conventions", "Documents", "Gaps", "Adoption"]
-first_section = "Verbs"
+sections = ["Stages", "Conventions", "Documents", "Gaps", "Adoption"]
+first_section = "Stages"
 rules = ["adoption-in-steps"]
 
 [[kind]]

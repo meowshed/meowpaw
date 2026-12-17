@@ -28,3 +28,8 @@ each point here asks what it can't see.
 - R10. Look for a second toolchain under a GDExtension, because a C++ build
   sits beneath the project and no Godot command reports it.
 </rules>
+<example>
+A failing review passes a worker thread calling `add_child(node)` directly because `gdlint` reported zero warnings.
+
+A corrected review reports the off-thread scene-tree mutation and asks for `call_deferred` (R6), plus explicit types on the untyped function parameters (R1).
+</example>

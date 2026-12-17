@@ -78,7 +78,7 @@ the launcher by its path in the installed unit, from a terminal in the
 repository, replacing `./scripts/prompt.md` with your prompt file:
 
 ```bash
-meow-loop start --step implement --inputs TSK-0042 \
+meow-loop start --step implement --inputs ADR-0042 \
   --prompt ./scripts/prompt.md --until verbs=test \
   --iterations 5 --budget-usd 10 --permission-mode dontAsk
 ```

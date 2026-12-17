@@ -38,11 +38,13 @@ does as though somebody had decided it must.
   documentation, its existing harness and its code, because onboarding
   records what a repository is and leaves what it should be to the steps
   that follow.
-- B2. Recover the vision, the specifications and a missing constitution, and
-  nothing else, because those describe the present and can be read from it.
-- B3. Write no requirement and no decision, because code shows what a system
-  does and never what it must do, nor which alternatives lost; each
-  obligation you notice goes to the gaps as a question.
+- B2. Recover the vision, the specifications and a missing constitution,
+  because those describe the present and can be read from it.
+- B3. Invent no requirement or decision from code alone, because code shows
+  what a system does and never what it must do, nor which alternatives lost;
+  each unstated obligation you notice goes to the gaps as a question, while an
+  obligation or choice explicitly stated in existing documentation or tracker
+  history becomes a draft citing its source.
 - B4. End every recovered statement with the file it came from, as
   `(from <path>, <confidence>)`, and drop a statement you can't trace to a
   file instead of softening it, because an untraced statement reads as fact.

@@ -1,6 +1,7 @@
 ---
 name: markdown
 description: The stages a Markdown repository binds, what its configuration says, and what a reviewer of its documents checks. It MUST be loaded before binding a stage in, reporting the tools of, or reviewing a document in a repository whose Markdown documents are checked. It MUST NOT be used to write the profile or a tool's configuration.
+paths: ["**/*.md", "**/*.mdx", "**/.markdownlint*"]
 ---
 
 <role>
@@ -25,6 +26,17 @@ it first.
 1. Run `meow-markdown bind` and show the table
    it prints, each comment included.
 2. Give the table to the person to put in `.meowpaw/profile.toml`, and stop.
+</steps>
+
+<steps name="check Markdown, links and diagrams">
+1. Run `meow-markdown check` to report
+   configuration and tool findings; if it exits 3, report the `unresolved:`
+   line as it stands and stop.
+2. Run `meow-markdown links` to verify links
+   (distinguishing broken links on exit 1 from unreachable hosts on exit 3),
+   and `meow-markdown diagrams` to check fenced
+   Mermaid diagrams.
+3. Report each command's outcome and stop.
 </steps>
 
 <steps name="review Markdown">

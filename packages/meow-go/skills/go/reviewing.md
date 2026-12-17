@@ -22,3 +22,8 @@ asks whether the design serves its callers.
   `go` line declares, because a consumer on the declared version fails to
   build where the author's newer toolchain didn't.
 </rules>
+<example>
+A failing review approves `fmt.Errorf("load config: %v", err)` when callers check `errors.Is(err, os.ErrNotExist)`.
+
+A corrected review asks for `%w` so callers can inspect the underlying error (R1) and asks who cancels the background goroutine started on line 42 (R3).
+</example>

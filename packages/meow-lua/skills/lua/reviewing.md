@@ -40,3 +40,8 @@ asks what it can't see.
 - R13. Expect a health check, because `:checkhealth` is the only diagnosis a
   user has without the author.
 </rules>
+<example>
+A failing review ignores a helper that assigns `count = 0` without `local` because the linter was not configured for globals.
+
+A corrected review flags the leaked global variable and checks whether `#t` is called on a sparse table with holes.
+</example>

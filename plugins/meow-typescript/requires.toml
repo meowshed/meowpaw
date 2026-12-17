@@ -18,5 +18,5 @@ units = ["meow-core"]
 
 # The range of meow-core versions this pack works with (REQ-2998). The
 # launcher contract and the `paw` subcommands it calls are unchanged across
-# 0.9.x; the tight range says the pack is coupled to them.
-kernel = "0.10"
+# 0.12.x; the tight range says the pack is coupled to them.
+kernel = "0.12"
