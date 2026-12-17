@@ -1496,11 +1496,25 @@ fn evidence(root: &Path, scope: &Scope, args: &[String]) -> u8 {
 /// nothing, and writes nothing where state writing is off (REQ-2724,
 /// REQ-2728).
 fn revision(root: &Path) -> u8 {
-    let _ = std::io::copy(&mut std::io::stdin().lock(), &mut std::io::sink());
-    match ledger::advance(root) {
-        Ok(_) => PASSED,
-        Err(_) if ledger::state_off() => PASSED,
+    let event = crate::hook::read_event();
+    let target = match event.get("cwd").and_then(Value::as_str) {
+        Some(dir) if !dir.is_empty() => profile::repository_root_from(Path::new(dir)),
+        _ => root.to_path_buf(),
+    };
+    match ledger::advance(&target) {
+        Ok(_) => {
+            crate::hook::empty_ok_for(&event);
+            PASSED
+        }
+        Err(_) if ledger::state_off() => {
+            crate::hook::empty_ok_for(&event);
+            PASSED
+        }
         Err(reason) => {
+            if crate::hook::is_agy(&event) {
+                crate::hook::empty_ok_for(&event);
+                return PASSED;
+            }
             eprintln!("meow-checks revision: {reason}");
             FAILED
         }

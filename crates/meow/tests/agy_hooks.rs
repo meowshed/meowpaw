@@ -215,7 +215,7 @@ fn agy_prose_gate_denies_with_exit_zero() {
             "id": "call_5",
             "name": "run_command",
             "args": {
-                "CommandLine": "git commit -m 'feat: update' -m 'See /Users/alice/secret/file.rs'"
+                "CommandLine": "git commit -F /tmp/body.txt"
             }
         }
     });
@@ -527,7 +527,7 @@ fn agy_loop_guard_denies_starting_run_via_run_command() {
         "toolCall": {
             "id": "call_l1",
             "name": "run_command",
-            "args": { "CommandLine": "meow-loop run --iterations 5" }
+            "args": { "CommandLine": "meow-loop start --iterations 5" }
         }
     });
     let (code, stdout, stderr) = run_hook(&["loop", "guard"], tmp.path(), state.path(), &payload);

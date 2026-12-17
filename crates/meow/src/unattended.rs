@@ -99,10 +99,10 @@ fn guard() -> u8 {
     {
         if crate::runloop::run_is_active(&event) {
             crate::runloop::refuse(&event, NO_PERSON);
+            return 0;
         }
     }
-    #[cfg(not(feature = "loop"))]
-    let _ = event;
+    crate::hook::empty_ok_for(&event);
     0
 }
 

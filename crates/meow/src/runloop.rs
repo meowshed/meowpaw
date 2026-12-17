@@ -1490,11 +1490,7 @@ fn resolved(path: &Path) -> PathBuf {
 
 /// The target file path of an Edit, Write or NotebookEdit tool call.
 fn tool_file_path(event: &Value) -> Option<&str> {
-    event
-        .pointer("/tool_input/file_path")
-        .or_else(|| event.pointer("/tool_input/notebook_path"))
-        .or_else(|| event.pointer("/tool_input/path"))
-        .and_then(Value::as_str)
+    crate::hook::tool_file_path(event)
 }
 
 /// The active run directory for this hook call, if either a session run or a
@@ -1536,19 +1532,26 @@ fn guard() -> u8 {
                 &event,
                 "meow-loop: a Bash command that names the runner is denied while a run is active, so the harness can't start, cancel or extend its own run (REQ-2660)",
             );
+        } else {
+            crate::hook::empty_ok_for(&event);
         }
         return FINISHED;
     }
     let Some(path) = tool_file_path(&event) else {
+        crate::hook::empty_ok_for(&event);
         return FINISHED;
     };
     let target = resolved(Path::new(path));
     let Some(runs) = ledger::runs_root().map(|runs| resolved(&runs)) else {
-        status_rule(&event, &target);
+        if !status_rule(&event, &target) {
+            crate::hook::empty_ok_for(&event);
+        }
         return FINISHED;
     };
     let Some(inside) = path_strip_prefix(&target, &runs) else {
-        status_rule(&event, &target);
+        if !status_rule(&event, &target) {
+            crate::hook::empty_ok_for(&event);
+        }
         return FINISHED;
     };
     if let Some(active) = current_run_dir(&event) {
@@ -1556,6 +1559,7 @@ fn guard() -> u8 {
         if path_eq(&target, &active.join("progress").join("progress.md"))
             || path_eq(&target, &active.join("report.md"))
         {
+            crate::hook::empty_ok_for(&event);
             return FINISHED;
         }
     } else {
@@ -1567,18 +1571,17 @@ fn guard() -> u8 {
             && progress == "progress"
             && file == "progress.md"
         {
+            crate::hook::empty_ok_for(&event);
             return FINISHED;
         }
         if let [_, _, file] = names.as_slice()
             && file == "report.md"
         {
+            crate::hook::empty_ok_for(&event);
             return FINISHED;
         }
     }
-    let tool = event
-        .get("tool_name")
-        .and_then(Value::as_str)
-        .unwrap_or("A write");
+    let tool = crate::hook::tool_name(&event).unwrap_or("A write");
     refuse(
         &event,
         &format!(
@@ -1593,7 +1596,7 @@ fn guard() -> u8 {
 /// record root a decided status when `MEOW_LOOP_RUN` is set (deprecated
 /// `start()`, SPC-1201 "The status rule"), or when an active session run would
 /// cross a gate not named in `[unattended] gates` (REQ-2372).
-fn status_rule(event: &Value, target: &Path) {
+fn status_rule(event: &Value, target: &Path) -> bool {
     let legacy_run = std::env::var_os("MEOW_LOOP_RUN").is_some();
     let session_gates = if legacy_run {
         None
@@ -1605,23 +1608,28 @@ fn status_rule(event: &Value, target: &Path) {
         })
     };
     if !legacy_run && session_gates.is_none() {
-        return;
+        return false;
     }
-    let tool = event
-        .get("tool_name")
-        .and_then(Value::as_str)
-        .unwrap_or("A write");
+    let tool = crate::hook::tool_name(event).unwrap_or("A write");
     let input = |key: &str| event.pointer(&format!("/tool_input/{key}"));
+    let agy_arg = |key: &str| event.pointer(&format!("/toolCall/args/{key}"));
     let before = std::fs::read_to_string(target).ok();
     let after = match tool {
-        "Write" | "write" => input("content").and_then(Value::as_str).map(str::to_string),
-        "Edit" | "edit" => {
+        "Write" | "write" | "write_file" => input("content")
+            .or_else(|| agy_arg("Content"))
+            .and_then(Value::as_str)
+            .map(str::to_string),
+        "Edit" | "edit" | "edit_file" | "replace_file_content" => {
             let (old, new) = (
                 input("old_string")
                     .or_else(|| input("oldText"))
+                    .or_else(|| agy_arg("Target"))
+                    .or_else(|| agy_arg("TargetContent"))
                     .and_then(Value::as_str),
                 input("new_string")
                     .or_else(|| input("newText"))
+                    .or_else(|| agy_arg("Replacement"))
+                    .or_else(|| agy_arg("ReplacementContent"))
                     .and_then(Value::as_str),
             );
             let all = input("replace_all").and_then(Value::as_bool) == Some(true);
@@ -1639,10 +1647,20 @@ fn status_rule(event: &Value, target: &Path) {
         "NotebookEdit" | "notebook_edit" => input("new_source")
             .and_then(Value::as_str)
             .map(str::to_string),
+        "multi_replace_file_content" => before.as_deref().and_then(|text| {
+            let mut cur = text.replace("\r\n", "\n");
+            let chunks = agy_arg("ReplacementChunks").and_then(Value::as_array)?;
+            for chunk in chunks {
+                let old = chunk.get("TargetContent").and_then(Value::as_str)?;
+                let new = chunk.get("ReplacementContent").and_then(Value::as_str)?;
+                cur = cur.replacen(&old.replace("\r\n", "\n"), &new.replace("\r\n", "\n"), 1);
+            }
+            Some(cur)
+        }),
         _ => None,
     };
     let Some(after) = after else {
-        return;
+        return false;
     };
     let repository = profile::repository_root();
     let declared = match record::declared_root(&repository) {
@@ -1655,8 +1673,9 @@ fn status_rule(event: &Value, target: &Path) {
                         "meow-loop: the record root can't be read while a run is active, so {tool} is denied ({reason}) (REQ-2372)"
                     ),
                 );
+                return true;
             }
-            return;
+            return false;
         }
     };
     let root = resolved(&repository.join(declared));
@@ -1676,12 +1695,13 @@ fn status_rule(event: &Value, target: &Path) {
                         "meow-loop: the record layout can't be loaded while a run is active, so {tool} is denied ({reason}) (REQ-2372)"
                     ),
                 );
+                return true;
             }
-            return;
+            return false;
         }
     };
     let Some((status, gate)) = decided else {
-        return;
+        return false;
     };
     if legacy_run {
         refuse(
@@ -1691,6 +1711,7 @@ fn status_rule(event: &Value, target: &Path) {
                 target.display()
             ),
         );
+        return true;
     } else if let (Some(gates), Some(gate)) = (session_gates, gate)
         && !gates.iter().any(|allowed| allowed == gate)
     {
@@ -1701,14 +1722,16 @@ fn status_rule(event: &Value, target: &Path) {
                 target.display()
             ),
         );
+        return true;
     }
+    false
 }
 
 /// Denies the call with `reason`, and where the session holds an active
 /// run, adds the denial to the run's report as a thing it couldn't do, so
 /// the report's list is built from the denials themselves (REQ-2386).
 pub(crate) fn refuse(event: &Value, reason: &str) {
-    deny(reason);
+    crate::hook::deny_for(event, reason);
     if let Some(dir) = active_dir(event) {
         report(&dir, reason);
     }
@@ -1735,16 +1758,11 @@ fn report(dir: &Path, what: &str) {
 /// The directory of the active run of the session the hook input names, in
 /// the work tree the hook runs in.
 fn active_dir(event: &Value) -> Option<PathBuf> {
-    let session = event.get("session_id")?.as_str()?;
+    let session = crate::hook::session_id(event)?;
     if let Some(cwd) = event.get("cwd").and_then(Value::as_str) {
         let _ = std::env::set_current_dir(cwd);
     }
     active_run(&ledger::runs_dir(&profile::repository_root())?, session)
-}
-
-/// Answers the hook with `deny` and `reason`.
-fn deny(reason: &str) {
-    crate::hook::deny(reason);
 }
 
 /// Whether a command's text starts a run: a word ending in `meow-loop`
@@ -1822,8 +1840,8 @@ fn read_event() -> Value {
 }
 
 /// A hook that has nothing to inject says one line and lets the session go on.
-fn say_only(message: &str) {
-    crate::hook::system_message(message);
+fn say_only(event: &Value, message: &str) {
+    crate::hook::system_message_for(event, message);
 }
 
 /// A run's directory that holds a run of `session` with no ending, newest first.
@@ -1983,22 +2001,37 @@ fn prompt() -> u8 {
     if let Some(cwd) = event.get("cwd").and_then(Value::as_str) {
         let _ = std::env::set_current_dir(cwd);
     }
-    let text = event
-        .get("prompt")
-        .and_then(Value::as_str)
+    if crate::hook::is_agy(&event)
+        && event
+            .get("invocationNum")
+            .and_then(Value::as_u64)
+            .unwrap_or(0)
+            > 0
+    {
+        crate::hook::empty_ok_for(&event);
+        return FINISHED;
+    }
+    let text = crate::hook::prompt(&event)
         .unwrap_or("")
         .trim()
-        .to_string();
-    let session = event
-        .get("session_id")
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .to_string();
+        .strip_prefix("<USER_REQUEST>")
+        .map_or_else(
+            || crate::hook::prompt(&event).unwrap_or("").trim().to_string(),
+            |rest| {
+                rest.trim()
+                    .strip_suffix("</USER_REQUEST>")
+                    .unwrap_or(rest)
+                    .trim()
+                    .to_string()
+            },
+        );
+    let session = crate::hook::session_id(&event).unwrap_or("").to_string();
     let words: Vec<&str> = text.split_whitespace().collect();
     let is_start = words.first() == Some(&START_COMMAND);
     let root = profile::repository_root();
     let runs = ledger::runs_dir(&root);
     if !is_start {
+        let mut said = false;
         if let Some(runs) = &runs
             && !session.is_empty()
             && runs.exists()
@@ -2006,7 +2039,7 @@ fn prompt() -> u8 {
             let _guard = match state_lock(runs) {
                 Ok(guard) => guard,
                 Err(reason) => {
-                    say_only(&format!("unresolved: {reason}"));
+                    say_only(&event, &format!("unresolved: {reason}"));
                     return FINISHED;
                 }
             };
@@ -2016,17 +2049,22 @@ fn prompt() -> u8 {
                     .map(|n| n.to_string_lossy().into_owned())
                     .unwrap_or_default();
                 match end_run(&dir, "cancelled", &[("cancelled_by", "person")]) {
-                    Ok(()) => say_only(&format!(
-                        "meow-loop run {id} ended: cancelled by the person"
-                    )),
-                    Err(reason) => say_only(&format!("unresolved: {reason}")),
+                    Ok(()) => say_only(
+                        &event,
+                        &format!("meow-loop run {id} ended: cancelled by the person"),
+                    ),
+                    Err(reason) => say_only(&event, &format!("unresolved: {reason}")),
                 }
+                said = true;
             }
+        }
+        if !said {
+            crate::hook::empty_ok_for(&event);
         }
         return FINISHED;
     }
     let refuse = |lines: Vec<String>| {
-        say_only(&lines.join("\n"));
+        say_only(&event, &lines.join("\n"));
         FINISHED
     };
     let held = match bounds(&words[1..]) {
@@ -2176,7 +2214,7 @@ fn prompt() -> u8 {
         progress.display(),
         frozen_prompt(&id, &progress)
     );
-    crate::hook::user_prompt_context(&context, &format!("meow-loop run {id} started"));
+    crate::hook::user_prompt_context_for(&event, &context, &format!("meow-loop run {id} started"));
     FINISHED
 }
 
@@ -2245,20 +2283,18 @@ fn stop() -> u8 {
     if let Some(cwd) = event.get("cwd").and_then(Value::as_str) {
         let _ = std::env::set_current_dir(cwd);
     }
-    let session = event
-        .get("session_id")
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .to_string();
+    let session = crate::hook::session_id(&event).unwrap_or("").to_string();
     let root = profile::repository_root();
     let Some(runs) = ledger::runs_dir(&root) else {
+        crate::hook::empty_ok_for(&event);
         return FINISHED;
     };
     if !runs.exists() {
+        crate::hook::empty_ok_for(&event);
         return FINISHED;
     }
     let unresolved = |what: String| {
-        say_only(&format!("unresolved: {what}"));
+        say_only(&event, &format!("unresolved: {what}"));
         FINISHED
     };
     let _state = match state_lock(&runs) {
@@ -2266,6 +2302,7 @@ fn stop() -> u8 {
         Err(reason) => return unresolved(reason),
     };
     let Some(dir) = active_run(&runs, &session) else {
+        crate::hook::empty_ok_for(&event);
         return FINISHED;
     };
     let id = dir
@@ -2420,10 +2457,13 @@ fn stop() -> u8 {
             } else {
                 String::new()
             };
-            say_only(&format!("meow-loop run {id} ended: {ending}{named}"));
+            say_only(
+                &event,
+                &format!("meow-loop run {id} ended: {ending}{named}"),
+            );
         }
         None => {
-            crate::hook::stop_block(&frozen_prompt(&id, &progress));
+            crate::hook::stop_block_for(&event, &frozen_prompt(&id, &progress));
         }
     }
     FINISHED
@@ -2652,7 +2692,7 @@ fn bash_mutates_protected(command: &str, root: &Path, active_run_dir: &Path) -> 
 /// call, failing closed if the seal breaks or the profile becomes unreadable
 /// while a run is active (REQ-0874, REQ-2388).
 fn posture_denial(event: &Value) -> Option<String> {
-    let session = event.get("session_id")?.as_str()?;
+    let session = crate::hook::session_id(event)?;
     if let Some(cwd) = event.get("cwd").and_then(Value::as_str) {
         let _ = std::env::set_current_dir(cwd);
     }
@@ -2672,7 +2712,7 @@ fn posture_denial(event: &Value) -> Option<String> {
             ));
         }
     };
-    if let Some(command) = event.pointer("/tool_input/command").and_then(Value::as_str) {
+    if let Some(command) = crate::hook::tool_command(event) {
         if !posture.amend_approved && unattended::withdraws(command) {
             return Some(
                 "meow-loop: `paw withdraw` is denied while a run is active and its posture doesn't allow amending an approved record (REQ-2406)"
@@ -2693,7 +2733,7 @@ fn posture_denial(event: &Value) -> Option<String> {
     let path = tool_file_path(event)?;
     let target = resolved(Path::new(path));
     let tree = resolved(&root);
-    for protected in [".meowpaw", ".claude"] {
+    for protected in [".meowpaw", ".claude", ".agents"] {
         if path_starts_with(&target, &tree.join(protected)) {
             return Some(format!(
                 "meow-loop: a write under {protected}/ is denied while a run is active, so the run can't change its own posture or the session's settings (REQ-3718)"
@@ -2726,7 +2766,7 @@ fn posture_denial(event: &Value) -> Option<String> {
 /// Whether the session the hook input names has an active run in the work
 /// tree the hook runs in.
 pub(crate) fn run_is_active(event: &Value) -> bool {
-    let Some(session) = event.get("session_id").and_then(Value::as_str) else {
+    let Some(session) = crate::hook::session_id(event) else {
         return false;
     };
     if let Some(cwd) = event.get("cwd").and_then(Value::as_str) {

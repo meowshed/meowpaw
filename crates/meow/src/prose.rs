@@ -161,11 +161,22 @@ pub fn main(args: &[String]) -> u8 {
     match args.first().map(String::as_str) {
         Some("check") => {
             let event = crate::hook::read_event();
+            let agy = crate::hook::is_agy(&event);
             let Some(command) = crate::hook::tool_command(&event) else {
+                crate::hook::empty_ok_for(&event);
                 return ALLOW;
             };
             let found = findings(command);
             if !found.is_empty() {
+                if agy {
+                    let body = found
+                        .iter()
+                        .map(|f| format!("{} | \"{}\" | {}", f.rule, f.span, f.fix))
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                    crate::hook::deny_for(&event, &body);
+                    return ALLOW;
+                }
                 for finding in &found {
                     eprintln!("{} | \"{}\" | {}", finding.rule, finding.span, finding.fix);
                 }
@@ -173,11 +184,24 @@ pub fn main(args: &[String]) -> u8 {
             }
             let text = published_text(command);
             if text.trim().is_empty() {
+                crate::hook::empty_ok_for(&event);
                 return ALLOW;
             }
             match judged(command, &text) {
-                Ok(agreed) if agreed.is_empty() => ALLOW,
+                Ok(agreed) if agreed.is_empty() => {
+                    crate::hook::empty_ok_for(&event);
+                    ALLOW
+                }
                 Ok(agreed) => {
+                    if agy {
+                        let body = agreed
+                            .iter()
+                            .map(|(rule, span, fix)| format!("{rule} | \"{span}\" | {fix}"))
+                            .collect::<Vec<_>>()
+                            .join("\n");
+                        crate::hook::deny_for(&event, &body);
+                        return ALLOW;
+                    }
                     for (rule, span, fix) in &agreed {
                         eprintln!("{rule} | \"{span}\" | {fix}");
                     }
@@ -186,7 +210,7 @@ pub fn main(args: &[String]) -> u8 {
                 Err(cause) => {
                     let message =
                         format!("meow-prose-gate: the judged rules were not checked: {cause}");
-                    crate::hook::system_message(&message);
+                    crate::hook::system_message_for(&event, &message);
                     ALLOW
                 }
             }

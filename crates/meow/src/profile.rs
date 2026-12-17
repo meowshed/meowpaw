@@ -736,7 +736,13 @@ pub fn reading_git() -> Command {
 
 /// The top of the working tree, or the current directory where there is none.
 pub fn repository_root() -> PathBuf {
+    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    repository_root_from(&cwd)
+}
+
+pub fn repository_root_from(dir: &Path) -> PathBuf {
     let top = reading_git()
+        .current_dir(dir)
         .args(["rev-parse", "--show-toplevel"])
         .output();
     if let Ok(done) = top {
@@ -745,7 +751,7 @@ pub fn repository_root() -> PathBuf {
             return PathBuf::from(text);
         }
     }
-    std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
+    dir.to_path_buf()
 }
 
 pub fn read(root: &Path) -> Profile {

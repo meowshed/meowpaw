@@ -33,6 +33,7 @@ struct RouteState {
     offset: u64,
     exempt: bool,
     reported: bool,
+    turn_steps: Option<u64>,
 }
 
 fn route_state_dir() -> Option<PathBuf> {
@@ -75,10 +76,15 @@ fn read_state(session_id: &str) -> Option<RouteState> {
         .get("reported")
         .and_then(toml::Value::as_bool)
         .unwrap_or(false);
+    let turn_steps = table
+        .get("turn_steps")
+        .and_then(toml::Value::as_integer)
+        .and_then(|n| u64::try_from(n).ok());
     Some(RouteState {
         offset,
         exempt,
         reported,
+        turn_steps,
     })
 }
 
@@ -92,10 +98,13 @@ fn write_state(session_id: &str, state: RouteState) {
     if std::fs::create_dir_all(parent).is_err() {
         return;
     }
-    let body = format!(
+    let mut body = format!(
         "offset = {}\nexempt = {}\nreported = {}\n",
         state.offset, state.exempt, state.reported
     );
+    if let Some(steps) = state.turn_steps {
+        body.push_str(&format!("turn_steps = {steps}\n"));
+    }
     let temp = parent.join(format!(
         ".{}.{}.tmp",
         session_hash(session_id),
@@ -114,7 +123,10 @@ fn read_stdin_json() -> Option<Value> {
 }
 
 fn is_exempt_prompt(prompt: &str) -> bool {
-    let trimmed = prompt.trim_start();
+    let mut trimmed = prompt.trim_start();
+    if let Some(rest) = trimmed.strip_prefix("<USER_REQUEST>") {
+        trimmed = rest.trim_start();
+    }
     trimmed.starts_with("/meow-flow:")
         || trimmed.starts_with("/meow-loop:")
         || trimmed.contains("<command-name>/meow-flow:")
@@ -126,18 +138,24 @@ pub(crate) fn route_prompt(_rest: &[String]) -> u8 {
     let Some(event) = read_stdin_json() else {
         return CLEAN;
     };
-    let session_id = event
-        .get("session_id")
-        .and_then(Value::as_str)
-        .unwrap_or("");
+    let session_id = crate::hook::session_id(&event).unwrap_or("");
     if session_id.is_empty() {
+        crate::hook::empty_ok_for(&event);
         return CLEAN;
     }
-    let prompt = event.get("prompt").and_then(Value::as_str).unwrap_or("");
+    let turn_steps = crate::hook::initial_num_steps(&event);
+    if let Some(steps) = turn_steps
+        && let Some(prev) = read_state(session_id)
+        && prev.turn_steps == Some(steps)
+    {
+        // Antigravity fires PreInvocation before every model call in the same
+        // user turn; keep the saved offset and reported flag untouched.
+        crate::hook::empty_ok_for(&event);
+        return CLEAN;
+    }
+    let prompt = crate::hook::prompt(&event).unwrap_or("");
     let exempt = is_exempt_prompt(prompt);
-    let offset = event
-        .get("transcript_path")
-        .and_then(Value::as_str)
+    let offset = crate::hook::transcript_path(&event)
         .filter(|p| !p.is_empty())
         .and_then(|p| std::fs::metadata(p).ok())
         .map(|m| m.len())
@@ -148,8 +166,10 @@ pub(crate) fn route_prompt(_rest: &[String]) -> u8 {
             offset,
             exempt,
             reported: false,
+            turn_steps,
         },
     );
+    crate::hook::empty_ok_for(&event);
     CLEAN
 }
 
@@ -225,6 +245,13 @@ fn human_user_prompt(entry: &Value) -> Option<String> {
     if entry.get("isMeta").and_then(Value::as_bool) == Some(true) {
         return None;
     }
+    if entry.get("type").and_then(Value::as_str) == Some("USER_INPUT") {
+        return entry
+            .get("content")
+            .and_then(Value::as_str)
+            .filter(|s| !s.trim().is_empty())
+            .map(str::to_string);
+    }
     let role = entry
         .get("message")
         .and_then(|m| m.get("role"))
@@ -261,6 +288,14 @@ fn human_user_prompt(entry: &Value) -> Option<String> {
 }
 
 fn extract_assistant_texts(entry: &Value, out: &mut Vec<String>) {
+    if entry.get("type").and_then(Value::as_str) == Some("PLANNER_RESPONSE") {
+        if let Some(s) = entry.get("content").and_then(Value::as_str)
+            && !s.is_empty()
+        {
+            out.push(s.to_string());
+        }
+        return;
+    }
     let role = entry
         .get("message")
         .and_then(|m| m.get("role"))
@@ -398,7 +433,7 @@ fn has_valid_route_report<S: AsRef<str>>(texts: &[S]) -> bool {
     has_size && has_shape && has_reason && has_ambiguous && has_override
 }
 
-fn print_deny(tool_name: &str) {
+fn print_deny(event: &Value, tool_name: &str) {
     let tool = if tool_name.is_empty() {
         "Tool call"
     } else {
@@ -407,42 +442,40 @@ fn print_deny(tool_name: &str) {
     let reason = format!(
         "paw route-guard: {tool} is blocked until you write the route report as visible assistant text with all five fields (size:, shape:, reason:, ambiguous:, override words:) per meow-flow:route. Before writing the route report, inspect the repository only with Read, Grep or Glob."
     );
-    crate::hook::deny(&reason);
+    crate::hook::deny_for(event, &reason);
 }
 
-/// `paw route-guard`: blocks Bash/Edit/Write/NotebookEdit until the turn's
-/// visible assistant text includes a complete five-field route report.
+/// `paw route-guard`: blocks Bash/Edit/Write/NotebookEdit (and Antigravity
+/// equivalents) until the turn's visible assistant text includes a complete
+/// five-field route report.
 pub(crate) fn route_guard(_rest: &[String]) -> u8 {
     let Some(event) = read_stdin_json() else {
         return CLEAN;
     };
     if std::env::var_os("MEOW_LOOP_RUN").is_some() {
+        crate::hook::empty_ok_for(&event);
         return CLEAN;
     }
     if loop_is_active(&event) {
+        crate::hook::empty_ok_for(&event);
         return CLEAN;
     }
 
-    let session_id = event
-        .get("session_id")
-        .and_then(Value::as_str)
-        .unwrap_or("");
+    let session_id = crate::hook::session_id(&event).unwrap_or("");
     let state = read_state(session_id);
     if let Some(s) = state
         && s.exempt
     {
+        crate::hook::empty_ok_for(&event);
         return CLEAN;
     }
 
-    if event
-        .get("prompt")
-        .and_then(Value::as_str)
-        .is_some_and(is_exempt_prompt)
-    {
+    if crate::hook::prompt(&event).is_some_and(is_exempt_prompt) {
+        crate::hook::empty_ok_for(&event);
         return CLEAN;
     }
 
-    let tool_name = event.get("tool_name").and_then(Value::as_str).unwrap_or("");
+    let tool_name = crate::hook::tool_name(&event).unwrap_or("");
 
     // Pi path: assistant_texts array passed directly by the extension.
     // Evaluate directly in memory rather than trusting cached `reported`, so a
@@ -455,23 +488,23 @@ pub(crate) fn route_guard(_rest: &[String]) -> u8 {
                 next.reported = true;
                 write_state(session_id, next);
             }
+            crate::hook::empty_ok_for(&event);
             return CLEAN;
         }
-        print_deny(tool_name);
+        print_deny(&event, tool_name);
         return CLEAN;
     }
 
-    // Claude Code path: bounded read of transcript_path.
-    let Some(transcript_path) = event
-        .get("transcript_path")
-        .and_then(Value::as_str)
-        .filter(|p| !p.is_empty())
+    // Claude Code & Antigravity path: bounded read of transcript_path / transcriptPath.
+    let Some(transcript_path) = crate::hook::transcript_path(&event).filter(|p| !p.is_empty())
     else {
         // Missing conversation context: abstain silently (REQ-2714).
+        crate::hook::empty_ok_for(&event);
         return CLEAN;
     };
     let path = Path::new(transcript_path);
     let Ok(meta) = std::fs::metadata(path) else {
+        crate::hook::empty_ok_for(&event);
         return CLEAN;
     };
     let file_len = meta.len();
@@ -479,10 +512,12 @@ pub(crate) fn route_guard(_rest: &[String]) -> u8 {
         && s.reported
         && file_len >= s.offset
     {
+        crate::hook::empty_ok_for(&event);
         return CLEAN;
     }
 
     let Some(jsonl) = read_bounded_transcript(path, state.map(|s| s.offset)) else {
+        crate::hook::empty_ok_for(&event);
         return CLEAN;
     };
     let (texts, transcript_exempt) = current_turn_from_transcript(&jsonl);
@@ -496,9 +531,10 @@ pub(crate) fn route_guard(_rest: &[String]) -> u8 {
             }
             write_state(session_id, next);
         }
+        crate::hook::empty_ok_for(&event);
         return CLEAN;
     }
 
-    print_deny(tool_name);
+    print_deny(&event, tool_name);
     CLEAN
 }

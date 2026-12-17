@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Andrew Vasilyev <me@retran.me>
 // SPDX-License-Identifier: Apache-2.0
 
-//! Shared hook stdin parsing and JSON response emitters (ADR-5020, REQ-5202).
+//! Shared hook stdin parsing and dual-host JSON response emitters (ADR-5020, ADR-5030, REQ-5202, REQ-5802).
 //!
-//! Centralises hook JSON envelope I/O so every hook subcommand handles stdin
-//! reading and `PreToolUse` / `UserPromptSubmit` / `Stop` / `systemMessage`
-//! output through one audited boundary.
+//! Centralises hook JSON envelope I/O so every hook subcommand supports both
+//! Claude Code snake_case payloads and Google Antigravity CLI camelCase
+//! protojson payloads through one audited boundary.
 
 #![allow(dead_code)]
 
@@ -39,9 +39,75 @@ pub(crate) fn read_event() -> Value {
     serde_json::from_slice(&buf).unwrap_or(Value::Null)
 }
 
-/// Extracts the shell command string from a `PreToolUse` Bash event.
+/// Returns `true` when `event` uses Google Antigravity CLI's camelCase protojson hook schema.
+pub(crate) fn is_agy(event: &Value) -> bool {
+    event.get("hookEventName").is_some()
+        || event.get("toolCall").is_some()
+        || event.get("conversationId").is_some()
+}
+
+/// Extracts the shell command string from a `PreToolUse` shell tool event.
 pub(crate) fn tool_command(event: &Value) -> Option<&str> {
-    event.pointer("/tool_input/command").and_then(Value::as_str)
+    event
+        .pointer("/tool_input/command")
+        .or_else(|| event.pointer("/toolCall/args/CommandLine"))
+        .and_then(Value::as_str)
+}
+
+/// Extracts the tool name from a `PreToolUse` / `PostToolUse` event.
+pub(crate) fn tool_name(event: &Value) -> Option<&str> {
+    event
+        .get("tool_name")
+        .or_else(|| event.pointer("/toolCall/name"))
+        .and_then(Value::as_str)
+}
+
+/// Extracts a target file path from a file-writing or editing tool event.
+pub(crate) fn tool_file_path(event: &Value) -> Option<&str> {
+    event
+        .pointer("/tool_input/file_path")
+        .or_else(|| event.pointer("/tool_input/notebook_path"))
+        .or_else(|| event.pointer("/tool_input/path"))
+        .or_else(|| event.pointer("/toolCall/args/Path"))
+        .or_else(|| event.pointer("/toolCall/args/TargetFile"))
+        .and_then(Value::as_str)
+}
+
+/// Extracts a named tool argument from either `tool_input` (Claude Code) or `toolCall.args` (Antigravity).
+pub(crate) fn tool_arg<'a>(event: &'a Value, claude_key: &str, agy_key: &str) -> Option<&'a Value> {
+    event
+        .get("tool_input")
+        .and_then(|v| v.get(claude_key))
+        .or_else(|| event.pointer("/toolCall/args").and_then(|v| v.get(agy_key)))
+}
+
+/// Extracts the session or conversation identifier from a hook event.
+pub(crate) fn session_id(event: &Value) -> Option<&str> {
+    event
+        .get("session_id")
+        .or_else(|| event.get("conversationId"))
+        .and_then(Value::as_str)
+}
+
+/// Extracts the transcript file path from a hook event.
+pub(crate) fn transcript_path(event: &Value) -> Option<&str> {
+    event
+        .get("transcript_path")
+        .or_else(|| event.get("transcriptPath"))
+        .and_then(Value::as_str)
+}
+
+/// Extracts the user prompt text from a `UserPromptSubmit` / `PreInvocation` event.
+pub(crate) fn prompt(event: &Value) -> Option<&str> {
+    event
+        .get("prompt")
+        .or_else(|| event.get("lastUserInput"))
+        .and_then(Value::as_str)
+}
+
+/// Extracts `initialNumSteps` from an Antigravity `PreInvocation` event.
+pub(crate) fn initial_num_steps(event: &Value) -> Option<u64> {
+    event.get("initialNumSteps").and_then(Value::as_u64)
 }
 
 /// Extracts the working directory from a hook event, falling back to `current_dir`.
@@ -52,7 +118,7 @@ pub(crate) fn cwd(event: &Value) -> PathBuf {
     }
 }
 
-/// Prints a `PreToolUse` decision (`ask` or `deny`) with `reason`.
+/// Prints a Claude Code `PreToolUse` decision (`ask` or `deny`) with `reason`.
 pub(crate) fn pre_tool_use_decision(decision: &str, reason: &str) {
     let answer = json!({
         "hookSpecificOutput": {
@@ -64,42 +130,116 @@ pub(crate) fn pre_tool_use_decision(decision: &str, reason: &str) {
     println!("{answer}");
 }
 
-/// Prints a `PreToolUse` `ask` decision with `reason`.
+/// Prints a `PreToolUse` `ask` decision for Claude Code.
 pub(crate) fn ask(reason: &str) {
     pre_tool_use_decision("ask", reason);
 }
 
-/// Prints a `PreToolUse` `deny` decision with `reason`.
+/// Prints a `PreToolUse` `ask` decision formatted for the host of `event`.
+pub(crate) fn ask_for(event: &Value, reason: &str) {
+    if is_agy(event) {
+        println!("{}", json!({ "decision": "ask", "reason": reason }));
+    } else {
+        pre_tool_use_decision("ask", reason);
+    }
+}
+
+/// Prints a `PreToolUse` confirmation decision that bypasses cached grants on Antigravity (`force_ask`).
+pub(crate) fn force_ask_for(event: &Value, reason: &str) {
+    if is_agy(event) {
+        println!("{}", json!({ "decision": "force_ask", "reason": reason }));
+    } else {
+        pre_tool_use_decision("ask", reason);
+    }
+}
+
+/// Prints a `PreToolUse` `deny` decision for Claude Code.
 pub(crate) fn deny(reason: &str) {
     pre_tool_use_decision("deny", reason);
 }
 
-/// Prints a `systemMessage` notice without blocking.
+/// Prints a `PreToolUse` `deny` decision formatted for the host of `event`.
+pub(crate) fn deny_for(event: &Value, reason: &str) {
+    if is_agy(event) {
+        println!("{}", json!({ "decision": "deny", "reason": reason }));
+    } else {
+        pre_tool_use_decision("deny", reason);
+    }
+}
+
+/// Prints a `systemMessage` notice without blocking for Claude Code.
 pub(crate) fn system_message(message: &str) {
     println!("{}", json!({ "systemMessage": message }));
 }
 
-/// Prints a `UserPromptSubmit` `additionalContext` response with a `systemMessage`.
-pub(crate) fn user_prompt_context(context: &str, message: &str) {
+/// Prints a non-blocking system message formatted for the host of `event`.
+pub(crate) fn system_message_for(event: &Value, message: &str) {
+    if is_agy(event) {
+        agy_inject_system_message(message);
+    } else {
+        system_message(message);
+    }
+}
+
+/// Prints an Antigravity `injectSteps` `systemMessage` envelope.
+pub(crate) fn agy_inject_system_message(message: &str) {
     println!(
         "{}",
         json!({
-            "hookSpecificOutput": {
-                "hookEventName": "UserPromptSubmit",
-                "additionalContext": context,
-            },
-            "systemMessage": message,
+            "injectSteps": [
+                {
+                    "systemMessage": {
+                        "systemMessage": message,
+                    }
+                }
+            ]
         })
     );
 }
 
-/// Prints a `Stop` `block` decision with `reason`.
-pub(crate) fn stop_block(reason: &str) {
-    println!(
-        "{}",
-        json!({
-            "decision": "block",
-            "reason": reason,
-        })
-    );
+/// Prints a `UserPromptSubmit` / `PreInvocation` context response formatted for the host of `event`.
+pub(crate) fn user_prompt_context_for(event: &Value, context: &str, message: &str) {
+    if is_agy(event) {
+        let combined = if message.is_empty() {
+            context.to_string()
+        } else if context.is_empty() {
+            message.to_string()
+        } else {
+            format!("{message}\n\n{context}")
+        };
+        agy_inject_system_message(&combined);
+    } else {
+        println!(
+            "{}",
+            json!({
+                "hookSpecificOutput": {
+                    "hookEventName": "UserPromptSubmit",
+                    "additionalContext": context,
+                },
+                "systemMessage": message,
+            })
+        );
+    }
+}
+
+/// Prints a `Stop` block/continue decision formatted for the host of `event`.
+pub(crate) fn stop_block_for(event: &Value, reason: &str) {
+    if is_agy(event) {
+        println!("{}", json!({ "decision": "continue", "reason": reason }));
+    } else {
+        println!(
+            "{}",
+            json!({
+                "decision": "block",
+                "reason": reason,
+            })
+        );
+    }
+}
+
+/// Prints `{}` on Antigravity when a hook allows or abstains cleanly; prints nothing on Claude Code.
+pub(crate) fn empty_ok_for(event: &Value) {
+    if is_agy(event) {
+        println!("{{}}");
+    }
 }

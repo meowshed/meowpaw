@@ -56,23 +56,41 @@ pub(super) fn postponements(record: &Record, known: &BTreeMap<String, &Doc>) -> 
 }
 
 pub(super) fn status(rest: &[String]) -> u8 {
-    let (waiting_only, brief) = match rest {
-        [] => (false, false),
-        [flag] if flag == "--waiting" => (true, false),
-        [flag] if flag == "--brief" => (false, true),
+    let (waiting_only, brief, agy_hook) = match rest {
+        [] => (false, false, false),
+        [flag] if flag == "--waiting" => (true, false, false),
+        [a, b]
+            if (a == "--waiting" && b == "--agy-hook")
+                || (a == "--agy-hook" && b == "--waiting") =>
+        {
+            (true, false, true)
+        }
+        [flag] if flag == "--brief" => (false, true, false),
         _ => {
-            eprintln!("usage: paw status [--waiting | --brief]");
+            eprintln!("usage: paw status [--waiting [--agy-hook] | --brief]");
             return USAGE;
         }
     };
     if waiting_only {
         // Run at the start of every session, so it says nothing unless
         // something waits: a repository with no record pays nothing.
-        let repository = profile::repository_root();
+        let repository = if agy_hook {
+            let event = crate::hook::read_event();
+            let dir = crate::hook::cwd(&event);
+            profile::repository_root_from(&dir)
+        } else {
+            profile::repository_root()
+        };
         let (Ok(layout), Ok(root)) = (load_layout(), record_root(&repository)) else {
+            if agy_hook {
+                println!("{{}}");
+            }
             return CLEAN;
         };
         if !root.is_dir() {
+            if agy_hook {
+                println!("{{}}");
+            }
             return CLEAN;
         }
         let record = read_record(layout, &repository, &root);
@@ -82,16 +100,25 @@ pub(super) fn status(rest: &[String]) -> u8 {
             .filter(|doc| bare(doc.value("status")) == "draft")
             .collect();
         if !drafts.is_empty() {
-            say!("Waiting for approval in this repository's record:");
+            let mut lines = vec!["Waiting for approval in this repository's record:".to_string()];
             for doc in &drafts {
                 let kind = kind_of(&record, doc);
-                say!(
+                lines.push(format!(
                     "  {} {kind}, at {}: {}",
                     bare(doc.id()),
                     gate_of(kind),
                     title(doc)
-                );
+                ));
             }
+            if agy_hook {
+                crate::hook::agy_inject_system_message(&lines.join("\n"));
+            } else {
+                for line in &lines {
+                    say!("{line}");
+                }
+            }
+        } else if agy_hook {
+            println!("{{}}");
         }
         return CLEAN;
     }
