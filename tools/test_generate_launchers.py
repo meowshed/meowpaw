@@ -344,7 +344,8 @@ class Bug1850LaunchersAndBuildUnits(unittest.TestCase):
                 rustup.chmod(0o755)
                 cargo = stubs / "cargo"
                 cargo.write_text(
-                    f'#!/bin/sh\nprintf "cargo %s\\n" "$*" >>"{log}"\n'
+                    f'#!/bin/sh\nfor a in "$@"; do [ -n "$a" ] || {{ echo "empty arg" >&2; exit 99; }}; done\n'
+                    f'printf "cargo %s\\n" "$*" >>"{log}"\n'
                     f'out="{repo}/target/full/{want_rel}"\n'
                     'mkdir -p "$(dirname "$out")"\n'
                     'printf "bin" >"$out"\n',
