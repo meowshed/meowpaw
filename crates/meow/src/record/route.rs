@@ -450,12 +450,12 @@ fn print_deny(tool_name: &str) {
 /// `paw route-guard`: blocks Bash/Edit/Write/NotebookEdit until the turn's
 /// visible assistant text includes a complete five-field route report.
 pub(crate) fn route_guard(_rest: &[String]) -> u8 {
-    if std::env::var_os("MEOW_LOOP_RUN").is_some() {
-        return CLEAN;
-    }
     let Some(event) = read_stdin_json() else {
         return CLEAN;
     };
+    if std::env::var_os("MEOW_LOOP_RUN").is_some() {
+        return CLEAN;
+    }
     if loop_is_active(&event) {
         return CLEAN;
     }
