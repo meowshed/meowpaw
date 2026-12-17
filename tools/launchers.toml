@@ -23,24 +23,6 @@ check)
   ;;
 esac
 '''
-[launcher.meow-author.pi]
-tail = '''
-@REASON@
-case "$1" in
-check)
-  echo "meow-author check: unchecked: $reason"
-  exit 3
-  ;;
-cost)
-  echo "meow-author cost: unchecked: $reason"
-  exit 3
-  ;;
-*)
-  echo "usage: meow-author check [path...] | meow-author cost" >&2
-  exit 2
-  ;;
-esac
-'''
 
 [launcher.meow-checks]
 subcommand = 'verbs'
@@ -53,19 +35,23 @@ verbs="format lint check test build"
 @REASON@
 case "$1" in
 status)
-  if [ "$2" = "--json" ]; then
-    printf '{"profile": null, "profile_state": "unknown", "error": "%s", "verbs": {' "$reason"
+  case " $* " in
+  *" --json "*)
+    reason_json=$(printf '%s' "$reason" | awk 'BEGIN { ORS = "" } { if (NR > 1) printf "\\n"; gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); gsub(/\r/, "\\r"); gsub(/\t/, "\\t"); print }')
+    printf '{"profile": null, "profile_state": "unknown", "error": "%s", "verbs": {' "$reason_json"
     sep=""
     for verb in $verbs; do
-      printf '%s"%s": {"state": "unresolved", "kind": "no interpreter", "detail": "%s"}' "$sep" "$verb" "$reason"
+      printf '%s"%s": {"state": "unresolved", "kind": "no interpreter", "detail": "%s"}' "$sep" "$verb" "$reason_json"
       sep=", "
     done
     printf '}, "ignored": []}\n'
-  else
+    ;;
+  *)
     for verb in $verbs; do
       printf '%-10s unresolved  no interpreter: %s\n' "$verb" "$reason"
     done
-  fi
+    ;;
+  esac
   exit 0
   ;;
 revision)
@@ -92,7 +78,7 @@ evidence | state | tree | local | doctor)
   exit 3
   ;;
 *)
-  echo "usage: meow-checks status [--json] | meow-checks run <verb>..." >&2
+  echo "usage: meow-checks status [--json] | run <verb>... | evidence | state | tree | local | doctor" >&2
   exit 2
   ;;
 esac
@@ -135,16 +121,13 @@ echo "paw: the record was not checked: $reason"
 exit 3
 '''
 [launcher.meow-flow.pi]
-prologue = '''
-  MEOW_LAYOUT="$here/../lib/layout.toml"
-  export MEOW_LAYOUT
-'''
 tail = '''
+@REASON@
 # At the start of a session, say nothing rather than a failure nobody asked about.
 if [ "$1" = "status" ] && [ "$2" = "--waiting" ]; then
   exit 0
 fi
-echo "paw: the record was not checked: no paw executable was found for this machine, $(uname -s 2>/dev/null) on $(uname -m 2>/dev/null); reinstall the unit, which ships one for macOS, Linux and Windows on arm64 and x86_64"
+echo "paw: the record was not checked: $reason"
 exit 3
 '''
 
@@ -158,11 +141,23 @@ comment = [
 ]
 tail = '''
 @REASON@
-# A hook that lets a call through for a missing binary lets through the call it
-# exists to stop (ADR-2710), so each guard denies and says how to install.
-cat >/dev/null 2>&1
-echo "meow-git: denied $1 because $reason, with this command in a terminal outside the session: $fix" >&2
-exit 2
+case "$1" in
+commit-guard | push-guard | irreversible-guard)
+  # A hook that lets a call through for a missing binary lets through the call it
+  # exists to stop (ADR-2710), so each guard denies and says how to install.
+  cat >/dev/null 2>&1
+  echo "meow-git: denied $1 because $reason, with this command in a terminal outside the session: $fix" >&2
+  exit 2
+  ;;
+restack)
+  echo "meow-git restack: unresolved: $reason"
+  exit 3
+  ;;
+*)
+  echo "usage: meow-git commit-guard | push-guard | irreversible-guard | restack" >&2
+  exit 2
+  ;;
+esac
 '''
 [launcher.meow-git.pi]
 comment = [
@@ -171,9 +166,22 @@ comment = [
   "person for something the pack can't check.",
 ]
 tail = '''
-cat >/dev/null 2>&1
-echo "meow-git $1: unrun (no paw executable was found for this machine, $(uname -s 2>/dev/null) on $(uname -m 2>/dev/null); reinstall the unit, which ships one for macOS, Linux and Windows on arm64 and x86_64); nothing was checked"
-exit 0
+@REASON@
+case "$1" in
+commit-guard | push-guard | irreversible-guard)
+  cat >/dev/null 2>&1
+  echo "meow-git $1: unrun ($reason); nothing was checked"
+  exit 0
+  ;;
+restack)
+  echo "meow-git restack: unresolved: $reason"
+  exit 3
+  ;;
+*)
+  echo "usage: meow-git commit-guard | push-guard | irreversible-guard | restack" >&2
+  exit 2
+  ;;
+esac
 '''
 
 [launcher.meow-github]
@@ -199,12 +207,12 @@ if [ "$1" = "history" ]; then
   exit 3
 fi
 case "$1" in
-project | sync | upgrade | retire)
+project | sync | upgrade | retire | protections)
   echo "meow-github $1: unresolved: $reason"
   exit 3
   ;;
 esac
-echo "usage: meow-github history [--wait] [<owner>/<name>] | project <decision|defect> [--check] [--wait] [<owner>/<name>] | sync <decision|defect> [--check] [--wait] [<owner>/<name>] | upgrade [--check] [--wait] [<owner>/<name>] | retire --base <rev> [--check] [--wait] [<owner>/<name>] | governance-guard | irreversible-guard" >&2
+echo "usage: meow-github history [--wait] [<owner>/<name>] | project <decision|defect> [--check] [--wait] [<owner>/<name>] | sync <decision|defect> [--check] [--wait] [<owner>/<name>] | upgrade [--check] [--wait] [<owner>/<name>] | retire --base <rev> [--check] [--wait] [<owner>/<name>] | protections [--check] [--wait] [<owner>/<name>] | governance-guard | irreversible-guard" >&2
 exit 2
 '''
 [launcher.meow-github.pi]
@@ -227,12 +235,12 @@ if [ "$1" = "history" ]; then
   exit 3
 fi
 case "$1" in
-project | sync | upgrade | retire)
+project | sync | upgrade | retire | protections)
   echo "meow-github $1: unresolved: $reason"
   exit 3
   ;;
 esac
-echo "usage: meow-github history [--wait] [<owner>/<name>] | project <decision|defect> [--check] [--wait] [<owner>/<name>] | sync <decision|defect> [--check] [--wait] [<owner>/<name>] | upgrade [--check] [--wait] [<owner>/<name>] | retire --base <rev> [--check] [--wait] [<owner>/<name>] | governance-guard | irreversible-guard" >&2
+echo "usage: meow-github history [--wait] [<owner>/<name>] | project <decision|defect> [--check] [--wait] [<owner>/<name>] | sync <decision|defect> [--check] [--wait] [<owner>/<name>] | upgrade [--check] [--wait] [<owner>/<name>] | retire --base <rev> [--check] [--wait] [<owner>/<name>] | protections [--check] [--wait] [<owner>/<name>] | governance-guard | irreversible-guard" >&2
 exit 2
 '''
 
@@ -252,9 +260,9 @@ comment = [
   "Where there is none, it reports the repository as unresolved, because a",
   "report nobody could make must never read as one that found nothing.",
 ]
-commands = 'status | bind | check'
+commands = 'status | bind | check | toolchain'
 state = 'unresolved'
-usage = 'meow-godot status | bind | check'
+usage = 'meow-godot status | bind | check | toolchain'
 
 [launcher.meow-gotask]
 subcommand = 'gotask'
@@ -346,7 +354,11 @@ guard)
   cat >/dev/null
   exit 0
   ;;
-start)
+prompt | stop)
+  cat >/dev/null
+  exit 0
+  ;;
+start | purge)
   echo "unresolved: $reason"
   exit 3
   ;;
@@ -373,9 +385,9 @@ comment = [
   "Where there is none, it reports the repository as unresolved, because a",
   "report nobody could make must never read as one that found nothing.",
 ]
-commands = 'status | bind | check | links'
+commands = 'status | bind | check | links | diagrams'
 state = 'unresolved'
-usage = 'meow-markdown status | bind | check | links [<input>...]'
+usage = 'meow-markdown status | bind | check | links [<input>...] | diagrams [<input>...]'
 
 [launcher.meow-mise]
 subcommand = 'mise'
@@ -416,8 +428,9 @@ comment = [
   "missing binary would teach people to uninstall the gate (ADR-1600).",
 ]
 tail = '''
+@REASON@
 cat >/dev/null 2>&1
-echo "meow-prose-gate $1: unrun (no paw executable was found for this machine, $(uname -s 2>/dev/null) on $(uname -m 2>/dev/null); install @meowshed/meow-core, which carries one for macOS, Linux and Windows on arm64 and x86_64); nothing was checked"
+echo "meow-prose-gate $1: unrun ($reason); nothing was checked"
 exit 0'''
 
 [launcher.meow-python]
@@ -426,9 +439,9 @@ comment = [
   "Where there is none, it reports the repository as unresolved, because a",
   "report nobody could make must never read as one that found nothing.",
 ]
-commands = 'status | bind | check'
+commands = 'status | bind | check | toolchain'
 state = 'unresolved'
-usage = 'meow-python status | bind [<directory>] | check [<directory>]'
+usage = 'meow-python status | bind [<directory>] | check [<directory>] | toolchain'
 
 [launcher.meow-rust]
 subcommand = 'rust'
@@ -490,9 +503,9 @@ comment = [
   "Where there is none, it reports the repository as unresolved, because a",
   "report nobody could make must never read as one that found nothing.",
 ]
-commands = 'status | bind | check'
+commands = 'status | bind | check | toolchain'
 state = 'unresolved'
-usage = 'meow-typescript status | bind [<directory>] | check [<directory>]'
+usage = 'meow-typescript status | bind [<directory>] | check [<directory>] | toolchain'
 
 [launcher.meow-unattended]
 subcommand = 'unattended'

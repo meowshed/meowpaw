@@ -16,6 +16,8 @@ path outside its own directory and the kernel may not name a unit.
     python3 tools/generate_launchers.py --check  # fail naming each file that differs
 """
 
+import os
+import stat
 import sys
 import tomllib
 from pathlib import Path
@@ -53,14 +55,37 @@ CLAUDE_CACHE_READ = """# The path found on an earlier run, kept under the data d
 # gives this unit (REQ-4510), so a guarded call neither probes the machine nor
 # walks the core unit's data directory again. A cache that is missing,
 # unreadable, written for another place or another PATH (the tools it probes
-# with) or naming a binary that is gone means resolve again.
-binary='' cache=''
+# with), superseded by a checkout build or a meow-root update, or naming a
+# binary that is gone means resolve again.
+binary='' cache='' beside='' core_file='' root='' core_github_source=''
+resolved_now='' cached_claude_sig='' cached_claude_ver=''
 if [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
   cache="$CLAUDE_PLUGIN_DATA/binary-@NAME@"
   if [ -r "$cache" ]; then
-    { read -r cached_here && read -r cached_path && read -r cached_binary; } <"$cache" 2>/dev/null
+    {
+      IFS= read -r cached_here &&
+        IFS= read -r cached_path &&
+        IFS= read -r cached_binary &&
+        IFS= read -r cached_beside &&
+        IFS= read -r cached_core &&
+        IFS= read -r cached_root &&
+        IFS= read -r cached_claude_sig &&
+        IFS= read -r cached_claude_ver
+    } <"$cache" 2>/dev/null
     if [ "$cached_here" = "$here" ] && [ "$cached_path" = "$PATH" ] && [ -f "$cached_binary" ]; then
-      binary=$cached_binary
+      stale=''
+      if [ -n "$cached_beside" ] && [ "$cached_binary" != "$cached_beside" ] && [ -f "$cached_beside" ]; then
+        stale=1
+      elif [ -n "$cached_core" ] && [ -r "$cached_core" ]; then
+        IFS= read -r current_root <"$cached_core" 2>/dev/null
+        [ "$current_root" = "$cached_root" ] || stale=1
+      fi
+      if [ -z "$stale" ]; then
+        binary=$cached_binary
+        beside=$cached_beside
+        core_file=$cached_core
+        root=$cached_root
+      fi
     fi
   fi
 fi
@@ -69,8 +94,22 @@ if [ -z "$binary" ]; then
 
 CLAUDE_CACHE_WRITE = """  if [ -z "$system" ] || [ -z "$cpu" ] || [ ! -f "$binary" ]; then
     binary=''
-  elif [ -n "$cache" ]; then
-    { mkdir -p "$CLAUDE_PLUGIN_DATA" && printf '%s\\n%s\\n%s\\n' "$here" "$PATH" "$binary" >"$cache"; } 2>/dev/null
+    # The core unit's own bin/, where $root points, carries no binary at all
+    # where a marketplace added with source github installed it, because that
+    # source ships none of the six platforms. Naming the install command would
+    # tell the person to run what already ran, so the reason names the cause
+    # and the marketplace that does carry one instead (REQ-5200, ADR-3080).
+    if [ -n "$root" ]; then
+      core_github_source=1
+      for target in "$root"/bin/*-*-*/; do
+        if [ -d "$target" ]; then
+          core_github_source=''
+          break
+        fi
+      done
+    fi
+  else
+    resolved_now=1
   fi
 fi
 """
@@ -81,6 +120,7 @@ CLAUDE_FIND = """  # Loaded in place from a checkout, the core unit sits beside 
   # through the core unit's data directory, which the platform documents and
   # the core unit's session start writes (REQ-4504). The unit's own build beside
   # it is the fallback.
+  root='' core_file=''
   beside="$here/../../meow-core/bin/$cpu-$system/paw$exe"
   if [ -f "$beside" ]; then
     binary=$beside
@@ -88,46 +128,74 @@ CLAUDE_FIND = """  # Loaded in place from a checkout, the core unit sits beside 
     data=${CLAUDE_PLUGIN_DATA:+${CLAUDE_PLUGIN_DATA%/*}}
     for core in "${data:-$HOME/.claude/plugins/data}"/meow-core-*/meow-root; do
       [ -f "$core" ] || continue
-      read -r root <"$core" 2>/dev/null
+      IFS= read -r root <"$core" 2>/dev/null
       if [ -n "$root" ] && [ -f "$root/bin/$cpu-$system/paw$exe" ]; then
         binary="$root/bin/$cpu-$system/paw$exe"
+        core_file=$core
         break
       fi
     done
   fi
 """
 
-CORE_PROBE = """  # The core unit's own bin/, where $root points, carries no binary at all
-  # where a marketplace added with source github installed it, because that
-  # source ships none of the six platforms. Naming the install command would
-  # tell the person to run what already ran, so the reason names the cause
-  # and the marketplace that does carry one instead (REQ-5200, ADR-3080).
-  core_github_source=''
-  if [ -n "$root" ]; then
-    core_github_source=1
-    for target in "$root"/bin/*-*-*/; do
-      [ -d "$target" ] && core_github_source=''
-    done
-  fi
-"""
-
-CLAUDE_PLATFORM = """# The platform version this unit was tested on, from its requires.toml
+CLAUDE_PLATFORM = r"""# The platform version this unit was tested on, from its requires.toml
 # (REQ-1738): on an older one the launcher stops here without running the
 # binary, because the unit's behaviour was never seen on it. The version the
-# platform reports comes from `claude --version`, which the platform's CLI
-# reference documents.
-required=$(sed -n 's/^claude_code *= *"\\([^"]*\\)".*/\\1/p' "$here/../requires.toml" 2>/dev/null)
+# platform reports comes from `claude --version`, cached under the unit's data
+# directory alongside the binary path (REQ-2716, REQ-4510).
+required='' claude_sig='' reported='' cache_dirty=''
+if [ -r "$here/../requires.toml" ]; then
+  while IFS= read -r line || [ -n "$line" ]; do
+    case $line in
+    claude_code*=*\"*\"*)
+      rest=${line#*\"}
+      required=${rest%%\"*}
+      break
+      ;;
+    esac
+  done <"$here/../requires.toml"
+fi
 if [ -n "$required" ]; then
-  reported=$(claude --version 2>/dev/null | sed 's/^\\([0-9][0-9]*\\.[0-9][0-9]*\\.[0-9][0-9]*\\).*/\\1/')
+  claude_bin=$(command -v claude 2>/dev/null || true)
+  if [ -n "$claude_bin" ]; then
+    claude_sig="$claude_bin|$(ls -l "$claude_bin" 2>/dev/null || true)"
+  fi
+  if [ -n "$claude_sig" ] && [ "$claude_sig" = "$cached_claude_sig" ] && [ -n "$cached_claude_ver" ]; then
+    reported=$cached_claude_ver
+  else
+    raw_ver=$(claude --version 2>/dev/null || true)
+    ver=${raw_ver%%[!0-9.]*}
+    case $ver in
+    [0-9]*.[0-9]*.[0-9]*)
+      o1=${ver%%.*}
+      vrest=${ver#*.}
+      o2=${vrest%%.*}
+      o3=${vrest#*.}
+      o3=${o3%%.*}
+      case "$o1$o2$o3" in
+      '' | *[!0-9]*) reported='' ;;
+      *)
+        if [ -n "$o1" ] && [ -n "$o2" ] && [ -n "$o3" ]; then
+          reported="$o1.$o2.$o3"
+          [ -n "$claude_sig" ] && cache_dirty=1
+        fi
+        ;;
+      esac
+      ;;
+    esac
+  fi
   if [ -z "$reported" ]; then
     echo "paw: the platform's version is unknown, and this unit was tested on claude $required; it runs anyway" >&2
   else
-    o1=$(printf '%s\\n' "$reported" | cut -d. -f1)
-    o2=$(printf '%s\\n' "$reported" | cut -d. -f2)
-    o3=$(printf '%s\\n' "$reported" | cut -d. -f3)
-    n1=$(printf '%s\\n' "$required" | cut -d. -f1)
-    n2=$(printf '%s\\n' "$required" | cut -d. -f2)
-    n3=$(printf '%s\\n' "$required" | cut -d. -f3)
+    o1=${reported%%.*}
+    orest=${reported#*.}
+    o2=${orest%%.*}
+    o3=${orest#*.}
+    n1=${required%%.*}
+    nrest=${required#*.}
+    n2=${nrest%%.*}
+    n3=${nrest#*.}
+    n3=${n3%%[!0-9]*}
     if [ "${o1:-0}" -lt "${n1:-0}" ] || { [ "${o1:-0}" -eq "${n1:-0}" ] && [ "${o2:-0}" -lt "${n2:-0}" ]; } ||
       { [ "${o1:-0}" -eq "${n1:-0}" ] && [ "${o2:-0}" -eq "${n2:-0}" ] && [ "${o3:-0}" -lt "${n3:-0}" ]; }; then
       echo "paw: the platform reports claude $reported, and this unit was tested on claude $required, so it stops: install claude $required or later" >&2
@@ -137,21 +205,36 @@ if [ -n "$required" ]; then
 fi
 """
 
-CLAUDE_RUN = """if [ -n "$binary" ]; then
+CLAUDE_RUN = r"""if [ -n "$binary" ]; then
+  if [ -n "$cache" ] && { [ -n "$resolved_now" ] || [ -n "$cache_dirty" ]; }; then
+    tmp_cache="$cache.tmp.$$"
+    if { mkdir -p "$CLAUDE_PLUGIN_DATA" && printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' \
+      "$here" "$PATH" "$binary" "$beside" "$core_file" "$root" "$claude_sig" "$reported" >"$tmp_cache" &&
+      mv -f "$tmp_cache" "$cache"; } 2>/dev/null; then
+      :
+    else
+      rm -f "$tmp_cache" 2>/dev/null
+    fi
+  fi
   [ -x "$binary" ] || chmod +x "$binary" 2>/dev/null
 @PROLOGUE@  exec "$binary" @SUBCOMMAND@ "$@"
 fi
 
 """
 
-PI_RUN = """if [ -n "$system" ] && [ -n "$cpu" ] && [ -f "$binary" ]; then
-  [ -x "$binary" ] || chmod +x "$binary" 2>/dev/null
-@PROLOGUE@  exec "$binary" @SUBCOMMAND@ "$@"
+PI_RUN_ENV = """# The core extension exports the shared executable path for this wrapper.
+if [ -n "${MEOWPAW_BINARY:-}" ] && [ -f "$MEOWPAW_BINARY" ]; then
+  [ -x "$MEOWPAW_BINARY" ] || chmod +x "$MEOWPAW_BINARY" 2>/dev/null
+@PROLOGUE@  exec "$MEOWPAW_BINARY" @SUBCOMMAND@ "$@"
 fi
 
-# The core extension exports the shared executable path for this wrapper.
-if [ -n "${MEOWPAW_BINARY:-}" ] && [ -x "$MEOWPAW_BINARY" ]; then
-@PROLOGUE@  exec "$MEOWPAW_BINARY" @SUBCOMMAND@ "$@"
+"""
+
+PI_RUN = """beside="$here/../../meow-core/bin/$cpu-$system/paw$exe"
+[ -n "$system" ] && [ -n "$cpu" ] && [ -f "$beside" ] && binary=$beside
+if [ -n "$system" ] && [ -n "$cpu" ] && [ -f "$binary" ]; then
+  [ -x "$binary" ] || chmod +x "$binary" 2>/dev/null
+@PROLOGUE@  exec "$binary" @SUBCOMMAND@ "$@"
 fi
 
 """
@@ -166,7 +249,7 @@ fi
 """
 REASON_PI = (
     'reason="no paw executable was found for this machine, $(uname -s 2>/dev/null) on $(uname -m 2>/dev/null); '
-    'reinstall the unit, which ships one for macOS, Linux and Windows on arm64 and x86_64"\n'
+    'install @meowshed/meow-core, which ships the shared binary for macOS, Linux and Windows on arm64 and x86_64"\n'
 )
 
 STANDARD_TAIL = """case "$1" in
@@ -223,7 +306,7 @@ def launcher(name: str, unit: dict, host: str) -> str:
     facts = host_facts(unit, host)
     comment = "\n".join("# " + line for line in facts["comment"])
     text = HEAD_TOP.replace("@COMMENT@", comment)
-    run = CLAUDE_RUN if host == "claude" else PI_RUN
+    prologue = facts.get("prologue", "")
     if host == "claude":
         probe = "".join(f"  {line}\n" if line else "\n" for line in PROBE.splitlines())
         guards = facts.get("guards")
@@ -241,14 +324,16 @@ def launcher(name: str, unit: dict, host: str) -> str:
             CLAUDE_CACHE_READ.replace("@NAME@", name)
             + probe
             + CLAUDE_FIND
-            + CORE_PROBE
             + CLAUDE_CACHE_WRITE
             + CLAUDE_PLATFORM.replace("@GUARD_STOP@", guard_stop)
+            + CLAUDE_RUN.replace("@PROLOGUE@", prologue).replace("@SUBCOMMAND@", facts["subcommand"])
         )
     else:
-        text += PROBE
-    prologue = facts.get("prologue", "")
-    text += run.replace("@PROLOGUE@", prologue).replace("@SUBCOMMAND@", facts["subcommand"])
+        text += (
+            PI_RUN_ENV.replace("@PROLOGUE@", prologue).replace("@SUBCOMMAND@", facts["subcommand"])
+            + PROBE
+            + PI_RUN.replace("@PROLOGUE@", prologue).replace("@SUBCOMMAND@", facts["subcommand"])
+        )
     reason = REASON_CLAUDE if host == "claude" else REASON_PI
     uses_fix = "$fix" in facts.get("tail", "")
     if host == "claude" and not uses_fix:
@@ -281,11 +366,14 @@ def expected(root: Path = ROOT, facts: Path = FACTS) -> dict[Path, str]:
 
 
 def differing(root: Path = ROOT, facts: Path = FACTS) -> list[Path]:
-    """The generated files whose committed text differs, or that are missing."""
+    """The generated files whose committed text or mode differs, or that are missing."""
     out = []
     for path, text in expected(root, facts).items():
         try:
             same = path.read_text(encoding="utf-8") == text
+            if same and os.name != "nt" and path.parent.name == "bin":
+                mode = stat.S_IMODE(path.stat().st_mode)
+                same = (mode & 0o755) == 0o755 and (mode & 0o002) == 0
         except OSError:
             same = False
         if not same:
@@ -294,7 +382,7 @@ def differing(root: Path = ROOT, facts: Path = FACTS) -> list[Path]:
 
 
 def main(argv: list[str]) -> int:
-    if "--check" in argv:
+    if argv == ["--check"]:
         bad = differing()
         for path in bad:
             print(f"{path.relative_to(ROOT)}: differs from what tools/generate_launchers.py writes")
@@ -302,6 +390,9 @@ def main(argv: list[str]) -> int:
             return 1
         print(f"{len(expected())} generated files equal their template")
         return 0
+    if argv:
+        print("usage: generate_launchers.py [--check]", file=sys.stderr)
+        return 2
     for path, text in expected().items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")

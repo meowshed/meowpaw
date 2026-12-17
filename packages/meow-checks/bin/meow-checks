@@ -10,6 +10,12 @@ case $0 in
 */*) here=${0%/*} ;;
 *) here=$(command -v "$0") && here=${here%/*} ;;
 esac
+# The core extension exports the shared executable path for this wrapper.
+if [ -n "${MEOWPAW_BINARY:-}" ] && [ -f "$MEOWPAW_BINARY" ]; then
+  [ -x "$MEOWPAW_BINARY" ] || chmod +x "$MEOWPAW_BINARY" 2>/dev/null
+  exec "$MEOWPAW_BINARY" verbs "$@"
+fi
+
 system='' cpu='' exe=''
 case $(uname -s 2>/dev/null) in
 Darwin) system=apple-darwin ;;
@@ -21,33 +27,34 @@ arm64 | aarch64) cpu=aarch64 ;;
 x86_64 | amd64) cpu=x86_64 ;;
 esac
 binary="$here/$cpu-$system/paw$exe"
+beside="$here/../../meow-core/bin/$cpu-$system/paw$exe"
+[ -n "$system" ] && [ -n "$cpu" ] && [ -f "$beside" ] && binary=$beside
 if [ -n "$system" ] && [ -n "$cpu" ] && [ -f "$binary" ]; then
   [ -x "$binary" ] || chmod +x "$binary" 2>/dev/null
   exec "$binary" verbs "$@"
 fi
 
-# The core extension exports the shared executable path for this wrapper.
-if [ -n "${MEOWPAW_BINARY:-}" ] && [ -x "$MEOWPAW_BINARY" ]; then
-  exec "$MEOWPAW_BINARY" verbs "$@"
-fi
-
 verbs="format lint check test build"
-reason="no paw executable was found for this machine, $(uname -s 2>/dev/null) on $(uname -m 2>/dev/null); reinstall the unit, which ships one for macOS, Linux and Windows on arm64 and x86_64"
+reason="no paw executable was found for this machine, $(uname -s 2>/dev/null) on $(uname -m 2>/dev/null); install @meowshed/meow-core, which ships the shared binary for macOS, Linux and Windows on arm64 and x86_64"
 case "$1" in
 status)
-  if [ "$2" = "--json" ]; then
-    printf '{"profile": null, "profile_state": "unknown", "error": "%s", "verbs": {' "$reason"
+  case " $* " in
+  *" --json "*)
+    reason_json=$(printf '%s' "$reason" | awk 'BEGIN { ORS = "" } { if (NR > 1) printf "\\n"; gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); gsub(/\r/, "\\r"); gsub(/\t/, "\\t"); print }')
+    printf '{"profile": null, "profile_state": "unknown", "error": "%s", "verbs": {' "$reason_json"
     sep=""
     for verb in $verbs; do
-      printf '%s"%s": {"state": "unresolved", "kind": "no interpreter", "detail": "%s"}' "$sep" "$verb" "$reason"
+      printf '%s"%s": {"state": "unresolved", "kind": "no interpreter", "detail": "%s"}' "$sep" "$verb" "$reason_json"
       sep=", "
     done
     printf '}, "ignored": []}\n'
-  else
+    ;;
+  *)
     for verb in $verbs; do
       printf '%-10s unresolved  no interpreter: %s\n' "$verb" "$reason"
     done
-  fi
+    ;;
+  esac
   exit 0
   ;;
 revision)
@@ -74,7 +81,7 @@ evidence | state | tree | local | doctor)
   exit 3
   ;;
 *)
-  echo "usage: meow-checks status [--json] | meow-checks run <verb>..." >&2
+  echo "usage: meow-checks status [--json] | run <verb>... | evidence | state | tree | local | doctor" >&2
   exit 2
   ;;
 esac

@@ -10,6 +10,24 @@ case $0 in
 */*) here=${0%/*} ;;
 *) here=$(command -v "$0") && here=${here%/*} ;;
 esac
+# The core extension exports the shared executable path for this wrapper.
+if [ -n "${MEOWPAW_BINARY:-}" ] && [ -f "$MEOWPAW_BINARY" ]; then
+  [ -x "$MEOWPAW_BINARY" ] || chmod +x "$MEOWPAW_BINARY" 2>/dev/null
+  # The binary may sit in another unit, so it is told where this unit's
+  # layout is. A layout the caller named wins.
+  if [ -z "$MEOW_LAYOUT" ]; then
+    MEOW_LAYOUT="$here/../lib/layout.toml"
+    export MEOW_LAYOUT
+  fi
+  # The run's hooks load this unit, whose directory the binary can't derive
+  # from its own path where it ships in another unit.
+  if [ -z "$MEOW_LOOP_UNIT" ]; then
+    MEOW_LOOP_UNIT=$(cd "$here/.." 2>/dev/null && pwd -P)
+    export MEOW_LOOP_UNIT
+  fi
+  exec "$MEOWPAW_BINARY" loop "$@"
+fi
+
 system='' cpu='' exe=''
 case $(uname -s 2>/dev/null) in
 Darwin) system=apple-darwin ;;
@@ -21,6 +39,8 @@ arm64 | aarch64) cpu=aarch64 ;;
 x86_64 | amd64) cpu=x86_64 ;;
 esac
 binary="$here/$cpu-$system/paw$exe"
+beside="$here/../../meow-core/bin/$cpu-$system/paw$exe"
+[ -n "$system" ] && [ -n "$cpu" ] && [ -f "$beside" ] && binary=$beside
 if [ -n "$system" ] && [ -n "$cpu" ] && [ -f "$binary" ]; then
   [ -x "$binary" ] || chmod +x "$binary" 2>/dev/null
   # The binary may sit in another unit, so it is told where this unit's
@@ -38,24 +58,7 @@ if [ -n "$system" ] && [ -n "$cpu" ] && [ -f "$binary" ]; then
   exec "$binary" loop "$@"
 fi
 
-# The core extension exports the shared executable path for this wrapper.
-if [ -n "${MEOWPAW_BINARY:-}" ] && [ -x "$MEOWPAW_BINARY" ]; then
-  # The binary may sit in another unit, so it is told where this unit's
-  # layout is. A layout the caller named wins.
-  if [ -z "$MEOW_LAYOUT" ]; then
-    MEOW_LAYOUT="$here/../lib/layout.toml"
-    export MEOW_LAYOUT
-  fi
-  # The run's hooks load this unit, whose directory the binary can't derive
-  # from its own path where it ships in another unit.
-  if [ -z "$MEOW_LOOP_UNIT" ]; then
-    MEOW_LOOP_UNIT=$(cd "$here/.." 2>/dev/null && pwd -P)
-    export MEOW_LOOP_UNIT
-  fi
-  exec "$MEOWPAW_BINARY" loop "$@"
-fi
-
-reason="no paw executable was found for this machine, $(uname -s 2>/dev/null) on $(uname -m 2>/dev/null); reinstall the unit, which ships one for macOS, Linux and Windows on arm64 and x86_64"
+reason="no paw executable was found for this machine, $(uname -s 2>/dev/null) on $(uname -m 2>/dev/null); install @meowshed/meow-core, which ships the shared binary for macOS, Linux and Windows on arm64 and x86_64"
 case "$1" in
 guard)
   # The hook runs on every Bash command, Edit and Write, and a hook that
@@ -64,7 +67,11 @@ guard)
   cat >/dev/null
   exit 0
   ;;
-start)
+prompt | stop)
+  cat >/dev/null
+  exit 0
+  ;;
+start | purge)
   echo "unresolved: $reason"
   exit 3
   ;;
