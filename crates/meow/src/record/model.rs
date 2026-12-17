@@ -993,6 +993,120 @@ pub(super) fn bare(value: &str) -> &str {
     value.trim_matches('"').trim_matches('\'')
 }
 
+/// Parses a requirement's `tests` field into its entries (`<path>` or
+/// `<path>#<test-name>`), preserving `#` inside entries while stripping
+/// trailing YAML comments (` #...`) outside quotes (ADR-5040, REQ-4304).
+pub(super) fn parse_test_entries(raw: &str) -> Result<Vec<String>, String> {
+    let mut quote: Option<char> = None;
+    let mut prev_ws = false;
+    let mut cut = raw.len();
+    for (idx, ch) in raw.char_indices() {
+        match quote {
+            Some(q) if ch == q => {
+                quote = None;
+                prev_ws = false;
+            }
+            Some(_) => {}
+            None => {
+                if ch == '"' || ch == '\'' {
+                    quote = Some(ch);
+                    prev_ws = false;
+                } else if ch == '#' && prev_ws {
+                    cut = idx;
+                    break;
+                } else {
+                    prev_ws = ch.is_whitespace();
+                }
+            }
+        }
+    }
+    let cleaned = raw[..cut].trim();
+    if cleaned.is_empty() {
+        return Ok(Vec::new());
+    }
+    let unquote = |s: &str| -> String {
+        let t = s.trim();
+        if t.len() >= 2
+            && ((t.starts_with('"') && t.ends_with('"'))
+                || (t.starts_with('\'') && t.ends_with('\'')))
+        {
+            t[1..t.len() - 1].trim().to_string()
+        } else {
+            t.to_string()
+        }
+    };
+    if let Some(rest) = cleaned.strip_prefix('[') {
+        let Some(inner) = rest.strip_suffix(']') else {
+            return Err("malformed tests list: missing closing `]`".to_string());
+        };
+        let inner = inner.trim();
+        if inner.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut items = Vec::new();
+        let mut cur = String::new();
+        let mut q: Option<char> = None;
+        for ch in inner.chars() {
+            match q {
+                Some(qc) => {
+                    if ch == qc {
+                        q = None;
+                    }
+                    cur.push(ch);
+                }
+                None if ch == '"' || ch == '\'' => {
+                    q = Some(ch);
+                    cur.push(ch);
+                }
+                None if ch == ',' => {
+                    items.push(std::mem::take(&mut cur));
+                }
+                None => cur.push(ch),
+            }
+        }
+        if q.is_some() {
+            return Err("malformed tests list: unterminated quote".to_string());
+        }
+        // Allow a single trailing comma (e.g. Prettier multi-line list).
+        if !cur.trim().is_empty() {
+            items.push(cur);
+        }
+        let mut out = Vec::with_capacity(items.len());
+        for raw_item in items {
+            let item = unquote(&raw_item);
+            if item.is_empty() {
+                return Err("tests list contains an empty entry".to_string());
+            }
+            out.push(item);
+        }
+        return Ok(out);
+    }
+    if cleaned.starts_with("- ") {
+        let mut out = Vec::new();
+        for part in cleaned.split(" - ") {
+            let part = part.strip_prefix("- ").unwrap_or(part);
+            let item = unquote(part);
+            if item.is_empty() {
+                return Err("tests list contains an empty entry".to_string());
+            }
+            out.push(item);
+        }
+        return Ok(out);
+    }
+    let single = unquote(cleaned);
+    if single.is_empty() {
+        Ok(Vec::new())
+    } else {
+        Ok(vec![single])
+    }
+}
+
+/// The parsed `tests` entries of `doc`, or `None` when the field is absent.
+pub(super) fn test_links(doc: &Doc) -> Option<Vec<String>> {
+    let field = doc.field("tests")?;
+    Some(parse_test_entries(&field.value).unwrap_or_default())
+}
+
 /// Identifier to the document that carries it, first one wins.
 pub(super) fn known(record: &Record) -> BTreeMap<String, &Doc> {
     let mut out = BTreeMap::new();

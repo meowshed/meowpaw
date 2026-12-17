@@ -528,6 +528,7 @@ fn the_requirements_view_groups_by_topic_and_opens_each() {
 #[test]
 fn the_requirements_view_shows_linked_test_counts_and_tests_section() {
     let dir = fixture("requirements-tests");
+    let _ = std::fs::remove_dir_all(dir.0.join("project/adrs"));
     std::fs::create_dir_all(dir.0.join("tests")).unwrap();
     std::fs::write(dir.0.join("tests/suite.txt"), "case_alpha\n").unwrap();
     std::fs::write(

@@ -108,13 +108,13 @@ prefix = "REQ"
 dir = "requirements"
 group = "requirements"
 fields = ["topic", "class", "verification"]
-optional_fields = ["elaborates", "imposed", "replaces", "verifier"]
+optional_fields = ["elaborates", "imposed", "replaces", "verifier", "tests"]
 statuses = ["draft", "approved", "withdrawn", "rejected", "superseded"]
 forbidden_fields = ["priority", "owner", "difficulty"]
 # The ground rule is a draft rule, so a requirement approved before it keeps
 # the rules it was approved under.
 draft_rules = ["judgement-verifier", "one-obligation", "stands-alone", "no-negated-requirement", "names-ground"]
-rules = ["prompted-by-defect", "verification-kind", "withdrawn-names-record", "replaced-gone"]
+rules = ["prompted-by-defect", "verification-kind", "withdrawn-names-record", "replaced-gone", "tests-exist"]
 
 [[kind]]
 name = "decision"

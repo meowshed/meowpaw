@@ -359,6 +359,11 @@ The bound sits above the slowest suite, 162 seconds, and below every duration me
 - revised: 2026-12-17
 - verification: static
 - elaborates: SPC-1070
+- tests:
+  [
+  crates/meow/tests/record_tests_link.rs#valid_tests_links_pass_check_relations_and_stands_alone,
+  crates/meow/tests/record_tests_link.rs#layout_template_and_skills_declare_tests_field_neutrally,
+  ]
 
 The record layout MUST allow an optional language-neutral `tests` field on requirements holding one or more repository-relative paths (`<path>` or `<path>#<test-name>`) without conflicting with retired `checked-at` or relation fields.
 
@@ -371,6 +376,11 @@ Explicit test references connect a requirement directly to the test files, fixtu
 - revised: 2026-12-17
 - verification: behavioural
 - elaborates: SPC-1070
+- tests:
+  [
+  crates/meow/tests/record_tests_link.rs#valid_tests_links_pass_check_relations_and_stands_alone,
+  crates/meow/tests/record_tests_link.rs#invalid_tests_links_fail_check,
+  ]
 
 `paw check` MUST reject an empty `tests` list, a `tests` field on a requirement whose `verification` is `judgement`, a malformed or out-of-repository path, a missing path, or a `#<test-name>` whose target is not a UTF-8 file containing `<test-name>`.
 
@@ -383,6 +393,10 @@ Mechanical validation ensures deleted, moved or renamed tests surface as record 
 - revised: 2026-12-17
 - verification: behavioural
 - elaborates: SPC-1070
+- tests:
+  [
+  crates/meow/tests/record_tests_link.rs#frozen_allows_only_tests_and_revised_changes_on_approved_req,
+  ]
 
 `paw check frozen` MUST allow adding, updating or removing only the `tests` and `revised` fields of an approved requirement without invalidating its approval while continuing to report any change to its statement, status or other fields.
 
@@ -395,6 +409,10 @@ Test paths and case names change during implementation and refactoring after a r
 - revised: 2026-12-17
 - verification: behavioural
 - elaborates: SPC-1100
+- tests:
+  [
+  crates/meow/tests/record_tests_link.rs#show_and_status_display_linked_tests_and_counts,
+  ]
 
 `paw show` and `paw status` MUST surface linked requirement tests, with `paw show` printing a `Tests` section on requirements carrying `tests` and `paw status` reporting how many closed non-judgement requirements carry linked `tests` and how many lack them.
 
@@ -407,6 +425,10 @@ Surfacing test links in `show` and `status` lets a reader jump straight from a r
 - revised: 2026-12-17
 - verification: behavioural
 - elaborates: SPC-1400
+- tests:
+  [
+  crates/meow/tests/dash_terminal.rs#the_requirements_view_shows_linked_test_counts_and_tests_section,
+  ]
 
 `paw dash requirements` MUST show per-topic linked-test counts for closed non-judgement requirements alongside topic status counts and show a requirement's `Tests` section when opened.
 
@@ -419,6 +441,10 @@ Consistent traceability counts across the terminal view and CLI avoid drift betw
 - revised: 2026-12-17
 - verification: static
 - elaborates: SPC-1090
+- tests:
+  [
+  crates/meow/tests/record_tests_link.rs#layout_template_and_skills_declare_tests_field_neutrally,
+  ]
 
 The `implement` and `review` method skills MUST instruct agents to record verifying tests in `tests` on closed non-judgement requirements and verify those links during review using language-neutral terms across all hosts.
 

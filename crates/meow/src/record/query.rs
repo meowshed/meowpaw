@@ -236,6 +236,24 @@ pub(super) fn status(rest: &[String]) -> u8 {
     } else {
         say!("  {} in force: {}", in_force.len(), parts.join(", "));
         verification_share(&in_force);
+        let closed_mechanical: Vec<&&Doc> = in_force
+            .iter()
+            .filter(|r| {
+                bare(r.value("verification")) != "judgement"
+                    && state_of(&record, bare(r.id())) == "closed"
+            })
+            .collect();
+        if !closed_mechanical.is_empty() {
+            let linked = closed_mechanical
+                .iter()
+                .filter(|r| test_links(r).is_some_and(|t| !t.is_empty()))
+                .count();
+            let without = closed_mechanical.len() - linked;
+            say!(
+                "  tests linked: {linked} of {} closed requirements ({without} without linked tests)",
+                closed_mechanical.len()
+            );
+        }
     }
     say!();
     say!("Postponed");
@@ -596,6 +614,15 @@ pub(crate) fn show_lines(record: &Record, repository: &Path, id: &str) -> (Vec<S
                     let done = if *mark == 'x' { "done" } else { "open" };
                     out!("  {name} {done}");
                 }
+            }
+        }
+        if let Some(tests) = test_links(doc)
+            && !tests.is_empty()
+        {
+            out!();
+            out!("Tests");
+            for entry in tests {
+                out!("  {entry}");
             }
         }
     }
