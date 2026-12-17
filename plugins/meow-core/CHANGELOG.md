@@ -1,5 +1,10 @@
 # meow-core
 
+## 0.13.0
+
+- Ships the shared `paw` executable with on-demand `paw index`, live terminal views (`paw dash`), optional requirement `tests` links and verification, and `--format agy` hook output for Google Antigravity CLI.
+- Hardens launcher cache validation, fallback resolution, path handling, and Pi package installation on Windows.
+
 ## 0.12.0
 
 - Its shared executable reads requirements grouped one file per topic, and gains `paw reset`, which writes a reset's mapping and deletes what the mapping doesn't keep, and `paw upgrade`, which moves requirements held one to a file into their topic files. Every unit that runs the executable needs this release to use them.

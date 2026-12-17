@@ -1,5 +1,13 @@
 # meow-flow
 
+## 0.56.0
+
+- Adds optional language-neutral `tests` links on requirements, verified by `paw check` (`tests-exist`), allowed on approved requirements by `paw check frozen`, and displayed in `paw show`, `paw status` and `paw dash requirements`.
+- Computes record indexes on demand through `paw index` instead of committing generated `README.md` index files.
+- Adds live terminal views through `paw dash attention`, `paw dash chain` and `paw dash requirements`.
+- Allows declaring each record kind's use and directories individually under `[record.<kind>]`, and lets `/meow-flow:reset` run without an authorising decision and clean up `reset.md` once merged.
+- Hardens the route guard, launcher cache resolution, and Pi and Antigravity parity.
+
 ## 0.55.1
 
 - A research record is indexed by `research/README.md`, so the first research written after a reset has an index to join (BUG-1780).

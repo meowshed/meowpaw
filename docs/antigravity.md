@@ -4,16 +4,16 @@ answers: how to install the native Antigravity plugins, how hooks and rules map 
 kind: reference
 describes:
   [
-    meow-core@0.12.0,
-    meow-git@0.7.2,
-    meow-github@0.19.0,
-    meow-flow@0.55.1,
-    meow-loop@0.18.3,
-    meow-unattended@0.7.2,
-    meow-prose-gate@0.8.2,
-    meow-prose@0.9.0,
-    meow-scm@0.9.2,
-    meow-checks@0.15.2,
+    meow-core@0.13.0,
+    meow-git@0.7.3,
+    meow-github@0.19.1,
+    meow-flow@0.56.0,
+    meow-loop@0.19.0,
+    meow-unattended@0.7.3,
+    meow-prose-gate@0.8.3,
+    meow-prose@0.9.1,
+    meow-scm@0.9.3,
+    meow-checks@0.15.3,
   ]
 ---
 

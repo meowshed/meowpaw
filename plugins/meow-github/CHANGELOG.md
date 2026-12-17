@@ -1,5 +1,10 @@
 # meow-github
 
+## 0.19.1
+
+- Resolves decisions and defects from the directories declared in `.meowpaw/profile.toml` instead of fixed paths.
+- Unifies guard shell parsing to close hook bypasses and refreshes launchers and the shared executable.
+
 ## 0.19.0
 
 - `meow-github retire --base <rev>` closes as not planned the open issue of each decision and defect deleted since `<rev>`.

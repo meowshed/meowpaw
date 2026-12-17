@@ -1,5 +1,9 @@
 # meow-prose
 
+## 0.9.1
+
+- Updates prose skill references and Pi packaging.
+
 ## 0.9.0
 
 - The writing standard loses the epic and task record types, and a decision and a defect carry their plan.

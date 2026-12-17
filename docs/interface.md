@@ -2,7 +2,7 @@
 reader: someone changing the harness or writing against it
 answers: what the harness's public interface is, and what a change to it breaks
 kind: reference
-describes: [meow-core@0.12.0]
+describes: [meow-core@0.13.0]
 ---
 
 # The public interface

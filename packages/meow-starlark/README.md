@@ -2,7 +2,7 @@
 reader: someone installing or running meow-starlark on Pi
 answers: what meow-starlark provides, what it adds to a session and how to install it
 kind: reference
-describes: [@meowshed/meow-starlark@0.2.2]
+describes: [@meowshed/meow-starlark@0.2.3]
 ---
 
 # @meowshed/meow-starlark

@@ -1,5 +1,11 @@
 # meow-loop
 
+## 0.19.0
+
+- Adds session locking, ledger sealing and stricter hook guards for long-running unattended loops.
+- Synchronises the shipped record layout with `meow-flow` (`paw index` and requirement `tests` links).
+- Updates launchers and Pi and Antigravity packaging with the refreshed shared executable.
+
 ## 0.18.3
 
 - Its copy of the record's layout indexes research by `research/README.md`, as meow-flow's does.
