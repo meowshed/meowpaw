@@ -1,5 +1,9 @@
 # meow-prose-gate
 
+## 0.8.3
+
+- Unifies guard shell parsing to close hook bypasses and refreshes launchers and the shared executable.
+
 ## 0.8.2
 
 - Its launcher runs the shared executable, which now reads grouped requirements and runs `paw reset`; the unit itself is unchanged.

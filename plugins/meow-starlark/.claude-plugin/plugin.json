@@ -1,6 +1,6 @@
 {
   "name": "meow-starlark",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Detects Bazel and Buck workspaces from what git tracks, names the build system that evaluates the Starlark before it binds anything, prints a stages table bound from the buildifier configuration and the workspace file the repository committed with Bazel's symlinks switched off, reports a stage that passes whatever buildifier finds, rewrites files or leaves output in the working tree, writing no file, and carries what a reviewer of Starlark checks that no command reports.",
   "author": {
     "name": "Andrew Vasilyev",
@@ -9,6 +9,15 @@
   "homepage": "https://github.com/meowshed/meowpaw/blob/main/plugins/meow-starlark/README.md",
   "repository": "https://github.com/meowshed/meowpaw",
   "license": "Apache-2.0",
-  "keywords": ["starlark", "bazel", "buck", "language", "stages", "meowpaw"],
-  "dependencies": ["meow-core"]
+  "keywords": [
+    "starlark",
+    "bazel",
+    "buck",
+    "language",
+    "stages",
+    "meowpaw"
+  ],
+  "dependencies": [
+    "meow-core"
+  ]
 }

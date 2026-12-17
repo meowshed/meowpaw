@@ -1,5 +1,9 @@
 # meow-author
 
+## 0.10.3
+
+- Fixes authoring checks and refreshes launchers, Pi packaging and the shared executable.
+
 ## 0.10.2
 
 - Its launcher runs the shared executable, which now reads grouped requirements and runs `paw reset`; the unit itself is unchanged.

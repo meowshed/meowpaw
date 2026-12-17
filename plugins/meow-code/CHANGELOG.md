@@ -1,5 +1,9 @@
 # meow-code
 
+## 0.5.1
+
+- Updates coding skill references and Pi packaging.
+
 ## 0.5.0
 
 - Its launcher runs the shared executable, which now reads the record ADR-3090 describes; the unit itself is unchanged. This release retires epics and tasks. Before using it, run `paw upgrade` to preview and `paw upgrade --write` on a branch: `paw` refuses a record holding `tasks/` or `epics/` until then.

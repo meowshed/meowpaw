@@ -1,6 +1,6 @@
 {
   "name": "meow-core",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "Shapes every reply Antigravity makes to you: the action first, a failure as cause, location and fix, and no preamble, recap or offer of further help. It replaces your own output style while it is enabled.",
   "author": {
     "name": "Andrew Vasilyev",

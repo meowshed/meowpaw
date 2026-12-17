@@ -1,5 +1,9 @@
 # meow-checks
 
+## 0.15.3
+
+- Refreshes launchers, cache resolution, Pi packaging and the shared executable.
+
 ## 0.15.2
 
 - Its launcher runs the shared executable, which now reads grouped requirements and runs `paw reset`; the unit itself is unchanged.

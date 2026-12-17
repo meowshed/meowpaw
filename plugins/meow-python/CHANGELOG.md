@@ -1,5 +1,9 @@
 # meow-python
 
+## 0.2.3
+
+- Fixes pack checks and refreshes launchers, cache resolution, Pi packaging and the shared executable.
+
 ## 0.2.2
 
 - Its launcher runs the shared executable, which now reads grouped requirements and runs `paw reset`; the unit itself is unchanged.
