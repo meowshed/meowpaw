@@ -168,6 +168,62 @@ class Release(unittest.TestCase):
         self.assertIn("CHANGELOG.md", workflow)
         self.assertNotIn("generate-notes", workflow)
 
+    def test_meow_core_with_no_tracked_bin_still_ships_the_binary(self):
+        """BUG-1860, REQ-3192, REQ-4500: meow-core ships paw under gitignored platform paths, so crate changes hold it."""
+        repo = self.repo()
+        repo.write("plugins/meow-core/.claude-plugin/plugin.json", json.dumps({"name": "meow-core", "version": "0.3.0"}))
+        repo.write("plugins/meow-core/CHANGELOG.md", "# meow-core\n\n## 0.3.0\n\nInitial.\n")
+        repo.save("chore: add core")
+        repo.git("tag", "meow-core-v0.3.0")
+        repo.write("crates/meow/src/main.rs", "fn main() { /* break */ }\n")
+        repo.save("feat!: break the native tool")
+        repo.bump("meow-core", "0.3.1")
+        repo.bump("meow-a", "0.3.1")
+        repo.save("chore: release")
+        flagged = [p.split(":")[0] for p in check_release.check(repo.root)]
+        self.assertIn("meow-core", flagged)
+
+    def test_a_change_under_packages_since_the_tag_is_refused(self):
+        """BUG-1860, REQ-2996, REQ-1492: a tracked change in a unit's Pi package requires a new version."""
+        repo = self.repo()
+        repo.write("packages/meow-b/package.json", json.dumps({"name": "@meowshed/meow-b", "version": "0.3.0"}))
+        repo.write("packages/meow-b/extensions/b.ts", "export default function() {}\n")
+        repo.save("chore: add pi package")
+        repo.git("tag", "-f", "meow-b-v0.3.0")
+        repo.write("packages/meow-b/extensions/b.ts", "export default function() { return 1; }\n")
+        repo.save("fix: change pi extension without bumping")
+        problems = check_release.check(repo.root)
+        self.assertEqual([p.split(":")[0] for p in problems], ["meow-b"], problems)
+
+    def test_a_package_version_disagreeing_with_plugin_version_is_refused(self):
+        """BUG-1860, REQ-4614, REQ-1492: plugin.json and package.json must carry the same version."""
+        repo = self.repo()
+        repo.write("packages/meow-b/package.json", json.dumps({"name": "@meowshed/meow-b", "version": "0.3.0"}))
+        repo.save("chore: add pi package")
+        repo.git("tag", "-f", "meow-b-v0.3.0")
+        repo.bump("meow-b", "0.3.1")
+        repo.save("chore: bump plugin only")
+        problems = check_release.check(repo.root)
+        self.assertTrue(any("meow-b" in p and "package.json" in p for p in problems), problems)
+
+    def test_a_version_downgrade_is_refused(self):
+        """BUG-1860, REQ-2996: a unit's version never moves below its last released tag."""
+        repo = self.repo()
+        repo.bump("meow-b", "0.2.9")
+        repo.save("chore: downgrade version")
+        problems = check_release.check(repo.root)
+        self.assertEqual([p.split(":")[0] for p in problems], ["meow-b"], problems)
+        self.assertIn("lower", problems[0])
+
+    def test_a_prerelease_changelog_heading_does_not_satisfy_the_release_version(self):
+        """BUG-1860, REQ-3002: `## 0.4.0-beta` is not a section for `0.4.0`."""
+        repo = self.repo()
+        repo.write("plugins/meow-b/.claude-plugin/plugin.json", json.dumps({"name": "meow-b", "version": "0.4.0"}))
+        repo.write("plugins/meow-b/CHANGELOG.md", "# meow-b\n\n## 0.4.0-beta\n\nBeta notes.\n")
+        repo.save("chore: release with prerelease heading")
+        problems = check_release.check(repo.root)
+        self.assertEqual([p.split(":")[0] for p in problems], ["meow-b"], problems)
+
 
 if __name__ == "__main__":
     unittest.main()

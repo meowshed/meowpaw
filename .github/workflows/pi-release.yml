@@ -39,26 +39,60 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The release check reads every unit's tags and the commits since.
+          fetch-depth: 0
       - name: Resolve what to release
         run: |
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            case "$GITHUB_REF_NAME" in
+              *-pi-v*)
+                unit=${GITHUB_REF_NAME%-pi-v*}
+                tag_version=${GITHUB_REF_NAME#"$unit"-pi-v}
+                ;;
+              *-v*)
+                unit=${GITHUB_REF_NAME%-v*}
+                tag_version=${GITHUB_REF_NAME#"$unit"-v}
+                ;;
+              *)
+                echo "::error::unexpected tag name $GITHUB_REF_NAME"
+                exit 1
+                ;;
+            esac
+            manifest="packages/$unit/package.json"
+            if [ ! -f "$manifest" ]; then
+              echo "::error::tag $GITHUB_REF_NAME names no Pi package under $manifest"
+              exit 1
+            fi
+            pkg_version=$(jq -r .version "$manifest")
+            if [ "$tag_version" != "$pkg_version" ]; then
+              echo "::error::tag $GITHUB_REF_NAME version ($tag_version) differs from $manifest ($pkg_version)"
+              exit 1
+            fi
             echo "publish=true" >> "$GITHUB_ENV"
-            echo "unit=${GITHUB_REF_NAME%-v*}" >> "$GITHUB_ENV"
+            echo "unit=$unit" >> "$GITHUB_ENV"
           fi
+      - name: Refuse a breaking change the version doesn't show
+        run: python3 tools/check_release.py
       - name: Find the latest Rust Tool run on the trunk
         run: |
-          run_id=$(gh run list --workflow rust-tool.yml --status success --limit 30 \
-            --json databaseId,headBranch \
-            --jq '[.[] | select(.headBranch == "main")][0].databaseId')
+          run_id=$(gh run list --workflow rust-tool.yml --branch main --status success --limit 10 \
+            --json databaseId --jq '.[0].databaseId // empty')
           if [ -z "$run_id" ]; then
             echo "::error::no successful Rust Tool run on main; run the Rust Tool workflow first"
+            exit 1
+          fi
+          unexpired=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts" \
+            --jq '[.artifacts[] | select(.expired == false and (.name | startswith("full-")))] | length')
+          if [ "${unexpired:-0}" -eq 0 ]; then
+            echo "::error::Rust Tool run $run_id has expired full-* artifacts; re-run the Rust Tool workflow on main"
             exit 1
           fi
           echo "rust_run_id=$run_id" >> "$GITHUB_ENV"
         env:
           GH_TOKEN: ${{ github.token }}
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: full-*
           path: bin-full
@@ -84,7 +118,7 @@ jobs:
             fi
           done
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "26"
           registry-url: https://registry.npmjs.org
@@ -96,6 +130,9 @@ jobs:
         # package must name this workflow as its trusted publisher.
         run: |
           unpublished=""
+          log=$(mktemp)
+          trap 'rm -f "$log"' EXIT
+          mkdir -p dist
           for pkg in packages/meow-*/; do
             short=$(basename "$pkg")
             if [ -n "$unit" ] && [ "$short" != "$unit" ]; then continue; fi
@@ -103,6 +140,7 @@ jobs:
             version=$(jq -r .version "$pkg/package.json")
             if npm view "$name@$version" version >/dev/null 2>&1; then
               echo "$name@$version is already published"
+              echo "$name@$version" >> dist/published
               continue
             fi
             # The registry's CDN lags a version it just published, so the
@@ -111,18 +149,20 @@ jobs:
             # npm's status decides, and no pipe stands between it and the
             # step, because a pipeline's status is its last command's and a
             # failed publish would read as passed (BUG-1590).
-            if (cd "$pkg" && npm publish --provenance --access public) > /tmp/publish.log 2>&1; then
+            if (cd "$pkg" && npm publish --provenance --access public) > "$log" 2>&1; then
               echo "$name@$version published"
-            elif grep -q 'cannot publish over the previously published' /tmp/publish.log; then
-              cat /tmp/publish.log
+              echo "$name@$version" >> dist/published
+            elif grep -q 'cannot publish over the previously published' "$log"; then
+              cat "$log"
               echo "$name@$version was published just now"
-            elif grep -q 'E404' /tmp/publish.log; then
+              echo "$name@$version" >> dist/published
+            elif grep -q 'E404' "$log"; then
               # Trusted publishing needs the package to exist before it can
               # name this workflow, so a package's first version is published
               # by hand, and npm answers 404 until the package names it. The
               # rest still go out, and the step fails at the end naming each
               # package left over.
-              cat /tmp/publish.log
+              cat "$log"
               if npm view "$name" name >/dev/null 2>&1; then
                 echo "::error::$name names no trusted publisher; run: npm trust github $name --file pi-release.yml --repo meowshed/meowpaw --allow-publish"
               else
@@ -130,7 +170,7 @@ jobs:
               fi
               unpublished="$unpublished $name"
             else
-              cat /tmp/publish.log
+              cat "$log"
               exit 1
             fi
           done
@@ -141,7 +181,7 @@ jobs:
 
       - name: Pack the GitHub release archives
         run: |
-          mkdir dist
+          mkdir -p dist
           dist=$(pwd)/dist
           printf '| Package | Version | npm | Archive | Bytes | SHA-256 |\n' > dist/notes.md
           printf '| ------- | ------- | --- | ------- | ----- | ------- |\n' >> dist/notes.md
@@ -155,22 +195,27 @@ jobs:
 
             chmod +x "$pkg"/bin/* 2>/dev/null || true
             (cd "$pkg" && zip -q -X "$dist/$zip" -r . \
-              -x "bin/*-*/" -x "node_modules/*" -x ".git/*")
+              -x "bin/*-*/*" -x "node_modules/*" -x ".git/*")
 
             sha=$(sha256sum "$dist/$zip" | cut -d' ' -f1)
             bytes=$(wc -c < "$dist/$zip")
-            if npm view "$name@$version" version >/dev/null 2>&1; then
+            if grep -qxF "$name@$version" dist/published 2>/dev/null || npm view "$name@$version" version >/dev/null 2>&1; then
               state="published"
             else
               state="unpublished"
             fi
             printf '| %s | %s | %s | %s | %s | `%s` |\n' "$name" "$version" "$state" "$zip" "$bytes" "$sha" >> dist/notes.md
+            { awk -v ver="$version" 'BEGIN{p="## " ver; n=length(p)} substr($0,1,n)==p && (length($0)==n || substr($0,n+1,1) ~ /[[:space:]]/) {f=1; next} /^## / && f {exit} f' "plugins/$short/CHANGELOG.md"; \
+              printf '\n'; \
+              printf '| Package | Version | npm | Archive | Bytes | SHA-256 |\n'; \
+              printf '| ------- | ------- | --- | ------- | ----- | ------- |\n'; \
+              printf '| %s | %s | %s | %s | %s | `%s` |\n' "$name" "$version" "$state" "$zip" "$bytes" "$sha"; } > "dist/notes-$short.md"
             echo "$tag" >> dist/tags
             gh release view "$tag" >/dev/null 2>&1 || (cd dist && sha256sum "$zip") >> dist/attest.sha256
           done
           cat dist/notes.md >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: pi-release
           path: dist/
@@ -180,7 +225,7 @@ jobs:
       # (REQ-2218).
       - name: Attest the archives without a release
         if: (inputs.publish || env.publish == 'true') && hashFiles('dist/attest.sha256') != ''
-        uses: actions/attest-build-provenance@v4
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
           subject-checksums: dist/attest.sha256
 
@@ -198,5 +243,5 @@ jobs:
             fi
             gh release create "$tag" "dist/$zip" --target "$GITHUB_SHA" \
               --title "$short-pi $version" \
-              --notes "$(grep "^| @meowshed/$short |" dist/notes.md)" --latest=false
+              --notes-file "dist/notes-$short.md" --latest=false
           done < dist/tags

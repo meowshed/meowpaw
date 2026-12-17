@@ -377,6 +377,43 @@ class CheckDocs(unittest.TestCase):
         done = tree.check()
         self.assertEqual(done.returncode, 0, done.stdout)
 
+    def test_four_backtick_and_tilde_fences_nest_cleanly(self):
+        """BUG-1860, REQ-3130: an inner 3-backtick fence inside a 4-backtick fence does not close the outer block."""
+        tree = self.tree()
+        body = "````markdown\n```text\ninner\n```\nREQ-0010 inside outer fence\n````\n\n~~~text\n```\nREQ-0010 inside tilde fence\n~~~\n"
+        tree.write("docs/fences.md", PAGE.format(unit="meow-demo", version="1.0.0", body=body))
+        tree.index()
+        done = tree.check()
+        self.assertEqual(done.returncode, 0, done.stdout)
+
+    def test_record_path_in_code_span_is_an_example(self):
+        """BUG-1860, REQ-3130: a record directory path inside a code span is an example, not a citation."""
+        tree = self.tree()
+        tree.write("docs/paths.md", PAGE.format(unit="meow-demo", version="1.0.0", body="Records live in `project/adrs/`.\n"))
+        tree.index()
+        done = tree.check()
+        self.assertEqual(done.returncode, 0, done.stdout)
+
+    def test_front_matter_ending_at_eof_and_query_links_in_route_work(self):
+        """BUG-1860, REQ-3144: front matter closing at EOF without trailing newline is parsed, and `?query` is stripped."""
+        tree = self.tree()
+        tree.write("docs/eof.md", "---\nreader: someone\nanswers: what\nkind: reference\ndescribes: [meow-demo@1.0.0]\n---")
+        tree.write("llms.txt", ROUTE + "- [Index](docs/README.md?view=plain): index with query\n")
+        tree.index()
+        done = tree.check()
+        self.assertEqual(done.returncode, 0, done.stdout)
+
+    def test_inline_triple_backtick_and_nested_code_spans_do_not_hide_citations(self):
+        """BUG-1860, REQ-3130: inline ```foo``` is not a fence, and multi-backtick spans or unclosed runs do not mask prose."""
+        tree = self.tree()
+        body = "```inline```\n``a ` b`` REQ-0010 `c`\n``unclosed REQ-0012 `x`\n"
+        tree.write("docs/spans.md", PAGE.format(unit="meow-demo", version="1.0.0", body=body))
+        tree.index()
+        done = tree.check()
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("docs/spans.md:11: cites the record: REQ-0010", done.stdout)
+        self.assertIn("docs/spans.md:12: cites the record: REQ-0012", done.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

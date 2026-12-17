@@ -112,6 +112,24 @@ class Language(unittest.TestCase):
             self.assertEqual(unit.name in check_language.PACKS, layer.group(1) == "pack", unit.name)
             self.assertEqual(unit.name in check_language.READ, layer.group(1) != "pack", unit.name)
 
+    def test_a_package_unit_in_neither_list_fails(self):
+        """BUG-1860, REQ-0070, REQ-1492: a new unit added only under `packages/` cannot escape the check."""
+        root = self.tree({"plugins/meow-method/README.md": "Fine.\n",
+                          "packages/meow-orphan/skills/x/SKILL.md": "Fine.\n"})
+        status, said = self.run_check(root)
+        self.assertEqual(status, 1, said)
+        self.assertIn("packages/meow-orphan: in neither READ nor PACKS", said)
+
+    def test_a_non_utf8_prompt_fails_rather_than_passing(self):
+        """BUG-1860, REQ-0070: an unreadable non-UTF-8 prompt is a failure, never a silent pass."""
+        root = self.tree({"plugins/meow-method/README.md": "Fine.\n"})
+        bad = root / "plugins" / "meow-method" / "skills" / "x" / "SKILL.md"
+        bad.parent.mkdir(parents=True, exist_ok=True)
+        bad.write_bytes(b"\xff\xfeRust")
+        status, said = self.run_check(root)
+        self.assertEqual(status, 1, said)
+        self.assertIn("SKILL.md", said)
+
 
 if __name__ == "__main__":
     unittest.main()

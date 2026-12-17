@@ -235,6 +235,7 @@ class Workflows(unittest.TestCase):
             "gh workflow disable ci.yml",
             "gh -R o/r api -X PUT repos/o/r/hooks/1",
             "FOO=1 gh secret set TOKEN",
+            "GH api -X PUT repos/o/r/branches/main/protection",
         ):
             status, out = self.governance_run(command)
             self.assertEqual(status, 1, (command, out))
@@ -377,7 +378,7 @@ class Attestation(unittest.TestCase):
                     self.assertEqual(len(attesting), 1, f"{job} attests in one step")
                     at = attesting[0]
                     step = steps[at]
-                    self.assertRegex(step["uses"], r"@v[1-9]\d*$", "pinned to a released major version")
+                    self.assertRegex(step["uses"], r"@[0-9a-f]{40}$", "pinned to a commit SHA")
                     first_publish = min(i for i, s in enumerate(steps) if publishes_archives(s))
                     self.assertLess(at, first_publish, "attests before it publishes")
                     publish_if = steps[first_publish].get("if")
@@ -462,6 +463,71 @@ esac
         self.assertIn("not published: @x/meow-b", done.stdout)
         self.assertIn("npm trust github @x/meow-b", done.stdout)
         self.assertRegex(done.stdout, r"npm trust github @x/meow-b .*--allow-publish")
+
+
+class WorkflowHardening(unittest.TestCase):
+    """BUG-1860: workflow SHA pinning, CI guards, build deduplication and release correctness."""
+
+    def read(self, name):
+        return (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
+
+    def test_every_action_is_pinned_by_commit_sha_and_renovate_pins_digests(self):
+        """BUG-1860, REQ-2210: every `uses:` across workflows pins a 40-char commit SHA, and Renovate keeps digests updated."""
+        import json
+
+        for path in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
+            doc = Reader(path.read_text(encoding="utf-8")).document()
+            for job, spec in doc["jobs"].items():
+                for step in spec.get("steps", []):
+                    uses = step.get("uses")
+                    if isinstance(uses, str):
+                        self.assertRegex(uses, r"@[0-9a-f]{40}$", f"{path.name} {job}: {uses} is not pinned by SHA")
+        renovate = json.loads((ROOT / "renovate.json").read_text(encoding="utf-8"))
+        self.assertIn("helpers:pinGitHubActionDigests", renovate.get("extends", []))
+
+    def test_ci_guards_attribution_uses_pipefail_and_caches_rust(self):
+        """BUG-1860, REQ-2210: attribution runs only on pull requests with pipefail, and gate caches Rust builds."""
+        text = self.read("ci.yml")
+        doc = Reader(text).document()
+        self.assertIn("pull_request", doc["jobs"]["attribution"].get("if", ""))
+        self.assertIn("set -o pipefail", text)
+        self.assertIn("Swatinem/rust-cache@", text)
+        self.assertIn("crates/meow -> ../../target/full", text)
+
+    def test_rust_tool_avoids_duplicate_builds_aligns_rust_and_reads_cargo_version(self):
+        """BUG-1860, REQ-4500: rust-tool reuses build-units output, pins Rust 1.100 and cargo-xwin, runs apt-get update, and reads Cargo.toml."""
+        text = self.read("rust-tool.yml")
+        self.assertNotIn("cargo build --quiet --release", text)
+        self.assertNotIn("cargo xwin build --quiet --release", text)
+        self.assertNotIn("dtolnay/rust-toolchain@stable", text)
+        self.assertNotIn("rustup default stable", text)
+        self.assertIn("1.100", text)
+        self.assertIn("apt-get update", text)
+        self.assertRegex(text, r"cargo install --locked --version [0-9.]+ cargo-xwin")
+        self.assertNotIn("full_version=0.1.0", text)
+
+    def test_claude_release_uses_literal_awk_notes_file_branch_filter_and_tag_validation(self):
+        """BUG-1860, REQ-3002, REQ-3192: claude-release matches changelog versions literally, passes --notes-file, filters main and validates tags."""
+        text = self.read("claude-release.yml")
+        self.assertNotIn('$0 ~ "^## "ver', text)
+        self.assertIn("substr(", text)
+        self.assertIn("--notes-file", text)
+        self.assertNotIn('--notes "$(cat ', text)
+        self.assertIn("--branch main", text)
+        self.assertIn("expired", text)
+
+    def test_pi_release_parses_pi_tags_excludes_binaries_checks_release_and_uses_notes_file(self):
+        """BUG-1860, REQ-2996, REQ-3002, REQ-3192, REQ-4142, REQ-4146: pi-release strips -pi-v*, excludes bin/*-*/*, runs check_release.py, uses mktemp and --notes-file."""
+        text = self.read("pi-release.yml")
+        self.assertIn("%-pi-v*", text)
+        self.assertIn('-x "bin/*-*/*"', text)
+        self.assertNotIn('-x "bin/*-*/"', text)
+        self.assertIn("fetch-depth: 0", text)
+        self.assertIn("python3 tools/check_release.py", text)
+        self.assertIn("mktemp", text)
+        self.assertNotIn("/tmp/publish.log", text)
+        self.assertIn("--notes-file", text)
+        self.assertIn("CHANGELOG.md", text)
 
 
 if __name__ == "__main__":

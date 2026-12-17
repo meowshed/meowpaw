@@ -68,7 +68,7 @@ def skill_copies(root: Path, unit: str) -> list[str]:
     source = root / "plugins" / unit / "skills"
     copy = root / "packages" / unit / "skills"
     commands = "".join(p.read_text(encoding="utf-8") for p in sorted((root / "packages" / unit / "extensions").glob("*.ts")))
-    replaced = set(re.findall(rf'registerCommand\(\s*"{re.escape(unit)}:([a-z0-9-]+)"', commands))
+    replaced = {m.group(2) for m in re.finditer(rf"""registerCommand\(\s*(["'`]){re.escape(unit)}:([a-z0-9-]+)\1""", commands)}
     ours = {p.relative_to(source) for p in source.rglob("*") if p.is_file()} if source.is_dir() else set()
     ours = {p for p in ours if p.parts[0] not in replaced}
     theirs = {p.relative_to(copy) for p in copy.rglob("*") if p.is_file()} if copy.is_dir() else set()
@@ -89,16 +89,24 @@ def host_description(text: str) -> str:
     return text.replace("Claude Code's", "Pi's").replace("Claude Code", "Pi")
 
 
+FENCE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
+
+
 def front_matter(text: str) -> dict[str, str]:
     """The page's front matter as a dict; a wrapped value is joined with single spaces."""
-    if not text.startswith("---\n"):
+    lines = text.splitlines()
+    if not lines or lines[0] != "---":
         return {}
-    end = text.find("\n---\n", 4)
-    if end == -1:
+    end = None
+    for index in range(1, len(lines)):
+        if lines[index] == "---":
+            end = index
+            break
+    if end is None:
         return {}
     fields: dict[str, str] = {}
     last = None
-    for line in text[4:end].splitlines():
+    for line in lines[1:end]:
         if line[:1] in (" ", "\t") and last:
             fields[last] = f"{fields[last]} {line.strip()}".strip()
             continue
@@ -112,11 +120,26 @@ def front_matter(text: str) -> dict[str, str]:
 def sections(text: str) -> list[list[str]]:
     """The `##` sections of a page, each as its lines, outside fenced code."""
     out: list[list[str]] = []
-    fence = False
+    fence = None
     for line in text.split("\n"):
-        if line.startswith("```"):
-            fence = not fence
-        if not fence and line.startswith("## "):
+        marker = FENCE.match(line)
+        if fence is None and marker and not (marker.group(1)[0] == "`" and "`" in marker.group(2)):
+            fence = (marker.group(1)[0], len(marker.group(1)))
+            if out:
+                out[-1].append(line)
+            continue
+        if fence is not None:
+            if out:
+                out[-1].append(line)
+            if (
+                marker
+                and marker.group(1)[0] == fence[0]
+                and len(marker.group(1)) >= fence[1]
+                and not marker.group(2).strip()
+            ):
+                fence = None
+            continue
+        if line.startswith("## "):
             out.append([line])
         elif out:
             out[-1].append(line)
@@ -124,13 +147,21 @@ def sections(text: str) -> list[list[str]]:
 
 
 def lead(text: str) -> str:
-    """The first paragraph line after the page's title."""
+    """The first paragraph after the page's title, with wrapped lines joined by spaces."""
     lines = text.split("\n")
     for n, line in enumerate(lines):
         if line.startswith("# "):
+            paragraph: list[str] = []
             for rest in lines[n + 1:]:
-                if rest.strip():
-                    return rest
+                stripped = rest.strip()
+                if not stripped:
+                    if paragraph:
+                        break
+                    continue
+                if stripped.startswith("#") or FENCE.match(rest):
+                    break
+                paragraph.append(stripped)
+            return " ".join(paragraph)
     return ""
 
 
@@ -140,9 +171,17 @@ def check(root: Path = ROOT) -> list[str]:
     manifests = sorted((root / "plugins").glob("*/.claude-plugin/plugin.json"))
     if not manifests:
         return ["no unit was read: plugins/*/.claude-plugin/plugin.json matched nothing"]
+    plugin_units = {manifest.parent.parent.name for manifest in manifests}
+    packages_dir = root / "packages"
+    if packages_dir.is_dir():
+        for pkg_dir in sorted(p for p in packages_dir.iterdir() if p.is_dir()):
+            if pkg_dir.name not in plugin_units:
+                problems.append(f"packages/{pkg_dir.name}: has no matching unit under plugins/{pkg_dir.name} (REQ-1492)")
     for manifest in manifests:
         unit = manifest.parent.parent.name
-        source = json.loads(manifest.read_text(encoding="utf-8")).get("description", "")
+        plugin_data = json.loads(manifest.read_text(encoding="utf-8"))
+        source = plugin_data.get("description", "")
+        plugin_version = plugin_data.get("version", "")
         want = host_description(source) + SUFFIX
         page = root / "plugins" / unit / "README.md"
         package = root / "packages" / unit
@@ -153,9 +192,13 @@ def check(root: Path = ROOT) -> list[str]:
         except (OSError, ValueError):
             problems.append(f"plugins/{unit}/README.md: front matter description is missing or isn't a quoted string (REQ-3196)")
         try:
-            described = json.loads((package / "package.json").read_text(encoding="utf-8")).get("description", "")
+            pkg_data = json.loads((package / "package.json").read_text(encoding="utf-8"))
+            described = pkg_data.get("description", "")
             if described != want:
                 problems.append(f"packages/{unit}/package.json: description differs from plugins/{unit}/.claude-plugin/plugin.json (REQ-3196)")
+            pkg_version = pkg_data.get("version", "")
+            if (plugin_version or pkg_version) and plugin_version != pkg_version:
+                problems.append(f"packages/{unit}/package.json: version {pkg_version or '(missing)'} differs from plugins/{unit}/.claude-plugin/plugin.json version {plugin_version or '(missing)'} (REQ-4614)")
         except (OSError, ValueError):
             problems.append(f"packages/{unit}/package.json: missing or unreadable (REQ-3196)")
         problems.extend(skill_copies(root, unit))

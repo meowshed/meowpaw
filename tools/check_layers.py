@@ -63,15 +63,15 @@ def trunk(root, baseline):
         print(f"trunk: unresolved: the baseline {short(baseline)} is not in this history, so nothing was checked")
         return UNRESOLVED
     found = []
-    shas = git(root, "rev-list", "--first-parent", f"{baseline}..HEAD").stdout.split()
-    for sha in shas:
-        email = git(root, "log", "-1", "--format=%ce", sha).stdout.strip()
+    raw = git(root, "log", "--first-parent", "--format=%H%x1f%ce%x1f%s%x1e", f"{baseline}..HEAD").stdout
+    entries = [e.lstrip("\n") for e in raw.split("\x1e") if e.strip()]
+    for entry in entries:
+        sha, email, subject = entry.split("\x1f", 2)
         if email != GITHUB:
-            subject = git(root, "log", "-1", "--format=%s", sha).stdout.strip()
             found.append(f"{short(sha)} {subject}: on the trunk and made by {email}, so not a merged pull request")
     for line in found:
         print(f"trunk: {line}")
-    print(f"trunk: {len(shas)} commits after the baseline, {len(found)} findings")
+    print(f"trunk: {len(entries)} commits after the baseline, {len(found)} findings")
     return 1 if found else 0
 
 
@@ -96,47 +96,47 @@ def commits(root, base):
     config = profile(root)
     signed = bool(config.get("git", {}).get("require_signatures"))
     allowed = root / ".github" / "allowed_signers"
-    shas = git(root, "rev-list", "--no-merges", "--reverse", f"{resolved}..HEAD").stdout.split()
+    fmt = "%H%x1f%an%x1f%ae%x1f%G?%x1f%s%x1f%B%x1e"
+    log_args = (["-c", f"gpg.ssh.allowedSignersFile={allowed}"] if signed else []) + [
+        "log", "--no-merges", "--reverse", f"--format={fmt}", f"{resolved}..HEAD"
+    ]
+    raw = git(root, *log_args).stdout
+    entries = [e.lstrip("\n") for e in raw.split("\x1e") if e.lstrip("\n")]
     with_judge_off = {**os.environ, "MEOW_PROSE_GATE_JUDGE": "/nonexistent"}
+    found = []
     # An empty data directory, so each launcher runs the build beside it and not
     # an installed copy that may be older.
-    data = tempfile.mkdtemp()
-    env = {**with_judge_off, "CLAUDE_PLUGIN_DATA": f"{data}/data/unit"}
-    found = []
-    for sha in shas:
-        subject = git(root, "log", "-1", "--format=%s", sha).stdout.strip()
-        message = git(root, "log", "-1", "--format=%B", sha).stdout
-        label = f"{short(sha)} {subject}"
-        # The sign-off is compared with the author, which is the commit's own.
-        author = git(root, "log", "-1", "--format=%an%n%ae", sha).stdout.splitlines()
-        scm_env = {**env, "GIT_AUTHOR_NAME": author[0], "GIT_AUTHOR_EMAIL": author[1]}
-        scm = subprocess.run([str(launcher("meow-scm")), "check-message"], cwd=root, input=message,
-                             capture_output=True, text=True, env=scm_env)
-        if scm.returncode == UNRESOLVED:
-            print("commits: unresolved: meow-scm can't run here, so no message was checked")
-            return UNRESOLVED
-        if scm.returncode != 0:
-            detail = next((l for l in scm.stdout.splitlines() if l.startswith("line ")), "breaks the convention")
-            found.append(f"{label}: {detail}")
-        if signed:
-            args = ["-c", f"gpg.ssh.allowedSignersFile={allowed}", "log", "-1", "--format=%G?", sha]
-            status = git(root, *args).stdout.strip()
-            if status != "G":
-                found.append(f"{label}: its signature isn't good ({status or 'none'}) against .github/allowed_signers")
-        event = {"hook_event_name": "PreToolUse", "tool_name": "Bash",
-                 "tool_input": {"command": f"git commit -m {shlex.quote(message)}"}}
-        prose = subprocess.run([str(launcher("meow-prose-gate")), "check"], cwd=root, input=json.dumps(event),
-                               capture_output=True, text=True, env=env)
-        if prose.returncode == 2 and "no paw executable was found" in prose.stderr:
-            print("commits: unresolved: meow-prose-gate can't run here, so no message was read against its rules")
-            return UNRESOLVED
-        if prose.returncode == 2:
-            rules = [line for line in prose.stderr.splitlines() if " | " in line]
-            first = (rules or prose.stderr.strip().splitlines() or ["breaks a prose rule"])[0]
-            found.append(f"{label}: {first}")
+    with tempfile.TemporaryDirectory() as data:
+        env = {**with_judge_off, "CLAUDE_PLUGIN_DATA": f"{data}/data/unit"}
+        for entry in entries:
+            sha, author_name, author_email, sig_status, subject, message = entry.split("\x1f", 5)
+            label = f"{short(sha)} {subject}"
+            # The sign-off is compared with the author, which is the commit's own.
+            scm_env = {**env, "GIT_AUTHOR_NAME": author_name, "GIT_AUTHOR_EMAIL": author_email}
+            scm = subprocess.run([str(launcher("meow-scm")), "check-message"], cwd=root, input=message,
+                                 capture_output=True, text=True, env=scm_env)
+            if scm.returncode == UNRESOLVED:
+                print("commits: unresolved: meow-scm can't run here, so no message was checked")
+                return UNRESOLVED
+            if scm.returncode != 0:
+                detail = next((l for l in scm.stdout.splitlines() if l.startswith("line ")), "breaks the convention")
+                found.append(f"{label}: {detail}")
+            if signed and sig_status != "G":
+                found.append(f"{label}: its signature isn't good ({sig_status or 'none'}) against .github/allowed_signers")
+            event = {"hook_event_name": "PreToolUse", "tool_name": "Bash",
+                     "tool_input": {"command": f"git commit -m {shlex.quote(message)}"}}
+            prose = subprocess.run([str(launcher("meow-prose-gate")), "check"], cwd=root, input=json.dumps(event),
+                                   capture_output=True, text=True, env=env)
+            if prose.returncode == 2 and "no paw executable was found" in prose.stderr:
+                print("commits: unresolved: meow-prose-gate can't run here, so no message was read against its rules")
+                return UNRESOLVED
+            if prose.returncode == 2:
+                rules = [line for line in prose.stderr.splitlines() if " | " in line]
+                first = (rules or prose.stderr.strip().splitlines() or ["breaks a prose rule"])[0]
+                found.append(f"{label}: {first}")
     for line in found:
         print(f"commits: {line}")
-    print(f"commits: {len(shas)} commits after {resolved}, {len(found)} findings")
+    print(f"commits: {len(entries)} commits after {resolved}, {len(found)} findings")
     return 1 if found else 0
 
 

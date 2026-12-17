@@ -6,9 +6,9 @@
 
 An output style reaches a fork and never a subordinate agent, which runs its
 own system prompt, so a unit that dispatches one includes the style's rules
-block in the prompt it sends (REQ-0954). This check reads every unit the harness ships,
-finds the ones that dispatch, and fails on any that does not name the style
-whose rules block it carries (ADR-1040).
+block in the prompt it sends (REQ-0954). This check reads every unit the harness ships
+across both `plugins/` and `packages/`, finds the ones that dispatch, and fails on any
+that does not name the style whose rules block it carries (ADR-1040, REQ-1492).
 
 It cannot see what a prompt does at run time. What it can see is whether the
 material that writes the prompt names the file, which is the difference between
@@ -20,8 +20,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PLUGINS = ROOT / "plugins"
 FRAGMENT = "output-styles/meow.md"
+PI_FRAGMENT = "prompts/reply-shape.md"
+SKIPPED = {"node_modules", ".git", "__pycache__"}
 
 # A unit dispatches when it names the platform's mechanism for doing so. A
 # mention of the word "agent" is not a dispatch, or every document here would
@@ -33,25 +34,49 @@ DISPATCHES = re.compile(
 )
 
 
-def main() -> int:
-    if not PLUGINS.is_dir():
-        print("no plugins, nothing to check")
-        return 0
+def main(root: Path = ROOT) -> int:
+    root = Path(root).resolve()
+    plugins = root / "plugins"
+    packages = root / "packages"
+    if not plugins.is_dir():
+        print("no plugins directory found, so nothing was checked")
+        return 1
 
     failures = []
     dispatchers = 0
-    for path in sorted(PLUGINS.rglob("*.md")):
-        text = path.read_text(encoding="utf-8")
-        relative = path.relative_to(ROOT)
-        if not DISPATCHES.search(text):
-            continue
-        dispatchers += 1
-        if FRAGMENT not in text:
-            failures.append(f"dispatches without the shape: {relative}")
+    checked = 0
 
-    fragment = PLUGINS / "meow-core" / FRAGMENT
-    if not fragment.is_file():
-        failures.append(f"the style whose rules block a subordinate agent carries is missing: {fragment.relative_to(ROOT)}")
+    for dist_dir, fragment in ((plugins, FRAGMENT), (packages, PI_FRAGMENT)):
+        if not dist_dir.is_dir():
+            continue
+        for path in sorted(dist_dir.rglob("*.md")):
+            relative = path.relative_to(root)
+            if any(part in SKIPPED for part in relative.parts):
+                continue
+            checked += 1
+            unit_rel = Path(*path.relative_to(dist_dir).parts[1:]).as_posix()
+            if unit_rel == fragment:
+                continue
+            try:
+                text = path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                failures.append(f"{relative}: isn't UTF-8")
+                continue
+            if not DISPATCHES.search(text):
+                continue
+            dispatchers += 1
+            if fragment not in text:
+                failures.append(f"dispatches without the shape: {relative}")
+
+        core_fragment = dist_dir / "meow-core" / fragment
+        if not core_fragment.is_file():
+            failures.append(
+                f"the style whose rules block a subordinate agent carries is missing: {core_fragment.relative_to(root)}"
+            )
+
+    if checked == 0:
+        print("no markdown files found under plugins/ or packages/, so nothing was checked")
+        return 1
 
     verb = "dispatches" if dispatchers == 1 else "dispatch"
     print(f"{dispatchers} {verb} a subordinate agent, "

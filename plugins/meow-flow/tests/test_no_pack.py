@@ -39,6 +39,7 @@ def install(target, units):
         source = PLUGINS / name
         shutil.copytree(source, target / name, symlinks=True,
                         ignore=shutil.ignore_patterns("tests", "evals", "__pycache__", "bin" if name == "meow-core" else ""))
+        (target / name).chmod(0o700)
     if "meow-core" in units:
         (target / "meow-core" / "bin").symlink_to(PLUGINS / "meow-core" / "bin")
 

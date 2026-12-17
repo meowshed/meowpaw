@@ -29,7 +29,8 @@ SEPARATOR = "\x1e"
 
 def git(root, *args):
     done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True,
-                          env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"})
+                          env={**os.environ, "GIT_OPTIONAL_LOCKS": "0",
+                               "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"})
     return done.stdout if done.returncode == 0 else None
 
 
@@ -47,13 +48,17 @@ def last_release(root, name):
 
 
 def ships_binary(root, name):
-    return bool((git(root, "ls-files", "-z", "--", f"plugins/{name}/bin") or "").strip("\0"))
+    return name == "meow-core" or bool((git(root, "ls-files", "-z", "--", f"plugins/{name}/bin") or "").strip("\0"))
 
 
 def unit_paths(root, name):
-    """What the unit's archive ships: its own files and, where it ships the native tool, the crate without its tests."""
-    crate = ["crates/meow", ":(exclude)crates/meow/tests"] if ships_binary(root, name) else []
-    return [f"plugins/{name}", *crate]
+    """What the unit's archive ships: its own files, its Pi package where present, and the crate where it ships the native tool."""
+    paths = [f"plugins/{name}"]
+    if (Path(root) / "packages" / name).is_dir():
+        paths.append(f"packages/{name}")
+    if ships_binary(root, name):
+        paths.extend(["crates/meow", ":(exclude)crates/meow/tests"])
+    return paths
 
 
 def breaking_commits(root, name, since):
@@ -83,7 +88,7 @@ def changed_since(root, name, since):
 def has_notes(root, name, new):
     """Whether the unit's CHANGELOG.md carries a section for the version (REQ-3002)."""
     text = (root / "plugins" / name / "CHANGELOG.md").read_text(encoding="utf-8") if (root / "plugins" / name / "CHANGELOG.md").is_file() else ""
-    return bool(re.search(rf"(?m)^## {re.escape('.'.join(map(str, new)))}\b", text))
+    return bool(re.search(rf"(?m)^## {re.escape('.'.join(map(str, new)))}(?:$|\s)", text))
 
 
 def shows_breaking(old, new):
@@ -98,12 +103,23 @@ def check(root):
     problems = []
     for manifest in sorted(root.glob("plugins/*/.claude-plugin/plugin.json")):
         name = manifest.parent.parent.name
-        new = version(json.loads(manifest.read_text(encoding="utf-8"))["version"])
+        plugin_version_text = json.loads(manifest.read_text(encoding="utf-8"))["version"]
+        new = version(plugin_version_text)
+        pkg_manifest = root / "packages" / name / "package.json"
+        if pkg_manifest.is_file():
+            pkg_version_text = json.loads(pkg_manifest.read_text(encoding="utf-8")).get("version", "")
+            if pkg_version_text != plugin_version_text:
+                problems.append(f"{name}: plugins/{name}/.claude-plugin/plugin.json is at {plugin_version_text}, "
+                                f"and packages/{name}/package.json is at {pkg_version_text} (REQ-4614)")
         old = last_release(root, name)
         if old is None:
             if not has_notes(root, name, new):
                 problems.append(f"{name}: {'.'.join(map(str, new))} has no section in plugins/{name}/CHANGELOG.md, "
                                 "where the notes are written for the person whose repository changes (REQ-3002)")
+            continue
+        if new < old:
+            problems.append(f"{name}: {'.'.join(map(str, new))} is lower than the last released version "
+                            f"{'.'.join(map(str, old))}; a version never moves backwards (REQ-2996)")
             continue
         if new == old:
             if changed_since(root, name, old):

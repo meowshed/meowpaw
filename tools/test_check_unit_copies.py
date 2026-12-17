@@ -199,6 +199,60 @@ class Copies(unittest.TestCase):
         """TSK-5683 criteria 2 and 3, REQ-3196, REQ-4622: every unit of this repository passes."""
         self.assertEqual([], copies.check())
 
+    def test_four_backtick_and_tilde_fences_do_not_create_fake_sections(self):
+        """BUG-1860, REQ-4622: headings inside `~~~` or 4-backtick fences are code, not unit sections."""
+        fenced = "\n````markdown\n```text\ninner\n```\n## Not a section\n````\n\n~~~markdown\n## Also not a section\n~~~\n"
+        (self.root / "plugins/meow-demo/README.md").write_text(PAGE + fenced)
+        self.assertEqual([], copies.check(self.root))
+
+    def test_wrapped_lead_paragraph_in_package_readme_passes(self):
+        """BUG-1860, REQ-3196: a Prettier-wrapped first paragraph in the package README is joined before comparison."""
+        wrapped = PACKAGE_PAGE.replace(
+            PI_DESCRIPTION,
+            "Does a thing for Pi, writing no file.\nDistributed as a Pi package.",
+        )
+        (self.root / "packages/meow-demo/README.md").write_text(wrapped)
+        self.assertEqual([], copies.check(self.root))
+
+    def test_single_quoted_register_command_replaces_skill(self):
+        """BUG-1860, REQ-1492: single-quoted `registerCommand('unit:skill', ...)` counts as a replaced skill."""
+        import shutil
+        shutil.rmtree(self.root / "packages/meow-demo/skills/demo")
+        (self.root / "packages/meow-demo/extensions").mkdir()
+        (self.root / "packages/meow-demo/extensions/demo.ts").write_text("pi.registerCommand('meow-demo:demo', {});\n")
+        self.assertEqual([], copies.check(self.root))
+
+    def test_orphaned_package_without_plugin_is_reported(self):
+        """BUG-1860, REQ-1492: a directory under `packages/` with no matching `plugins/` unit is reported."""
+        orphan = self.root / "packages" / "meow-orphan"
+        orphan.mkdir(parents=True)
+        (orphan / "package.json").write_text(json.dumps({"name": "@meowshed/meow-orphan"}))
+        found = copies.check(self.root)
+        self.assertTrue(any("packages/meow-orphan" in line for line in found), found)
+
+    def test_version_mismatch_between_plugin_and_package_is_reported(self):
+        """BUG-1860, REQ-4614: plugin.json and package.json versions must agree when either declares one."""
+        (self.root / "plugins/meow-demo/.claude-plugin/plugin.json").write_text(
+            json.dumps({"name": "meow-demo", "version": "0.2.0", "description": DESCRIPTION})
+        )
+        (self.root / "packages/meow-demo/package.json").write_text(
+            json.dumps({"name": "@meowshed/meow-demo", "version": "0.1.0", "description": PI_DESCRIPTION})
+        )
+        found = copies.check(self.root)
+        self.assertTrue(any("version" in line and "meow-demo" in line for line in found), found)
+        # Missing version on one side alone is also caught.
+        (self.root / "packages/meow-demo/package.json").write_text(
+            json.dumps({"name": "@meowshed/meow-demo", "description": PI_DESCRIPTION})
+        )
+        found_missing = copies.check(self.root)
+        self.assertTrue(any("version" in line and "meow-demo" in line for line in found_missing), found_missing)
+
+    def test_inline_triple_backtick_code_span_does_not_swallow_following_sections(self):
+        """BUG-1860, REQ-4622: CommonMark forbids backticks in a backtick fence info string, so inline ```foo``` leaves sections visible."""
+        (self.root / "plugins/meow-demo/README.md").write_text(PAGE + "\n```inline```\n\n## Missing section\n\nBody.\n")
+        found = copies.check(self.root)
+        self.assertTrue(any("Missing section" in line for line in found), found)
+
 
 if __name__ == "__main__":
     unittest.main()

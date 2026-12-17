@@ -93,14 +93,11 @@ def names_a_pack(info: str, packs: tuple[str, ...]) -> bool:
 
 
 def findings_in(path: Path, packs: tuple[str, ...]) -> list[tuple[int, str]]:
-    try:
-        text = path.read_text(encoding="utf-8")
-    except UnicodeDecodeError:
-        return []
+    text = path.read_text(encoding="utf-8")
     out, fence, exempt = [], None, False
     for number, line in enumerate(text.splitlines(), start=1):
         marker = FENCE.match(line)
-        if fence is None and marker:
+        if fence is None and marker and not (marker.group(1)[0] == "`" and "`" in marker.group(2)):
             fence, exempt = marker.group(1)[0] * len(marker.group(1)), names_a_pack(marker.group(2), packs)
             continue
         if fence is not None:
@@ -115,11 +112,12 @@ def findings_in(path: Path, packs: tuple[str, ...]) -> list[tuple[int, str]]:
 
 def main(root: Path = ROOT, read: tuple[str, ...] = READ, packs: tuple[str, ...] = PACKS) -> int:
     failures, checked = [], 0
-    plugins = root / "plugins"
-    if plugins.is_dir():
-        for unit in sorted(p.name for p in plugins.iterdir() if p.is_dir()):
-            if unit not in read and unit not in packs:
-                failures.append(f"plugins/{unit}: in neither READ nor PACKS of tools/check_language.py")
+    for distribution in DISTRIBUTIONS:
+        dist_dir = root / distribution
+        if dist_dir.is_dir():
+            for unit in sorted(p.name for p in dist_dir.iterdir() if p.is_dir()):
+                if unit not in read and unit not in packs:
+                    failures.append(f"{distribution}/{unit}: in neither READ nor PACKS of tools/check_language.py")
     for distribution in DISTRIBUTIONS:
         for name in read:
             unit = root / distribution / name
@@ -129,7 +127,12 @@ def main(root: Path = ROOT, read: tuple[str, ...] = READ, packs: tuple[str, ...]
                 if not path.is_file() or not is_prompt(unit, path):
                     continue
                 checked += 1
-                for number, word in findings_in(path, packs):
+                try:
+                    hits = findings_in(path, packs)
+                except UnicodeDecodeError:
+                    failures.append(f"{path.relative_to(root)}: isn't UTF-8")
+                    continue
+                for number, word in hits:
                     failures.append(f"{path.relative_to(root)}:{number}: names {word}")
     for line in failures:
         print(line)

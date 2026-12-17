@@ -1,9 +1,10 @@
 # The repository's own gate. `meow-mise` reads these tasks to resolve the stages.
 
 [tools]
-claude = "latest"
-markdownlint-cli2 = "latest"
-"npm:prettier" = "latest"
+claude = "2.1.337"
+markdownlint-cli2 = "0.24.0"
+node = "26.14.0"
+"npm:prettier" = "3.10.2"
 python = "3.15.3"
 rust = { version = "1.100", components = "rustfmt,clippy" }
 shellcheck = "0.12.0"
@@ -12,7 +13,7 @@ task = "3.55.0"
 
 [tasks.fmt]
 description = "Bring Markdown, the native tool's code and the shipped shell to canonical form"
-run = "prettier --write '**/*.md' && cargo fmt --manifest-path crates/meow/Cargo.toml && shfmt -i 2 -w $(shfmt -f plugins crates/meow)"
+run = "prettier --write '**/*.md' && cargo fmt --manifest-path crates/meow/Cargo.toml && shfmt -i 2 -w $(shfmt -f plugins packages crates/meow)"
 
 [tasks.fmt-check]
 description = "Check Markdown formatting without changing anything"
@@ -28,7 +29,8 @@ run = "python3 tools/check_style.py"
 
 [tasks.prompts]
 description = "Check every shipped prompt with meow-author, the check the harness ships"
-run = "cargo run --quiet --release --manifest-path crates/meow/Cargo.toml --target-dir target/author --no-default-features --features author -- author check"
+depends = ["build"]
+run = "plugins/meow-author/bin/meow-author check"
 
 [tasks.kernel]
 description = "Check the kernel names no unit outside it"
@@ -49,11 +51,15 @@ run = "plugins/meow-licence/bin/meow-licence check"
 
 [tasks.shell-fmt]
 description = "Check every shell file the units ship is in shfmt's form"
-run = 'files=$(shfmt -f plugins crates/meow) && test -n "$files" && shfmt -i 2 -d $files'
+run = 'files=$(shfmt -f plugins packages crates/meow) && test -n "$files" && shfmt -i 2 -d $files'
 
 [tasks.shell-lint]
 description = "Lint every shell file the units ship with shellcheck"
-run = 'files=$(shfmt -f plugins crates/meow) && test -n "$files" && shellcheck $files'
+run = 'files=$(shfmt -f plugins packages crates/meow) && test -n "$files" && shellcheck $files'
+
+[tasks.pi-check]
+description = "Check every Pi package JavaScript and TypeScript file parses cleanly"
+run = "node --no-warnings tools/check_pi_scripts.mjs"
 
 [tasks.crate-check]
 description = "Type-check the native tool with every feature and target"
@@ -159,7 +165,7 @@ run = "plugins/meow-flow/bin/paw check"
 [tasks.test-tools]
 description = "Run the tests and the checks of tools/"
 depends = ["build"]
-run = """python3 -m unittest tools/test_hook_layering.py tools/test_check_layers.py tools/test_check_docs.py tools/test_check_release.py tools/test_launchers.py tools/test_plugin_contract.py tools/test_verb_bindings.py tools/test_shell_verbs.py tools/test_crate_verbs.py tools/test_shipped_agents.py tools/test_marketplace.py tools/test_no_kept_evidence.py tools/test_record_shape.py tools/test_check_community.py tools/test_trunk_gate.py tools/test_threat_model.py tools/test_check_workflows.py tools/test_check_terms.py tools/test_check_language.py tools/test_pack_readmes.py tools/test_judge_hook_matchers.py tools/test_spec_questions.py tools/test_shared_binary.py tools/test_pi_extensions.py tools/test_unattended_install.py tools/test_agent_neutral.py tools/test_generate_launchers.py tools/test_check_unit_copies.py tools/test_launcher_cache.py tools/test_record_through_paw.py tools/test_dash_pages.py && python3 tools/generate_launchers.py --check && python3 tools/check_unit_copies.py && python3 tools/check_docs.py && python3 tools/check_index.py && python3 tools/check_links.py && python3 tools/check_subagent_shape.py && python3 tools/check_community.py && python3 tools/check_workflows.py && python3 tools/check_terms.py && python3 tools/check_language.py && python3 tools/check_gate_covers_verbs.py"""
+run = """python3 -m unittest discover -s tools && python3 tools/generate_launchers.py --check && python3 tools/check_unit_copies.py && python3 tools/check_docs.py && python3 tools/check_index.py && python3 tools/check_links.py && python3 tools/check_subagent_shape.py && python3 tools/check_community.py && python3 tools/check_workflows.py && python3 tools/check_terms.py && python3 tools/check_language.py && python3 tools/check_gate_covers_verbs.py"""
 
 [tasks.test]
 description = "Run every unit's tests, the record's check and the repository's own checks, each as a task of its own"
@@ -167,7 +173,7 @@ depends = ["test-crate", "test-core", "test-checks", "test-scm", "test-git", "te
 
 [tasks.all]
 description = "The full gate, as CI runs it"
-depends = ["fmt-check", "shell-fmt", "crate-fmt", "lint", "style", "prompts", "kernel", "standalone", "licence", "mise-check", "markdown", "layers", "shell-lint", "crate-lint", "crate-check", "test", "build"]
+depends = ["fmt-check", "shell-fmt", "crate-fmt", "lint", "style", "prompts", "kernel", "standalone", "licence", "mise-check", "markdown", "layers", "shell-lint", "pi-check", "crate-lint", "crate-check", "test", "build"]
 
 [tasks.layers]
 description = "Check the history for what the hooks stop: a commit made on the trunk, and a branch commit's message, signature and prose"
