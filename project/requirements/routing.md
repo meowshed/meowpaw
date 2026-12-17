@@ -95,3 +95,33 @@ The classification MUST be able to conclude that a request is several separate c
 - elaborates: SPC-1090
 
 The classification MUST NOT write an artifact.
+
+## REQ-0366
+
+- class: functional
+- status: approved
+- revised: 2026-12-17
+- verification: behavioural
+- elaborates: RES-0374
+
+Before running a `Write`, `Edit`, `NotebookEdit` or `Bash` tool call in a session, the harness MUST refuse the call unless visible assistant text in the current turn already reports the route (`size`, `shape`, `reason`, `ambiguous` and `override words`).
+
+## REQ-0376
+
+- class: functional
+- status: approved
+- revised: 2026-12-17
+- verification: behavioural
+- elaborates: RES-0374
+
+When the host supplies no conversation context to the route guard, the guard MUST abstain silently and keep prompts, transcripts and tool inputs out of files written to disk.
+
+## REQ-0378
+
+- class: functional
+- status: approved
+- revised: 2026-12-17
+- verification: behavioural
+- elaborates: RES-0374
+
+The route guard MUST exempt explicit method or loop slash-command turns and active unattended loop runs, enforcing the same validation logic on both Claude Code and Pi.
