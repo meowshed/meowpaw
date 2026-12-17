@@ -1,7 +1,8 @@
 ---
 id: ADR-5040
 artifact: adr
-status: approved
+status: done
+pr: 1210
 revised: 2026-12-17
 addresses: [REQ-4304, REQ-4306, REQ-4308, REQ-4310, REQ-4312, REQ-4314]
 supersedes: []
