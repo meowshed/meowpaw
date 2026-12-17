@@ -1,7 +1,8 @@
 ---
 id: BUG-1860
 artifact: bug
-status: approved
+status: done
+pr: 1196
 revised: 2026-12-17
 severity: major
 found: 2026-12-17
@@ -81,7 +82,7 @@ Enters at `implement`: every defect violates existing requirements in force cove
 
 ## Closed by
 
-Not yet closed.
+Pull request #1196 pinned floating tools in `mise.toml`, switched `test-tools` to `unittest discover -s tools`, reused `build` in `prompts`, extended shell checks to `packages/`, added `pi-check` via `tools/check_pi_scripts.mjs`, pinned every GitHub Action by commit SHA with Renovate digest pinning, hardened all four workflows, fixed all ten repository checkers, guarded `crates/meow/tests/dash_terminal.rs` against partial PTY frames, and ignored local Claude settings and worktrees in `.gitignore`.
 
 ## Plan
 
