@@ -611,7 +611,14 @@ pub fn unit_version() -> String {
     };
     let unit = exe.parent().and_then(Path::parent).and_then(Path::parent);
     let manifest = unit
-        .map(|u| u.join(".claude-plugin").join("plugin.json"))
+        .map(|u| {
+            let claude = u.join(".claude-plugin").join("plugin.json");
+            if claude.is_file() {
+                claude
+            } else {
+                u.join("plugin.json")
+            }
+        })
         .unwrap_or_default();
     std::fs::read_to_string(manifest)
         .ok()

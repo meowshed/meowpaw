@@ -32,20 +32,28 @@ x86_64 | amd64) cpu=x86_64 ;;
 esac
 binary="$here/$cpu-$system/paw$exe"
 if [ -n "$system" ] && [ -n "$cpu" ]; then
+  found=''
   beside="$here/../../meow-core/bin/$cpu-$system/paw$exe"
-  if [ -f "$beside" ]; then
-    binary=$beside
+  if [ -f "$beside" ] && { [ -x "$beside" ] || chmod +x "$beside" 2>/dev/null; } && [ -x "$beside" ]; then
+    found=$beside
   else
-    data=${PLUGIN_DATA:+${PLUGIN_DATA%/*}}
-    for core in "${data:-$HOME/.gemini/config/plugins/data}"/meow-core*/meow-root "$HOME/.gemini/config/plugins/data"/meow-core*/meow-root; do
+    if [ -n "${PLUGIN_DATA:-}" ]; then
+      data=${PLUGIN_DATA%/}
+      data=${data%/*}
+    else
+      data="$HOME/.gemini/config/plugins/data"
+    fi
+    for core in "$data"/meow-core*/meow-root "$HOME/.gemini/config/plugins/data"/meow-core*/meow-root; do
       [ -f "$core" ] || continue
       IFS= read -r root <"$core" 2>/dev/null
-      if [ -n "$root" ] && [ -f "$root/bin/$cpu-$system/paw$exe" ]; then
-        binary="$root/bin/$cpu-$system/paw$exe"
+      cand="$root/bin/$cpu-$system/paw$exe"
+      if [ -n "$root" ] && [ -f "$cand" ] && { [ -x "$cand" ] || chmod +x "$cand" 2>/dev/null; } && [ -x "$cand" ]; then
+        found=$cand
         break
       fi
     done
   fi
+  [ -n "$found" ] && binary=$found
 fi
 if [ -n "$system" ] && [ -n "$cpu" ] && [ -f "$binary" ] && { [ -x "$binary" ] || chmod +x "$binary" 2>/dev/null; } && [ -x "$binary" ]; then
   # The shared binary sits in another unit, so it is told where this one is.
@@ -57,7 +65,15 @@ if [ -n "$system" ] && [ -n "$cpu" ] && [ -f "$binary" ] && { [ -x "$binary" ] |
 fi
 
 reason="no paw executable was found for this machine, $(uname -s 2>/dev/null) on $(uname -m 2>/dev/null); install meow-core or build the shared binary with crates/meow/build-units for macOS, Linux and Windows on arm64 and x86_64"
-cat >/dev/null 2>&1
-reason_json=$(printf '%s' "$reason" | awk 'BEGIN { ORS = "" } { if (NR > 1) printf "\\n"; gsub(/\\/, "&&"); gsub(/"/, "\\\""); gsub(/\r/, "\\r"); gsub(/\t/, "\\t"); print }')
-printf '{"decision":"deny","reason":"meow-prose-gate: denied %s because %s"}\n' "$1" "$reason_json"
-exit 0
+case "$1" in
+check)
+  cat >/dev/null 2>&1
+  reason_json=$(printf '%s' "$reason" | awk 'BEGIN { ORS = "" } { if (NR > 1) printf "\\n"; gsub(/\\/, "&&"); gsub(/"/, "\\\""); gsub(/\r/, "\\r"); gsub(/\t/, "\\t"); print }')
+  printf '{"decision":"deny","reason":"meow-prose-gate: denied %s because %s"}\n' "$1" "$reason_json"
+  exit 0
+  ;;
+*)
+  echo "usage: meow-prose-gate check, with the hook's JSON on standard input" >&2
+  exit 2
+  ;;
+esac

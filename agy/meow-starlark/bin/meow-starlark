@@ -27,20 +27,28 @@ x86_64 | amd64) cpu=x86_64 ;;
 esac
 binary="$here/$cpu-$system/paw$exe"
 if [ -n "$system" ] && [ -n "$cpu" ]; then
+  found=''
   beside="$here/../../meow-core/bin/$cpu-$system/paw$exe"
-  if [ -f "$beside" ]; then
-    binary=$beside
+  if [ -f "$beside" ] && { [ -x "$beside" ] || chmod +x "$beside" 2>/dev/null; } && [ -x "$beside" ]; then
+    found=$beside
   else
-    data=${PLUGIN_DATA:+${PLUGIN_DATA%/*}}
-    for core in "${data:-$HOME/.gemini/config/plugins/data}"/meow-core*/meow-root "$HOME/.gemini/config/plugins/data"/meow-core*/meow-root; do
+    if [ -n "${PLUGIN_DATA:-}" ]; then
+      data=${PLUGIN_DATA%/}
+      data=${data%/*}
+    else
+      data="$HOME/.gemini/config/plugins/data"
+    fi
+    for core in "$data"/meow-core*/meow-root "$HOME/.gemini/config/plugins/data"/meow-core*/meow-root; do
       [ -f "$core" ] || continue
       IFS= read -r root <"$core" 2>/dev/null
-      if [ -n "$root" ] && [ -f "$root/bin/$cpu-$system/paw$exe" ]; then
-        binary="$root/bin/$cpu-$system/paw$exe"
+      cand="$root/bin/$cpu-$system/paw$exe"
+      if [ -n "$root" ] && [ -f "$cand" ] && { [ -x "$cand" ] || chmod +x "$cand" 2>/dev/null; } && [ -x "$cand" ]; then
+        found=$cand
         break
       fi
     done
   fi
+  [ -n "$found" ] && binary=$found
 fi
 if [ -n "$system" ] && [ -n "$cpu" ] && [ -f "$binary" ] && { [ -x "$binary" ] || chmod +x "$binary" 2>/dev/null; } && [ -x "$binary" ]; then
   exec "$binary" starlark "$@"

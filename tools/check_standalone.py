@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SKIPPED = ("evals", "tests", "__pycache__", "node_modules")
-VARIABLE = re.compile(r"\$\{?(CLAUDE_PLUGIN_ROOT|CLAUDE_SKILL_DIR)\}?((?:/[^\s\"'`)\]}]*)?)")
+VARIABLE = re.compile(r"\$\{?(CLAUDE_PLUGIN_ROOT|CLAUDE_SKILL_DIR|PLUGIN_ROOT)\}?((?:/[^\s\"'`)\]}]*)?)")
 SIBLING = re.compile(r"(?:plugins|packages|agy)/(meow-[a-z-]+)|\.\./(meow-[a-z-]+)(?![A-Za-z0-9_-])")
 # An address is a link a reader follows, and runs no file of the unit it names.
 ADDRESS = re.compile(r"https?://\S+")
@@ -80,7 +80,7 @@ def findings(plugins: Path) -> tuple[list[str], int]:
             shown = path.relative_to(plugins.parent)
             for number, line in enumerate(text.splitlines(), start=1):
                 for match in VARIABLE.finditer(line):
-                    if match.group(1) == "CLAUDE_PLUGIN_ROOT":
+                    if match.group(1) in ("CLAUDE_PLUGIN_ROOT", "PLUGIN_ROOT"):
                         base = unit
                     elif parts[0] == "skills" and len(parts) > 2:
                         base = unit / parts[0] / parts[1]

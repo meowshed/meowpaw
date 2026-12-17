@@ -109,6 +109,36 @@ The eight hook-bearing units ship root `agy/<unit>/hooks.json` files mapping eac
 - **Hook process `cwd` differs from workspace `cwd`:** every hook subcommand reads `cwd` from the stdin payload and falls back to `current_dir()` only when absent, preventing checks from touching the plugin directory.
 - **Drifted or orphaned `agy/` files or symlinks:** `tools/sync_agy.py --check` exits 1 naming every drifted, missing or orphaned path; `--write` unlinks symlinks without traversing outside the repository root, writes canonical files, and prunes empty subdirectories inside `agy/<unit>/`.
 
+## Questions
+
+### What the part is for
+
+Ships every `meowpaw` unit as a native Google Antigravity CLI plugin with root `plugin.json`, adapted skills, always-on reply-shape rule, launchers and root `hooks.json` backed by the shared `paw` native binary.
+
+### What it depends on
+
+`plugins/<unit>/` as the source of skills, templates, fragments and manifests; `crates/meow` (`paw`) for hook execution and guards; `tools/sync_agy.py` and `tools/generate_launchers.py` for deterministic generation; and Google Antigravity CLI's plugin and lifecycle hook runtime.
+
+### What depends on it
+
+Google Antigravity CLI users loading `meowpaw` plugins via `agy/plugins.json`, `~/.gemini/config/plugins.json`, `.agents/plugins.json` or `agy plugin install`, plus `mise run test-tools` verifying zero drift.
+
+### Where its data lives
+
+Derived plugin files live under `agy/<unit>/` and `agy/plugins.json`; the installed `meow-core` root pointer lives in `$PLUGIN_DATA/meow-root`; per-session route and run state live under the shared run-state directory resolved by `crates/meow/src/state.rs`.
+
+### What crosses a trust boundary
+
+Hook stdin JSON payloads from Antigravity (bounded to 8 MiB by `hook::read_event()`), Antigravity transcript JSONL files read by `paw route-guard` (bounded to 512 KiB), and symlink checks inside `tools/sync_agy.py` preventing writes or deletions outside the repository root.
+
+### How it fails
+
+Missing `paw` binaries cause blocking Antigravity hooks to emit `{"decision":"deny","reason":"..."}` with exit 0 so blocks never fail open, while non-blocking hooks (`SessionStart`, `PreInvocation`, `PostToolUse`, `Stop`) emit `{}` with exit 0; unreadable transcripts or invalid hook stdin abstain cleanly; drifted or orphaned files fail `tools/sync_agy.py --check`.
+
+### How it is deployed
+
+From a local checkout after running `crates/meow/build-units`, registered via `agy/plugins.json`, `~/.gemini/config/plugins.json`, `.agents/plugins.json`, or `agy plugin install <path>`.
+
 ## Constraints
 
 - `plugins/` carries no Antigravity-specific files (`ADR-2500`).

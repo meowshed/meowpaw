@@ -20,6 +20,7 @@ and are preserved untouched here.
 import argparse
 import json
 import os
+import shutil
 import stat
 import sys
 from pathlib import Path
@@ -349,11 +350,20 @@ def collect_plan(root: Path) -> tuple[dict[Path, tuple[bytes, bool]], list[Path]
         dst_layout = dst / "lib" / "layout.toml"
         if src_layout.is_file():
             expected[dst_layout] = (src_layout.read_bytes(), False)
-        elif dst_layout.exists() or dst_layout.is_symlink():
-            orphans.append(dst_layout)
 
-        # 6. Detect stale orphans inside managed unit folders (never touching bin/)
-        for folder in ("skills", "templates", "fragments", "rules", "hooks"):
+        # 6. Detect stale orphans inside managed unit folders and unit root (never touching bin/)
+        if agy.is_symlink() or dst.is_symlink():
+            continue
+        if dst.is_dir():
+            for child in sorted(dst.iterdir()):
+                if child.name == "bin":
+                    continue
+                if child.is_symlink() or child.is_file():
+                    if child not in expected and not any(child in p.parents for p in expected):
+                        orphans.append(child)
+                elif child.is_dir() and child.name not in ("skills", "templates", "fragments", "rules", "hooks", "lib"):
+                    orphans.append(child)
+        for folder in ("skills", "templates", "fragments", "rules", "hooks", "lib"):
             dst_dir = dst / folder
             if dst_dir.is_symlink():
                 if not any(dst_dir in p.parents for p in expected):
@@ -361,44 +371,36 @@ def collect_plan(root: Path) -> tuple[dict[Path, tuple[bytes, bool]], list[Path]
                 continue
             if not dst_dir.is_dir():
                 continue
+            has_expected_under = any(dst_dir in p.parents for p in expected)
+            found_any = False
             for dirpath, dirnames, filenames in os.walk(dst_dir, followlinks=False):
                 base = Path(dirpath)
                 kept_dirs: list[str] = []
                 for name in sorted(dirnames):
                     entry = base / name
                     if entry.is_symlink():
+                        found_any = True
                         if not any(entry in p.parents for p in expected):
                             orphans.append(entry)
                     else:
                         kept_dirs.append(name)
                 dirnames[:] = kept_dirs
                 for name in sorted(filenames):
+                    found_any = True
                     entry = base / name
                     if entry not in expected:
                         orphans.append(entry)
+            if not found_any and not has_expected_under:
+                orphans.append(dst_dir)
 
-    # Detect stale unit directories in agy/ that no longer exist in plugins/
+    # Detect stale unit directories or stray files in agy/ that no longer exist in plugins/
     if agy.is_dir() and not agy.is_symlink():
         unit_set = set(units)
         for child in sorted(agy.iterdir()):
             if child.name in ("plugins.json", ".markdownlint.yaml"):
                 continue
             if child.name not in unit_set:
-                if child.is_symlink() or child.is_file():
-                    orphans.append(child)
-                elif child.is_dir():
-                    for dirpath, dirnames, filenames in os.walk(child, followlinks=False):
-                        base = Path(dirpath)
-                        kept_dirs = []
-                        for name in sorted(dirnames):
-                            entry = base / name
-                            if entry.is_symlink():
-                                orphans.append(entry)
-                            else:
-                                kept_dirs.append(name)
-                        dirnames[:] = kept_dirs
-                        for name in sorted(filenames):
-                            orphans.append(base / name)
+                orphans.append(child)
 
     return expected, sorted(set(orphans))
 
@@ -445,17 +447,26 @@ def sync(root: Path, write: bool) -> tuple[int, list[Path], list[Path]]:
                 sym = first_symlink_under(root, path)
                 if sym is not None:
                     sym.unlink()
+                elif path.is_dir():
+                    shutil.rmtree(path)
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(want)
                 if executable and os.name != "nt":
                     path.chmod(0o755)
     if write:
         for orphan in orphans:
+            sym = first_symlink_under(root, orphan)
+            if sym is not None and sym != orphan:
+                continue
             if orphan.is_symlink() or orphan.is_file():
                 orphan.unlink()
-                rel = orphan.relative_to(root)
-                if len(rel.parts) >= 3 and rel.parts[0] == "agy":
-                    prune_empty_dirs(orphan, root / "agy")
+            elif orphan.is_dir():
+                shutil.rmtree(orphan)
+            else:
+                continue
+            rel = orphan.relative_to(root)
+            if len(rel.parts) >= 3 and rel.parts[0] == "agy":
+                prune_empty_dirs(orphan, root / "agy")
     return len(expected), drifted, orphans
 
 

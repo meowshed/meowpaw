@@ -167,6 +167,70 @@ class AgyPlugins(unittest.TestCase):
             )
             self.assertEqual(0, check2.returncode, check2.stdout + check2.stderr)
 
+    def test_symlinked_lib_dir_is_unlinked_without_deleting_external_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            root.mkdir()
+            for unit in ("meow-core", "meow-git"):
+                shutil.copytree(PLUGINS / unit, root / "plugins" / unit)
+                shutil.copytree(AGY / unit, root / "agy" / unit)
+            (root / "agy" / "plugins.json").write_text('{"entries": []}\n', encoding="utf-8")
+
+            ext_dir = Path(tmp) / "external"
+            ext_dir.mkdir()
+            ext_file = ext_dir / "layout.toml"
+            ext_file.write_text("keep = true\n", encoding="utf-8")
+            lib_sym = root / "agy" / "meow-git" / "lib"
+            os.symlink(ext_dir, lib_sym)
+
+            write = subprocess.run(
+                [sys.executable, str(SCRIPT), "--root", str(root), "--write"],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(0, write.returncode, write.stdout + write.stderr)
+            self.assertFalse(lib_sym.is_symlink())
+            self.assertTrue(ext_file.is_file())
+            self.assertEqual("keep = true\n", ext_file.read_text(encoding="utf-8"))
+
+    def test_launcher_plugin_data_trailing_slash_and_prose_gate_usage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # 1. Trailing slash in PLUGIN_DATA resolves sibling meow-core*/meow-root
+            system = {"Darwin": "apple-darwin", "Linux": "unknown-linux-musl"}[os.uname().sysname]
+            cpu = {"arm64": "aarch64", "aarch64": "aarch64", "x86_64": "x86_64"}[os.uname().machine]
+            core_root = root / "installed-core"
+            fake_paw = core_root / "bin" / f"{cpu}-{system}" / "paw"
+            fake_paw.parent.mkdir(parents=True)
+            fake_paw.write_text('#!/bin/sh\necho "ran-from-plugin-data:$*"\n', encoding="utf-8")
+            fake_paw.chmod(0o755)
+            core_data = root / "data" / "meow-core-1"
+            core_data.mkdir(parents=True)
+            (core_data / "meow-root").write_text(str(core_root) + "\n", encoding="utf-8")
+            unit_launcher = root / "isolated" / "meow-scm" / "bin" / "meow-scm"
+            unit_launcher.parent.mkdir(parents=True)
+            shutil.copy2(AGY / "meow-scm" / "bin" / "meow-scm", unit_launcher)
+            env = {
+                "PATH": os.environ["PATH"],
+                "HOME": str(root / "empty-home"),
+                "PLUGIN_DATA": str(root / "data" / "meow-scm-1") + "/",
+            }
+            done = subprocess.run([str(unit_launcher), "convention"], capture_output=True, text=True, env=env)
+            self.assertEqual(0, done.returncode, done.stderr)
+            self.assertIn("ran-from-plugin-data:scm convention", done.stdout)
+
+            # 2. meow-prose-gate missing binary prints usage/exit 2 on non-check args and valid JSON on check
+            pg = root / "isolated" / "meow-prose-gate" / "bin" / "meow-prose-gate"
+            pg.parent.mkdir(parents=True)
+            shutil.copy2(AGY / "meow-prose-gate" / "bin" / "meow-prose-gate", pg)
+            env_none = {"PATH": os.environ["PATH"], "HOME": str(root / "empty-home")}
+            bad = subprocess.run([str(pg), "--help"], capture_output=True, text=True, env=env_none)
+            self.assertEqual(2, bad.returncode)
+            self.assertIn("usage:", bad.stderr)
+            chk = subprocess.run([str(pg), "check"], input="{}", capture_output=True, text=True, env=env_none)
+            self.assertEqual(0, chk.returncode)
+            self.assertEqual("deny", json.loads(chk.stdout.strip())["decision"])
+
 
 if __name__ == "__main__":
     unittest.main()

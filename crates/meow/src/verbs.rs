@@ -1497,9 +1497,20 @@ fn evidence(root: &Path, scope: &Scope, args: &[String]) -> u8 {
 /// REQ-2728).
 fn revision(root: &Path) -> u8 {
     let event = crate::hook::read_event();
-    let target = match event.get("cwd").and_then(Value::as_str) {
-        Some(dir) if !dir.is_empty() => profile::repository_root_from(Path::new(dir)),
-        _ => root.to_path_buf(),
+    let has_explicit_dir = event
+        .get("cwd")
+        .and_then(Value::as_str)
+        .is_some_and(|d| !d.is_empty())
+        || event
+            .get("workspacePaths")
+            .and_then(Value::as_array)
+            .and_then(|a| a.first())
+            .and_then(Value::as_str)
+            .is_some_and(|d| !d.is_empty());
+    let target = if has_explicit_dir {
+        profile::repository_root_from(&crate::hook::cwd(&event))
+    } else {
+        root.to_path_buf()
     };
     match ledger::advance(&target) {
         Ok(_) => {

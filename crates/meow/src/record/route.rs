@@ -123,14 +123,19 @@ fn read_stdin_json() -> Option<Value> {
 }
 
 fn is_exempt_prompt(prompt: &str) -> bool {
-    let mut trimmed = prompt.trim_start();
-    if let Some(rest) = trimmed.strip_prefix("<USER_REQUEST>") {
-        trimmed = rest.trim_start();
-    }
-    trimmed.starts_with("/meow-flow:")
+    let trimmed = prompt.trim_start();
+    if trimmed.starts_with("/meow-flow:")
         || trimmed.starts_with("/meow-loop:")
         || trimmed.contains("<command-name>/meow-flow:")
         || trimmed.contains("<command-name>/meow-loop:")
+    {
+        return true;
+    }
+    if let Some((_, rest)) = prompt.split_once("<USER_REQUEST>") {
+        let inner = rest.trim_start();
+        return inner.starts_with("/meow-flow:") || inner.starts_with("/meow-loop:");
+    }
+    false
 }
 
 /// `paw route-prompt`: resets per-session turn state on prompt submission.
@@ -246,11 +251,16 @@ fn human_user_prompt(entry: &Value) -> Option<String> {
         return None;
     }
     if entry.get("type").and_then(Value::as_str) == Some("USER_INPUT") {
-        return entry
-            .get("content")
-            .and_then(Value::as_str)
-            .filter(|s| !s.trim().is_empty())
-            .map(str::to_string);
+        let text = match entry.get("content") {
+            Some(Value::String(s)) => s.clone(),
+            Some(Value::Array(items)) => items
+                .iter()
+                .filter_map(|item| item.get("text").and_then(Value::as_str))
+                .collect::<Vec<_>>()
+                .join("\n"),
+            _ => String::new(),
+        };
+        return Some(text);
     }
     let role = entry
         .get("message")

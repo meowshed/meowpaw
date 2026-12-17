@@ -633,10 +633,18 @@ comment = [
 ]
 tail = '''
 @REASON@
-cat >/dev/null 2>&1
-reason_json=$(printf '%s' "$reason" | awk 'BEGIN { ORS = "" } { if (NR > 1) printf "\\n"; gsub(/\\/, "&&"); gsub(/"/, "\\\""); gsub(/\r/, "\\r"); gsub(/\t/, "\\t"); print }')
-printf '{"decision":"deny","reason":"meow-prose-gate: denied %s because %s"}\n' "$1" "$reason_json"
-exit 0
+case "$1" in
+check)
+  cat >/dev/null 2>&1
+  reason_json=$(printf '%s' "$reason" | awk 'BEGIN { ORS = "" } { if (NR > 1) printf "\\n"; gsub(/\\/, "&&"); gsub(/"/, "\\\""); gsub(/\r/, "\\r"); gsub(/\t/, "\\t"); print }')
+  printf '{"decision":"deny","reason":"meow-prose-gate: denied %s because %s"}\n' "$1" "$reason_json"
+  exit 0
+  ;;
+*)
+  echo "usage: meow-prose-gate check, with the hook's JSON on standard input" >&2
+  exit 2
+  ;;
+esac
 '''
 
 [launcher.meow-python]

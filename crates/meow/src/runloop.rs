@@ -217,7 +217,13 @@ fn terms(args: &[String]) -> Result<Terms, Vec<String>> {
 }
 
 fn in_work_tree() -> bool {
+    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    in_work_tree_at(&cwd)
+}
+
+fn in_work_tree_at(dir: &Path) -> bool {
     profile::reading_git()
+        .current_dir(dir)
         .args(["rev-parse", "--is-inside-work-tree"])
         .output()
         .is_ok_and(|o| o.status.success() && String::from_utf8_lossy(&o.stdout).trim() == "true")
@@ -465,6 +471,24 @@ fn verify_run_seal(dir: &Path, root: &Path) -> Result<toml::Table, String> {
     match table.get("settings_sha256").and_then(toml::Value::as_str) {
         Some(expected) if file_digest(&settings_path) == expected => {}
         _ => tampered.push(settings_path.display().to_string()),
+    }
+    if let Some(expected) = table
+        .get("agents_hooks_sha256")
+        .and_then(toml::Value::as_str)
+    {
+        let hooks_path = root.join(".agents").join("hooks.json");
+        if file_digest(&hooks_path) != expected {
+            tampered.push(hooks_path.display().to_string());
+        }
+    }
+    if let Some(expected) = table
+        .get("agents_plugins_sha256")
+        .and_then(toml::Value::as_str)
+    {
+        let plugins_path = root.join(".agents").join("plugins.json");
+        if file_digest(&plugins_path) != expected {
+            tampered.push(plugins_path.display().to_string());
+        }
     }
     if !tampered.is_empty() {
         return Err(format!("the run's terms changed: {}", tampered.join(", ")));
@@ -1502,8 +1526,18 @@ fn current_run_dir(event: &Value) -> Option<PathBuf> {
     let id = std::env::var("MEOW_LOOP_RUN")
         .ok()
         .filter(|id| !id.is_empty())?;
-    let runs = ledger::runs_dir(&profile::repository_root())?;
+    let root = profile::repository_root_from(&crate::hook::cwd(event));
+    let runs = ledger::runs_dir(&root)?;
     Some(runs.join(id))
+}
+
+fn resolve_from(base: &Path, path: &str) -> PathBuf {
+    let p = Path::new(path);
+    if p.is_absolute() {
+        resolved(p)
+    } else {
+        resolved(&base.join(p))
+    }
 }
 
 /// The `PreToolUse` hook on Bash, Edit, Write and NotebookEdit: it denies a
@@ -1514,9 +1548,6 @@ fn current_run_dir(event: &Value) -> Option<PathBuf> {
 /// or not this ran.
 fn guard() -> u8 {
     let event = crate::hook::read_event();
-    if let Some(cwd) = event.get("cwd").and_then(Value::as_str) {
-        let _ = std::env::set_current_dir(cwd);
-    }
     if let Some(reason) = posture_denial(&event) {
         refuse(&event, &reason);
         return FINISHED;
@@ -1541,7 +1572,8 @@ fn guard() -> u8 {
         crate::hook::empty_ok_for(&event);
         return FINISHED;
     };
-    let target = resolved(Path::new(path));
+    let base_cwd = crate::hook::cwd(&event);
+    let target = resolve_from(&base_cwd, path);
     let Some(runs) = ledger::runs_root().map(|runs| resolved(&runs)) else {
         if !status_rule(&event, &target) {
             crate::hook::empty_ok_for(&event);
@@ -1598,11 +1630,12 @@ fn guard() -> u8 {
 /// cross a gate not named in `[unattended] gates` (REQ-2372).
 fn status_rule(event: &Value, target: &Path) -> bool {
     let legacy_run = std::env::var_os("MEOW_LOOP_RUN").is_some();
+    let repository = profile::repository_root_from(&crate::hook::cwd(event));
     let session_gates = if legacy_run {
         None
     } else {
         active_dir(event).and_then(|_| {
-            unattended::posture(&profile::repository_root())
+            unattended::posture(&repository)
                 .ok()
                 .map(|posture| posture.gates)
         })
@@ -1614,46 +1647,105 @@ fn status_rule(event: &Value, target: &Path) -> bool {
     let input = |key: &str| event.pointer(&format!("/tool_input/{key}"));
     let agy_arg = |key: &str| event.pointer(&format!("/toolCall/args/{key}"));
     let before = std::fs::read_to_string(target).ok();
+    let plain = |text: &str| text.replace("\r\n", "\n");
+    let apply_one = |current: Option<&str>,
+                     old: Option<&str>,
+                     new: Option<&str>,
+                     all: bool|
+     -> Option<String> {
+        match (current.map(plain), old.map(plain), new.map(plain)) {
+            (None, Some(old), Some(new)) if old.is_empty() => Some(new),
+            (Some(text), Some(old), Some(new)) if all => Some(text.replace(&old, &new)),
+            (Some(text), Some(old), Some(new)) => Some(text.replacen(&old, &new, 1)),
+            _ => None,
+        }
+    };
     let after = match tool {
         "Write" | "write" | "write_file" => input("content")
             .or_else(|| agy_arg("Content"))
             .and_then(Value::as_str)
             .map(str::to_string),
         "Edit" | "edit" | "edit_file" | "replace_file_content" => {
-            let (old, new) = (
-                input("old_string")
-                    .or_else(|| input("oldText"))
-                    .or_else(|| agy_arg("Target"))
-                    .or_else(|| agy_arg("TargetContent"))
-                    .and_then(Value::as_str),
-                input("new_string")
-                    .or_else(|| input("newText"))
-                    .or_else(|| agy_arg("Replacement"))
-                    .or_else(|| agy_arg("ReplacementContent"))
-                    .and_then(Value::as_str),
-            );
-            let all = input("replace_all").and_then(Value::as_bool) == Some(true);
-            // Line endings are read as one form, so an old_string that spans a
-            // line break matches a CRLF file as it does an LF one.
-            let plain = |text: &str| text.replace("\r\n", "\n");
-            match (before.as_deref().map(plain), old.map(plain), new.map(plain)) {
-                // An Edit with an empty old_string creates a missing file.
-                (None, Some(old), Some(new)) if old.is_empty() => Some(new),
-                (Some(text), Some(old), Some(new)) if all => Some(text.replace(&old, &new)),
-                (Some(text), Some(old), Some(new)) => Some(text.replacen(&old, &new, 1)),
-                _ => None,
+            if let Some(edits) = agy_arg("Edits").and_then(Value::as_array) {
+                let mut cur = before.clone();
+                let mut ok = !edits.is_empty();
+                for item in edits {
+                    let old = item
+                        .get("Target")
+                        .or_else(|| item.get("TargetContent"))
+                        .or_else(|| item.get("OldString"))
+                        .or_else(|| item.get("OldText"))
+                        .or_else(|| item.get("old_string"))
+                        .or_else(|| item.get("oldText"))
+                        .and_then(Value::as_str);
+                    let new = item
+                        .get("Replacement")
+                        .or_else(|| item.get("ReplacementContent"))
+                        .or_else(|| item.get("NewString"))
+                        .or_else(|| item.get("NewText"))
+                        .or_else(|| item.get("new_string"))
+                        .or_else(|| item.get("newText"))
+                        .and_then(Value::as_str);
+                    let all = item
+                        .get("AllowMultiple")
+                        .or_else(|| item.get("ReplaceAll"))
+                        .or_else(|| item.get("replace_all"))
+                        .and_then(Value::as_bool)
+                        == Some(true)
+                        || tool == "edit_file";
+                    if let Some(next) = apply_one(cur.as_deref(), old, new, all) {
+                        cur = Some(next);
+                    } else {
+                        ok = false;
+                        break;
+                    }
+                }
+                if ok { cur } else { None }
+            } else {
+                let (old, new) = (
+                    input("old_string")
+                        .or_else(|| input("oldText"))
+                        .or_else(|| agy_arg("Target"))
+                        .or_else(|| agy_arg("TargetContent"))
+                        .or_else(|| agy_arg("OldString"))
+                        .or_else(|| agy_arg("OldText"))
+                        .and_then(Value::as_str),
+                    input("new_string")
+                        .or_else(|| input("newText"))
+                        .or_else(|| agy_arg("Replacement"))
+                        .or_else(|| agy_arg("ReplacementContent"))
+                        .or_else(|| agy_arg("NewString"))
+                        .or_else(|| agy_arg("NewText"))
+                        .and_then(Value::as_str),
+                );
+                let all = input("replace_all")
+                    .or_else(|| agy_arg("AllowMultiple"))
+                    .or_else(|| agy_arg("ReplaceAll"))
+                    .and_then(Value::as_bool)
+                    == Some(true)
+                    || tool == "edit_file";
+                apply_one(before.as_deref(), old, new, all)
             }
         }
         "NotebookEdit" | "notebook_edit" => input("new_source")
             .and_then(Value::as_str)
             .map(str::to_string),
         "multi_replace_file_content" => before.as_deref().and_then(|text| {
-            let mut cur = text.replace("\r\n", "\n");
+            let mut cur = plain(text);
             let chunks = agy_arg("ReplacementChunks").and_then(Value::as_array)?;
             for chunk in chunks {
                 let old = chunk.get("TargetContent").and_then(Value::as_str)?;
                 let new = chunk.get("ReplacementContent").and_then(Value::as_str)?;
-                cur = cur.replacen(&old.replace("\r\n", "\n"), &new.replace("\r\n", "\n"), 1);
+                let all = chunk
+                    .get("AllowMultiple")
+                    .or_else(|| chunk.get("ReplaceAll"))
+                    .and_then(Value::as_bool)
+                    == Some(true);
+                cur = if all {
+                    cur.replace(&plain(old), &plain(new))
+                } else {
+                    cur.replacen(&plain(old), &plain(new), 1)
+                };
             }
             Some(cur)
         }),
@@ -1662,7 +1754,6 @@ fn status_rule(event: &Value, target: &Path) -> bool {
     let Some(after) = after else {
         return false;
     };
-    let repository = profile::repository_root();
     let declared = match record::declared_root(&repository) {
         Ok(declared) => declared,
         Err(reason) => {
@@ -1759,10 +1850,8 @@ fn report(dir: &Path, what: &str) {
 /// the work tree the hook runs in.
 fn active_dir(event: &Value) -> Option<PathBuf> {
     let session = crate::hook::session_id(event)?;
-    if let Some(cwd) = event.get("cwd").and_then(Value::as_str) {
-        let _ = std::env::set_current_dir(cwd);
-    }
-    active_run(&ledger::runs_dir(&profile::repository_root())?, session)
+    let root = profile::repository_root_from(&crate::hook::cwd(event));
+    active_run(&ledger::runs_dir(&root)?, session)
 }
 
 /// Whether a command's text starts a run: a word ending in `meow-loop`
@@ -1998,38 +2087,58 @@ fn bounds(words: &[&str]) -> Result<Bounds, Vec<String>> {
 /// (REQ-3700, REQ-3728, REQ-3712, REQ-0890).
 fn prompt() -> u8 {
     let event = read_event();
-    if let Some(cwd) = event.get("cwd").and_then(Value::as_str) {
-        let _ = std::env::set_current_dir(cwd);
-    }
-    if crate::hook::is_agy(&event)
-        && event
-            .get("invocationNum")
-            .and_then(Value::as_u64)
-            .unwrap_or(0)
-            > 0
+    let agy = crate::hook::is_agy(&event);
+    if agy
+        && (crate::hook::stop_active(&event)
+            || event
+                .get("invocationNum")
+                .and_then(Value::as_u64)
+                .unwrap_or(0)
+                > 0)
     {
         crate::hook::empty_ok_for(&event);
         return FINISHED;
     }
-    let text = crate::hook::prompt(&event)
-        .unwrap_or("")
-        .trim()
-        .strip_prefix("<USER_REQUEST>")
-        .map_or_else(
-            || crate::hook::prompt(&event).unwrap_or("").trim().to_string(),
-            |rest| {
-                rest.trim()
-                    .strip_suffix("</USER_REQUEST>")
-                    .unwrap_or(rest)
-                    .trim()
-                    .to_string()
-            },
-        );
+    let raw_prompt = crate::hook::prompt(&event).unwrap_or("").trim();
+    let text = if let Some((_, rest)) = raw_prompt.split_once("<USER_REQUEST>") {
+        rest.trim()
+            .split_once("</USER_REQUEST>")
+            .map_or(rest.trim(), |(inner, _)| inner.trim())
+            .to_string()
+    } else {
+        raw_prompt.to_string()
+    };
     let session = crate::hook::session_id(&event).unwrap_or("").to_string();
     let words: Vec<&str> = text.split_whitespace().collect();
     let is_start = words.first() == Some(&START_COMMAND);
-    let root = profile::repository_root();
+    let root = profile::repository_root_from(&crate::hook::cwd(&event));
     let runs = ledger::runs_dir(&root);
+    if agy
+        && let Some(runs_dir) = &runs
+        && !session.is_empty()
+        && let Some(dir) = active_run(runs_dir, &session)
+    {
+        let id = dir
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let saved_steps = std::fs::read_to_string(dir.join("run.toml"))
+            .ok()
+            .and_then(|t| t.parse::<toml::Table>().ok())
+            .and_then(|tbl| {
+                tbl.get("initial_num_steps")
+                    .and_then(toml::Value::as_integer)
+                    .and_then(|n| u64::try_from(n).ok())
+            });
+        let same_start_turn =
+            saved_steps.is_some() && saved_steps == crate::hook::initial_num_steps(&event);
+        let is_frozen_continuation =
+            !id.is_empty() && text.starts_with(&format!("meow-loop run {id}:"));
+        if same_start_turn || is_frozen_continuation {
+            crate::hook::empty_ok_for(&event);
+            return FINISHED;
+        }
+    }
     if !is_start {
         let mut said = false;
         if let Some(runs) = &runs
@@ -2075,7 +2184,7 @@ fn prompt() -> u8 {
     if session.is_empty() {
         return refuse(vec!["unresolved: the hook input names no session".into()]);
     }
-    if !in_work_tree() {
+    if !in_work_tree_at(&root) {
         return refuse(vec!["unresolved: not a git work tree".into()]);
     }
     if ledger::state_off() {
@@ -2178,6 +2287,19 @@ fn prompt() -> u8 {
         "settings_sha256".into(),
         file_digest(&root.join(".claude").join("settings.json")).into(),
     );
+    table.insert(
+        "agents_hooks_sha256".into(),
+        file_digest(&root.join(".agents").join("hooks.json")).into(),
+    );
+    table.insert(
+        "agents_plugins_sha256".into(),
+        file_digest(&root.join(".agents").join("plugins.json")).into(),
+    );
+    if let Some(steps) = crate::hook::initial_num_steps(&event)
+        && let Ok(steps_i64) = i64::try_from(steps)
+    {
+        table.insert("initial_num_steps".into(), steps_i64.into());
+    }
     let run_bytes = table.to_string().into_bytes();
     let seal = format!("{}\n", sha256(&run_bytes));
     let written = std::fs::create_dir(dir.join("progress"))
@@ -2280,11 +2402,8 @@ fn epoch(iso: &str) -> Option<i64> {
 /// check (REQ-3702, REQ-3704, REQ-3706, REQ-3724, REQ-3710).
 fn stop() -> u8 {
     let event = read_event();
-    if let Some(cwd) = event.get("cwd").and_then(Value::as_str) {
-        let _ = std::env::set_current_dir(cwd);
-    }
     let session = crate::hook::session_id(&event).unwrap_or("").to_string();
-    let root = profile::repository_root();
+    let root = profile::repository_root_from(&crate::hook::cwd(&event));
     let Some(runs) = ledger::runs_dir(&root) else {
         crate::hook::empty_ok_for(&event);
         return FINISHED;
@@ -2514,6 +2633,9 @@ fn protected_path_label(
     if path_starts_with(&target, &tree.join(".claude")) {
         return Some(".claude/");
     }
+    if path_starts_with(&target, &tree.join(".agents")) {
+        return Some(".agents/");
+    }
     if let Some(runs) = runs_root
         && path_starts_with(&target, runs)
         && !path_eq(
@@ -2532,11 +2654,16 @@ fn protected_path_label(
 /// while an active run holds the session, including across `>|`, no-space `>`,
 /// `<>`, subshells, groups, `bash -c`/`sh -c`, `cd <dir> && ...` and attached
 /// `-t<dir>` flags (REQ-0874, REQ-3718).
-fn bash_mutates_protected(command: &str, root: &Path, active_run_dir: &Path) -> Option<String> {
+fn bash_mutates_protected(
+    command: &str,
+    root: &Path,
+    start_cwd: &Path,
+    active_run_dir: &Path,
+) -> Option<String> {
     let tree = resolved(root);
     let runs_root = ledger::runs_root().map(|r| resolved(&r));
     let active = resolved(active_run_dir);
-    let start_cwd = std::env::current_dir().unwrap_or_else(|_| tree.clone());
+    let start_cwd = resolved(start_cwd);
     let check = |raw: &str, base: &Path| -> Option<String> {
         if raw.is_empty() || raw.starts_with('-') {
             return None;
@@ -2693,10 +2820,8 @@ fn bash_mutates_protected(command: &str, root: &Path, active_run_dir: &Path) -> 
 /// while a run is active (REQ-0874, REQ-2388).
 fn posture_denial(event: &Value) -> Option<String> {
     let session = crate::hook::session_id(event)?;
-    if let Some(cwd) = event.get("cwd").and_then(Value::as_str) {
-        let _ = std::env::set_current_dir(cwd);
-    }
-    let root = profile::repository_root();
+    let base_cwd = crate::hook::cwd(event);
+    let root = profile::repository_root_from(&base_cwd);
     let active_run_dir = active_run(&ledger::runs_dir(&root)?, session)?;
     if let Err(reason) = verify_run_seal(&active_run_dir, &root) {
         return Some(format!(
@@ -2728,10 +2853,10 @@ fn posture_denial(event: &Value) -> Option<String> {
                 posture.trunk
             ));
         }
-        return bash_mutates_protected(command, &root, &active_run_dir);
+        return bash_mutates_protected(command, &root, &base_cwd, &active_run_dir);
     }
     let path = tool_file_path(event)?;
-    let target = resolved(Path::new(path));
+    let target = resolve_from(&base_cwd, path);
     let tree = resolved(&root);
     for protected in [".meowpaw", ".claude", ".agents"] {
         if path_starts_with(&target, &tree.join(protected)) {
@@ -2769,11 +2894,8 @@ pub(crate) fn run_is_active(event: &Value) -> bool {
     let Some(session) = crate::hook::session_id(event) else {
         return false;
     };
-    if let Some(cwd) = event.get("cwd").and_then(Value::as_str) {
-        let _ = std::env::set_current_dir(cwd);
-    }
-    ledger::runs_dir(&profile::repository_root())
-        .is_some_and(|runs| active_run(&runs, session).is_some())
+    let root = profile::repository_root_from(&crate::hook::cwd(event));
+    ledger::runs_dir(&root).is_some_and(|runs| active_run(&runs, session).is_some())
 }
 
 /// Whether a command's text names the runner at all: a word ending in

@@ -19,9 +19,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SHELL_FMT = 'files=$(shfmt -f plugins packages crates/meow) && test -n "$files" && shfmt -i 2 -d $files'
-SHELL_LINT = 'files=$(shfmt -f plugins packages crates/meow) && test -n "$files" && shellcheck $files'
-SHFMT_WRITE = 'shfmt -i 2 -w $(shfmt -f plugins packages crates/meow)'
+SHELL_FMT = 'files=$(shfmt -f plugins packages agy crates/meow) && test -n "$files" && shfmt -i 2 -d $files'
+SHELL_LINT = 'files=$(shfmt -f plugins packages agy crates/meow) && test -n "$files" && shellcheck $files'
+SHFMT_WRITE = 'shfmt -i 2 -w $(shfmt -f plugins packages agy crates/meow)'
 UNFORMATTED = "\nif true; then\n      echo planted\nfi\n"
 SPACE_AFTER_EQUALS = "\nplanted= value\n"
 
@@ -55,18 +55,19 @@ def steps(command):
 def shipped_shell():
     """Every shell file a unit ships, found from the tree and not from shfmt."""
     found = {"crates/meow/build-units"}
-    for base in ("plugins", "packages"):
+    for base in ("plugins", "packages", "agy"):
         for path in ROOT.glob(f"{base}/*/bin/*"):
             if path.is_file():
                 found.add(path.relative_to(ROOT).as_posix())
-    for path in ROOT.glob("plugins/*/hooks/*"):
-        if path.is_file() and path.read_bytes().startswith(b"#!"):
-            found.add(path.relative_to(ROOT).as_posix())
+    for base in ("plugins", "agy"):
+        for path in ROOT.glob(f"{base}/*/hooks/*"):
+            if path.is_file() and path.read_bytes().startswith(b"#!"):
+                found.add(path.relative_to(ROOT).as_posix())
     return found
 
 
 def scratch_tree(scratch, planted=""):
-    """A copy of one launcher, one Pi launcher and of build-units, with `planted` appended to the launcher."""
+    """A copy of one launcher, one Pi launcher, one Antigravity launcher and of build-units, with `planted` appended to the launcher."""
     base = Path(scratch)
     launcher = base / "plugins" / "meow-mise" / "bin" / "meow-mise"
     launcher.parent.mkdir(parents=True)
@@ -74,6 +75,9 @@ def scratch_tree(scratch, planted=""):
     pi_launcher = base / "packages" / "meow-mise" / "bin" / "meow-mise"
     pi_launcher.parent.mkdir(parents=True)
     shutil.copy(ROOT / "packages/meow-mise/bin/meow-mise", pi_launcher)
+    agy_launcher = base / "agy" / "meow-mise" / "bin" / "meow-mise"
+    agy_launcher.parent.mkdir(parents=True)
+    shutil.copy(ROOT / "agy/meow-mise/bin/meow-mise", agy_launcher)
     (base / "crates" / "meow").mkdir(parents=True)
     shutil.copy(ROOT / "crates/meow/build-units", base / "crates/meow/build-units")
     if planted:
@@ -101,8 +105,8 @@ class ShellFiles(unittest.TestCase):
     """TSK-2520 criterion 1: the file list both tasks read holds every shipped shell file."""
 
     def test_shfmt_finds_every_launcher_hook_script_and_build_units(self):
-        """Criterion 1 (REQ-1186, BUG-1860): nothing a unit ships as shell is missing from `shfmt -f plugins packages crates/meow`."""
-        run = subprocess.run(["shfmt", "-f", "plugins", "packages", "crates/meow"], cwd=ROOT, capture_output=True, text=True)
+        """Criterion 1 (REQ-1186, BUG-1860): nothing a unit ships as shell is missing from `shfmt -f plugins packages agy crates/meow`."""
+        run = subprocess.run(["shfmt", "-f", "plugins", "packages", "agy", "crates/meow"], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
         expected = shipped_shell()
         self.assertGreaterEqual(len(expected), 30, expected)
@@ -192,6 +196,7 @@ class PlantedDefects(unittest.TestCase):
                 self.assertTrue(command, f"mise.toml has no `{name}` task")
                 (Path(empty) / "plugins").mkdir()
                 (Path(empty) / "packages").mkdir()
+                (Path(empty) / "agy").mkdir()
                 (Path(empty) / "crates" / "meow").mkdir(parents=True)
                 done = shell(command, empty)
                 # Exit 1 with nothing printed is the empty list refused; a missing tool exits 127 and says so.

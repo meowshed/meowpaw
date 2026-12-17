@@ -110,12 +110,33 @@ pub(crate) fn initial_num_steps(event: &Value) -> Option<u64> {
     event.get("initialNumSteps").and_then(Value::as_u64)
 }
 
-/// Extracts the working directory from a hook event, falling back to `current_dir`.
+/// Returns `true` when a continuation/stop-hook loop is already active.
+pub(crate) fn stop_active(event: &Value) -> bool {
+    event
+        .get("continuationActive")
+        .or_else(|| event.get("stop_hook_active"))
+        .and_then(Value::as_bool)
+        == Some(true)
+}
+
+/// Extracts the working directory from a hook event (`cwd`, then Antigravity
+/// `workspacePaths[0]`), falling back to `current_dir`.
 pub(crate) fn cwd(event: &Value) -> PathBuf {
-    match event.get("cwd").and_then(Value::as_str) {
-        Some(dir) if !dir.is_empty() => PathBuf::from(dir),
-        _ => std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")),
+    if let Some(dir) = event.get("cwd").and_then(Value::as_str)
+        && !dir.is_empty()
+    {
+        return PathBuf::from(dir);
     }
+    if let Some(dir) = event
+        .get("workspacePaths")
+        .and_then(Value::as_array)
+        .and_then(|arr| arr.first())
+        .and_then(Value::as_str)
+        && !dir.is_empty()
+    {
+        return PathBuf::from(dir);
+    }
+    std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
 }
 
 /// Prints a Claude Code `PreToolUse` decision (`ask` or `deny`) with `reason`.
