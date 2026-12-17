@@ -165,7 +165,7 @@ run = "plugins/meow-flow/bin/paw check"
 [tasks.test-tools]
 description = "Run the tests and the checks of tools/"
 depends = ["build"]
-run = """python3 -m unittest discover -s tools && python3 tools/generate_launchers.py --check && python3 tools/check_unit_copies.py && python3 tools/check_docs.py && python3 tools/check_index.py && python3 tools/check_links.py && python3 tools/check_subagent_shape.py && python3 tools/check_community.py && python3 tools/check_workflows.py && python3 tools/check_terms.py && python3 tools/check_language.py && python3 tools/check_gate_covers_verbs.py"""
+run = """python3 -m unittest discover -s tools && python3 tools/generate_launchers.py --check && python3 tools/sync_packages.py --check && python3 tools/check_unit_copies.py && python3 tools/check_docs.py && python3 tools/check_index.py && python3 tools/check_links.py && python3 tools/check_subagent_shape.py && python3 tools/check_community.py && python3 tools/check_workflows.py && python3 tools/check_terms.py && python3 tools/check_language.py && python3 tools/check_gate_covers_verbs.py"""
 
 [tasks.test]
 description = "Run every unit's tests, the record's check and the repository's own checks, each as a task of its own"
