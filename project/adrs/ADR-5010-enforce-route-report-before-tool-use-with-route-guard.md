@@ -1,7 +1,8 @@
 ---
 id: ADR-5010
 artifact: adr
-status: approved
+status: done
+pr: 1202
 revised: 2026-12-17
 prompted-by: BUG-1360
 addresses: [REQ-0332, REQ-0366, REQ-0376, REQ-0378]

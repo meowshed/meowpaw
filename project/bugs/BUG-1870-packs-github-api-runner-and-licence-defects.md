@@ -1,7 +1,8 @@
 ---
 id: BUG-1870
 artifact: bug
-status: approved
+status: done
+pr: 1202
 revised: 2026-12-17
 severity: major
 found: 2026-12-17
@@ -102,7 +103,7 @@ Enters at `implement`: every defect violates existing requirements in force for 
 
 ## Closed by
 
-Not yet closed.
+PR #1202 (`cargo test --manifest-path crates/meow/Cargo.toml --all-features` covering `licence::tests`, `github::request::tests`, `github::project::tests`, `runner::tests`, `pack::tests`, `tree::tests`, `rust::tests`, `go::tests`, `typescript::tests`, `python::tests`, `csharp::tests`, `lua::tests`, `godot::tests`, `starlark::tests`, `scheme::tests`, `markdown::tests`, and `tests/writes.rs`; `mise run all`).
 
 ## Plan
 

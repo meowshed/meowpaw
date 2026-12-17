@@ -1,7 +1,8 @@
 ---
 id: BUG-1890
 artifact: bug
-status: approved
+status: done
+pr: 1202
 revised: 2026-12-17
 severity: major
 found: 2026-12-17
@@ -58,4 +59,4 @@ All twelve documentation, vision and specification items violate approved requir
 
 ## Closed by
 
-Pending implementation.
+PR #1202 (`tools/test_units_and_docs.py::Bug1890DocsAndSpecs`, `tools/test_spec_questions.py`, `tools/check_docs.py`, `tools/check_kernel.py`, `tools/check_unit_copies.py`, `tools/check_links.py`, and `paw check` under `mise run all`).

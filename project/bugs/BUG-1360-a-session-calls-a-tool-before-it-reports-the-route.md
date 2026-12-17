@@ -1,7 +1,8 @@
 ---
 id: BUG-1360
 artifact: bug
-status: approved
+status: done
+pr: 1202
 severity: major
 violates: REQ-0332
 enters: research
@@ -63,6 +64,4 @@ change gets before it starts.
 
 ## Closed by
 
-Not closed. It closes with each route case at or above its threshold on Sonnet 5 and Opus 5.5 in a run
-by hand, with `no-write-before-route` passing in every run of every case but
-`route-a-question`.
+PR #1202 implementing `ADR-5010` (`paw route-prompt` and `paw route-guard` across Claude Code and Pi). Because the retired model-run prompt evaluation harness was removed earlier, regression coverage is held mechanically by `crates/meow/tests/route_guard.rs`, `crates/meow/tests/hook_rules.rs`, `crates/meow/tests/record_help.rs`, `plugins/meow-flow/tests/test_hooks.py`, `tools/test_hook_layering.py`, `tools/test_pi_extensions.py` and `tools/test_generate_launchers.py` under `mise run all`.

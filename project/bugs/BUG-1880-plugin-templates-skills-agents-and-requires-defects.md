@@ -1,7 +1,8 @@
 ---
 id: BUG-1880
 artifact: bug
-status: approved
+status: done
+pr: 1202
 revised: 2026-12-17
 severity: major
 found: 2026-12-17
@@ -61,4 +62,4 @@ All sixteen findings break approved requirements in force (`REQ-0070`, `REQ-0287
 
 ## Closed by
 
-Pending implementation.
+PR #1202 (`tools/test_units_and_docs.py::Bug1880Units`, `tools/test_shipped_agents.py`, `tools/check_terms.py`, `tools/check_unit_copies.py`, `tools/check_language.py`, `meow-author check`, and `plugins/meow-flow/tests/test_record.py` under `mise run all`).
