@@ -50,7 +50,9 @@ class InstallRoot(unittest.TestCase):
             work.mkdir()
             try:
                 for path in plugins_copy.rglob("*"):
-                    if path.is_file() or path.is_symlink():
+                    if path.is_symlink():
+                        continue
+                    if path.is_file():
                         path.chmod(stat.S_IRUSR | stat.S_IXUSR)
                     elif path.is_dir():
                         path.chmod(stat.S_IXUSR | stat.S_IRUSR)
@@ -76,7 +78,7 @@ class InstallRoot(unittest.TestCase):
                     return label, done.returncode, done.stdout + done.stderr
 
                 tasks = [
-                    (f"help-{p.parent.parent.name}", [str(p), "--help"], work, None)
+                    (f"help-{p.parent.parent.name}-{p.name}", [str(p), "--help"], work, None)
                     for p in launchers
                 ]
                 # Exercise stateful/read-heavy unit commands and hooks against the read-only install tree.
@@ -103,6 +105,8 @@ class InstallRoot(unittest.TestCase):
             finally:
                 plugins_copy.chmod(stat.S_IRWXU)
                 for path in plugins_copy.rglob("*"):
+                    if path.is_symlink():
+                        continue
                     if path.is_dir():
                         path.chmod(stat.S_IRWXU)
                     elif path.is_file():

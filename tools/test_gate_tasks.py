@@ -84,13 +84,14 @@ class GateTasks(unittest.TestCase):
         self.assertIn("pi-check", mise["all"]["depends"])
         script = ROOT / "tools" / "check_pi_scripts.mjs"
         self.assertTrue(script.is_file(), "tools/check_pi_scripts.mjs is missing")
-        if shutil.which("node"):
-            with tempfile.TemporaryDirectory() as tmp:
-                bad = Path(tmp) / "packages" / "meow-bad" / "extensions" / "bad.ts"
-                bad.parent.mkdir(parents=True)
-                bad.write_text("export function broken( { return 1;\n", encoding="utf-8")
-                done = subprocess.run(["node", "--no-warnings", str(script), tmp], capture_output=True, text=True)
-                self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        node = shutil.which("node")
+        self.assertIsNotNone(node, "node is required on PATH to verify tools/check_pi_scripts.mjs")
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / "packages" / "meow-bad" / "extensions" / "bad.ts"
+            bad.parent.mkdir(parents=True)
+            bad.write_text("export function broken( { return 1;\n", encoding="utf-8")
+            done = subprocess.run([node, "--no-warnings", str(script), tmp], capture_output=True, text=True)
+            self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
 
     def test_gitignore_ignores_local_claude_settings_and_worktrees(self):
         """BUG-1860, REQ-1488: local Claude settings and worktrees are ignored so machine state never enters git."""

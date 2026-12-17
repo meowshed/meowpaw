@@ -122,6 +122,7 @@ jobs:
             # for this version, and the archive table follows below it
             # (REQ-3002). The check above refused a version with no section.
             { awk -v ver="$version" 'BEGIN{p="## " ver; n=length(p)} substr($0,1,n)==p && (length($0)==n || substr($0,n+1,1) ~ /[[:space:]]/) {f=1; next} /^## / && f {exit} f' "$dir/CHANGELOG.md"; \
+              printf '\n'; \
               printf '| Unit | Version | Archive | Bytes | SHA-256 |\n'; \
               printf '| ---- | ------- | ------- | ----- | ------- |\n'; \
               printf '| %s | %s | %s | %s | `%s` |\n' "$name" "$version" "$state" "$bytes" "$sha"; } > "dist/notes-$name.md"

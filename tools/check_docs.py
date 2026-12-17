@@ -30,7 +30,7 @@ RECORD_KEYS = ("id", "artifact", "status")
 IDENTIFIER = re.compile(r"\b(?:REQ|ADR|SPC|EPC|TSK|BUG|RES|INS)-\d{4}\b")
 RECORD_PATH = re.compile(r"\bproject/(?:adrs|specs|research|requirements|epics|tasks|bugs|insights)/")
 LINK = re.compile(r"\]\((?:<([^>]+)>|([^)\s]+))")
-CODE_SPAN = re.compile(r"`[^`]*`")
+CODE_SPAN = re.compile(r"(`+)(?!`)(.*?)(?<!`)\1(?!`)")
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
 START = "<!-- check_docs index -->"
 END = "<!-- /check_docs index -->"
@@ -128,7 +128,7 @@ def body_lines(text):
     fence = None
     for number, line in enumerate(lines[start:], start + 1):
         marker = FENCE.match(line)
-        if fence is None and marker:
+        if fence is None and marker and not (marker.group(1)[0] == "`" and "`" in marker.group(2)):
             fence = (marker.group(1)[0], len(marker.group(1)))
             continue
         if fence is not None:

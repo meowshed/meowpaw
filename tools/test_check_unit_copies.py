@@ -231,7 +231,7 @@ class Copies(unittest.TestCase):
         self.assertTrue(any("packages/meow-orphan" in line for line in found), found)
 
     def test_version_mismatch_between_plugin_and_package_is_reported(self):
-        """BUG-1860, REQ-4614: plugin.json and package.json versions must agree when declared."""
+        """BUG-1860, REQ-4614: plugin.json and package.json versions must agree when either declares one."""
         (self.root / "plugins/meow-demo/.claude-plugin/plugin.json").write_text(
             json.dumps({"name": "meow-demo", "version": "0.2.0", "description": DESCRIPTION})
         )
@@ -240,6 +240,18 @@ class Copies(unittest.TestCase):
         )
         found = copies.check(self.root)
         self.assertTrue(any("version" in line and "meow-demo" in line for line in found), found)
+        # Missing version on one side alone is also caught.
+        (self.root / "packages/meow-demo/package.json").write_text(
+            json.dumps({"name": "@meowshed/meow-demo", "description": PI_DESCRIPTION})
+        )
+        found_missing = copies.check(self.root)
+        self.assertTrue(any("version" in line and "meow-demo" in line for line in found_missing), found_missing)
+
+    def test_inline_triple_backtick_code_span_does_not_swallow_following_sections(self):
+        """BUG-1860, REQ-4622: CommonMark forbids backticks in a backtick fence info string, so inline ```foo``` leaves sections visible."""
+        (self.root / "plugins/meow-demo/README.md").write_text(PAGE + "\n```inline```\n\n## Missing section\n\nBody.\n")
+        found = copies.check(self.root)
+        self.assertTrue(any("Missing section" in line for line in found), found)
 
 
 if __name__ == "__main__":

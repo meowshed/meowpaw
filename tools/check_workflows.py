@@ -483,7 +483,7 @@ def model_calls(name, doc):
     return [f"{name}:{line}: names {what}, and no workflow makes a model call" for line, what in sorted(found.items())]
 
 
-GH_WORD = re.compile(r"\bgh\b")
+GH_WORD = re.compile(r"\bgh\b", re.IGNORECASE)
 
 
 def guard_asks(command, data_root=None):

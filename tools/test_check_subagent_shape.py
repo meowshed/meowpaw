@@ -67,6 +67,22 @@ class SubagentShape(unittest.TestCase):
         self.assertEqual(status, 1, said)
         self.assertIn("packages/meow-core/prompts/reply-shape.md", said)
 
+    def test_node_modules_is_skipped_and_non_utf8_fails_cleanly(self):
+        """BUG-1860, REQ-0954: third-party `node_modules/` files are skipped, and non-UTF-8 Markdown reports a structured failure."""
+        root = self.tree({
+            "plugins/meow-core/output-styles/meow.md": "<rules name=\"the reply shape\">\n</rules>\n",
+            "packages/meow-core/prompts/reply-shape.md": "<rules name=\"the reply shape\">\n</rules>\n",
+            "packages/meow-core/node_modules/dep/README.md": "Uses Task tool without shape.\n",
+        })
+        status, said = self.run_check(root)
+        self.assertEqual(status, 0, said)
+
+        bad = root / "plugins" / "meow-core" / "broken.md"
+        bad.write_bytes(b"\xff\xfeTask tool")
+        status, said = self.run_check(root)
+        self.assertEqual(status, 1, said)
+        self.assertIn("isn't UTF-8", said)
+
 
 if __name__ == "__main__":
     unittest.main()

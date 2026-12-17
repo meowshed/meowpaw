@@ -31,7 +31,7 @@ jobs:
         with:
           workspaces: |
             crates/meow
-            crates/meow -> target
+            crates/meow -> ../../target/full
       # mise installs each stage's tools from GitHub releases, and an anonymous
       # request is limited to 60 an hour, which a run can use up (PR 882).
       - run: mise run all

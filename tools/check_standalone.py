@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SKIPPED = ("evals", "tests", "__pycache__", "node_modules")
 VARIABLE = re.compile(r"\$\{?(CLAUDE_PLUGIN_ROOT|CLAUDE_SKILL_DIR)\}?((?:/[^\s\"'`)\]}]*)?)")
-SIBLING = re.compile(r"(?:plugins|packages)/(meow-[a-z-]+)|\.\./(meow-[a-z-]+)(?=/|[\"'`)\]}\s]|$)")
+SIBLING = re.compile(r"(?:plugins|packages)/(meow-[a-z-]+)|\.\./(meow-[a-z-]+)(?![A-Za-z0-9_-])")
 # An address is a link a reader follows, and runs no file of the unit it names.
 ADDRESS = re.compile(r"https?://\S+")
 

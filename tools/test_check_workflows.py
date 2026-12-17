@@ -235,6 +235,7 @@ class Workflows(unittest.TestCase):
             "gh workflow disable ci.yml",
             "gh -R o/r api -X PUT repos/o/r/hooks/1",
             "FOO=1 gh secret set TOKEN",
+            "GH api -X PUT repos/o/r/branches/main/protection",
         ):
             status, out = self.governance_run(command)
             self.assertEqual(status, 1, (command, out))
@@ -491,6 +492,7 @@ class WorkflowHardening(unittest.TestCase):
         self.assertIn("pull_request", doc["jobs"]["attribution"].get("if", ""))
         self.assertIn("set -o pipefail", text)
         self.assertIn("Swatinem/rust-cache@", text)
+        self.assertIn("crates/meow -> ../../target/full", text)
 
     def test_rust_tool_avoids_duplicate_builds_aligns_rust_and_reads_cargo_version(self):
         """BUG-1860, REQ-4500: rust-tool reuses build-units output, pins Rust 1.100 and cargo-xwin, runs apt-get update, and reads Cargo.toml."""

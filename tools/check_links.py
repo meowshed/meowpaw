@@ -12,7 +12,7 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parent.parent
 SKIP = {"_archive", ".claude", ".git", "node_modules", "target"}
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
-CODE_SPAN = re.compile(r"`[^`]*`")
+CODE_SPAN = re.compile(r"(`+)(?!`)(.*?)(?<!`)\1(?!`)")
 LINK = re.compile(r"\]\((?:<([^>]+)>|([^)\s]+))")
 
 
@@ -29,7 +29,7 @@ def check(root: Path = ROOT) -> list[str]:
             fence = None
             for lineno, line in enumerate(text.splitlines(), start=1):
                 marker = FENCE.match(line)
-                if fence is None and marker:
+                if fence is None and marker and not (marker.group(1)[0] == "`" and "`" in marker.group(2)):
                     fence = (marker.group(1)[0], len(marker.group(1)))
                     continue
                 if fence is not None:

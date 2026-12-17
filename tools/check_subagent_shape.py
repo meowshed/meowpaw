@@ -22,6 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FRAGMENT = "output-styles/meow.md"
 PI_FRAGMENT = "prompts/reply-shape.md"
+SKIPPED = {"node_modules", ".git", "__pycache__"}
 
 # A unit dispatches when it names the platform's mechanism for doing so. A
 # mention of the word "agent" is not a dispatch, or every document here would
@@ -49,12 +50,18 @@ def main(root: Path = ROOT) -> int:
         if not dist_dir.is_dir():
             continue
         for path in sorted(dist_dir.rglob("*.md")):
-            checked += 1
             relative = path.relative_to(root)
+            if any(part in SKIPPED for part in relative.parts):
+                continue
+            checked += 1
             unit_rel = Path(*path.relative_to(dist_dir).parts[1:]).as_posix()
             if unit_rel == fragment:
                 continue
-            text = path.read_text(encoding="utf-8")
+            try:
+                text = path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                failures.append(f"{relative}: isn't UTF-8")
+                continue
             if not DISPATCHES.search(text):
                 continue
             dispatchers += 1

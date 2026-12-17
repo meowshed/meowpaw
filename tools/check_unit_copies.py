@@ -123,7 +123,7 @@ def sections(text: str) -> list[list[str]]:
     fence = None
     for line in text.split("\n"):
         marker = FENCE.match(line)
-        if fence is None and marker:
+        if fence is None and marker and not (marker.group(1)[0] == "`" and "`" in marker.group(2)):
             fence = (marker.group(1)[0], len(marker.group(1)))
             if out:
                 out[-1].append(line)
@@ -197,8 +197,8 @@ def check(root: Path = ROOT) -> list[str]:
             if described != want:
                 problems.append(f"packages/{unit}/package.json: description differs from plugins/{unit}/.claude-plugin/plugin.json (REQ-3196)")
             pkg_version = pkg_data.get("version", "")
-            if plugin_version and pkg_version and plugin_version != pkg_version:
-                problems.append(f"packages/{unit}/package.json: version {pkg_version} differs from plugins/{unit}/.claude-plugin/plugin.json version {plugin_version} (REQ-4614)")
+            if (plugin_version or pkg_version) and plugin_version != pkg_version:
+                problems.append(f"packages/{unit}/package.json: version {pkg_version or '(missing)'} differs from plugins/{unit}/.claude-plugin/plugin.json version {plugin_version or '(missing)'} (REQ-4614)")
         except (OSError, ValueError):
             problems.append(f"packages/{unit}/package.json: missing or unreadable (REQ-3196)")
         problems.extend(skill_copies(root, unit))

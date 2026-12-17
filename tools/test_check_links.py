@@ -55,6 +55,15 @@ class Links(unittest.TestCase):
         self.assertEqual(len(bad), 1, bad)
         self.assertIn("/docs/absent.md", bad[0])
 
+    def test_inline_triple_backtick_and_multi_backtick_spans_do_not_hide_broken_links(self):
+        """BUG-1860, REQ-3144: inline ```foo``` does not open a fence, and ``a ` b`` does not mask a broken link before `c`."""
+        root = self.tree({
+            "docs/page.md": "```inline```\n``a ` b`` [broken](missing.md) `c`\n",
+        })
+        bad = check_links.check(root)
+        self.assertEqual(len(bad), 1, bad)
+        self.assertIn("missing.md", bad[0])
+
 
 if __name__ == "__main__":
     unittest.main()

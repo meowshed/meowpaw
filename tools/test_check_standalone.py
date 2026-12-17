@@ -79,11 +79,12 @@ class Standalone(unittest.TestCase):
     def test_a_path_into_packages_or_a_bare_sibling_climb_is_reported(self):
         """BUG-1860, REQ-0012, REQ-0014: `packages/meow-*` and `../meow-*` without a trailing slash are caught."""
         root = self.plugins({
-            "meow-a/bin/meow-a": 'dir="../meow-b"\n',
+            "meow-a/bin/meow-a": 'dir="../meow-b"\ncd ../meow-d; ./run\n',
             "meow-a/skills/run/SKILL.md": "Read `packages/meow-c/lib/run.mjs`.\n",
         })
         out, _ = findings(root)
         self.assertIn("plugins/meow-a/bin/meow-a:1: runs a file of meow-b, another unit", out)
+        self.assertIn("plugins/meow-a/bin/meow-a:2: runs a file of meow-d, another unit", out)
         self.assertIn("plugins/meow-a/skills/run/SKILL.md:1: runs a file of meow-c, another unit", out)
 
     def test_packages_distribution_enforces_standalone_and_core_dependency(self):

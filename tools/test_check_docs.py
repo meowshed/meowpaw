@@ -403,6 +403,14 @@ class CheckDocs(unittest.TestCase):
         done = tree.check()
         self.assertEqual(done.returncode, 0, done.stdout)
 
+    def test_inline_triple_backtick_and_nested_code_spans_do_not_hide_citations(self):
+        """BUG-1860, REQ-3130: inline ```foo``` is not a fence, and double-backtick spans with inner backticks do not mask prose."""
+        tree = self.tree()
+        body = "```inline```\n``a ` b`` REQ-0010 `c`\n"
+        tree.write("docs/spans.md", PAGE.format(unit="meow-demo", version="1.0.0", body=body))
+        tree.index()
+        self.assertFails(tree, "docs/spans.md:11: cites the record: REQ-0010")
+
 
 if __name__ == "__main__":
     unittest.main()

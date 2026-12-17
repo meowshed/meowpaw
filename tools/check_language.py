@@ -97,7 +97,7 @@ def findings_in(path: Path, packs: tuple[str, ...]) -> list[tuple[int, str]]:
     out, fence, exempt = [], None, False
     for number, line in enumerate(text.splitlines(), start=1):
         marker = FENCE.match(line)
-        if fence is None and marker:
+        if fence is None and marker and not (marker.group(1)[0] == "`" and "`" in marker.group(2)):
             fence, exempt = marker.group(1)[0] * len(marker.group(1)), names_a_pack(marker.group(2), packs)
             continue
         if fence is not None:
