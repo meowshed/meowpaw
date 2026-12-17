@@ -44,6 +44,11 @@ class RootHook(unittest.TestCase):
         commands = [h["command"] for entry in hooks["SessionStart"] for h in entry["hooks"]]
         self.assertTrue(any("write-root" in command for command in commands), commands)
 
+    def test_the_hook_uses_a_pid_scoped_temp_file(self):
+        """BUG-1850, REQ-4504: write-root uses a PID-scoped temp file so concurrent SessionStart hooks never collide."""
+        text = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn(".tmp.$$", text)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -126,6 +126,61 @@ class Cache(unittest.TestCase):
         (self.core_data).rename(home_data)
         self.assertIn("ran-first", self.run_launcher().stdout)
 
+    def test_upgrading_meow_root_invalidates_the_cached_binary(self):
+        """BUG-1850, REQ-4504, REQ-4510: updating meow-root to a new core install invalidates the cache even while the old binary stays on disk."""
+        self.shared_binary("first")
+        self.assertIn("ran-first", self.run_launcher().stdout)
+        self.shared_binary("second")
+        self.assertIn("ran-second", self.run_launcher().stdout)
+
+    def test_a_checkout_build_appearing_later_wins_over_cached_installed_binary(self):
+        """BUG-1850, REQ-2928, REQ-4510: a checkout build created after an installed binary was cached wins on the next run."""
+        self.shared_binary("installed")
+        self.assertIn("ran-installed", self.run_launcher().stdout)
+        system, cpu = system_cpu()
+        beside = self.root / "plugins" / "meow-core" / "bin" / f"{cpu}-{system}" / "paw"
+        beside.parent.mkdir(parents=True)
+        beside.write_text("#!/bin/sh\necho ran-checkout\n")
+        beside.chmod(0o755)
+        self.assertIn("ran-checkout", self.run_launcher().stdout)
+
+    def test_claude_version_is_cached_across_runs(self):
+        """BUG-1850, REQ-1738, REQ-2716, REQ-4510: claude --version is probed once and reused on subsequent calls."""
+        self.shared_binary("first")
+        (self.unit / "requires.toml").write_text('claude_code = "2.1.283"\n', encoding="utf-8")
+        claude_calls = self.root / "claude-calls"
+        claude_stub = self.root / "stubs" / "claude"
+        claude_stub.write_text(f'#!/bin/sh\necho x >>"{claude_calls}"\necho "2.1.300 (Claude Code)"\n')
+        claude_stub.chmod(0o755)
+        self.assertIn("ran-first", self.run_launcher().stdout)
+        self.assertIn("ran-first", self.run_launcher().stdout)
+        self.assertEqual(1, len(claude_calls.read_text().splitlines()))
+        kept = [p for p in self.data.iterdir() if p.is_file()]
+        self.assertEqual(1, len(kept), kept)
+
+    def test_non_version_claude_output_is_treated_as_unknown_without_shell_error(self):
+        """BUG-1850, REQ-1738: non-version output from claude --version never triggers a shell integer comparison error."""
+        self.shared_binary("first")
+        (self.unit / "requires.toml").write_text('claude_code = "2.1.283"\n', encoding="utf-8")
+        claude_stub = self.root / "stubs" / "claude"
+        claude_stub.write_text('#!/bin/sh\necho "error: no tty"\n')
+        claude_stub.chmod(0o755)
+        done = self.run_launcher()
+        self.assertEqual(0, done.returncode, done.stderr)
+        self.assertIn("ran-first", done.stdout)
+        self.assertIn("unknown", done.stderr)
+        self.assertNotIn("integer expression", done.stderr)
+        self.assertNotIn("Illegal number", done.stderr)
+
+    def test_caller_root_env_does_not_falsely_trigger_github_source_diagnostic(self):
+        """BUG-1850, REQ-5200: an unrelated caller `root` env var must not make a missing-core fallback report a github-source install."""
+        env = {**self.env, "root": str(self.root / "empty-dir")}
+        (self.root / "empty-dir").mkdir()
+        done = subprocess.run([str(self.launcher), "convention"], capture_output=True, text=True, env=env)
+        self.assertEqual(3, done.returncode, done.stdout + done.stderr)
+        self.assertIn("install meow-core", done.stdout)
+        self.assertNotIn("source github", done.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
