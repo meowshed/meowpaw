@@ -12,7 +12,7 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parent.parent
 SKIP = {"_archive", ".claude", ".git", "node_modules", "target"}
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
-CODE_SPAN = re.compile(r"(`+)(?!`)(.*?)(?<!`)\1(?!`)")
+CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`)(.*?)(?<!`)\1(?!`)")
 LINK = re.compile(r"\]\((?:<([^>]+)>|([^)\s]+))")
 
 
