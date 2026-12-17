@@ -1,0 +1,30 @@
+{
+  "meow-loop": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "./bin/meow-loop prompt",
+        "timeout": 30
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "./bin/meow-loop stop",
+        "timeout": 60
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "run_command|write_file|write_to_file|edit_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./bin/meow-loop guard",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

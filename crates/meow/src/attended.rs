@@ -24,7 +24,7 @@ pub fn attended(event: &Value) -> bool {
 
 /// Prints the `PreToolUse` answer that asks the person about this one
 /// invocation, with `reason`. The answer grants nothing beyond the call, so
-/// approving it approves no later one.
-pub fn ask(reason: &str) {
-    crate::hook::ask(reason);
+/// approving it approves no later one (`force_ask` on Antigravity).
+pub fn ask_for(event: &Value, reason: &str) {
+    crate::hook::force_ask_for(event, reason);
 }

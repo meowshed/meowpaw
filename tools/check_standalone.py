@@ -21,8 +21,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SKIPPED = ("evals", "tests", "__pycache__", "node_modules")
-VARIABLE = re.compile(r"\$\{?(CLAUDE_PLUGIN_ROOT|CLAUDE_SKILL_DIR)\}?((?:/[^\s\"'`)\]}]*)?)")
-SIBLING = re.compile(r"(?:plugins|packages)/(meow-[a-z-]+)|\.\./(meow-[a-z-]+)(?![A-Za-z0-9_-])")
+VARIABLE = re.compile(r"\$\{?(CLAUDE_PLUGIN_ROOT|CLAUDE_SKILL_DIR|PLUGIN_ROOT)\}?((?:/[^\s\"'`)\]}]*)?)")
+SIBLING = re.compile(r"(?:plugins|packages|agy)/(meow-[a-z-]+)|\.\./(meow-[a-z-]+)(?![A-Za-z0-9_-])")
 # An address is a link a reader follows, and runs no file of the unit it names.
 ADDRESS = re.compile(r"https?://\S+")
 
@@ -41,15 +41,16 @@ def declared_dependencies(unit: Path) -> list[str]:
         return [e if isinstance(e, str) else str(e.get("name")) for e in manifest.get("dependencies", [])]
     deps: list[str] = []
     package_manifest = unit / "package.json"
-    if package_manifest.is_file():
-        try:
-            manifest = json.loads(package_manifest.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            manifest = {}
-        for key in ("dependencies", "peerDependencies"):
-            section = manifest.get(key, {})
-            if isinstance(section, dict):
-                deps.extend(name.removeprefix("@meowshed/") for name in section)
+    if package_manifest.is_file() or (unit / "plugin.json").is_file():
+        if package_manifest.is_file():
+            try:
+                manifest = json.loads(package_manifest.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                manifest = {}
+            for key in ("dependencies", "peerDependencies"):
+                section = manifest.get(key, {})
+                if isinstance(section, dict):
+                    deps.extend(name.removeprefix("@meowshed/") for name in section)
         companion = unit.parent.parent / "plugins" / unit.name / ".claude-plugin" / "plugin.json"
         if companion.is_file():
             try:
@@ -79,7 +80,7 @@ def findings(plugins: Path) -> tuple[list[str], int]:
             shown = path.relative_to(plugins.parent)
             for number, line in enumerate(text.splitlines(), start=1):
                 for match in VARIABLE.finditer(line):
-                    if match.group(1) == "CLAUDE_PLUGIN_ROOT":
+                    if match.group(1) in ("CLAUDE_PLUGIN_ROOT", "PLUGIN_ROOT"):
                         base = unit
                     elif parts[0] == "skills" and len(parts) > 2:
                         base = unit / parts[0] / parts[1]
@@ -108,6 +109,10 @@ def main() -> int:
         pkg_out, pkg_checked = findings(ROOT / "packages")
         out.extend(pkg_out)
         checked += pkg_checked
+    if (ROOT / "agy").is_dir():
+        agy_out, agy_checked = findings(ROOT / "agy")
+        out.extend(agy_out)
+        checked += agy_checked
     for line in out:
         print(line)
     print(f"{checked} unit files, {len(out)} paths leaving their unit")

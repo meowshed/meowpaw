@@ -90,8 +90,8 @@ an external command-line tool, and every one of those is optional.
 
 The twenty-five shipped units follow this layering - a kernel, a method layer,
 a practice layer, and packs - so you install `meow-core` and the few units you
-need instead of the whole catalogue. Each unit ships as both a Claude Code
-plugin under `plugins/` and a Pi package under `packages/`.
+need instead of the whole catalogue. Each unit ships as a Claude Code plugin under `plugins/`, a Pi package under
+`packages/`, and a native Google Antigravity CLI plugin under `agy/`.
 
 ## Install
 
@@ -105,6 +105,10 @@ claude plugin install meow-core@meowpaw
 [`docs/README.md`](docs/README.md) lists every plugin with its page. A later release reaches you when you run
 `claude plugin marketplace update meowpaw`, or by itself once you turn on
 auto-update for `meowpaw` in the **Marketplaces** tab of `/plugin`.
+
+For Google Antigravity CLI (`agy`), build the shared binary with
+`crates/meow/build-units` and register the plugins under `agy/` as described in
+[`docs/antigravity.md`](docs/antigravity.md).
 
 A [dotmeow](https://github.com/meowshed/dotmeow) component will do this on a
 machine it manages. None exists yet.

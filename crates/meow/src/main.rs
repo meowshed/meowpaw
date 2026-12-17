@@ -71,7 +71,8 @@ mod help;
     feature = "prose",
     feature = "record",
     feature = "loop",
-    feature = "unattended"
+    feature = "unattended",
+    feature = "verbs"
 ))]
 mod hook;
 #[cfg(feature = "interface")]

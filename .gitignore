@@ -26,3 +26,7 @@ plugins/*/bin/*-*-*/
 # The Pi packages download the native tool at install time, so their
 # platform directories are never committed (SPC-1080, SPC-1300).
 packages/*/bin/*-*-*/
+
+# The Antigravity plugins place the native tool at build or install time, so
+# their platform directories are never committed (SPC-1080, SPC-1420).
+agy/*/bin/*-*-*/

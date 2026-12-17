@@ -1,0 +1,79 @@
+{
+  "entries": [
+    {
+      "path": "./meow-author"
+    },
+    {
+      "path": "./meow-checks"
+    },
+    {
+      "path": "./meow-code"
+    },
+    {
+      "path": "./meow-core"
+    },
+    {
+      "path": "./meow-csharp"
+    },
+    {
+      "path": "./meow-flow"
+    },
+    {
+      "path": "./meow-git"
+    },
+    {
+      "path": "./meow-github"
+    },
+    {
+      "path": "./meow-go"
+    },
+    {
+      "path": "./meow-godot"
+    },
+    {
+      "path": "./meow-gotask"
+    },
+    {
+      "path": "./meow-licence"
+    },
+    {
+      "path": "./meow-loop"
+    },
+    {
+      "path": "./meow-lua"
+    },
+    {
+      "path": "./meow-markdown"
+    },
+    {
+      "path": "./meow-mise"
+    },
+    {
+      "path": "./meow-prose"
+    },
+    {
+      "path": "./meow-prose-gate"
+    },
+    {
+      "path": "./meow-python"
+    },
+    {
+      "path": "./meow-rust"
+    },
+    {
+      "path": "./meow-scheme"
+    },
+    {
+      "path": "./meow-scm"
+    },
+    {
+      "path": "./meow-starlark"
+    },
+    {
+      "path": "./meow-typescript"
+    },
+    {
+      "path": "./meow-unattended"
+    }
+  ]
+}

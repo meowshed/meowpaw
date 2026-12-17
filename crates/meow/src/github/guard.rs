@@ -33,6 +33,7 @@ const VALUED: [&str; 10] = [
 pub fn main() -> u8 {
     let event = crate::hook::read_event();
     let Some(command) = crate::hook::tool_command(&event) else {
+        crate::hook::empty_ok_for(&event);
         return 0;
     };
     let asked: Vec<String> = parts(command)
@@ -44,7 +45,9 @@ pub fn main() -> u8 {
             "meow-github: {} changes how the repository is governed, which a person approves (REQ-2576)",
             asked.join(" and ")
         );
-        crate::hook::ask(&reason);
+        crate::hook::ask_for(&event, &reason);
+    } else {
+        crate::hook::empty_ok_for(&event);
     }
     0
 }
@@ -241,6 +244,7 @@ fn api_call(args: &[&str]) -> Option<ApiCall> {
 pub fn irreversible_main() -> u8 {
     let event = crate::hook::read_event();
     let Some(command) = crate::hook::tool_command(&event) else {
+        crate::hook::empty_ok_for(&event);
         return 0;
     };
     let mut asked: Vec<String> = Vec::new();
@@ -252,10 +256,15 @@ pub fn irreversible_main() -> u8 {
         }
     }
     if !asked.is_empty() && crate::attended::attended(&event) {
-        crate::attended::ask(&format!(
-            "meow-github: {} can't be taken back on the code host, which a person confirms for each invocation (REQ-1420)",
-            asked.join(" and ")
-        ));
+        crate::attended::ask_for(
+            &event,
+            &format!(
+                "meow-github: {} can't be taken back on the code host, which a person confirms for each invocation (REQ-1420)",
+                asked.join(" and ")
+            ),
+        );
+    } else {
+        crate::hook::empty_ok_for(&event);
     }
     0
 }

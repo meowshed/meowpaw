@@ -60,7 +60,7 @@ class Generated(unittest.TestCase):
         """TSK-5683 criterion 1, REQ-4624: a hand-written launcher no fact table declares cannot hide."""
         written = set(gen.expected())
         found = set()
-        for tree in ("plugins", "packages"):
+        for tree in ("plugins", "packages", "agy"):
             for launcher in (ROOT / tree).glob("*/bin/*"):
                 if launcher.is_file():
                     found.add(launcher)

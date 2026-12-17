@@ -1,0 +1,19 @@
+{
+  "name": "meow-checks",
+  "version": "0.15.2",
+  "description": "Runs a repository's five verification stages, format, lint, check, test and build, from the commands it declares in .meowpaw/profile.toml, and reports a stage with no command as unresolved, never as passed.",
+  "author": {
+    "name": "Andrew Vasilyev",
+    "email": "me@retran.me"
+  },
+  "homepage": "https://github.com/meowshed/meowpaw/blob/main/plugins/meow-checks/README.md",
+  "repository": "https://github.com/meowshed/meowpaw",
+  "license": "Apache-2.0",
+  "keywords": [
+    "verification",
+    "stages",
+    "test",
+    "lint",
+    "meowpaw"
+  ]
+}

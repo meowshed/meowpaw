@@ -1,6 +1,6 @@
 # meowpaw
 
-> A harness for Claude Code and Pi: twenty-five units that make the agent report what it checked, what it couldn't check and what it decided. Each unit installs on its own, and its page says what it does, what it adds to a session and how to run it.
+> A harness for Claude Code, Pi and Google Antigravity CLI: twenty-five units that make the agent report what it checked, what it couldn't check and what it decided. Each unit installs on its own, and its page says what it does, what it adds to a session and how to run it.
 
 ## Documentation
 
@@ -8,6 +8,7 @@
 - [Tutorial](docs/tutorial.md): from an empty repository to a first check Claude Code runs and reports
 - [Troubleshooting](docs/troubleshooting.md): what each message a unit prints means, and what fixes it
 - [Interface](docs/interface.md): the public interface of every unit's native subcommands and profile keys
+- [Antigravity](docs/antigravity.md): installing and using meowpaw as native Google Antigravity CLI plugins
 
 ## Units
 

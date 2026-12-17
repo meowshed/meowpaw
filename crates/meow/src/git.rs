@@ -41,12 +41,12 @@ fn git(root: &Path, args: &[&str]) -> (bool, String) {
     }
 }
 
-/// The session's directory and the shell command, from the hook's input.
-fn read_event() -> (PathBuf, Option<String>) {
+/// The hook event, session directory and shell command, from stdin.
+fn read_event() -> (serde_json::Value, PathBuf, Option<String>) {
     let event = crate::hook::read_event();
     let cwd = crate::hook::cwd(&event);
     let command = crate::hook::tool_command(&event).map(str::to_string);
-    (cwd, command)
+    (event, cwd, command)
 }
 
 /// One `git <subcommand>` call found in a shell command, with the directory
@@ -230,39 +230,54 @@ fn find_meow_scm() -> Option<PathBuf> {
     found.pop().map(|(_, launcher)| launcher)
 }
 
-fn commit_guard(root: &Path) -> u8 {
+fn commit_guard_checked(root: &Path, event: &serde_json::Value) -> (u8, bool) {
+    let agy = crate::hook::is_agy(event);
     let policy = policy(root);
-    for line in &policy.profile {
-        println!("meow-git commit-guard: {line}");
+    if !agy {
+        for line in &policy.profile {
+            println!("meow-git commit-guard: {line}");
+        }
     }
     if policy.unparseable {
-        eprintln!(
-            "meow-git: refused the commit because .meowpaw/profile.toml doesn't parse; fix the profile before committing"
-        );
-        return BLOCK;
+        let msg = "meow-git: refused the commit because .meowpaw/profile.toml doesn't parse; fix the profile before committing";
+        if agy {
+            crate::hook::deny_for(event, msg);
+            return (ALLOW, true);
+        }
+        eprintln!("{msg}");
+        return (BLOCK, true);
     }
     let trunk = match policy.trunk {
         Some(trunk) => trunk,
         None => {
-            println!("meow-git commit-guard: no trunk declared under [git]; nothing refused");
-            return ALLOW;
+            if !agy {
+                println!("meow-git commit-guard: no trunk declared under [git]; nothing refused");
+            }
+            return (ALLOW, false);
         }
     };
     let (ok, branch) = git(root, &["symbolic-ref", "--short", "-q", "HEAD"]);
     let branch = branch.trim();
     if ok && branch == trunk {
-        eprintln!(
+        let msg = format!(
             "meow-git: refused a commit on `{trunk}`, the trunk this repository declares. Take a branch and commit there."
         );
-        return BLOCK;
+        if agy {
+            crate::hook::deny_for(event, &msg);
+            return (ALLOW, true);
+        }
+        eprintln!("{msg}");
+        return (BLOCK, true);
     }
-    let shown = if branch.is_empty() {
-        "a detached head"
-    } else {
-        branch
-    };
-    println!("meow-git commit-guard: `{shown}` isn't the trunk `{trunk}`");
-    ALLOW
+    if !agy {
+        let shown = if branch.is_empty() {
+            "a detached head"
+        } else {
+            branch
+        };
+        println!("meow-git commit-guard: `{shown}` isn't the trunk `{trunk}`");
+    }
+    (ALLOW, false)
 }
 
 /// None where the commit's signature is good, otherwise what is wrong with it.
@@ -407,16 +422,22 @@ fn push_refs(root: &Path, args: &[String]) -> Vec<String> {
     }
 }
 
-fn push_guard(root: &Path, push_args: &[String]) -> u8 {
+fn push_guard(root: &Path, push_args: &[String], event: &serde_json::Value) -> (u8, bool) {
+    let agy = crate::hook::is_agy(event);
     let policy = policy(root);
-    for line in &policy.profile {
-        println!("meow-git push-guard: {line}");
+    if !agy {
+        for line in &policy.profile {
+            println!("meow-git push-guard: {line}");
+        }
     }
     if policy.unparseable {
-        eprintln!(
-            "meow-git: refused the push because .meowpaw/profile.toml doesn't parse; fix the profile before pushing"
-        );
-        return BLOCK;
+        let msg = "meow-git: refused the push because .meowpaw/profile.toml doesn't parse; fix the profile before pushing";
+        if agy {
+            crate::hook::deny_for(event, msg);
+            return (ALLOW, true);
+        }
+        eprintln!("{msg}");
+        return (BLOCK, true);
     }
     let targets = push_refs(root, push_args);
     let mut commits: Vec<String> = Vec::new();
@@ -454,8 +475,10 @@ fn push_guard(root: &Path, push_args: &[String]) -> u8 {
         notes.push("no [git] table: the trunk and the signing policy are undeclared".to_string());
     }
     if commits.is_empty() {
-        println!("meow-git push-guard: no commit to publish was found; checked nothing");
-        return ALLOW;
+        if !agy {
+            println!("meow-git push-guard: no commit to publish was found; checked nothing");
+        }
+        return (ALLOW, false);
     }
 
     let author = git(root, &["config", "user.name"]).1.trim().to_string();
@@ -517,11 +540,13 @@ fn push_guard(root: &Path, push_args: &[String]) -> u8 {
         }
     }
 
-    for note in &notes {
-        println!("meow-git push-guard: {note}");
+    if !agy {
+        for note in &notes {
+            println!("meow-git push-guard: {note}");
+        }
     }
     if !failures.is_empty() {
-        eprintln!(
+        let msg = format!(
             "meow-git: refused the push; {} problem{} in the {} commit{} it would publish:\n\n{}",
             failures.len(),
             plural(failures.len()),
@@ -529,14 +554,21 @@ fn push_guard(root: &Path, push_args: &[String]) -> u8 {
             plural(commits.len()),
             failures.join("\n")
         );
-        return BLOCK;
+        if agy {
+            crate::hook::deny_for(event, &msg);
+            return (ALLOW, true);
+        }
+        eprintln!("{msg}");
+        return (BLOCK, true);
     }
-    println!(
-        "meow-git push-guard: {} commit{} checked",
-        commits.len(),
-        plural(commits.len())
-    );
-    ALLOW
+    if !agy {
+        println!(
+            "meow-git push-guard: {} commit{} checked",
+            commits.len(),
+            plural(commits.len())
+        );
+    }
+    (ALLOW, false)
 }
 
 /// Runs `meow-scm check-message` on one message, as its exit status and output.
@@ -631,7 +663,8 @@ pub fn main(args: &[String]) -> u8 {
             return 1;
         }
     };
-    let (base, command) = read_event();
+    let (event, base, command) = read_event();
+    let agy = crate::hook::is_agy(&event);
     let verb = if name == "commit-guard" {
         "commit"
     } else {
@@ -641,7 +674,11 @@ pub fn main(args: &[String]) -> u8 {
         Some(command) => {
             let calls = invocations(command, verb);
             if calls.is_empty() {
-                println!("meow-git {name}: the command doesn't {verb}; nothing checked");
+                if agy {
+                    crate::hook::empty_ok_for(&event);
+                } else {
+                    println!("meow-git {name}: the command doesn't {verb}; nothing checked");
+                }
                 return ALLOW;
             }
             calls
@@ -660,19 +697,25 @@ pub fn main(args: &[String]) -> u8 {
         };
         let (ok, top) = git(&start, &["rev-parse", "--show-toplevel"]);
         if !ok {
-            println!("meow-git {name}: not inside a repository; checked nothing");
+            if !agy {
+                println!("meow-git {name}: not inside a repository; checked nothing");
+            }
             continue;
         }
         let root = PathBuf::from(top.trim());
-        let code = if name == "commit-guard" {
-            commit_guard(&root)
+        if name == "commit-guard" {
+            let (code, denied) = commit_guard_checked(&root, &event);
+            if denied || code != ALLOW {
+                return code;
+            }
         } else {
-            push_guard(&root, &call.args)
-        };
-        if code != ALLOW {
-            return code;
+            let (code, denied) = push_guard(&root, &call.args, &event);
+            if denied || code != ALLOW {
+                return code;
+            }
         }
     }
+    crate::hook::empty_ok_for(&event);
     ALLOW
 }
 
@@ -685,9 +728,12 @@ fn irreversible_guard() -> u8 {
     let pushes = crate::hook::tool_command(&event)
         .is_some_and(|command| invocation(command, "push").is_some());
     if pushes && crate::attended::attended(&event) {
-        crate::attended::ask(
+        crate::attended::ask_for(
+            &event,
             "meow-git: git push publishes commits outside the repository, which a person confirms for each push (REQ-1420)",
         );
+    } else {
+        crate::hook::empty_ok_for(&event);
     }
     ALLOW
 }

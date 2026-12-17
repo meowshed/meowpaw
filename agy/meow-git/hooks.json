@@ -1,0 +1,26 @@
+{
+  "meow-git": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./bin/meow-git commit-guard",
+            "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "./bin/meow-git push-guard",
+            "timeout": 120
+          },
+          {
+            "type": "command",
+            "command": "./bin/meow-git irreversible-guard",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

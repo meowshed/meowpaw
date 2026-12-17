@@ -611,7 +611,14 @@ pub fn unit_version() -> String {
     };
     let unit = exe.parent().and_then(Path::parent).and_then(Path::parent);
     let manifest = unit
-        .map(|u| u.join(".claude-plugin").join("plugin.json"))
+        .map(|u| {
+            let claude = u.join(".claude-plugin").join("plugin.json");
+            if claude.is_file() {
+                claude
+            } else {
+                u.join("plugin.json")
+            }
+        })
         .unwrap_or_default();
     std::fs::read_to_string(manifest)
         .ok()
@@ -736,7 +743,13 @@ pub fn reading_git() -> Command {
 
 /// The top of the working tree, or the current directory where there is none.
 pub fn repository_root() -> PathBuf {
+    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    repository_root_from(&cwd)
+}
+
+pub fn repository_root_from(dir: &Path) -> PathBuf {
     let top = reading_git()
+        .current_dir(dir)
         .args(["rev-parse", "--show-toplevel"])
         .output();
     if let Ok(done) = top {
@@ -745,7 +758,7 @@ pub fn repository_root() -> PathBuf {
             return PathBuf::from(text);
         }
     }
-    std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
+    dir.to_path_buf()
 }
 
 pub fn read(root: &Path) -> Profile {

@@ -26,7 +26,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DISTRIBUTIONS = ("plugins", "packages")
+DISTRIBUTIONS = ("plugins", "packages", "agy")
 # The kernel, method and practice units. ADR-2640 leaves the catalogue's layers
 # to a later decision, so this list stands in for it, as KERNEL does in check_kernel.py.
 READ = (
