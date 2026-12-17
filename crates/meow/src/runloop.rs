@@ -1517,9 +1517,7 @@ fn current_run_dir(event: &Value) -> Option<PathBuf> {
 /// them (REQ-0874). The hash check decides whether the terms changed, whether
 /// or not this ran.
 fn guard() -> u8 {
-    let mut text = String::new();
-    let _ = std::io::Read::read_to_string(&mut std::io::stdin(), &mut text);
-    let event: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
+    let event = crate::hook::read_event();
     if let Some(cwd) = event.get("cwd").and_then(Value::as_str) {
         let _ = std::env::set_current_dir(cwd);
     }
@@ -1527,7 +1525,7 @@ fn guard() -> u8 {
         refuse(&event, &reason);
         return FINISHED;
     }
-    if let Some(command) = event.pointer("/tool_input/command").and_then(Value::as_str) {
+    if let Some(command) = crate::hook::tool_command(&event) {
         if starts_a_run(command) {
             refuse(
                 &event,

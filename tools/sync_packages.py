@@ -7,12 +7,15 @@
 Managed files per package:
 - `skills/**` (transformed with `check_unit_copies.host_skill`, excluding skills replaced by `registerCommand`)
 - `templates/**`, `fragments/**`, `lib/layout.toml` (byte-for-byte mirrors of `plugins/<unit>/`)
-- `prompts/reply-shape.md` (derived from `plugins/meow-core/output-styles/meow.md`)
-- `lib/models.mjs` (mirrored from `packages/meow-flow/lib/models.mjs` to sibling packages shipping it)
+- `prompts/reply-shape.md` (derived from `plugins/meow-core/output-styles/meow.md` for packages whose extensions load it)
+- `lib/models.mjs` (mirrored from `packages/meow-flow/lib/models.mjs` to packages whose extensions import it)
 - `package.json` (`version` and `description` synced from `plugins/<unit>/.claude-plugin/plugin.json`)
 
-Hand-written Pi adapters (`extensions/*.ts`, `install-meow.mjs`, host-specific `README.md`
-sections, and Pi-specific `package.json` keys) are preserved untouched.
+Stale or orphan files and symlinks inside managed directories (`skills/`, `templates/`,
+`fragments/`, and `lib/layout.toml` when absent from `plugins/<unit>/`) are reported on
+`--check` and removed on `--write`. Hand-written Pi adapters (`extensions/*.ts`,
+`install-meow.mjs`, host-specific `README.md` sections, and Pi-specific `package.json`
+keys) are preserved untouched.
 """
 
 import argparse
@@ -30,47 +33,62 @@ REPLY_SHAPE_TO = "block, as it stands"
 PI_DESCRIPTION_SUFFIX = " Distributed as a Pi package."
 
 
-def replaced_commands(pkg_dir: Path, unit: str) -> set[str]:
+def extension_text(pkg_dir: Path) -> str:
     ext_dir = pkg_dir / "extensions"
     if not ext_dir.is_dir():
-        return set()
-    text = "".join(p.read_text(encoding="utf-8") for p in sorted(ext_dir.glob("*.ts")))
+        return ""
+    return "".join(p.read_text(encoding="utf-8") for p in sorted(ext_dir.glob("*.ts")))
+
+
+def replaced_commands(ext_source: str, unit: str) -> set[str]:
     return {
         m.group(2)
         for m in re.finditer(
             rf"""registerCommand\(\s*(["'`]){re.escape(unit)}:([a-z0-9-]+)\1""",
-            text,
+            ext_source,
         )
     }
 
 
-def expected_files(root: Path) -> dict[Path, bytes]:
-    """Return every derived file path mapped to its expected exact bytes."""
-    out: dict[Path, bytes] = {}
+def collect_plan(root: Path) -> tuple[dict[Path, bytes], list[Path]]:
+    """Return `(expected_files, orphan_files)` across all synced units."""
     plugins = root / "plugins"
     packages = root / "packages"
+    if not plugins.is_dir():
+        raise RuntimeError(f"missing plugins directory under {root}")
+    if not packages.is_dir():
+        raise RuntimeError(f"missing packages directory under {root}")
+
     units = sorted(
         p.name for p in plugins.iterdir()
         if p.is_dir() and (packages / p.name).is_dir()
     )
+    if not units:
+        raise RuntimeError(f"no matching unit directories under {plugins} and {packages}")
 
     style_src = plugins / "meow-core" / "output-styles" / "meow.md"
-    reply_shape = (
-        style_src.read_text(encoding="utf-8").replace(REPLY_SHAPE_FROM, REPLY_SHAPE_TO).encode("utf-8")
-        if style_src.is_file()
-        else None
-    )
+    reply_shape: bytes | None = None
+    if style_src.is_file():
+        style_text = style_src.read_text(encoding="utf-8")
+        if REPLY_SHAPE_FROM not in style_text:
+            raise RuntimeError(f"{style_src}: expected reply-shape anchor not found; refusing untransformed copy")
+        reply_shape = style_text.replace(REPLY_SHAPE_FROM, REPLY_SHAPE_TO).encode("utf-8")
+
     canonical_models = packages / "meow-flow" / "lib" / "models.mjs"
     models_bytes = canonical_models.read_bytes() if canonical_models.is_file() else None
+
+    expected: dict[Path, bytes] = {}
+    orphans: list[Path] = []
 
     for unit in units:
         src = plugins / unit
         dst = packages / unit
+        ext_src = extension_text(dst)
 
         # 1. Skills (excluding skills replaced by registerCommand)
         src_skills = src / "skills"
         if src_skills.is_dir():
-            replaced = replaced_commands(dst, unit)
+            replaced = replaced_commands(ext_src, unit)
             for path in sorted(src_skills.rglob("*")):
                 if not path.is_file():
                     continue
@@ -78,7 +96,7 @@ def expected_files(root: Path) -> dict[Path, bytes]:
                 if rel.parts[0] in replaced:
                     continue
                 transformed = check_unit_copies.host_skill(path.read_text(encoding="utf-8"))
-                out[dst / "skills" / rel] = transformed.encode("utf-8")
+                expected[dst / "skills" / rel] = transformed.encode("utf-8")
 
         # 2. Byte-for-byte mirrored directories and files
         for folder in ("templates", "fragments"):
@@ -86,21 +104,27 @@ def expected_files(root: Path) -> dict[Path, bytes]:
             if src_dir.is_dir():
                 for path in sorted(src_dir.rglob("*")):
                     if path.is_file():
-                        out[dst / folder / path.relative_to(src_dir)] = path.read_bytes()
+                        expected[dst / folder / path.relative_to(src_dir)] = path.read_bytes()
 
         src_layout = src / "lib" / "layout.toml"
+        dst_layout = dst / "lib" / "layout.toml"
         if src_layout.is_file():
-            out[dst / "lib" / "layout.toml"] = src_layout.read_bytes()
+            expected[dst_layout] = src_layout.read_bytes()
+        elif dst_layout.exists() or dst_layout.is_symlink():
+            orphans.append(dst_layout)
 
-        # 3. Derived prompts/reply-shape.md
-        dst_reply = dst / "prompts" / "reply-shape.md"
-        if reply_shape is not None and dst_reply.is_file():
-            out[dst_reply] = reply_shape
+        # 3. Derived prompts/reply-shape.md (determined from extension references)
+        if "reply-shape.md" in ext_src:
+            if reply_shape is None:
+                raise RuntimeError(f"packages/{unit}: extension references reply-shape.md but {style_src} is missing")
+            expected[dst / "prompts" / "reply-shape.md"] = reply_shape
 
-        # 4. Shared lib/models.mjs
+        # 4. Shared lib/models.mjs (determined from extension imports)
         dst_models = dst / "lib" / "models.mjs"
-        if models_bytes is not None and dst_models.is_file() and dst_models != canonical_models:
-            out[dst_models] = models_bytes
+        if "models.mjs" in ext_src and dst_models != canonical_models:
+            if models_bytes is None:
+                raise RuntimeError(f"packages/{unit}: extension imports models.mjs but {canonical_models} is missing")
+            expected[dst_models] = models_bytes
 
         # 5. package.json version & description
         plugin_manifest = src / ".claude-plugin" / "plugin.json"
@@ -118,44 +142,87 @@ def expected_files(root: Path) -> dict[Path, bytes]:
                 if pkg_data.get("description") != want_desc:
                     pkg_data["description"] = want_desc
                     changed = True
-            out[pkg_manifest] = (
+            expected[pkg_manifest] = (
                 (json.dumps(pkg_data, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
                 if changed
                 else pkg_text.encode("utf-8")
             )
 
-    return out
+        # 6. Detect orphan/stale files and symlinks inside managed directories
+        for folder in ("skills", "templates", "fragments"):
+            dst_dir = dst / folder
+            if not dst_dir.is_dir():
+                continue
+            for entry in sorted(dst_dir.rglob("*")):
+                if entry.is_symlink() or entry.is_file():
+                    if entry not in expected:
+                        orphans.append(entry)
+
+    if not expected:
+        raise RuntimeError(f"no derived package files discovered under {root}")
+
+    return expected, sorted(set(orphans))
 
 
-def sync(root: Path, write: bool) -> list[Path]:
+def prune_empty_dirs(path: Path, stop_at: Path) -> None:
+    cur = path.parent
+    while cur != stop_at and stop_at in cur.parents:
+        try:
+            cur.rmdir()
+        except OSError:
+            break
+        cur = cur.parent
+
+
+def sync(root: Path, write: bool) -> tuple[int, list[Path], list[Path]]:
+    expected, orphans = collect_plan(root)
     drifted: list[Path] = []
-    for path, want in sorted(expected_files(root).items()):
-        current = path.read_bytes() if path.is_file() else None
+    for path, want in sorted(expected.items()):
+        current = None if (path.is_symlink() or not path.is_file()) else path.read_bytes()
         if current != want:
             drifted.append(path)
             if write:
+                if path.is_symlink():
+                    path.unlink()
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(want)
-    return drifted
+    if write:
+        for orphan in orphans:
+            if orphan.is_symlink() or orphan.is_file():
+                orphan.unlink()
+                # Prune empty directories inside packages/<unit>/{skills,templates,fragments}
+                for ancestor in orphan.parents:
+                    if ancestor.name in ("skills", "templates", "fragments"):
+                        prune_empty_dirs(orphan, ancestor)
+                        break
+    return len(expected), drifted, orphans
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Synchronise derived Pi package assets from plugins/.")
     group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("--check", action="store_true", help="Exit 1 if any derived file drifted.")
-    group.add_argument("--write", action="store_true", help="Write every drifted derived file.")
+    group.add_argument("--check", action="store_true", help="Exit 1 if any derived file drifted or is orphaned.")
+    group.add_argument("--write", action="store_true", help="Write drifted derived files and remove orphans.")
     parser.add_argument("--root", type=Path, default=ROOT, help="Repository root.")
     args = parser.parse_args(argv)
 
-    drifted = sync(args.root.resolve(), write=args.write)
-    total = len(expected_files(args.root.resolve()))
+    root = args.root.resolve()
+    try:
+        total, drifted, orphans = sync(root, write=args.write)
+    except RuntimeError as err:
+        print(f"sync_packages: {err}", file=sys.stderr)
+        return 1
+
     if args.write:
-        print(f"{total} derived package files, {len(drifted)} updated")
+        print(f"{total} derived package files, {len(drifted)} updated, {len(orphans)} removed")
         return 0
     for path in drifted:
-        print(f"{path.relative_to(args.root.resolve())}: drifted from source; run python3 tools/sync_packages.py --write")
-    print(f"{total} derived package files, {len(drifted)} drifted")
-    return 1 if drifted else 0
+        print(f"{path.relative_to(root)}: drifted from source; run python3 tools/sync_packages.py --write")
+    for path in orphans:
+        print(f"{path.relative_to(root)}: stale orphan in managed directory; run python3 tools/sync_packages.py --write")
+    issues = len(drifted) + len(orphans)
+    print(f"{total} derived package files, {issues} drifted")
+    return 1 if issues else 0
 
 
 if __name__ == "__main__":

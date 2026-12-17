@@ -18,7 +18,9 @@ fn top_level_help_and_version_exit_zero_on_stdout() {
             stdout.contains("usage: paw <subcommand>"),
             "{flag}: {stdout}"
         );
-        assert!(stdout.contains("record"), "{flag}: {stdout}");
+        if cfg!(feature = "record") {
+            assert!(stdout.contains("record"), "{flag}: {stdout}");
+        }
     }
     for flag in ["--version", "-V"] {
         let out = Command::new(env!("CARGO_BIN_EXE_paw"))
@@ -36,7 +38,12 @@ fn top_level_help_and_version_exit_zero_on_stdout() {
 
 #[test]
 fn missing_or_unknown_subcommand_still_exits_two_on_stderr() {
-    for args in [&[][..], &["no-such-unit"][..]] {
+    for args in [
+        &[][..],
+        &["no-such-unit"][..],
+        &["--help", "extra"][..],
+        &["--version", "--bogus"][..],
+    ] {
         let out = Command::new(env!("CARGO_BIN_EXE_paw"))
             .args(args)
             .output()

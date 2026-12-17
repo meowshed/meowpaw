@@ -13,10 +13,10 @@ use serde_json::{Value, json};
 use std::io::Read;
 use std::path::PathBuf;
 
-/// Maximum bytes read from stdin for bounded hook payloads.
-const MAX_STDIN_READ: u64 = 1024 * 1024;
+/// Maximum bytes read from stdin for bounded hook payloads (8 MiB covers large Write inputs).
+const MAX_STDIN_READ: u64 = 8 * 1024 * 1024;
 
-/// Reads stdin (up to 1 MiB) and parses it as JSON, returning `None` on empty or invalid input.
+/// Reads stdin (bounded by `MAX_STDIN_READ`) and parses it as JSON, returning `None` on empty or invalid input.
 pub(crate) fn read_json() -> Option<Value> {
     let mut buf = Vec::new();
     let stdin = std::io::stdin();
@@ -27,15 +27,16 @@ pub(crate) fn read_json() -> Option<Value> {
     serde_json::from_slice(&buf).ok()
 }
 
-/// Reads stdin as a JSON value, returning `{}` on empty input and `Value::Null` on invalid JSON.
+/// Reads stdin (bounded by `MAX_STDIN_READ`) as a JSON value, returning `{}`
+/// only on empty/whitespace input and `Value::Null` on invalid UTF-8 or JSON.
 pub(crate) fn read_event() -> Value {
-    let mut text = String::new();
-    let _ = std::io::stdin().read_to_string(&mut text);
-    let trimmed = text.trim();
-    if trimmed.is_empty() {
+    let mut buf = Vec::new();
+    let stdin = std::io::stdin();
+    let _ = stdin.lock().take(MAX_STDIN_READ).read_to_end(&mut buf);
+    if buf.iter().all(u8::is_ascii_whitespace) {
         return Value::Object(serde_json::Map::new());
     }
-    serde_json::from_str(trimmed).unwrap_or(Value::Null)
+    serde_json::from_slice(&buf).unwrap_or(Value::Null)
 }
 
 /// Extracts the shell command string from a `PreToolUse` Bash event.

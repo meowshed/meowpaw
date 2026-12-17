@@ -136,14 +136,14 @@ fn main() -> ExitCode {
         None => ("", &[][..]),
     };
     let code = match command {
-        "--help" | "-h" => {
+        "--help" | "-h" if rest.is_empty() => {
             println!(
                 "usage: paw <subcommand> ..., where this build carries: {}",
                 carried().join(", ")
             );
             0
         }
-        "--version" | "-V" => {
+        "--version" | "-V" if rest.is_empty() => {
             println!("paw {}", env!("CARGO_PKG_VERSION"));
             0
         }
