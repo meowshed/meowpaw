@@ -1125,4 +1125,38 @@ mod tests {
         starting.sort();
         assert_eq!(starting, vec!["github/request.rs".to_string()]);
     }
+
+    #[test]
+    fn parse_skips_100_continue_and_3xx_redirect_blocks() {
+        // BUG-1870, REQ-2558, REQ-2566: interim 100 Continue and 3xx redirect headers precede the final 200 JSON block.
+        let continued = "HTTP/1.1 100 Continue\r\n\r\nHTTP/2 200\r\nDate: Tue, 29 Sep 2026 14:30:37 GMT\r\n\r\n{\"ok\":true}";
+        let parsed = super::parse(continued).expect("100 Continue + 200 should parse");
+        assert_eq!(parsed.status, 200);
+        assert_eq!(parsed.body["ok"], true);
+
+        let redirected = "HTTP/2 301\r\nLocation: https://api.github.com/repos/o/new\r\n\r\nHTTP/2 200\r\n\r\n{\"id\":42}";
+        let parsed = super::parse(redirected).expect("301 + 200 should parse");
+        assert_eq!(parsed.status, 200);
+        assert_eq!(parsed.body["id"], 42);
+    }
+
+    #[test]
+    fn resource_of_and_next_page_handle_ghe_urls() {
+        // BUG-1870, REQ-2560, REQ-2566, REQ-2568: GHE /api/v3/ prefixes and case-insensitive rel="next".
+        assert_eq!(
+            super::resource_of("https://ghe.example.com/api/v3/search/issues?q=bug"),
+            "search"
+        );
+        assert_eq!(
+            super::resource_of("https://ghe.example.com/api/v3/graphql"),
+            "graphql"
+        );
+        assert_eq!(super::resource_of("/search/code?q=foo"), "search");
+        assert_eq!(
+            super::next_page(
+                "<https://ghe.example.com/api/v3/repos/o/r/issues?page=2>; REL=\"next\""
+            ),
+            Some("repos/o/r/issues?page=2".to_string())
+        );
+    }
 }

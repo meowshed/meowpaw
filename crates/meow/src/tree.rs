@@ -228,4 +228,23 @@ mod tests {
         assert_eq!(program("npx"), "npx");
         assert_eq!(program("node_modules/.bin/eslint@10"), "eslint");
     }
+
+    #[test]
+    fn declared_reads_table_form_stages_and_program_handles_windows_paths() {
+        // BUG-1870, REQ-0140, REQ-4202, REQ-2426: table-form stages and Windows exe paths.
+        let table: toml::Table = r#"
+[stages]
+format = "prettier --check ."
+test = { command = "pytest", subset = "pytest {targets}" }
+"#
+        .parse()
+        .unwrap();
+        let stages = declared(&table);
+        assert!(stages.iter().any(|(s, c)| *s == "test" && c == "pytest"), "{stages:?}");
+        assert!(
+            stages.iter().any(|(s, c)| *s == "test" && c == "pytest {targets}"),
+            "{stages:?}"
+        );
+        assert_eq!(program(r".\node_modules\.bin\eslint.exe"), "eslint");
+    }
 }

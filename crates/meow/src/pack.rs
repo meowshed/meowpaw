@@ -1896,4 +1896,48 @@ mod tests {
         let _ = std::fs::remove_dir_all(&parent);
         assert_eq!(content, "original", "apply wrote outside repo: {notes:?}");
     }
+
+    #[test]
+    fn quoted_escapes_control_characters() {
+        // BUG-1870, REQ-0134: TOML basic strings must escape newlines, carriage returns and tabs.
+        let out = quoted("a\nb\rc\td");
+        assert!(
+            !out.contains('\n') && !out.contains('\r') && !out.contains('\t'),
+            "{out}"
+        );
+        let parsed: toml::Table = format!("k = {out}").parse().expect("valid TOML");
+        assert_eq!(parsed["k"].as_str(), Some("a\nb\rc\td"));
+    }
+
+    #[test]
+    fn porcelain_rename_entry_does_not_corrupt_old_path() {
+        // BUG-1870, REQ-2442: porcelain -z emits two NUL-separated tokens for renames; the old path has no XY prefix.
+        let dir = std::env::temp_dir().join(format!("meow-pack-rename-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let git = |args: &[&str]| {
+            assert!(
+                crate::profile::reading_git()
+                    .current_dir(&dir)
+                    .args(args)
+                    .status()
+                    .unwrap()
+                    .success()
+            );
+        };
+        git(&["init", "-q"]);
+        git(&["config", "user.name", "Test"]);
+        git(&["config", "user.email", "t@e.com"]);
+        std::fs::write(dir.join("a.txt"), "hello\n").unwrap();
+        git(&["add", "a.txt"]);
+        git(&["commit", "-q", "-m", "init"]);
+        git(&["mv", "a.txt", "b.txt"]);
+        let entries = changed(&dir);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(
+            entries.len(),
+            1,
+            "single rename should yield one entry: {entries:?}"
+        );
+    }
 }

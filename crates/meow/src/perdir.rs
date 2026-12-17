@@ -232,4 +232,11 @@ mod tests {
             ]
         );
     }
+
+    #[test]
+    fn runs_handles_quotes_and_windows_paths() {
+        // BUG-1870, REQ-2426, REQ-2434: quoted program paths and Windows separators/.exe match.
+        assert!(runs("'buildifier' --mode=check .", "buildifier"));
+        assert!(runs(r"C:\tools\raco.exe test .", "raco"));
+    }
 }

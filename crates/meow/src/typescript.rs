@@ -922,4 +922,23 @@ mod tests {
             [(Some("eslint".into()), None, false)]
         );
     }
+
+    #[test]
+    fn env_prefixes_and_windows_paths_are_parsed_in_runs() {
+        // BUG-1870, REQ-2426, REQ-2434: leading VAR=val must not hide tools, and .\node_modules\.bin\eslint is not bare.
+        let tools = |command: &str| -> Vec<(Option<String>, Option<&'static str>, bool)> {
+            runs(command)
+                .into_iter()
+                .map(|r| (r.tool, r.runner, r.bare))
+                .collect()
+        };
+        assert_eq!(
+            tools("CI=true eslint ."),
+            [(Some("eslint".into()), None, true)]
+        );
+        assert_eq!(
+            tools(r".\node_modules\.bin\eslint.exe ."),
+            [(Some("eslint".into()), None, false)]
+        );
+    }
 }

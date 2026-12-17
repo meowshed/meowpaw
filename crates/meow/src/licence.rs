@@ -363,4 +363,64 @@ mod tests {
         assert!(is_licence_text("COPYING.md"));
         assert!(!is_licence_text("src/licence.rs"));
     }
+
+    #[test]
+    fn double_star_slash_matches_zero_directories() {
+        // BUG-1870, REQ-3058: `**/*.md` matches root files and `foo/**/bar.txt` matches `foo/bar.txt`.
+        assert!(glob_regex("**/*.md").is_match("README.md"));
+        assert!(glob_regex("**/*.md").is_match("docs/README.md"));
+        assert!(glob_regex("foo/**/bar.txt").is_match("foo/bar.txt"));
+        assert!(glob_regex("foo/**/bar.txt").is_match("foo/a/b/bar.txt"));
+        assert!(!glob_regex("foo/**/bar.txt").is_match("foox/bar.txt"));
+    }
+
+    #[test]
+    fn reuse_toml_override_ignores_file_header_and_later_annotation_wins() {
+        // BUG-1870, REQ-3058, REQ-3062: `precedence = "override"` supersedes file headers, and later annotations win.
+        let dir = std::env::temp_dir().join(format!("meow-licence-bug1870-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("LICENSES")).unwrap();
+        std::fs::write(dir.join("LICENSES/Apache-2.0.txt"), "Apache 2.0\n").unwrap();
+        std::fs::write(
+            dir.join("REUSE.toml"),
+            r#"version = 1
+
+[[annotations]]
+path = "**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Author"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "fixture.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Author"
+SPDX-License-Identifier = "Apache-2.0"
+"#,
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("fixture.txt"),
+            "// SPDX-FileCopyrightText: 2026 Other\n// SPDX-License-Identifier: GPL-3.0-only\n",
+        )
+        .unwrap();
+        let git = |args: &[&str]| {
+            assert!(
+                profile::reading_git()
+                    .current_dir(&dir)
+                    .args(args)
+                    .status()
+                    .unwrap()
+                    .success()
+            );
+        };
+        git(&["init", "-q"]);
+        git(&["add", "-A"]);
+        let code = check(&dir);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(
+            code, CLEAN,
+            "override annotation should supersede GPL-3.0-only header and later annotation should supersede MIT"
+        );
+    }
 }

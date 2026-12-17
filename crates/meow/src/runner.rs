@@ -352,3 +352,25 @@ pub fn check(
     println!("{findings} findings in {checked} task runs the profile's stages name");
     if findings > 0 { 1 } else { 0 }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bound_tasks_handles_valued_flags_combined_short_flags_env_and_multi_tasks() {
+        // BUG-1870, REQ-2468, REQ-2474: valued flags, -fv, env prefixes, and multiple tasks.
+        assert_eq!(
+            bound_tasks("CI=1 mise run -j 4 --force test", &["mise", "run"]),
+            vec![("test".to_string(), true)]
+        );
+        assert_eq!(
+            bound_tasks("task -t Taskfile.yml -fv fmt lint", &["task"]),
+            vec![("fmt".to_string(), true), ("lint".to_string(), true)]
+        );
+        assert_eq!(
+            bound_tasks("mise run --force fmt ::: lint", &["mise", "run"]),
+            vec![("fmt".to_string(), true), ("lint".to_string(), true)]
+        );
+    }
+}

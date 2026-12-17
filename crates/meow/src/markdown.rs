@@ -1316,4 +1316,21 @@ mod tests {
             "docs/.markdownlint.jsonc"
         ])));
     }
+
+    #[test]
+    fn inline_code_spans_and_inline_triple_backticks_do_not_corrupt_scan() {
+        // BUG-1870, REQ-2290, REQ-2304: inline ```code``` is not a fence, and `![img](a.png)` in code is not an image.
+        let text = "```inline```\nSee `![example](example.png)`.\n\n```mermaid\ngraph TD\n  A --> B\n```\n";
+        let scanned = scan(text);
+        assert_eq!(
+            scanned.blocks.len(),
+            1,
+            "mermaid block after inline ``` must still be found"
+        );
+        assert!(
+            scanned.images.is_empty(),
+            "code-span image must not be flagged: {:?}",
+            scanned.images
+        );
+    }
 }

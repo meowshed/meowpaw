@@ -829,4 +829,32 @@ mod tests {
         let table: toml::Table = "[record.defect]\nenabled = false\n".parse().unwrap();
         assert!(found(&base, &table, "defect", "BUG-").is_empty());
     }
+
+    #[test]
+    fn record_mapping_errors_without_closing_front_matter_delimiter() {
+        // BUG-1870, REQ-4002, REQ-4704: missing closing `---` must return Err rather than silently succeeding.
+        let path = std::env::temp_dir().join(format!("meow-map-bug1870-{}.md", std::process::id()));
+        let record = Record {
+            path: path.clone(),
+            text: "---\nid: BUG-9999\nstatus: approved\n# Missing closing fence\n".to_string(),
+        };
+        let err = record_mapping(&record, 42, "abcdef012345", "abcdef012345");
+        let _ = std::fs::remove_file(&path);
+        assert!(err.is_err(), "unclosed front matter must return Err");
+    }
+
+    #[test]
+    fn read_tracker_rejects_non_numeric_issue_before_calling_gh() {
+        // BUG-1870, REQ-2576, REQ-4002: non-numeric issue identifiers must be rejected before API path interpolation.
+        let mut layer = Layer::new(false);
+        let result = read_tracker(&mut layer, "o/r", "../pulls/1");
+        let msg = match result {
+            Err(Failure::Refused(m)) | Err(Failure::Failed(m)) => m,
+            _ => String::new(),
+        };
+        assert!(
+            msg.contains("number"),
+            "expected numeric validation error, got: {msg}"
+        );
+    }
 }

@@ -513,3 +513,15 @@ fn toolchain() -> u8 {
     }
     code
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn engine_finds_version_regardless_of_spaces_or_feature_order() {
+        // BUG-1870, REQ-2424, REQ-2446: `config/features = PackedStringArray("C#", "4.3", "Forward Plus")` yields 4.3.
+        let text = "[application]\nconfig/features = PackedStringArray(\"C#\", \"4.3\", \"Forward Plus\")\n";
+        assert_eq!(engine(text), Some((4, Some(3))));
+    }
+}

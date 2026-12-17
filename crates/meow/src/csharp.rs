@@ -798,4 +798,16 @@ mod tests {
         assert!(satisfies(pin, "latestMajor", v("9.0.100")));
         assert!(!satisfies(pin, "disable", v("8.0.105")));
     }
+
+    #[test]
+    fn xml_handles_greater_than_inside_attribute_values() {
+        // BUG-1870, REQ-2424, REQ-2434: MSBuild Condition attributes containing `>` must not prematurely close the tag.
+        let text = r#"<Project><PropertyGroup Condition="$(Count) > 0"><TreatWarningsAsErrors>True</TreatWarningsAsErrors></PropertyGroup></Project>"#;
+        let elements = xml(text);
+        let group = elements
+            .iter()
+            .find(|e| e.name == "PropertyGroup")
+            .expect("PropertyGroup parsed");
+        assert_eq!(group.attribute("Condition"), Some("$(Count) > 0"));
+    }
 }

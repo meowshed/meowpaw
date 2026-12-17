@@ -866,4 +866,27 @@ mod tests {
         );
         assert_eq!(tools(".venv/bin/pytest"), [(Some("pytest".into()), false)]);
     }
+
+    #[test]
+    fn versioned_python_combined_short_flags_uv_flags_and_windows_venv_parse() {
+        // BUG-1870, REQ-2426, REQ-2434: python3.12 -Bm, uv --frozen run --python 3.12, and Windows venv paths.
+        let tools = |command: &str| -> Vec<(Option<String>, bool)> {
+            runs(command)
+                .into_iter()
+                .map(|r| (r.tool, r.bare))
+                .collect()
+        };
+        assert_eq!(
+            tools("python3.12 -Bm pytest"),
+            [(Some("pytest".into()), true)]
+        );
+        assert_eq!(
+            tools("uv --frozen run --python 3.12 ruff check ."),
+            [(Some("ruff".into()), false)]
+        );
+        assert_eq!(
+            tools(r".venv\Scripts\pytest.exe"),
+            [(Some("pytest".into()), false)]
+        );
+    }
 }

@@ -752,4 +752,10 @@ mod tests {
         );
         assert_eq!(channel("[toolchain]\nprofile = \"minimal\"\n"), None);
     }
+
+    #[test]
+    fn malformed_rust_toolchain_toml_does_not_return_table_header_as_channel() {
+        // BUG-1870, REQ-2424, REQ-2428: a broken TOML file must not fall back to returning `[toolchain]` as a channel.
+        assert_eq!(channel("[toolchain]\nchannel = \"unclosed\n"), None);
+    }
 }

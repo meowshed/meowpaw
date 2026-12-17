@@ -368,3 +368,20 @@ fn check() -> u8 {
     }
     0
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn definitions_skips_racket_block_and_datum_comments() {
+        // BUG-1870, REQ-2424, REQ-1756: `#| ... |#` and `#;(...)` comments must not be parsed as live definitions.
+        let text = "#lang info\n#| (define test-omit-paths 'all) |#\n#;(define test-omit-paths 'all)\n(define collection \"demo\")\n";
+        let defs = definitions(text);
+        assert!(
+            !defs.iter().any(|k| k == "test-omit-paths"),
+            "commented definitions must be ignored: {defs:?}"
+        );
+        assert!(defs.iter().any(|k| k == "collection"));
+    }
+}
