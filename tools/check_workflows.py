@@ -483,16 +483,26 @@ def model_calls(name, doc):
     return [f"{name}:{line}: names {what}, and no workflow makes a model call" for line, what in sorted(found.items())]
 
 
-def guard_asks(command):
+GH_WORD = re.compile(r"\bgh\b")
+
+
+def guard_asks(command, data_root=None):
     """What `meow-github`'s governance guard says about a command, or None where it says nothing, and the
     reason it can't be asked."""
     launcher = ROOT / "plugins" / "meow-github" / "bin" / "meow-github"
     event = json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": command}})
-    with tempfile.TemporaryDirectory() as tmp:
+
+    def run_in(tmp):
         # An empty data directory, so the launcher runs the build beside it and not an installed copy.
         env = {**os.environ, "CLAUDE_PLUGIN_DATA": f"{tmp}/data/unit"}
-        done = subprocess.run([str(launcher), "governance-guard"], input=event, capture_output=True, text=True,
+        return subprocess.run([str(launcher), "governance-guard"], input=event, capture_output=True, text=True,
                               env=env, timeout=30)
+
+    if data_root is not None:
+        done = run_in(data_root)
+    else:
+        with tempfile.TemporaryDirectory() as tmp:
+            done = run_in(tmp)
     if done.returncode != 0:
         return None, "meow-github can't run here, so no workflow was asked about governance"
     if not done.stdout.strip():
@@ -506,7 +516,7 @@ def governance(name, doc):
 
     The guard decides, so the gate and the hook read a command the same way (REQ-2576, REQ-2712).
     """
-    found = []
+    candidates = []
     for node in walk(doc):
         if not (isinstance(node, Mapping) and isinstance(node.get("run"), Scalar)):
             continue
@@ -518,7 +528,15 @@ def governance(name, doc):
             else:
                 commands.append((line, text.strip()))
         for line, command in commands:
-            asked, unresolved = guard_asks(command)
+            if not command or command.startswith("#") or not GH_WORD.search(command):
+                continue
+            candidates.append((line, command))
+    if not candidates:
+        return []
+    found = []
+    with tempfile.TemporaryDirectory() as tmp:
+        for line, command in candidates:
+            asked, unresolved = guard_asks(command, data_root=tmp)
             if unresolved:
                 return [f"{name}: unresolved: {unresolved}"]
             if asked:

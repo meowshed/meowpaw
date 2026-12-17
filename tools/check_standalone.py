@@ -20,9 +20,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SKIPPED = ("evals", "tests", "__pycache__")
+SKIPPED = ("evals", "tests", "__pycache__", "node_modules")
 VARIABLE = re.compile(r"\$\{?(CLAUDE_PLUGIN_ROOT|CLAUDE_SKILL_DIR)\}?((?:/[^\s\"'`)\]}]*)?)")
-SIBLING = re.compile(r"plugins/(meow-[a-z-]+)|\.\./(meow-[a-z-]+)/")
+SIBLING = re.compile(r"(?:plugins|packages)/(meow-[a-z-]+)|\.\./(meow-[a-z-]+)(?=/|[\"'`)\]}\s]|$)")
 # An address is a link a reader follows, and runs no file of the unit it names.
 ADDRESS = re.compile(r"https?://\S+")
 
@@ -32,27 +32,51 @@ CORE = "meow-core"
 
 def declared_dependencies(unit: Path) -> list[str]:
     """The names a unit lists under `dependencies` in its manifest, or none where it has no manifest."""
-    try:
-        manifest = json.loads((unit / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return []
-    return [e if isinstance(e, str) else str(e.get("name")) for e in manifest.get("dependencies", [])]
+    plugin_manifest = unit / ".claude-plugin" / "plugin.json"
+    if plugin_manifest.is_file():
+        try:
+            manifest = json.loads(plugin_manifest.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return []
+        return [e if isinstance(e, str) else str(e.get("name")) for e in manifest.get("dependencies", [])]
+    deps: list[str] = []
+    package_manifest = unit / "package.json"
+    if package_manifest.is_file():
+        try:
+            manifest = json.loads(package_manifest.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            manifest = {}
+        for key in ("dependencies", "peerDependencies"):
+            section = manifest.get(key, {})
+            if isinstance(section, dict):
+                deps.extend(name.removeprefix("@meowshed/") for name in section)
+        companion = unit.parent.parent / "plugins" / unit.name / ".claude-plugin" / "plugin.json"
+        if companion.is_file():
+            try:
+                c_manifest = json.loads(companion.read_text(encoding="utf-8"))
+                deps.extend(e if isinstance(e, str) else str(e.get("name")) for e in c_manifest.get("dependencies", []))
+            except (OSError, ValueError):
+                pass
+    return deps
 
 
 def findings(plugins: Path) -> tuple[list[str], int]:
     out, checked = [], 0
     for unit in sorted(p for p in plugins.iterdir() if p.is_dir()):
+        declared = declared_dependencies(unit)
         for path in sorted(unit.rglob("*")):
             parts = path.relative_to(unit).parts
             if not path.is_file() or any(part in SKIPPED for part in parts):
                 continue
             try:
+                with path.open("rb") as handle:
+                    if b"\x00" in handle.read(8192):
+                        continue
                 text = path.read_text(encoding="utf-8")
-            except UnicodeDecodeError:
+            except (OSError, UnicodeDecodeError):
                 continue
             checked += 1
             shown = path.relative_to(plugins.parent)
-            declared = declared_dependencies(unit)
             for number, line in enumerate(text.splitlines(), start=1):
                 for match in VARIABLE.finditer(line):
                     if match.group(1) == "CLAUDE_PLUGIN_ROOT":
@@ -80,6 +104,10 @@ def findings(plugins: Path) -> tuple[list[str], int]:
 
 def main() -> int:
     out, checked = findings(ROOT / "plugins")
+    if (ROOT / "packages").is_dir():
+        pkg_out, pkg_checked = findings(ROOT / "packages")
+        out.extend(pkg_out)
+        checked += pkg_checked
     for line in out:
         print(line)
     print(f"{checked} unit files, {len(out)} paths leaving their unit")

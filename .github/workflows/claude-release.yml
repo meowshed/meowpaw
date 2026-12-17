@@ -44,29 +44,46 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       BASE: https://github.com/${{ github.repository }}/releases/download
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # The release check reads every unit's tags and the commits since.
           fetch-depth: 0
       - name: Resolve what to release
         run: |
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            unit=${GITHUB_REF_NAME%-v*}
+            tag_version=${GITHUB_REF_NAME#"$unit"-v}
+            manifest="plugins/$unit/.claude-plugin/plugin.json"
+            if [ ! -f "$manifest" ]; then
+              echo "::error::tag $GITHUB_REF_NAME names no Claude Code unit under $manifest"
+              exit 1
+            fi
+            plugin_version=$(jq -r .version "$manifest")
+            if [ "$tag_version" != "$plugin_version" ]; then
+              echo "::error::tag $GITHUB_REF_NAME version ($tag_version) differs from $manifest ($plugin_version)"
+              exit 1
+            fi
             echo "publish=true" >> "$GITHUB_ENV"
-            echo "unit=${GITHUB_REF_NAME%-v*}" >> "$GITHUB_ENV"
+            echo "unit=$unit" >> "$GITHUB_ENV"
           fi
       - name: Find the latest Rust Tool run on the trunk
         run: |
-          run_id=$(gh run list --workflow rust-tool.yml --status success --limit 30 \
-            --json databaseId,headBranch \
-            --jq '[.[] | select(.headBranch == "main")][0].databaseId')
+          run_id=$(gh run list --workflow rust-tool.yml --branch main --status success --limit 10 \
+            --json databaseId --jq '.[0].databaseId // empty')
           if [ -z "$run_id" ]; then
             echo "::error::no successful Rust Tool run on main; run the Rust Tool workflow first"
+            exit 1
+          fi
+          unexpired=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts" \
+            --jq '[.artifacts[] | select(.expired == false and (.name | startswith("bin-")))] | length')
+          if [ "${unexpired:-0}" -eq 0 ]; then
+            echo "::error::Rust Tool run $run_id has expired bin-* artifacts; re-run the Rust Tool workflow on main"
             exit 1
           fi
           echo "rust_run_id=$run_id" >> "$GITHUB_ENV"
         env:
           GH_TOKEN: ${{ github.token }}
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: bin-*
           path: plugins
@@ -104,7 +121,7 @@ jobs:
             # Each unit's notes open with the section its changelog carries
             # for this version, and the archive table follows below it
             # (REQ-3002). The check above refused a version with no section.
-            { awk -v ver="$version" '$0 ~ "^## "ver"($|[[:space:]])" {f=1; next} /^## / && f {exit} f' "$dir/CHANGELOG.md"; \
+            { awk -v ver="$version" 'BEGIN{p="## " ver; n=length(p)} substr($0,1,n)==p && (length($0)==n || substr($0,n+1,1) ~ /[[:space:]]/) {f=1; next} /^## / && f {exit} f' "$dir/CHANGELOG.md"; \
               printf '| Unit | Version | Archive | Bytes | SHA-256 |\n'; \
               printf '| ---- | ------- | ------- | ----- | ------- |\n'; \
               printf '| %s | %s | %s | %s | `%s` |\n' "$name" "$version" "$state" "$bytes" "$sha"; } > "dist/notes-$name.md"
@@ -124,7 +141,7 @@ jobs:
           python3 tools/marketplace_release.py fill dist/marketplace.json "$RUNNER_TEMP/previous/marketplace.json"
           python3 tools/marketplace_release.py check dist/marketplace.json
           cat dist/notes.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release
           path: dist/
@@ -133,7 +150,7 @@ jobs:
       # downloaded from an earlier release keeps that release's attestation.
       - name: Attest the archives this run built
         if: (inputs.publish || env.publish == 'true') && hashFiles('dist/attest.sha256') != ''
-        uses: actions/attest-build-provenance@v4
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
           subject-checksums: dist/attest.sha256
       - name: Publish
@@ -144,15 +161,18 @@ jobs:
             name=${tag%-v*}
             version=${tag##*-v}
             gh release create "$tag" "dist/$name-$version.zip" --target "$GITHUB_SHA" \
-              --title "$name $version" --notes "$(cat "dist/notes-$name.md")" --latest=false
+              --title "$name $version" --notes-file "dist/notes-$name.md" --latest=false
           done < dist/tags
-          notes="$(printf 'Add the marketplace by its address, which serves this file:\n\n```bash\nclaude plugin marketplace add https://meow.retran.me/meowpaw/marketplace.json\n```\n\n' ; cat dist/notes.md)"
+          {
+            printf 'Add the marketplace by its address, which serves this file:\n\n```bash\nclaude plugin marketplace add https://meow.retran.me/meowpaw/marketplace.json\n```\n\n'
+            cat dist/notes.md
+          } > dist/notes-marketplace.md
           if gh release view marketplace >/dev/null 2>&1; then
             gh release upload marketplace dist/marketplace.json --clobber
-            gh release edit marketplace --notes "$notes"
+            gh release edit marketplace --notes-file dist/notes-marketplace.md
           else
             gh release create marketplace dist/marketplace.json --target "$GITHUB_SHA" \
-              --title "Marketplace" --notes "$notes"
+              --title "Marketplace" --notes-file dist/notes-marketplace.md
           fi
       - name: Tell meow.retran.me a release happened
         if: inputs.publish || env.publish == 'true'

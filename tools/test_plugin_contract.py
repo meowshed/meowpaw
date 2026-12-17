@@ -7,6 +7,7 @@ version (REQ-2994), the install root nothing writes at run time (REQ-3000,
 REQ-1484), the one configuration format (REQ-1494) and the secrets rule
 (REQ-1488)."""
 
+import concurrent.futures
 import json
 import os
 import re
@@ -36,28 +37,76 @@ class Versions(unittest.TestCase):
 
 
 class InstallRoot(unittest.TestCase):
-    def test_no_fixture_writes_under_its_unit(self):
-        """REQ-3000, REQ-1484: a unit's fixtures run against a read-only copy of the unit and write nothing there."""
-        for unit in units():
-            tests = unit / "tests"
-            if not tests.is_dir():
-                continue
-            with tempfile.TemporaryDirectory() as tmp:
-                copy = Path(tmp) / unit.name
-                shutil.copytree(unit, copy)
-                for path in copy.rglob("*"):
+    def test_no_unit_program_or_hook_writes_under_its_install_root(self):
+        """REQ-3000, REQ-1484: every unit launcher, hook and check runs against a read-only copy of `plugins/` and exits 0."""
+        with tempfile.TemporaryDirectory() as tmp:
+            plugins_copy = Path(tmp) / "plugins"
+            shutil.copytree(
+                ROOT / "plugins",
+                plugins_copy,
+                ignore=shutil.ignore_patterns("evals", "tests", "__pycache__", "*.pyc"),
+            )
+            work = Path(tmp) / "work"
+            work.mkdir()
+            try:
+                for path in plugins_copy.rglob("*"):
                     if path.is_file() or path.is_symlink():
                         path.chmod(stat.S_IRUSR | stat.S_IXUSR)
-                    if path.is_dir():
+                    elif path.is_dir():
                         path.chmod(stat.S_IXUSR | stat.S_IRUSR)
-                copy.chmod(stat.S_IXUSR | stat.S_IRUSR)
-                env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "CLAUDE_PLUGIN_DATA": f"{tmp}/data/unit"}
-                done = subprocess.run(
-                    [sys.executable, "-m", "unittest", "discover", "-s", str(copy / "tests")],
-                    capture_output=True, text=True, env=env, cwd=tmp,
-                )
-                self.assertNotIn("PermissionError", done.stderr,
-                                 f"{unit.name}'s fixtures write under the unit's own directory:\n{done.stderr}")
+                plugins_copy.chmod(stat.S_IXUSR | stat.S_IRUSR)
+
+                launchers = [
+                    p for p in sorted(plugins_copy.glob("*/bin/*"))
+                    if p.is_file()
+                ]
+                self.assertGreaterEqual(len(launchers), 20, "too few unit launchers were found")
+
+                def run_cmd(label, cmd, cwd, extra_env=None):
+                    env = {
+                        **os.environ,
+                        "PYTHONDONTWRITEBYTECODE": "1",
+                        "CLAUDE_PLUGIN_DATA": f"{tmp}/data/{label}",
+                    }
+                    if extra_env:
+                        env.update(extra_env)
+                    done = subprocess.run(
+                        cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, env=env, cwd=cwd,
+                    )
+                    return label, done.returncode, done.stdout + done.stderr
+
+                tasks = [
+                    (f"help-{p.parent.parent.name}", [str(p), "--help"], work, None)
+                    for p in launchers
+                ]
+                # Exercise stateful/read-heavy unit commands and hooks against the read-only install tree.
+                core_root = str(plugins_copy / "meow-core")
+                tasks.extend([
+                    ("hook-reply-shape", [str(plugins_copy / "meow-core/hooks/reply-shape")], work,
+                     {"CLAUDE_PLUGIN_ROOT": core_root}),
+                    ("hook-write-root", [str(plugins_copy / "meow-core/hooks/write-root")], work,
+                     {"CLAUDE_PLUGIN_ROOT": core_root}),
+                    ("run-paw-check", [str(plugins_copy / "meow-flow/bin/paw"), "check"], ROOT, None),
+                    ("run-author-check", [str(plugins_copy / "meow-author/bin/meow-author"), "check"], ROOT, None),
+                    ("run-checks-status", [str(plugins_copy / "meow-checks/bin/meow-checks"), "status"], ROOT, None),
+                    ("run-scm-convention", [str(plugins_copy / "meow-scm/bin/meow-scm"), "convention"], ROOT, None),
+                ])
+
+                with concurrent.futures.ThreadPoolExecutor() as pool:
+                    futures = [pool.submit(run_cmd, *t) for t in tasks]
+                    results = [f.result() for f in futures]
+
+                for label, rc, output in results:
+                    self.assertEqual(rc, 0, f"{label} failed against a read-only install root:\n{output}")
+                    for marker in ("PermissionError", "Permission denied", "Read-only file system", "no paw executable was found"):
+                        self.assertNotIn(marker, output, f"{label} hit {marker} against a read-only install root:\n{output}")
+            finally:
+                plugins_copy.chmod(stat.S_IRWXU)
+                for path in plugins_copy.rglob("*"):
+                    if path.is_dir():
+                        path.chmod(stat.S_IRWXU)
+                    elif path.is_file():
+                        path.chmod(stat.S_IRUSR | stat.S_IWUSR | stat.S_IXUSR)
 
 
 class Configuration(unittest.TestCase):
@@ -97,6 +146,8 @@ class PinnedSuites(unittest.TestCase):
         "plugins/meow-unattended/tests/test_posture.py",
         # It never executes a launcher; the paths it holds are fixture text.
         "tools/test_check_standalone.py",
+        # It runs node against check_pi_scripts.mjs, never a launcher; the bin/ path is an assertion on mise.toml.
+        "tools/test_gate_tasks.py",
     }
 
     def test_every_launcher_running_suite_pins_the_data_directory(self):

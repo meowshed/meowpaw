@@ -21,6 +21,7 @@ import os
 import re
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 FIELDS = ("reader", "answers", "kind", "describes")
 CATALOGUE = ("description", "homepage", "repository", "license", "keywords")
@@ -30,7 +31,7 @@ IDENTIFIER = re.compile(r"\b(?:REQ|ADR|SPC|EPC|TSK|BUG|RES|INS)-\d{4}\b")
 RECORD_PATH = re.compile(r"\bproject/(?:adrs|specs|research|requirements|epics|tasks|bugs|insights)/")
 LINK = re.compile(r"\]\((?:<([^>]+)>|([^)\s]+))")
 CODE_SPAN = re.compile(r"`[^`]*`")
-FENCE = re.compile(r"^\s*(```|~~~)")
+FENCE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
 START = "<!-- check_docs index -->"
 END = "<!-- /check_docs index -->"
 NOT_WRITTEN = re.compile(r"^- `([a-z-]+)`:", re.M)
@@ -64,13 +65,18 @@ LIVING = ("README.md", "CLAUDE.md", "llms.txt", "project/vision.md")
 
 def front_matter(text):
     """The page's front matter as a dict, or None where it has none."""
-    if not text.startswith("---\n"):
+    lines = text.splitlines()
+    if not lines or lines[0] != "---":
         return None
-    end = text.find("\n---\n", 4)
-    if end == -1:
+    end = None
+    for index in range(1, len(lines)):
+        if lines[index] == "---":
+            end = index
+            break
+    if end is None:
         return None
     fields, last = {}, None
-    for line in text[4:end].splitlines():
+    for line in lines[1:end]:
         # A formatter wraps a long list onto indented lines under its key.
         if line[:1] in (" ", "\t") and last:
             fields[last] = f"{fields[last]} {line.strip()}".strip()
@@ -114,18 +120,22 @@ def body_lines(text):
     """Each line after the front matter with its number, outside fenced code."""
     lines = text.splitlines()
     start = 0
-    if text.startswith("---\n"):
+    if lines and lines[0] == "---":
         for index in range(1, len(lines)):
             if lines[index] == "---":
                 start = index + 1
                 break
-    fenced = False
+    fence = None
     for number, line in enumerate(lines[start:], start + 1):
-        if FENCE.match(line):
-            fenced = not fenced
+        marker = FENCE.match(line)
+        if fence is None and marker:
+            fence = (marker.group(1)[0], len(marker.group(1)))
             continue
-        if not fenced:
-            yield number, line
+        if fence is not None:
+            if marker and marker.group(1)[0] == fence[0] and len(marker.group(1)) >= fence[1] and not marker.group(2).strip():
+                fence = None
+            continue
+        yield number, line
 
 
 def check_page(root, path, versions):
@@ -151,15 +161,16 @@ def check_page(root, path, versions):
         prose = CODE_SPAN.sub("", line)
         for identifier in ([] if generated else IDENTIFIER.findall(prose)):
             out.append(f"{rel}:{number}: cites the record: {identifier}")
-        for record_path in RECORD_PATH.findall(line):
+        for record_path in RECORD_PATH.findall(prose):
             out.append(f"{rel}:{number}: cites the record: {record_path}")
-        for bracketed, bare in LINK.findall(line):
-            link = (bracketed or bare).split("#")[0]
+        for bracketed, bare in LINK.findall(prose):
+            raw_link = bracketed or bare
+            link = unquote(raw_link.split("#", 1)[0].split("?", 1)[0])
             if not link or link.startswith(("http://", "https://", "mailto:")):
                 continue
-            target = (path.parent / link).resolve()
+            target = (root / link.lstrip("/")).resolve() if link.startswith("/") else (path.parent / link).resolve()
             if target == (root / "project").resolve() or (root / "project").resolve() in target.parents:
-                out.append(f"{rel}:{number}: cites the record: {link}")
+                out.append(f"{rel}:{number}: cites the record: {raw_link}")
     return out
 
 
@@ -355,8 +366,8 @@ def check_route(root):
         if not item:
             out.append(f"llms.txt:{number}: neither a heading, the summary nor a link")
             continue
-        link = item.group(1).split("#")[0]
-        if not link.startswith(("http://", "https://")) and not (root / link).exists():
+        link = unquote(item.group(1).split("#", 1)[0].split("?", 1)[0])
+        if not link.startswith(("http://", "https://")) and not (root / link.lstrip("/")).exists():
             out.append(f"llms.txt:{number}: links to {link}, which doesn't exist")
     return out
 

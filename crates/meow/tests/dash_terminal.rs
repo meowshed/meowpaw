@@ -547,7 +547,7 @@ fn the_topics_add_up_to_what_status_counts() {
         .unwrap();
     let view = View::start(&repository, "requirements", &[], 120, 200);
     let shown = view.wait_within("the topics", Duration::from_secs(120), |s| {
-        s.matches(" in force").count() > 10
+        s.contains(", read ") && s.matches(" in force").count() > 10
     });
     let sum: usize = shown
         .lines()
