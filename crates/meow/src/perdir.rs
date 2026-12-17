@@ -105,22 +105,14 @@ impl Tree {
         profile::stages(&self.profile)
             .and_then(toml::Value::as_table)
             .map(|stages| {
-                let mut out = Vec::new();
-                for (stage, value) in stages {
-                    match value {
-                        toml::Value::String(s) => out.push((stage.clone(), s.clone())),
-                        toml::Value::Table(t) => {
-                            if let Some(c) = t.get("command").and_then(toml::Value::as_str) {
-                                out.push((stage.clone(), c.to_string()));
-                            }
-                            if let Some(s) = t.get("subset").and_then(toml::Value::as_str) {
-                                out.push((stage.clone(), s.to_string()));
-                            }
-                        }
-                        _ => {}
-                    }
-                }
-                out
+                stages
+                    .iter()
+                    .flat_map(|(stage, value)| {
+                        profile::stage_commands_of(value)
+                            .into_iter()
+                            .map(|cmd| (stage.clone(), cmd.to_string()))
+                    })
+                    .collect()
             })
             .unwrap_or_default()
     }
@@ -137,15 +129,7 @@ pub(crate) fn join(dir: &str, name: &str) -> String {
 
 /// A word the shell passes through unchanged, or quoted where it needs it.
 pub(crate) fn sh(word: &str) -> String {
-    if !word.is_empty()
-        && word
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || "._/-=:@,+".contains(c))
-    {
-        word.to_string()
-    } else {
-        format!("'{}'", word.replace('\'', "'\\''"))
-    }
+    crate::pack::sh_quote(word)
 }
 
 /// `command` run in `dir`: in a subshell, so that a stage joining several

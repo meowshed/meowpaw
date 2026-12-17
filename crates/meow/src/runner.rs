@@ -14,7 +14,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 pub const UNRESOLVED: u8 = 3;
-pub const VERBS: [&str; 5] = ["format", "lint", "check", "test", "build"];
+pub const VERBS: [&str; 5] = profile::STAGES;
 
 /// A state the program couldn't read past, with what it had printed so far.
 pub struct Unresolved {
@@ -438,20 +438,7 @@ pub fn check(
     }
     let mut bound = Vec::new();
     for (verb, value) in &verbs {
-        let mut commands = Vec::new();
-        match value {
-            toml::Value::String(c) => commands.push(c.as_str()),
-            toml::Value::Table(t) => {
-                if let Some(c) = t.get("command").and_then(toml::Value::as_str) {
-                    commands.push(c);
-                }
-                if let Some(s) = t.get("subset").and_then(toml::Value::as_str) {
-                    commands.push(s);
-                }
-            }
-            _ => {}
-        }
-        for c in commands {
+        for c in profile::stage_commands_of(value) {
             for (task, forced) in bound_tasks(c, runner.runs) {
                 bound.push((verb.clone(), task, forced));
             }

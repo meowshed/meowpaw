@@ -1517,9 +1517,7 @@ fn current_run_dir(event: &Value) -> Option<PathBuf> {
 /// them (REQ-0874). The hash check decides whether the terms changed, whether
 /// or not this ran.
 fn guard() -> u8 {
-    let mut text = String::new();
-    let _ = std::io::Read::read_to_string(&mut std::io::stdin(), &mut text);
-    let event: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
+    let event = crate::hook::read_event();
     if let Some(cwd) = event.get("cwd").and_then(Value::as_str) {
         let _ = std::env::set_current_dir(cwd);
     }
@@ -1527,7 +1525,7 @@ fn guard() -> u8 {
         refuse(&event, &reason);
         return FINISHED;
     }
-    if let Some(command) = event.pointer("/tool_input/command").and_then(Value::as_str) {
+    if let Some(command) = crate::hook::tool_command(&event) {
         if starts_a_run(command) {
             refuse(
                 &event,
@@ -1746,14 +1744,7 @@ fn active_dir(event: &Value) -> Option<PathBuf> {
 
 /// Answers the hook with `deny` and `reason`.
 fn deny(reason: &str) {
-    let answer = json!({
-        "hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "deny",
-            "permissionDecisionReason": reason,
-        }
-    });
-    println!("{answer}");
+    crate::hook::deny(reason);
 }
 
 /// Whether a command's text starts a run: a word ending in `meow-loop`
@@ -1827,14 +1818,12 @@ fn frozen_prompt(id: &str, progress: &Path) -> String {
 
 /// What a hook reads on standard input, or null where it isn't JSON.
 fn read_event() -> Value {
-    let mut text = String::new();
-    let _ = std::io::Read::read_to_string(&mut std::io::stdin(), &mut text);
-    serde_json::from_str(&text).unwrap_or(Value::Null)
+    crate::hook::read_json().unwrap_or(Value::Null)
 }
 
 /// A hook that has nothing to inject says one line and lets the session go on.
 fn say_only(message: &str) {
-    println!("{}", json!({ "systemMessage": message }));
+    crate::hook::system_message(message);
 }
 
 /// A run's directory that holds a run of `session` with no ending, newest first.
@@ -2187,13 +2176,7 @@ fn prompt() -> u8 {
         progress.display(),
         frozen_prompt(&id, &progress)
     );
-    println!(
-        "{}",
-        json!({
-            "hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": context},
-            "systemMessage": format!("meow-loop run {id} started"),
-        })
-    );
+    crate::hook::user_prompt_context(&context, &format!("meow-loop run {id} started"));
     FINISHED
 }
 
@@ -2440,10 +2423,7 @@ fn stop() -> u8 {
             say_only(&format!("meow-loop run {id} ended: {ending}{named}"));
         }
         None => {
-            println!(
-                "{}",
-                json!({"decision": "block", "reason": frozen_prompt(&id, &progress)})
-            );
+            crate::hook::stop_block(&frozen_prompt(&id, &progress));
         }
     }
     FINISHED

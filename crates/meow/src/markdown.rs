@@ -828,15 +828,10 @@ fn findings(corpus: &Corpus) -> Vec<String> {
     if target.trim().is_empty() {
         found.push("no render target: declare [markdown] target".to_string());
     }
-    let lint_commands: Vec<&str> =
-        match crate::profile::stages(&corpus.profile).and_then(|v| v.get("lint")) {
-            Some(toml::Value::String(s)) => vec![s.as_str()],
-            Some(toml::Value::Table(t)) => ["command", "subset"]
-                .into_iter()
-                .filter_map(|k| t.get(k).and_then(toml::Value::as_str))
-                .collect(),
-            _ => Vec::new(),
-        };
+    let lint_commands: Vec<&str> = crate::profile::stages(&corpus.profile)
+        .and_then(|v| v.get("lint"))
+        .map(crate::profile::stage_commands_of)
+        .unwrap_or_default();
     let configurations = corpus.markdownlint();
     let at_root = corpus.at_root(|n| n.starts_with(".markdownlint.") || n == ".markdownlintrc");
     let mut cli2_defaults = false;

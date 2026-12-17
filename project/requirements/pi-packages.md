@@ -352,3 +352,21 @@ never written by hand for each unit.
 
 A Pi extension that carries a host's hooks or commands stays hand-written,
 because no template expresses what it adapts.
+
+## REQ-4630
+
+- class: non-functional
+- status: approved
+- revised: 2026-12-17
+- verification: behavioural
+- elaborates: RES-0375
+
+A deterministic tool MUST synchronise every derived Pi package copy (`skills/`,
+`templates/`, `fragments/`, `lib/layout.toml`, `prompts/reply-shape.md`,
+`lib/models.mjs`, and `package.json` `version` and `description`) from
+`plugins/` and check for drift in the gate without touching hand-written Pi
+adapters.
+
+Manual copying across twenty-five packages drifts whenever a shared skill,
+template or version changes, whereas a deterministic sync tool keeps derived
+files exact while leaving Pi-specific extensions and documentation intact.

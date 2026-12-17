@@ -8,7 +8,7 @@
 //! `meow-loop` run holds decides its gates by the authority ADR-2380 declares
 //! before the run starts, so neither is attended. Every other session is.
 
-use serde_json::{Value, json};
+use serde_json::Value;
 
 /// Whether a person attends the session `event` comes from.
 pub fn attended(event: &Value) -> bool {
@@ -26,12 +26,5 @@ pub fn attended(event: &Value) -> bool {
 /// invocation, with `reason`. The answer grants nothing beyond the call, so
 /// approving it approves no later one.
 pub fn ask(reason: &str) {
-    let answer = json!({
-        "hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "ask",
-            "permissionDecisionReason": reason,
-        }
-    });
-    println!("{answer}");
+    crate::hook::ask(reason);
 }

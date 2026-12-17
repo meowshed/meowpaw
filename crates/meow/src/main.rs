@@ -16,6 +16,7 @@ mod author;
 mod csharp;
 #[cfg(any(
     feature = "verbs",
+    feature = "loop",
     feature = "mise",
     feature = "gotask",
     feature = "markdown",
@@ -64,6 +65,15 @@ mod gotask;
     feature = "verbs",
 ))]
 mod help;
+#[cfg(any(
+    feature = "git",
+    feature = "github",
+    feature = "prose",
+    feature = "record",
+    feature = "loop",
+    feature = "unattended"
+))]
+mod hook;
 #[cfg(feature = "interface")]
 mod interface;
 #[cfg(feature = "licence")]
@@ -96,19 +106,17 @@ mod rust;
 mod scheme;
 #[cfg(feature = "scm")]
 mod scm;
-#[cfg(any(
-    feature = "git",
-    feature = "github",
-    feature = "unattended",
-    feature = "loop"
-))]
-#[cfg_attr(
-    not(any(feature = "git", feature = "github", feature = "loop")),
-    allow(dead_code)
-)]
+#[allow(dead_code)]
 mod shell;
 #[cfg(feature = "starlark")]
 mod starlark;
+#[cfg(any(
+    feature = "verbs",
+    feature = "record",
+    feature = "loop",
+    feature = "pack"
+))]
+mod state;
 #[cfg(any(feature = "typescript", feature = "python"))]
 mod tree;
 #[cfg(feature = "typescript")]
@@ -128,6 +136,17 @@ fn main() -> ExitCode {
         None => ("", &[][..]),
     };
     let code = match command {
+        "--help" | "-h" if rest.is_empty() => {
+            println!(
+                "usage: paw <subcommand> ..., where this build carries: {}",
+                carried().join(", ")
+            );
+            0
+        }
+        "--version" | "-V" if rest.is_empty() => {
+            println!("paw {}", env!("CARGO_PKG_VERSION"));
+            0
+        }
         #[cfg(feature = "verbs")]
         "verbs" => verbs::main(rest),
         #[cfg(feature = "scm")]
