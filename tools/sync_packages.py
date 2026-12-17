@@ -20,6 +20,7 @@ keys) are preserved untouched.
 
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -114,17 +115,23 @@ def collect_plan(root: Path) -> tuple[dict[Path, bytes], list[Path]]:
             orphans.append(dst_layout)
 
         # 3. Derived prompts/reply-shape.md (determined from extension references)
+        dst_reply = dst / "prompts" / "reply-shape.md"
         if "reply-shape.md" in ext_src:
             if reply_shape is None:
                 raise RuntimeError(f"packages/{unit}: extension references reply-shape.md but {style_src} is missing")
-            expected[dst / "prompts" / "reply-shape.md"] = reply_shape
+            expected[dst_reply] = reply_shape
+        elif dst_reply.exists() or dst_reply.is_symlink():
+            orphans.append(dst_reply)
 
         # 4. Shared lib/models.mjs (determined from extension imports)
         dst_models = dst / "lib" / "models.mjs"
-        if "models.mjs" in ext_src and dst_models != canonical_models:
-            if models_bytes is None:
-                raise RuntimeError(f"packages/{unit}: extension imports models.mjs but {canonical_models} is missing")
-            expected[dst_models] = models_bytes
+        if dst_models != canonical_models:
+            if "models.mjs" in ext_src:
+                if models_bytes is None:
+                    raise RuntimeError(f"packages/{unit}: extension imports models.mjs but {canonical_models} is missing")
+                expected[dst_models] = models_bytes
+            elif dst_models.exists() or dst_models.is_symlink():
+                orphans.append(dst_models)
 
         # 5. package.json version & description
         plugin_manifest = src / ".claude-plugin" / "plugin.json"
@@ -151,10 +158,25 @@ def collect_plan(root: Path) -> tuple[dict[Path, bytes], list[Path]]:
         # 6. Detect orphan/stale files and symlinks inside managed directories
         for folder in ("skills", "templates", "fragments"):
             dst_dir = dst / folder
+            if dst_dir.is_symlink():
+                if not any(dst_dir in p.parents for p in expected):
+                    orphans.append(dst_dir)
+                continue
             if not dst_dir.is_dir():
                 continue
-            for entry in sorted(dst_dir.rglob("*")):
-                if entry.is_symlink() or entry.is_file():
+            for dirpath, dirnames, filenames in os.walk(dst_dir, followlinks=False):
+                base = Path(dirpath)
+                kept_dirs: list[str] = []
+                for name in sorted(dirnames):
+                    entry = base / name
+                    if entry.is_symlink():
+                        if not any(entry in p.parents for p in expected):
+                            orphans.append(entry)
+                    else:
+                        kept_dirs.append(name)
+                dirnames[:] = kept_dirs
+                for name in sorted(filenames):
+                    entry = base / name
                     if entry not in expected:
                         orphans.append(entry)
 
@@ -162,6 +184,15 @@ def collect_plan(root: Path) -> tuple[dict[Path, bytes], list[Path]]:
         raise RuntimeError(f"no derived package files discovered under {root}")
 
     return expected, sorted(set(orphans))
+
+
+def first_symlink_under(root: Path, path: Path) -> Path | None:
+    cur = root
+    for part in path.relative_to(root).parts:
+        cur = cur / part
+        if cur.is_symlink():
+            return cur
+    return None
 
 
 def prune_empty_dirs(path: Path, stop_at: Path) -> None:
@@ -178,23 +209,27 @@ def sync(root: Path, write: bool) -> tuple[int, list[Path], list[Path]]:
     expected, orphans = collect_plan(root)
     drifted: list[Path] = []
     for path, want in sorted(expected.items()):
-        current = None if (path.is_symlink() or not path.is_file()) else path.read_bytes()
+        sym = first_symlink_under(root, path)
+        current = None if (sym is not None or not path.is_file()) else path.read_bytes()
         if current != want:
             drifted.append(path)
             if write:
-                if path.is_symlink():
-                    path.unlink()
+                sym = first_symlink_under(root, path)
+                if sym is not None:
+                    sym.unlink()
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(want)
     if write:
         for orphan in orphans:
             if orphan.is_symlink() or orphan.is_file():
                 orphan.unlink()
-                # Prune empty directories inside packages/<unit>/{skills,templates,fragments}
-                for ancestor in orphan.parents:
-                    if ancestor.name in ("skills", "templates", "fragments"):
-                        prune_empty_dirs(orphan, ancestor)
-                        break
+                rel = orphan.relative_to(root)
+                if (
+                    len(rel.parts) >= 4
+                    and rel.parts[0] == "packages"
+                    and rel.parts[2] in ("skills", "templates", "fragments")
+                ):
+                    prune_empty_dirs(orphan, root / "packages" / rel.parts[1] / rel.parts[2])
     return len(expected), drifted, orphans
 
 

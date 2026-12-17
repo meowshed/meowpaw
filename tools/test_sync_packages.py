@@ -151,6 +151,75 @@ class SyncPackages(unittest.TestCase):
             repaired = json.loads(pkg_json.read_text(encoding="utf-8"))
             self.assertEqual(orig_pi, repaired["pi"])
 
+    def test_symlinked_managed_dirs_nested_orphans_and_stale_derived_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            # Nest repo inside a directory named "templates" to verify pruning never escapes root.
+            root = Path(tmp) / "templates" / "repo"
+            root.mkdir(parents=True)
+            for unit in ("meow-core", "meow-flow", "meow-prose", "meow-git"):
+                shutil.copytree(ROOT / "plugins" / unit, root / "plugins" / unit)
+                shutil.copytree(ROOT / "packages" / unit, root / "packages" / unit)
+
+            # 1. Symlinked managed directory must not touch or delete external files.
+            ext_dir = Path(tmp) / "external-dir"
+            ext_dir.mkdir()
+            ext_file = ext_dir / "keep.txt"
+            ext_file.write_text("external content\n", encoding="utf-8")
+            tpl_dir = root / "packages" / "meow-flow" / "templates"
+            shutil.rmtree(tpl_dir)
+            os.symlink(ext_dir, tpl_dir)
+
+            # 2. Stale prompts/reply-shape.md and non-canonical lib/models.mjs in packages whose
+            #    extensions do not reference them.
+            stale_reply = root / "packages" / "meow-git" / "prompts" / "reply-shape.md"
+            stale_reply.parent.mkdir(parents=True, exist_ok=True)
+            stale_reply.write_text("# stale reply\n", encoding="utf-8")
+            stale_models = root / "packages" / "meow-core" / "lib" / "models.mjs"
+            stale_models.parent.mkdir(parents=True, exist_ok=True)
+            stale_models.write_text("// stale models\n", encoding="utf-8")
+
+            # 3. Nested orphan whose subdirectory shares the name "templates" under skills/
+            nested_orphan = root / "packages" / "meow-flow" / "skills" / "obsolete" / "templates" / "foo.md"
+            nested_orphan.parent.mkdir(parents=True, exist_ok=True)
+            nested_orphan.write_text("# nested orphan\n", encoding="utf-8")
+
+            # 4. Stale lib/layout.toml under meow-core
+            stale_layout = root / "packages" / "meow-core" / "lib" / "layout.toml"
+            stale_layout.write_text("stale = true\n", encoding="utf-8")
+
+            check1 = subprocess.run(
+                [sys.executable, str(SCRIPT), "--root", str(root), "--check"],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(1, check1.returncode, check1.stdout + check1.stderr)
+            self.assertIn("packages/meow-git/prompts/reply-shape.md", check1.stdout)
+            self.assertIn("packages/meow-core/lib/models.mjs", check1.stdout)
+            self.assertIn("packages/meow-core/lib/layout.toml", check1.stdout)
+            self.assertIn("packages/meow-flow/skills/obsolete/templates/foo.md", check1.stdout)
+
+            write = subprocess.run(
+                [sys.executable, str(SCRIPT), "--root", str(root), "--write"],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(0, write.returncode, write.stdout + write.stderr)
+            self.assertEqual("external content\n", ext_file.read_text(encoding="utf-8"))
+            self.assertFalse(tpl_dir.is_symlink())
+            self.assertTrue(tpl_dir.is_dir())
+            self.assertFalse(stale_reply.exists())
+            self.assertFalse(stale_models.exists())
+            self.assertFalse(stale_layout.exists())
+            self.assertFalse((root / "packages" / "meow-flow" / "skills" / "obsolete").exists())
+            self.assertTrue((root / "packages" / "meow-core" / "lib").is_dir())
+
+            check2 = subprocess.run(
+                [sys.executable, str(SCRIPT), "--root", str(root), "--check"],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(0, check2.returncode, check2.stdout + check2.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
