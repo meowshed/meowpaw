@@ -16,6 +16,7 @@ mod author;
 mod csharp;
 #[cfg(any(
     feature = "verbs",
+    feature = "loop",
     feature = "mise",
     feature = "gotask",
     feature = "markdown",

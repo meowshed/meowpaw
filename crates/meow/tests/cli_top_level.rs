@@ -14,7 +14,10 @@ fn top_level_help_and_version_exit_zero_on_stdout() {
             .unwrap();
         assert_eq!(out.status.code(), Some(0), "{flag}: {out:?}");
         let stdout = String::from_utf8_lossy(&out.stdout);
-        assert!(stdout.contains("usage: paw <subcommand>"), "{flag}: {stdout}");
+        assert!(
+            stdout.contains("usage: paw <subcommand>"),
+            "{flag}: {stdout}"
+        );
         assert!(stdout.contains("record"), "{flag}: {stdout}");
     }
     for flag in ["--version", "-V"] {
