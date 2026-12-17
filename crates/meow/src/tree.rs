@@ -123,17 +123,20 @@ pub(crate) fn directory_argument(text: &str) -> String {
 }
 
 pub(crate) fn file_name(path: &str) -> &str {
-    path.rsplit('/').next().unwrap_or(path)
+    path.rsplit(['/', '\\']).next().unwrap_or(path)
 }
 
-/// A word as the program it names: its last path component without an
-/// `@<version>` suffix, so `npx eslint@10.12.0` runs ESLint.
+/// A word as the program it names: its last path component without Windows
+/// `.exe` or an `@<version>` suffix, so `npx eslint@10.12.0` runs ESLint.
 pub(crate) fn program(word: &str) -> &str {
     let name = file_name(word);
-    match name.split_once('@') {
+    let name = match name.split_once('@') {
         Some((bare, _)) if !bare.is_empty() => bare,
         _ => name,
-    }
+    };
+    name.strip_suffix(".exe")
+        .or_else(|| name.strip_suffix(".EXE"))
+        .unwrap_or(name)
 }
 
 /// The simple commands of a shell command, split at `&&`, `||`, `;` and `|`,
@@ -152,45 +155,35 @@ pub(crate) fn commands(command: &str) -> Vec<Vec<&str>> {
         .collect()
 }
 
-/// Each of the five stages the profile declares, with its command.
+/// Each of the five stages the profile declares, with its command (and `subset`
+/// for table-form stages).
 pub(crate) fn declared(table: &toml::Table) -> Vec<(&'static str, String)> {
     let Some(stages) = profile::stages(table).and_then(toml::Value::as_table) else {
         return Vec::new();
     };
-    STAGES
-        .iter()
-        .filter_map(|stage| {
-            stages
-                .get(*stage)
-                .and_then(toml::Value::as_str)
-                .map(|command| (*stage, command.to_string()))
-        })
-        .collect()
+    let mut out = Vec::new();
+    for stage in STAGES {
+        match stages.get(stage) {
+            Some(toml::Value::String(command)) => out.push((stage, command.clone())),
+            Some(toml::Value::Table(t)) => {
+                if let Some(command) = t.get("command").and_then(toml::Value::as_str) {
+                    out.push((stage, command.to_string()));
+                }
+                if let Some(subset) = t.get("subset").and_then(toml::Value::as_str) {
+                    out.push((stage, subset.to_string()));
+                }
+            }
+            _ => {}
+        }
+    }
+    out
 }
 
 /// Whether an ignore file the repository holds ignores `path`. A global
 /// excludes file and `.git/info/exclude` protect one clone only, so they
 /// don't count.
 pub(crate) fn ignored(root: &std::path::Path, path: &str) -> bool {
-    let Ok(done) = profile::reading_git()
-        .args(["check-ignore", "--verbose", "--", path])
-        .current_dir(root)
-        .output()
-    else {
-        return false;
-    };
-    let text = String::from_utf8_lossy(&done.stdout);
-    text.lines().any(|line| {
-        let mut parts = line.splitn(3, ':');
-        let (Some(source), Some(_), Some(rest)) = (parts.next(), parts.next(), parts.next()) else {
-            return false;
-        };
-        let pattern = rest.split('\t').next().unwrap_or("");
-        !source.is_empty()
-            && !source.starts_with(".git/")
-            && !std::path::Path::new(source).is_absolute()
-            && !pattern.starts_with('!')
-    })
+    crate::pack::repo_ignored(root, path)
 }
 
 /// JSONC as JSON: comments and trailing commas outside strings removed.
@@ -240,9 +233,14 @@ test = { command = "pytest", subset = "pytest {targets}" }
         .parse()
         .unwrap();
         let stages = declared(&table);
-        assert!(stages.iter().any(|(s, c)| *s == "test" && c == "pytest"), "{stages:?}");
         assert!(
-            stages.iter().any(|(s, c)| *s == "test" && c == "pytest {targets}"),
+            stages.iter().any(|(s, c)| *s == "test" && c == "pytest"),
+            "{stages:?}"
+        );
+        assert!(
+            stages
+                .iter()
+                .any(|(s, c)| *s == "test" && c == "pytest {targets}"),
             "{stages:?}"
         );
         assert_eq!(program(r".\node_modules\.bin\eslint.exe"), "eslint");

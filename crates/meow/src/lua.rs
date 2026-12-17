@@ -255,8 +255,12 @@ fn site(tree: &Tree, directory: &str) -> Site {
         }
     }
 
-    let stylua = detect::nearest(tracked, directory, "stylua.toml")
-        .or_else(|| detect::nearest(tracked, directory, ".stylua.toml"));
+    let stylua = detect::ancestors(directory).into_iter().find_map(|dir| {
+        ["stylua.toml", ".stylua.toml"]
+            .into_iter()
+            .map(|name| detect::join(&dir, name))
+            .find(|path| tracked.contains(path))
+    });
     let selene = names
         .contains(&"selene.toml")
         .then(|| detect::join(directory, "selene.toml"));
@@ -339,7 +343,11 @@ fn site(tree: &Tree, directory: &str) -> Site {
             "a Neovim plugin is loaded from its source and has no build without a rockspec",
         ),
         [] => Binding::unresolved("build", "Lua has no build without a rockspec"),
-        [one] => Binding::bound("build", "luarocks", &format!("luarocks make {one}")),
+        [one] => Binding::bound(
+            "build",
+            "luarocks",
+            &format!("luarocks make {}", pack::sh_quote(one)),
+        ),
         several => Binding::unbound(
             "build",
             &format!(

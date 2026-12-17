@@ -291,6 +291,7 @@ fn each_write_in_the_source_is_one_the_table_names() {
         "hard_link(",
         "symlink(",
         "File::create_new(",
+        "DirBuilder::new(",
         "set_len(",
     ];
     fn files(dir: &Path, out: &mut Vec<PathBuf>) {

@@ -88,13 +88,9 @@ impl Tree {
             .collect()
     }
 
-    /// Whether an ignore rule git reads covers `path`.
+    /// Whether a repository-local ignore file covers `path` (REQ-2442, REQ-2450).
     pub(crate) fn ignored(&self, path: &str) -> bool {
-        profile::reading_git()
-            .args(["check-ignore", "-q", "--", path])
-            .current_dir(&self.root)
-            .status()
-            .is_ok_and(|status| status.success())
+        crate::pack::repo_ignored(&self.root, path)
     }
 
     /// Whether the profile declares `stage`.
@@ -104,15 +100,27 @@ impl Tree {
             .is_some_and(|stages| stages.contains_key(stage))
     }
 
-    /// Each stage's command the profile declares as a string.
+    /// Each stage's command (and `subset`, for table-form stages) the profile declares.
     pub(crate) fn commands(&self) -> Vec<(String, String)> {
         profile::stages(&self.profile)
             .and_then(toml::Value::as_table)
             .map(|stages| {
-                stages
-                    .iter()
-                    .filter_map(|(stage, value)| Some((stage.clone(), value.as_str()?.to_string())))
-                    .collect()
+                let mut out = Vec::new();
+                for (stage, value) in stages {
+                    match value {
+                        toml::Value::String(s) => out.push((stage.clone(), s.clone())),
+                        toml::Value::Table(t) => {
+                            if let Some(c) = t.get("command").and_then(toml::Value::as_str) {
+                                out.push((stage.clone(), c.to_string()));
+                            }
+                            if let Some(s) = t.get("subset").and_then(toml::Value::as_str) {
+                                out.push((stage.clone(), s.to_string()));
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                out
             })
             .unwrap_or_default()
     }
@@ -157,19 +165,26 @@ pub(crate) fn out_dir(pack: &str, dir: &str) -> String {
 }
 
 /// The words of a command, split at white space and the shell's `;`, `&`, `|`,
-/// `(` and `)`.
+/// `(` and `)`, with surrounding quotes stripped.
 pub(crate) fn words(command: &str) -> Vec<&str> {
     command
         .split(|c: char| c.is_whitespace() || ";&|()".contains(c))
+        .map(|w| w.trim_matches(['\'', '"']))
         .filter(|w| !w.is_empty())
         .collect()
 }
 
-/// Whether one of the command's words runs `tool`: its last path component.
+/// Whether one of the command's words runs `tool`: its last path component
+/// (supporting `/` and `\` separators and Windows `.exe`).
 pub(crate) fn runs(command: &str, tool: &str) -> bool {
-    words(command)
-        .iter()
-        .any(|w| w.rsplit('/').next() == Some(tool))
+    words(command).iter().any(|w| {
+        let base = w.rsplit(['/', '\\']).next().unwrap_or(w);
+        let stripped = base
+            .strip_suffix(".exe")
+            .or_else(|| base.strip_suffix(".EXE"))
+            .unwrap_or(base);
+        stripped.eq_ignore_ascii_case(tool)
+    })
 }
 
 /// The line `bind` prints for `stage`: the one binding where a single

@@ -211,10 +211,14 @@ fn modules(repo: &Repo) -> Result<Vec<Module>, String> {
                 continue;
             }
             if in_tools {
-                if line == ")" {
+                if let Some(before) = line.strip_suffix(')') {
+                    let entry = before.trim().trim_matches(['"', '`']);
+                    if !entry.is_empty() {
+                        module.tools.push(entry.to_string());
+                    }
                     in_tools = false;
                 } else {
-                    module.tools.push(line.to_string());
+                    module.tools.push(line.trim_matches(['"', '`']).to_string());
                 }
                 continue;
             }
@@ -223,8 +227,39 @@ fn modules(repo: &Repo) -> Result<Vec<Module>, String> {
                 (Some("module"), Some(_)) => named = true,
                 (Some("go"), Some(version)) => module.go = Some(version.to_string()),
                 (Some("toolchain"), Some(name)) => module.toolchain = Some(name.to_string()),
-                (Some("tool"), Some("(")) | (Some("tool("), _) => in_tools = true,
-                (Some("tool"), Some(package)) => module.tools.push(package.to_string()),
+                (Some("tool"), Some(next)) if next.starts_with('(') => {
+                    let rest = line.split_once('(').map(|(_, r)| r.trim()).unwrap_or("");
+                    if let Some(inside) = rest.strip_suffix(')') {
+                        let entry = inside.trim().trim_matches(['"', '`']);
+                        if !entry.is_empty() {
+                            module.tools.push(entry.to_string());
+                        }
+                    } else {
+                        if !rest.is_empty() {
+                            module.tools.push(rest.trim_matches(['"', '`']).to_string());
+                        }
+                        in_tools = true;
+                    }
+                }
+                (Some(first), _) if first.starts_with("tool(") => {
+                    let rest = line.split_once('(').map(|(_, r)| r.trim()).unwrap_or("");
+                    if let Some(inside) = rest.strip_suffix(')') {
+                        let entry = inside.trim().trim_matches(['"', '`']);
+                        if !entry.is_empty() {
+                            module.tools.push(entry.to_string());
+                        }
+                    } else {
+                        if !rest.is_empty() {
+                            module.tools.push(rest.trim_matches(['"', '`']).to_string());
+                        }
+                        in_tools = true;
+                    }
+                }
+                (Some("tool"), Some(package)) => {
+                    module
+                        .tools
+                        .push(package.trim_matches(['"', '`']).to_string());
+                }
                 _ => {}
             }
         }
@@ -262,7 +297,15 @@ struct Config {
 
 fn config(repo: &Repo, directory: &str) -> Option<Config> {
     let file = repo.nearest(directory, &GOLANGCI)?;
-    let text = std::fs::read_to_string(repo.root.join(&file)).unwrap_or_default();
+    let text = match std::fs::read_to_string(repo.root.join(&file)) {
+        Ok(text) => text,
+        Err(error) => {
+            return Some(Config {
+                file,
+                value: Err(format!("can't be read: {error}")),
+            });
+        }
+    };
     let value = if file.ends_with(".json") {
         serde_json::from_str(&text).map_err(|error| format!("doesn't parse as JSON: {error}"))
     } else if file.ends_with(".toml") {
@@ -426,7 +469,7 @@ fn bindings(repo: &Repo, module: &Module) -> Vec<Binding> {
     let prefix = if module.directory == "." {
         String::new()
     } else {
-        format!("cd {} && ", module.directory)
+        format!("cd {} && ", pack::sh_quote(&module.directory))
     };
     let linter = config(repo, &module.directory);
     let format = match linter.as_ref().filter(|c| c.has_formatters()) {
@@ -553,19 +596,32 @@ fn supply_chain(repo: &Repo, modules: &[Module]) -> Option<SupplyChain> {
     let mut commands: Vec<&str> = Vec::new();
     if let Some(stages) = profile::stages(&repo.profile).and_then(toml::Value::as_table) {
         for value in stages.values() {
-            if let Some(command) = value
-                .as_str()
-                .or_else(|| value.get("command").and_then(toml::Value::as_str))
-            {
-                commands.push(command);
+            match value {
+                toml::Value::String(command) => commands.push(command),
+                toml::Value::Table(t) => {
+                    if let Some(command) = t.get("command").and_then(toml::Value::as_str) {
+                        commands.push(command);
+                    }
+                    if let Some(subset) = t.get("subset").and_then(toml::Value::as_str) {
+                        commands.push(subset);
+                    }
+                }
+                _ => {}
             }
         }
     }
     let named = commands
         .iter()
-        .flat_map(|c| c.split_whitespace())
+        .flat_map(|c| c.split(|ch: char| ch.is_whitespace() || ";&|()".contains(ch)))
+        .map(|w| w.trim_matches(['\'', '"']))
         .any(|word| {
-            word.rsplit('/').next().unwrap_or(word).split('@').next() == Some("govulncheck")
+            let base = word.rsplit(['/', '\\']).next().unwrap_or(word);
+            let bare = base.split('@').next().unwrap_or(base);
+            let bare = bare
+                .strip_suffix(".exe")
+                .or_else(|| bare.strip_suffix(".EXE"))
+                .unwrap_or(bare);
+            bare == "govulncheck"
         });
     let declared = modules
         .iter()
@@ -730,12 +786,7 @@ fn toolchain() -> u8 {
         println!("tool broken: go printed {first}");
         return UNRESOLVED;
     };
-    let precision = pinned.split('.').count();
-    let installed = version
-        .split('.')
-        .take(precision)
-        .collect::<Vec<_>>()
-        .join(".");
+    let installed = pack::at_precision(version, pinned);
     match pin.against(Some(&installed)) {
         Ok(line) => {
             println!("{line}");

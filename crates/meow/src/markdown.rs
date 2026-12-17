@@ -577,7 +577,8 @@ fn scan(text: &str) -> Scanned {
                 }
             }
             None => {
-                if run >= 3 && indent < 4 {
+                let backtick_info_has_backtick = fence == Some('`') && trimmed[run..].contains('`');
+                if run >= 3 && indent < 4 && !backtick_info_has_backtick {
                     let word = trimmed[run..].split_whitespace().next().unwrap_or("");
                     let mermaid = word.eq_ignore_ascii_case("mermaid");
                     open = Some((fence.unwrap_or('`'), run, mermaid));
@@ -594,11 +595,56 @@ fn scan(text: &str) -> Scanned {
     found
 }
 
+/// Removes inline CommonMark backtick code spans from `line` so examples such
+/// as `` `![diagram](diagram.png)` `` are not read as live images.
+fn strip_code_spans(line: &str) -> String {
+    let bytes = line.as_bytes();
+    let mut out = String::with_capacity(line.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'`' {
+            let start = i;
+            while i < bytes.len() && bytes[i] == b'`' {
+                i += 1;
+            }
+            let ticks = i - start;
+            // Find matching closing run of exact length `ticks`.
+            let mut j = i;
+            let mut closed = None;
+            while j < bytes.len() {
+                if bytes[j] == b'`' {
+                    let cstart = j;
+                    while j < bytes.len() && bytes[j] == b'`' {
+                        j += 1;
+                    }
+                    if j - cstart == ticks {
+                        closed = Some(j);
+                        break;
+                    }
+                } else {
+                    j += 1;
+                }
+            }
+            if let Some(end) = closed {
+                i = end;
+            } else {
+                out.push_str(&line[start..i]);
+            }
+        } else {
+            let ch = line[i..].chars().next().unwrap();
+            out.push(ch);
+            i += ch.len_utf8();
+        }
+    }
+    out
+}
+
 /// The targets of the Markdown image links on a line that name a `.png` or
-/// `.svg` file, ignoring a query or a fragment (REQ-2290).
+/// `.svg` file, ignoring a query or a fragment and inline code spans (REQ-2290).
 fn image_targets(line: &str) -> Vec<String> {
+    let stripped = strip_code_spans(line);
     let mut targets = Vec::new();
-    let mut rest = line;
+    let mut rest = stripped.as_str();
     while let Some(at) = rest.find("![") {
         rest = &rest[at + 2..];
         let Some(close) = rest.find("](") else {
@@ -653,7 +699,9 @@ fn diagrams(inputs: &[&str]) -> u8 {
             continue;
         };
         let scanned = scan(&text);
-        if !record.is_empty() && file.starts_with(&format!("{record}/")) {
+        let normalised = file.replace('\\', "/");
+        let normalised = normalised.trim_start_matches("./");
+        if !record.is_empty() && normalised.starts_with(&format!("{record}/")) {
             for (line, target) in scanned.images {
                 findings.push(format!(
                     "{file}:{line}: image {target} embedded; a diagram is a fenced block in the document"
@@ -780,15 +828,21 @@ fn findings(corpus: &Corpus) -> Vec<String> {
     if target.trim().is_empty() {
         found.push("no render target: declare [markdown] target".to_string());
     }
-    let lint = crate::profile::stages(&corpus.profile)
-        .and_then(|v| v.get("lint"))
-        .and_then(toml::Value::as_str)
-        .unwrap_or("");
-    let programs = programs(lint);
+    let lint_commands: Vec<&str> =
+        match crate::profile::stages(&corpus.profile).and_then(|v| v.get("lint")) {
+            Some(toml::Value::String(s)) => vec![s.as_str()],
+            Some(toml::Value::Table(t)) => ["command", "subset"]
+                .into_iter()
+                .filter_map(|k| t.get(k).and_then(toml::Value::as_str))
+                .collect(),
+            _ => Vec::new(),
+        };
+    let lint = lint_commands.join(" && ");
+    let programs = programs(&lint);
     let configurations = corpus.markdownlint();
     if programs.contains(&"markdownlint-cli2")
         && configurations.is_empty()
-        && !names_a_config(&words(lint))
+        && !names_a_config(&words(&lint))
     {
         found.push("markdownlint-cli2 runs its defaults: no configuration file".to_string());
     }
@@ -796,7 +850,7 @@ fn findings(corpus: &Corpus) -> Vec<String> {
         .iter()
         .any(|p| matches!(*p, "markdownlint" | "markdownlint-cli"));
     let at_root = corpus.at_root(|n| n.starts_with(".markdownlint.") || n == ".markdownlintrc");
-    if cli && at_root.is_empty() && !names_a_cli_config(&words(lint)) {
+    if cli && at_root.is_empty() && !names_a_cli_config(&words(&lint)) {
         found.push("markdownlint runs its defaults: no configuration file".to_string());
     }
     if cli {
@@ -866,50 +920,103 @@ fn link_settings(corpus: &Corpus) -> Vec<String> {
     else {
         return found;
     };
-    for command in verbs.values().filter_map(toml::Value::as_str) {
-        let words = words(command);
-        let direct = words.iter().any(|w| program(w) == "lychee");
-        let links = words
-            .windows(2)
-            .any(|pair| program(pair[0]) == "meow-markdown" && pair[1] == "links");
-        if !direct && !links {
-            continue;
-        }
-        let flags = if direct {
-            LinkFlags::read(&words)
-        } else {
-            LinkFlags::default()
-        };
-        let file = flags.config.clone().unwrap_or_else(|| "lychee.toml".into());
-        let mut settings = toml::Table::new();
-        if let Ok(text) = std::fs::read_to_string(corpus.root.join(&file)) {
-            match text.parse::<toml::Table>() {
-                Ok(table) => settings = table,
-                Err(error) => {
-                    let message = error.message().replace('\n', " ");
-                    found.push(format!("{file} doesn't parse as TOML: {message}"));
-                    continue;
+    let mut stage_commands: Vec<&str> = Vec::new();
+    for value in verbs.values() {
+        match value {
+            toml::Value::String(s) => stage_commands.push(s.as_str()),
+            toml::Value::Table(t) => {
+                for key in ["command", "subset"] {
+                    if let Some(s) = t.get(key).and_then(toml::Value::as_str) {
+                        stage_commands.push(s);
+                    }
                 }
             }
+            _ => {}
         }
-        for setting in LINK_SETTINGS {
-            let flagged = match setting {
-                "offline" => flags.offline,
-                "max_retries" => flags.max_retries,
-                _ => flags.cache.is_some(),
+    }
+    for command in stage_commands {
+        for part in crate::shell::parts(command) {
+            let cmd = crate::shell::command_of(&part.words);
+            let Some((&first, args)) = cmd.split_first() else {
+                continue;
             };
-            if !flagged && !settings.contains_key(setting) {
-                found.push(format!("link check declares no {setting}"));
+            let prog = crate::shell::basename(first);
+            let words_vec = words_for_lychee(prog, args);
+            let refs: Vec<&str> = words_vec.iter().map(String::as_str).collect();
+            let direct = refs.first().is_some_and(|w| program(w) == "lychee");
+            let links = refs
+                .windows(2)
+                .any(|pair| program(pair[0]) == "meow-markdown" && pair[1] == "links");
+            if !direct && !links {
+                continue;
             }
-        }
-        let cached = flags
-            .cache
-            .unwrap_or_else(|| settings.get("cache").and_then(toml::Value::as_bool) == Some(true));
-        if cached && !ignored(&corpus.root, ".lycheecache") {
-            found.push(".lycheecache isn't ignored".to_string());
+            let flags = if direct {
+                LinkFlags::read(&refs[1..])
+            } else {
+                LinkFlags::default()
+            };
+            let explicit_config = flags.config.is_some();
+            let file = flags.config.clone().unwrap_or_else(|| "lychee.toml".into());
+            let mut settings = toml::Table::new();
+            match std::fs::read_to_string(corpus.root.join(&file)) {
+                Ok(text) => match text.parse::<toml::Table>() {
+                    Ok(table) => settings = table,
+                    Err(error) => {
+                        let message = error.message().replace('\n', " ");
+                        found.push(format!("{file} doesn't parse as TOML: {message}"));
+                        continue;
+                    }
+                },
+                Err(error) if explicit_config => {
+                    found.push(format!("{file} can't be read: {error}"));
+                    continue;
+                }
+                Err(_) => {}
+            }
+            for setting in LINK_SETTINGS {
+                let flagged = match setting {
+                    "offline" => flags.offline,
+                    "max_retries" => flags.max_retries,
+                    _ => flags.cache.is_some(),
+                };
+                if !flagged && !settings.contains_key(setting) {
+                    found.push(format!("link check declares no {setting}"));
+                }
+            }
+            let cached = flags.cache.unwrap_or_else(|| {
+                settings.get("cache").and_then(toml::Value::as_bool) == Some(true)
+            });
+            if cached && !ignored(&corpus.root, ".lycheecache") {
+                found.push(".lycheecache isn't ignored".to_string());
+            }
         }
     }
     found
+}
+
+/// Unwraps common wrapper commands (`npx`, `mise exec ... --`, `mise x ... --`)
+/// so `lychee` or `meow-markdown links` is inspected with its own flags alone.
+fn words_for_lychee(prog: &str, args: &[&str]) -> Vec<String> {
+    if matches!(prog, "npx" | "bunx") {
+        let mut i = 0;
+        while i < args.len() && args[i].starts_with('-') {
+            if args[i] == "--" {
+                i += 1;
+                break;
+            }
+            i += 1;
+        }
+        return args[i..].iter().map(|s| (*s).to_string()).collect();
+    }
+    if prog == "mise" && matches!(args.first().copied(), Some("exec" | "x")) {
+        if let Some(sep) = args.iter().position(|w| *w == "--") {
+            return args[sep + 1..].iter().map(|s| (*s).to_string()).collect();
+        }
+        return Vec::new();
+    }
+    let mut out = vec![prog.to_string()];
+    out.extend(args.iter().map(|s| (*s).to_string()));
+    out
 }
 
 /// What a `lychee` command's own flags declare (SPC-1195): `--offline`,
@@ -935,7 +1042,15 @@ impl LinkFlags {
             match name {
                 "--offline" => flags.offline = true,
                 "--max-retries" => flags.max_retries = true,
-                "--cache" => flags.cache = Some(value != Some("false")),
+                "--cache" => {
+                    let arg = value.or_else(|| {
+                        words
+                            .get(i + 1)
+                            .copied()
+                            .filter(|next| matches!(*next, "true" | "false"))
+                    });
+                    flags.cache = Some(arg != Some("false"));
+                }
                 "--config" | "-c" => {
                     flags.config = value
                         .map(str::to_string)
@@ -952,25 +1067,7 @@ impl LinkFlags {
 /// excludes file and `.git/info/exclude` protect one clone only, so they
 /// don't count.
 fn ignored(root: &std::path::Path, path: &str) -> bool {
-    let Ok(done) = profile::reading_git()
-        .args(["check-ignore", "--verbose", "--", path])
-        .current_dir(root)
-        .output()
-    else {
-        return false;
-    };
-    let text = String::from_utf8_lossy(&done.stdout);
-    text.lines().any(|line| {
-        let mut parts = line.splitn(3, ':');
-        let (Some(source), Some(_), Some(rest)) = (parts.next(), parts.next(), parts.next()) else {
-            return false;
-        };
-        let pattern = rest.split('\t').next().unwrap_or("");
-        !source.is_empty()
-            && !source.starts_with(".git/")
-            && !std::path::Path::new(source).is_absolute()
-            && !pattern.starts_with('!')
-    })
+    pack::repo_ignored(root, path)
 }
 
 /// The maps `links` reads from lychee's JSON, and the ones it knows and passes

@@ -209,12 +209,17 @@ fn satisfies(pin: (u32, u32, u32, u32), roll: &str, installed: (u32, u32, u32, u
 /// The SDKs installed under the `dotnet` root: `$DOTNET_ROOT`, or the
 /// directory of the `dotnet` on `PATH` with links resolved.
 fn installed() -> Vec<String> {
+    let exe = if cfg!(windows) {
+        "dotnet.exe"
+    } else {
+        "dotnet"
+    };
     let root = std::env::var_os("DOTNET_ROOT")
         .map(PathBuf::from)
         .or_else(|| {
             let path = std::env::var_os("PATH")?;
             std::env::split_paths(&path)
-                .map(|dir| dir.join("dotnet"))
+                .map(|dir| dir.join(exe))
                 .find(|candidate| candidate.is_file())
                 .and_then(|found| std::fs::canonicalize(found).ok())
                 .and_then(|found| found.parent().map(PathBuf::from))
@@ -283,6 +288,22 @@ fn unescape(text: &str) -> String {
     out
 }
 
+/// Finds the closing `>` of an XML tag starting with `<`, ignoring `>` inside
+/// single- or double-quoted attribute values.
+fn find_tag_end(rest: &str) -> Option<usize> {
+    let mut quote: Option<u8> = None;
+    for (i, &b) in rest.as_bytes().iter().enumerate().skip(1) {
+        match quote {
+            Some(q) if b == q => quote = None,
+            Some(_) => {}
+            None if b == b'"' || b == b'\'' => quote = Some(b),
+            None if b == b'>' => return Some(i),
+            None => {}
+        }
+    }
+    None
+}
+
 /// Each element of an MSBuild file in document order, read as XML, so a
 /// comment, a processing instruction or a name inside a value is never taken
 /// for an element (REQ-2424). It reads what MSBuild files use and returns
@@ -313,7 +334,7 @@ fn xml(text: &str) -> Vec<Element> {
             rest = &rest[end + stop.len()..];
             continue;
         }
-        let Some(end) = rest.find('>') else { break };
+        let Some(end) = find_tag_end(rest) else { break };
         let tag = &rest[1..end];
         rest = &rest[end + 1..];
         if tag.starts_with('!') {
@@ -374,7 +395,7 @@ fn is_test_project(text: &str) -> bool {
                 .iter()
                 .any(|known| package == *known || package.starts_with(&format!("{known}.")))
         }),
-        "IsTestProject" => element.text.trim() == "true",
+        "IsTestProject" => element.text.trim().eq_ignore_ascii_case("true"),
         _ => false,
     })
 }
@@ -427,7 +448,8 @@ fn csharpier(tree: &Tree, directory: &str) -> Option<String> {
         let name = file_name(path);
         name.starts_with(".csharpierrc")
             || name == "csharpier.yaml"
-            || (path.ends_with(".config/dotnet-tools.json")
+            || ((path == ".config/dotnet-tools.json"
+                || path.ends_with("/.config/dotnet-tools.json"))
                 && tree.json(path).is_some_and(|tools| {
                     tools
                         .get("tools")
@@ -484,11 +506,30 @@ fn site(tree: &Tree, directory: &str) -> Site {
             site.report.push(format!(
                 "sdk: {pinned} pinned in {file}, rollForward {roll}, installed: {listed}"
             ));
+            let allow_prerelease = settings
+                .as_ref()
+                .and_then(|g| g.pointer("/sdk/allowPrerelease"))
+                .and_then(serde_json::Value::as_bool)
+                .unwrap_or(true);
+            let pin_prerelease = pinned.contains('-');
             let met = sdk_version(pinned).is_some_and(|pin| {
-                installed
-                    .iter()
-                    .filter_map(|v| sdk_version(v))
-                    .any(|v| satisfies(pin, roll, v))
+                installed.iter().any(|candidate| {
+                    let is_pre = candidate.contains('-');
+                    if is_pre && !allow_prerelease && !pin_prerelease {
+                        return false;
+                    }
+                    if roll == "disable" && (is_pre || pin_prerelease) {
+                        return candidate == pinned;
+                    }
+                    let Some(v) = sdk_version(candidate) else {
+                        return false;
+                    };
+                    if is_pre && !pin_prerelease && v == pin {
+                        // A pre-release sorts below its matching stable release.
+                        return false;
+                    }
+                    satisfies(pin, roll, v)
+                })
             });
             if !met {
                 let pin = Pin {
@@ -514,7 +555,7 @@ fn site(tree: &Tree, directory: &str) -> Site {
     let every = |name: &str, value: &str| {
         projects
             .iter()
-            .all(|texts| property(texts, name).is_some_and(|v| v == value))
+            .all(|texts| property(texts, name).is_some_and(|v| v.eq_ignore_ascii_case(value)))
     };
     let strict = every("TreatWarningsAsErrors", "true");
     let nullable = every("Nullable", "enable");
@@ -572,8 +613,9 @@ fn site(tree: &Tree, directory: &str) -> Site {
         }
     };
     site.report.push(format!("target: {target}"));
-    let restore = format!("dotnet restore {target} {artifacts}");
-    let compile = format!("dotnet build {target} --no-restore {artifacts}");
+    let quoted_target = pack::sh_quote(&target);
+    let restore = format!("dotnet restore {quoted_target} {artifacts}");
+    let compile = format!("dotnet build {quoted_target} --no-restore {artifacts}");
     let lint = if strict {
         Binding::bound("lint", "dotnet", &compile).after(&restore)
     } else {
@@ -603,7 +645,7 @@ fn site(tree: &Tree, directory: &str) -> Site {
         Binding::bound(
             "test",
             "dotnet",
-            &format!("dotnet test {kind} {target} --no-restore {artifacts} {results} -- --report-trx"),
+            &format!("dotnet test {kind} {quoted_target} --no-restore {artifacts} {results} -- --report-trx"),
         )
         .after(&restore)
         .note("test under Microsoft.Testing.Platform takes --artifacts-path from .NET 11, and --report-trx needs Microsoft.Testing.Extensions.TrxReport")
@@ -611,14 +653,14 @@ fn site(tree: &Tree, directory: &str) -> Site {
         Binding::bound(
             "test",
             "dotnet",
-            &format!("dotnet test {target} --no-restore {artifacts} --logger trx {results}"),
+            &format!("dotnet test {quoted_target} --no-restore {artifacts} --logger trx {results}"),
         )
         .after(&restore)
     };
     let build = Binding::bound(
         "build",
         "dotnet",
-        &format!("dotnet build {target} --no-restore -c Release {artifacts}"),
+        &format!("dotnet build {quoted_target} --no-restore -c Release {artifacts}"),
     )
     .after(&restore);
     site.stages = vec![format, lint, check, test, build];

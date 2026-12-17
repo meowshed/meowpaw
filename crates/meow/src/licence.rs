@@ -11,6 +11,7 @@
 use crate::profile::{self, Profile};
 use regex::Regex;
 use std::collections::BTreeSet;
+use std::io::{BufRead, BufReader, Read};
 use std::path::Path;
 
 const CLEAN: u8 = 0;
@@ -20,6 +21,8 @@ const UNCHECKED: u8 = 3;
 
 /// How far into a file a header is looked for.
 const HEADER_LINES: usize = 20;
+/// Maximum bytes streamed from a file when inspecting its first lines (REQ-2800).
+const MAX_HEADER_BYTES: u64 = 64 * 1024;
 const COPYRIGHT: &str = "SPDX-FileCopyrightText:";
 const IDENTIFIER: &str = "SPDX-License-Identifier:";
 
@@ -46,9 +49,19 @@ pub fn main(args: &[String]) -> u8 {
     }
 }
 
+/// How an annotation in `REUSE.toml` combines with file headers and earlier
+/// annotations (REUSE 3.3).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Precedence {
+    Closest,
+    Aggregate,
+    Override,
+}
+
 /// One `[[annotations]]` table: the globs it covers and what it declares.
 struct Annotation {
     paths: Vec<Regex>,
+    precedence: Precedence,
     copyright: bool,
     identifiers: Vec<String>,
 }
@@ -74,15 +87,14 @@ fn check(root: &Path) -> u8 {
         }
     };
     for annotation in &annotations {
-        if annotation.copyright != !annotation.identifiers.is_empty() {
+        if annotation.precedence != Precedence::Aggregate
+            && annotation.copyright != !annotation.identifiers.is_empty()
+        {
             out.push(half("REUSE.toml: an annotation", annotation.copyright));
         }
     }
     let declared = declared_header(root, &mut out);
-    let mut in_use: BTreeSet<String> = annotations
-        .iter()
-        .flat_map(|a| a.identifiers.clone())
-        .collect();
+    let mut in_use: BTreeSet<String> = BTreeSet::new();
     let mut headed = false;
     for file in &files {
         // A licence text, the bulk declaration and a `.license` file are what
@@ -90,21 +102,63 @@ fn check(root: &Path) -> u8 {
         if is_licence_text(file) || file == "REUSE.toml" || file.ends_with(".license") {
             continue;
         }
-        let covering = annotations
+        let matching: Vec<&Annotation> = annotations
             .iter()
-            .find(|a| a.paths.iter().any(|glob| glob.is_match(file)));
-        let header = header(root, file);
-        headed |= header.copyright || !header.identifiers.is_empty();
-        in_use.extend(header.identifiers.iter().cloned());
-        let complete = header.copyright && !header.identifiers.is_empty();
-        let covered = covering.is_some_and(|a| a.copyright && !a.identifiers.is_empty());
-        if complete || covered {
+            .filter(|a| a.paths.iter().any(|glob| glob.is_match(file)))
+            .collect();
+        let all_overridden = matching
+            .last()
+            .is_some_and(|a| a.precedence == Precedence::Override);
+        let header = if all_overridden {
+            Header::default()
+        } else {
+            header(root, file)
+        };
+        let header_present = header.copyright || !header.identifiers.is_empty();
+        headed |= header_present;
+        let mut copyright = false;
+        let mut ids: BTreeSet<String> = BTreeSet::new();
+        let mut include_header = true;
+        for annotation in &matching {
+            match annotation.precedence {
+                Precedence::Closest => {
+                    if !header_present {
+                        copyright = annotation.copyright;
+                        ids = annotation.identifiers.iter().cloned().collect();
+                    }
+                }
+                Precedence::Override => {
+                    copyright = annotation.copyright;
+                    ids = annotation.identifiers.iter().cloned().collect();
+                    include_header = false;
+                }
+                Precedence::Aggregate => {
+                    copyright |= annotation.copyright;
+                    ids.extend(annotation.identifiers.iter().cloned());
+                    include_header = true;
+                }
+            }
+        }
+        if include_header && header_present {
+            copyright |= header.copyright;
+            ids.extend(header.identifiers.iter().cloned());
+        }
+        in_use.extend(ids.iter().cloned());
+        if copyright && !ids.is_empty() {
             continue;
         }
-        if header.copyright || !header.identifiers.is_empty() {
-            out.push(half(&format!("{file}: the header"), header.copyright));
-        } else if covering.is_none() {
+        if include_header && header_present {
+            out.push(half(&format!("{file}: the header"), copyright));
+        } else if matching.is_empty() {
             out.push(format!("{file}: no licensing declaration covers it"));
+        } else if copyright || !ids.is_empty() {
+            // Partial aggregate annotation with no header completing the other half.
+            if matching
+                .iter()
+                .all(|a| a.precedence == Precedence::Aggregate)
+            {
+                out.push(half(&format!("{file}: REUSE.toml"), copyright));
+            }
         }
     }
     if annotations.is_empty() && !declared && !headed {
@@ -136,23 +190,30 @@ fn half(what: &str, has_copyright: bool) -> String {
     }
 }
 
-/// The files the repository's version control tracks, relative to its root.
+/// The files the repository's version control tracks, relative to its root,
+/// excluding submodule gitlinks (`160000`).
 fn tracked(root: &Path) -> Option<Vec<String>> {
     let done = profile::reading_git()
         .current_dir(root)
-        .args(["ls-files", "-z"])
+        .args(["ls-files", "-s", "-z"])
         .output()
         .ok()?;
     if !done.status.success() {
         return None;
     }
     let text = String::from_utf8_lossy(&done.stdout);
-    Some(
-        text.split('\0')
-            .filter(|name| !name.is_empty())
-            .map(str::to_string)
-            .collect(),
-    )
+    let mut unique = BTreeSet::new();
+    for entry in text.split('\0').filter(|entry| !entry.is_empty()) {
+        let Some((meta, path)) = entry.split_once('\t') else {
+            continue;
+        };
+        let mode = meta.split_whitespace().next().unwrap_or("");
+        if mode == "160000" || path.is_empty() {
+            continue;
+        }
+        unique.insert(path.to_string());
+    }
+    Some(unique.into_iter().collect())
 }
 
 /// A licence text is the licence itself, and needs no declaration.
@@ -209,8 +270,14 @@ fn annotations(root: &Path) -> Result<Vec<Annotation>, String> {
             Some(toml::Value::String(expression)) => identifiers_in(expression),
             _ => Vec::new(),
         };
+        let precedence = match entry.get("precedence").and_then(toml::Value::as_str) {
+            Some("aggregate") => Precedence::Aggregate,
+            Some("toml" | "override") => Precedence::Override,
+            _ => Precedence::Closest,
+        };
         out.push(Annotation {
             paths: paths.iter().map(|glob| glob_regex(glob)).collect(),
+            precedence,
             copyright,
             identifiers,
         });
@@ -226,7 +293,7 @@ fn is_empty(value: &toml::Value) -> bool {
     }
 }
 
-/// A REUSE glob as a pattern: `**` crosses directories, `*` stays in one.
+/// A REUSE glob as a pattern: `**` crosses zero or more directories, `*` stays in one.
 fn glob_regex(glob: &str) -> Regex {
     let mut pattern = String::from("^");
     let mut chars = glob.chars().peekable();
@@ -234,7 +301,12 @@ fn glob_regex(glob: &str) -> Regex {
         match c {
             '*' if chars.peek() == Some(&'*') => {
                 chars.next();
-                pattern.push_str(".*");
+                if chars.peek() == Some(&'/') {
+                    chars.next();
+                    pattern.push_str("(?:.*/)?");
+                } else {
+                    pattern.push_str(".*");
+                }
             }
             '*' => pattern.push_str("[^/]*"),
             '?' => pattern.push_str("[^/]"),
@@ -264,12 +336,19 @@ fn header(root: &Path, file: &str) -> Header {
 }
 
 fn read_header(path: &Path) -> Header {
-    let Ok(bytes) = std::fs::read(path) else {
+    let Ok(file) = std::fs::File::open(path) else {
         return Header::default();
     };
-    let text = String::from_utf8_lossy(&bytes);
+    let mut reader = BufReader::new(file.take(MAX_HEADER_BYTES));
+    let mut buf = Vec::new();
     let mut found = Header::default();
-    for line in text.lines().take(HEADER_LINES) {
+    for _ in 0..HEADER_LINES {
+        buf.clear();
+        match reader.read_until(b'\n', &mut buf) {
+            Ok(0) | Err(_) => break,
+            Ok(_) => {}
+        }
+        let line = String::from_utf8_lossy(&buf);
         if line.contains(COPYRIGHT) {
             found.copyright = true;
         }

@@ -227,6 +227,12 @@ pub(super) fn record_mapping(
         }
         out.push(line.to_string());
     }
+    if fences < 2 {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "record has no closing front matter delimiter",
+        ));
+    }
     let mut text = out.join("\n");
     if task.text.ends_with('\n') {
         text.push('\n');
@@ -265,13 +271,29 @@ impl Tracker {
     }
 }
 
+/// Validates that `issue` is a positive ASCII decimal issue number before
+/// interpolating it into a GitHub API path (REQ-2576, REQ-4002).
+pub(super) fn valid_issue(issue: &str) -> Result<u64, Failure> {
+    if issue.is_empty() || !issue.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(Failure::Failed(format!(
+            "issue `{issue}` isn't a positive issue number"
+        )));
+    }
+    issue
+        .parse::<u64>()
+        .ok()
+        .filter(|n| *n > 0)
+        .ok_or_else(|| Failure::Failed(format!("issue `{issue}` isn't a positive issue number")))
+}
+
 /// Reads the issue through the layer.
 pub(super) fn read_tracker(
     layer: &mut Layer,
     repository: &str,
     issue: &str,
 ) -> Result<Tracker, Failure> {
-    let read = layer.get_mapped(&format!("repos/{repository}/issues/{issue}"))?;
+    let number = valid_issue(issue)?;
+    let read = layer.get_mapped(&format!("repos/{repository}/issues/{number}"))?;
     let lacks = || Failure::Failed("the issue lacks the field `title`".to_string());
     let title = read
         .get("title")

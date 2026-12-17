@@ -276,9 +276,92 @@ impl Binding {
     }
 }
 
-/// A TOML basic string holding `text`.
+/// A single-line TOML basic string holding `text`.
 fn quoted(text: &str) -> String {
-    format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\""))
+    let mut out = String::with_capacity(text.len() + 2);
+    out.push('"');
+    for ch in text.chars() {
+        match ch {
+            '\\' => out.push_str("\\\\"),
+            '"' => out.push_str("\\\""),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if (c as u32) < 0x20 || c as u32 == 0x7f => {
+                out.push_str(&format!("\\u{:04x}", c as u32));
+            }
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
+/// Shell-quotes `word` when it is empty or contains shell metacharacters or spaces.
+pub(crate) fn sh_quote(word: &str) -> String {
+    if !word.is_empty()
+        && word
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "._/-=:@,+".contains(c))
+    {
+        word.to_string()
+    } else {
+        format!("'{}'", word.replace('\'', "'\\''"))
+    }
+}
+
+/// Truncates `version` to the precision of `pinned` unless `version` carries a
+/// pre-release suffix that `pinned` does not (REQ-2428).
+pub(crate) fn at_precision(version: &str, pinned: &str) -> String {
+    let has_prerelease = version.contains('-') || !numbered(version);
+    if has_prerelease && !pinned.contains('-') {
+        return version.to_string();
+    }
+    version
+        .split('.')
+        .take(pinned.split('.').count())
+        .collect::<Vec<_>>()
+        .join(".")
+}
+
+fn is_windows_drive_path(path: &str) -> bool {
+    let b = path.as_bytes();
+    b.len() >= 2 && b[0].is_ascii_alphabetic() && b[1] == b':'
+}
+
+/// Whether `git check-ignore --verbose` shows a repository-local (non-global,
+/// non-`.git/info/exclude`, non-negated) ignore rule for `path` (REQ-2442, REQ-2450).
+pub(crate) fn repo_ignored(root: &Path, path: &str) -> bool {
+    let Ok(done) = crate::profile::reading_git()
+        .args(["check-ignore", "--verbose", "--", path])
+        .current_dir(root)
+        .output()
+    else {
+        return false;
+    };
+    let text = String::from_utf8_lossy(&done.stdout);
+    text.lines().any(|line| {
+        let Some((meta, _)) = line.split_once('\t') else {
+            return false;
+        };
+        let start = if is_windows_drive_path(meta) { 2 } else { 0 };
+        let Some(rel) = meta[start..].find(':') else {
+            return false;
+        };
+        let first = start + rel;
+        let source = &meta[..first];
+        let Some((linenum, pattern)) = meta[first + 1..].split_once(':') else {
+            return false;
+        };
+        !source.is_empty()
+            && !linenum.is_empty()
+            && linenum.bytes().all(|b| b.is_ascii_digit())
+            && !source.starts_with(".git/")
+            && !source.starts_with(".git\\")
+            && !Path::new(source).is_absolute()
+            && !is_windows_drive_path(source)
+            && !pattern.starts_with('!')
+    })
 }
 
 /// Binds `stage` to the first candidate the repository configured, in the
@@ -583,11 +666,7 @@ impl Pin {
         let Some(version) = parse(first) else {
             return (format!("tool broken: {program} printed {first}"), false);
         };
-        let installed = version
-            .split('.')
-            .take(self.pinned.split('.').count())
-            .collect::<Vec<_>>()
-            .join(".");
+        let installed = at_precision(&version, &self.pinned);
         match self.against(Some(&installed)) {
             Ok(line) => (line, true),
             Err(reason) => (format!("unresolved: {reason}"), false),
@@ -1159,6 +1238,7 @@ fn point(command: &mut std::process::Command, ask: &Ask, dir: &Path) {
 
 /// Each entry `git status --porcelain` prints for the work tree at `root`,
 /// untracked files listed one by one, so a file a run adds shows as itself.
+/// Rename/copy (`R`/`C`) entries consume their trailing original-path token.
 fn changed(root: &Path) -> std::collections::BTreeSet<String> {
     crate::profile::reading_git()
         .args(["status", "--porcelain=v1", "-z", "--untracked-files=all"])
@@ -1167,11 +1247,19 @@ fn changed(root: &Path) -> std::collections::BTreeSet<String> {
         .ok()
         .filter(|done| done.status.success())
         .map(|done| {
-            done.stdout
-                .split(|b| *b == 0)
-                .filter(|entry| !entry.is_empty())
-                .map(|entry| String::from_utf8_lossy(entry).into_owned())
-                .collect()
+            let mut entries = std::collections::BTreeSet::new();
+            let mut tokens = done.stdout.split(|b| *b == 0);
+            while let Some(raw) = tokens.next() {
+                if raw.is_empty() {
+                    continue;
+                }
+                let status = raw.get(..2).unwrap_or(&[]);
+                if status.contains(&b'R') || status.contains(&b'C') {
+                    let _ = tokens.next();
+                }
+                entries.insert(String::from_utf8_lossy(raw).into_owned());
+            }
+            entries
         })
         .unwrap_or_default()
 }

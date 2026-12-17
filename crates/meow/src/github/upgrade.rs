@@ -78,6 +78,18 @@ fn owned_issues(base: &std::path::Path, table: &toml::Table) -> BTreeMap<String,
         .collect()
 }
 
+/// Whether `text` contains `id` as a whole identifier, bounded on both sides
+/// by the string's edges or a non-ASCII-alphanumeric character.
+fn contains_id(text: &str, id: &str) -> bool {
+    let bytes = text.as_bytes();
+    text.match_indices(id).any(|(start, _)| {
+        let before = start == 0 || !bytes[start - 1].is_ascii_alphanumeric();
+        let end = start + id.len();
+        let after = end == bytes.len() || !bytes[end].is_ascii_alphanumeric();
+        before && after
+    })
+}
+
 /// Reports each open pull request that names a folded task, and changes none,
 /// because a branch in flight is somebody's work (ADR-3090).
 fn name_open_pulls(
@@ -93,7 +105,7 @@ fn name_open_pulls(
                 .map(|key| pull.get(key).and_then(Value::as_str).unwrap_or_default())
                 .join("\n");
             let number = pull.get("number").and_then(Value::as_u64).unwrap_or(0);
-            for id in folded.iter().filter(|id| text.contains(id.as_str())) {
+            for id in folded.iter().filter(|id| contains_id(&text, id.as_str())) {
                 println!(
                     "pull request #{number} names {id}, which is folded; left as it is, and its branch moves its plan to the record by hand"
                 );

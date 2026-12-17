@@ -350,7 +350,14 @@ fn toolchain(argument: Option<&str>) -> u8 {
                 pinned: version.to_string(),
                 declared_by: path,
             };
-            pins.push((pin, |said| Some(said.trim_start_matches('v').to_string())));
+            pins.push((pin, |said| {
+                let token = said.split_whitespace().next()?.trim_start_matches('v');
+                token
+                    .chars()
+                    .next()
+                    .is_some_and(|c| c.is_ascii_digit())
+                    .then(|| token.to_string())
+            }));
         } else {
             println!("toolchain: {path} pins node {named}, no version");
             unnumbered = true;
@@ -361,14 +368,25 @@ fn toolchain(argument: Option<&str>) -> u8 {
         declared_by,
         ..
     }) = manager(&tree, &directory)
-        && pack::numbered(&version)
     {
-        let pin = Pin {
-            tool: name,
-            pinned: version,
-            declared_by,
-        };
-        pins.push((pin, |said| Some(said.to_string())));
+        if pack::numbered(&version) {
+            let pin = Pin {
+                tool: name,
+                pinned: version,
+                declared_by,
+            };
+            pins.push((pin, |said| {
+                let token = said.split_whitespace().next()?.trim_start_matches('v');
+                token
+                    .chars()
+                    .next()
+                    .is_some_and(|c| c.is_ascii_digit())
+                    .then(|| token.to_string())
+            }));
+        } else {
+            println!("toolchain: {declared_by} pins {name} {version}, no version");
+            unnumbered = true;
+        }
     }
     if pins.is_empty() && !unnumbered {
         println!("toolchain: nothing pinned");
@@ -658,23 +676,44 @@ struct Run {
 fn runs(command: &str) -> Vec<Run> {
     commands(command)
         .into_iter()
-        .map(|words| {
-            let first = program(words[0]);
-            let owned: Vec<String> = words.iter().map(|w| w.to_string()).collect();
+        .filter_map(|words| {
+            let rest: Vec<&str> = words
+                .into_iter()
+                .skip_while(|w| w.contains('=') && !w.starts_with('-'))
+                .collect();
+            if rest.is_empty() {
+                return None;
+            }
+            let first = program(rest[0]);
+            let owned: Vec<String> = rest.iter().map(|w| w.to_string()).collect();
             let after = |from: &[&str]| {
-                from.iter()
-                    .find(|w| **w != "--" && !w.starts_with('-'))
-                    .map(|w| program(w).to_string())
+                let mut i = 0;
+                while i < from.len() {
+                    let w = from[i];
+                    if w == "--" {
+                        return from.get(i + 1).map(|t| program(t).to_string());
+                    }
+                    if matches!(w, "-p" | "--package" | "-c" | "--call" | "-C" | "--prefix") {
+                        i += 2;
+                        continue;
+                    }
+                    if w.starts_with('-') {
+                        i += 1;
+                        continue;
+                    }
+                    return Some(program(w).to_string());
+                }
+                None
             };
-            match first {
+            Some(match first {
                 "npm" | "pnpm" | "yarn" | "bun" => {
                     let verb = match first {
                         "npm" | "pnpm" => "exec",
                         "yarn" => "run",
                         _ => "x",
                     };
-                    let tool = (words.get(1) == Some(&verb))
-                        .then(|| after(&words[2..]))
+                    let tool = (rest.get(1) == Some(&verb))
+                        .then(|| after(&rest[2..]))
                         .flatten();
                     Run {
                         tool,
@@ -684,7 +723,7 @@ fn runs(command: &str) -> Vec<Run> {
                     }
                 }
                 "npx" | "bunx" => Run {
-                    tool: after(&words[1..]),
+                    tool: after(&rest[1..]),
                     runner: manager_name(if first == "npx" { "npm" } else { "bun" }),
                     bare: false,
                     words: owned,
@@ -692,10 +731,10 @@ fn runs(command: &str) -> Vec<Run> {
                 _ => Run {
                     tool: Some(first.to_string()),
                     runner: None,
-                    bare: !words[0].contains('/'),
+                    bare: !rest[0].contains(['/', '\\']),
                     words: owned,
                 },
-            }
+            })
         })
         .collect()
 }
