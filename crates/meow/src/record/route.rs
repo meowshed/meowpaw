@@ -18,7 +18,7 @@
 //! silently on exempt turns, active `meow-loop` runs, already-reported turns or
 //! missing conversation context, and denies the tool call otherwise.
 
-use serde_json::{Value, json};
+use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
@@ -27,8 +27,6 @@ use std::path::{Path, PathBuf};
 const CLEAN: u8 = 0;
 /// Maximum bytes read from the tail of a transcript file (REQ-2716).
 const MAX_TRANSCRIPT_READ: u64 = 512 * 1024;
-/// Maximum bytes read from stdin for hook JSON payloads.
-const MAX_STDIN_READ: u64 = 1024 * 1024;
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 struct RouteState {
@@ -37,30 +35,8 @@ struct RouteState {
     reported: bool,
 }
 
-fn state_off() -> bool {
-    std::env::var("MEOWPAW_STATE").is_ok_and(|v| v == "off")
-}
-
 fn route_state_dir() -> Option<PathBuf> {
-    if state_off() {
-        return None;
-    }
-    let set = |name: &str| {
-        std::env::var_os(name)
-            .filter(|v| !v.is_empty())
-            .map(PathBuf::from)
-    };
-    if let Some(moved) = set("MEOWPAW_STATE_DIR") {
-        return Some(moved.join("route"));
-    }
-    let base = set("XDG_STATE_HOME").or_else(|| {
-        if cfg!(windows) {
-            set("LOCALAPPDATA")
-        } else {
-            set("HOME").map(|home| home.join(".local").join("state"))
-        }
-    })?;
-    Some(base.join("meowpaw").join("route"))
+    crate::state::subdir("route").ok()
 }
 
 fn session_hash(session_id: &str) -> String {
@@ -134,13 +110,7 @@ fn write_state(session_id: &str, state: RouteState) {
 }
 
 fn read_stdin_json() -> Option<Value> {
-    let mut buf = Vec::new();
-    let stdin = std::io::stdin();
-    let _ = stdin.lock().take(MAX_STDIN_READ).read_to_end(&mut buf);
-    if buf.is_empty() {
-        return None;
-    }
-    serde_json::from_slice(&buf).ok()
+    crate::hook::read_json()
 }
 
 fn is_exempt_prompt(prompt: &str) -> bool {
@@ -437,14 +407,7 @@ fn print_deny(tool_name: &str) {
     let reason = format!(
         "paw route-guard: {tool} is blocked until you write the route report as visible assistant text with all five fields (size:, shape:, reason:, ambiguous:, override words:) per meow-flow:route. Before writing the route report, inspect the repository only with Read, Grep or Glob."
     );
-    let out = json!({
-        "hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "deny",
-            "permissionDecisionReason": reason
-        }
-    });
-    println!("{out}");
+    crate::hook::deny(&reason);
 }
 
 /// `paw route-guard`: blocks Bash/Edit/Write/NotebookEdit until the turn's

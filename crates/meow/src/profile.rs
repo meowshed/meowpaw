@@ -665,10 +665,28 @@ pub fn read_personal(root: &Path) -> Personal {
     }
 }
 
+/// The five canonical verification stages, in order (REQ-0130).
+#[allow(dead_code)]
+pub const STAGES: [&str; 5] = ["format", "lint", "check", "test", "build"];
+
 /// The table that declares the stages: `[stages]`, and `[verbs]` where the
 /// profile has no `[stages]` (REQ-4202, REQ-4204).
 pub fn stages(table: &toml::Table) -> Option<&toml::Value> {
     table.get("stages").or_else(|| table.get("verbs"))
+}
+
+/// The shell command strings a single stage declaration carries: the string
+/// value itself, or `[command, subset]` for table-form declarations (REQ-5202).
+#[allow(dead_code)]
+pub fn stage_commands_of(value: &toml::Value) -> Vec<&str> {
+    match value {
+        toml::Value::String(s) => vec![s.as_str()],
+        toml::Value::Table(t) => ["command", "subset"]
+            .into_iter()
+            .filter_map(|k| t.get(k).and_then(toml::Value::as_str))
+            .collect(),
+        _ => Vec::new(),
+    }
 }
 
 /// What a profile that still declares `[stages]` is told, one line a notice.

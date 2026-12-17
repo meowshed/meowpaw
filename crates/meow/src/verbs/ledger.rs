@@ -132,40 +132,17 @@ pub fn tree_of_commit(root: &Path, commit: &str) -> std::result::Result<String, 
 /// is set, and otherwise `%LOCALAPPDATA%` on Windows and `~/.local/state`
 /// elsewhere.
 fn state_dir() -> Option<PathBuf> {
-    let set = |name: &str| {
-        std::env::var_os(name)
-            .filter(|v| !v.is_empty())
-            .map(PathBuf::from)
-    };
-    if state_off() {
-        return None;
-    }
-    // `MEOWPAW_STATE_DIR` moves the whole state directory (REQ-2960).
-    if let Some(moved) = set("MEOWPAW_STATE_DIR") {
-        return Some(moved.join("evidence"));
-    }
-    let base = set("XDG_STATE_HOME").or_else(|| {
-        if cfg!(windows) {
-            set("LOCALAPPDATA")
-        } else {
-            set("HOME").map(|home| home.join(".local").join("state"))
-        }
-    })?;
-    Some(base.join("meowpaw").join("evidence"))
+    crate::state::subdir("evidence").ok()
 }
 
 /// Whether `MEOWPAW_STATE=off` forbids every write outside the repository (REQ-2960).
 pub fn state_off() -> bool {
-    std::env::var("MEOWPAW_STATE").is_ok_and(|v| v == "off")
+    crate::state::is_off()
 }
 
 /// Why nothing can be recorded, where nothing can.
 pub fn no_state_reason() -> &'static str {
-    if state_off() {
-        "state writing is off (MEOWPAW_STATE=off)"
-    } else {
-        "no state directory: set XDG_STATE_HOME, MEOWPAW_STATE_DIR or HOME"
-    }
+    crate::state::no_state_reason()
 }
 
 /// The repository's identity, the hash of its first commit, which every clone

@@ -14,8 +14,6 @@
 
 use super::request::{governance, normalized_segments, path_of};
 use crate::shell::{EXPANDS, basename, command_of};
-use serde_json::{Value, json};
-use std::io::Read;
 
 /// The long flags of `gh api` that take a value, as `gh api --help` lists
 /// them in `gh` 2.101.0, so a value isn't read as the endpoint.
@@ -33,10 +31,8 @@ const VALUED: [&str; 10] = [
 ];
 
 pub fn main() -> u8 {
-    let mut text = String::new();
-    let _ = std::io::stdin().read_to_string(&mut text);
-    let event: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
-    let Some(command) = event.pointer("/tool_input/command").and_then(Value::as_str) else {
+    let event = crate::hook::read_event();
+    let Some(command) = crate::hook::tool_command(&event) else {
         return 0;
     };
     let asked: Vec<String> = parts(command)
@@ -48,14 +44,7 @@ pub fn main() -> u8 {
             "meow-github: {} changes how the repository is governed, which a person approves (REQ-2576)",
             asked.join(" and ")
         );
-        let answer = json!({
-            "hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
-                "permissionDecision": "ask",
-                "permissionDecisionReason": reason,
-            }
-        });
-        println!("{answer}");
+        crate::hook::ask(&reason);
     }
     0
 }
@@ -250,10 +239,8 @@ fn api_call(args: &[&str]) -> Option<ApiCall> {
 /// REQ-1422). A governance change is `governance-guard`'s, so this guard
 /// leaves it alone and the person is asked once.
 pub fn irreversible_main() -> u8 {
-    let mut text = String::new();
-    let _ = std::io::stdin().read_to_string(&mut text);
-    let event: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
-    let Some(command) = event.pointer("/tool_input/command").and_then(Value::as_str) else {
+    let event = crate::hook::read_event();
+    let Some(command) = crate::hook::tool_command(&event) else {
         return 0;
     };
     let mut asked: Vec<String> = Vec::new();

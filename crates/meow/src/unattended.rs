@@ -94,15 +94,15 @@ pub fn main(args: &[String]) -> u8 {
 /// holds an active run, it denies the call, and the denial joins the run's
 /// report. With no run, or in a build without the runner, it says nothing.
 fn guard() -> u8 {
-    let mut text = String::new();
-    let _ = std::io::Read::read_to_string(&mut std::io::stdin(), &mut text);
+    let event = crate::hook::read_event();
     #[cfg(feature = "loop")]
     {
-        let event: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
         if crate::runloop::run_is_active(&event) {
             crate::runloop::refuse(&event, NO_PERSON);
         }
     }
+    #[cfg(not(feature = "loop"))]
+    let _ = event;
     0
 }
 

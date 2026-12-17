@@ -163,17 +163,10 @@ pub(crate) fn declared(table: &toml::Table) -> Vec<(&'static str, String)> {
     };
     let mut out = Vec::new();
     for stage in STAGES {
-        match stages.get(stage) {
-            Some(toml::Value::String(command)) => out.push((stage, command.clone())),
-            Some(toml::Value::Table(t)) => {
-                if let Some(command) = t.get("command").and_then(toml::Value::as_str) {
-                    out.push((stage, command.to_string()));
-                }
-                if let Some(subset) = t.get("subset").and_then(toml::Value::as_str) {
-                    out.push((stage, subset.to_string()));
-                }
+        if let Some(value) = stages.get(stage) {
+            for command in profile::stage_commands_of(value) {
+                out.push((stage, command.to_string()));
             }
-            _ => {}
         }
     }
     out

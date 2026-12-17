@@ -160,14 +160,8 @@ pub fn main(args: &[String]) -> u8 {
     }
     match args.first().map(String::as_str) {
         Some("check") => {
-            let mut input = String::new();
-            let _ = std::io::stdin().read_to_string(&mut input);
-            let event: serde_json::Value =
-                serde_json::from_str(&input).unwrap_or(serde_json::Value::Null);
-            let Some(command) = event
-                .pointer("/tool_input/command")
-                .and_then(|c| c.as_str())
-            else {
+            let event = crate::hook::read_event();
+            let Some(command) = crate::hook::tool_command(&event) else {
                 return ALLOW;
             };
             let found = findings(command);
@@ -192,7 +186,7 @@ pub fn main(args: &[String]) -> u8 {
                 Err(cause) => {
                     let message =
                         format!("meow-prose-gate: the judged rules were not checked: {cause}");
-                    println!("{}", serde_json::json!({ "systemMessage": message }));
+                    crate::hook::system_message(&message);
                     ALLOW
                 }
             }

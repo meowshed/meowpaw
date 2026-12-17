@@ -36,7 +36,7 @@
 use std::path::{Path, PathBuf};
 
 /// The five stages a pack binds, in the order `bind` prints them (SPC-1040).
-pub(crate) const STAGES: [&str; 5] = ["format", "lint", "check", "test", "build"];
+pub(crate) const STAGES: [&str; 5] = crate::profile::STAGES;
 
 /// One tool that can serve a stage, with what the repository committed that
 /// configures it.
@@ -1069,24 +1069,7 @@ pub(crate) struct Ran {
 /// directory, `$MEOWPAW_STATE_DIR`, or `$XDG_STATE_HOME/meowpaw`, or
 /// `~/.local/state/meowpaw` (SPC-1080), or why there is none.
 pub(crate) fn outside(pack: &str, root: &Path) -> Result<PathBuf, String> {
-    let set = |name: &str| {
-        std::env::var_os(name)
-            .filter(|v| !v.is_empty())
-            .map(PathBuf::from)
-    };
-    if std::env::var("MEOWPAW_STATE").is_ok_and(|v| v == "off") {
-        return Err("state writing is off (MEOWPAW_STATE=off)".into());
-    }
-    let state = set("MEOWPAW_STATE_DIR")
-        .or_else(|| set("XDG_STATE_HOME").map(|base| base.join("meowpaw")))
-        .or_else(|| {
-            if cfg!(windows) {
-                set("LOCALAPPDATA").map(|base| base.join("meowpaw"))
-            } else {
-                set("HOME").map(|home| home.join(".local").join("state").join("meowpaw"))
-            }
-        })
-        .ok_or("no state directory: set XDG_STATE_HOME, MEOWPAW_STATE_DIR or HOME")?;
+    let state = crate::state::root().map_err(str::to_string)?;
     // One directory per work tree, so two checkouts never share a tool's output.
     let mut hasher = std::hash::DefaultHasher::new();
     std::hash::Hash::hash(root, &mut hasher);

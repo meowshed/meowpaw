@@ -17,7 +17,7 @@ mod restack;
 
 use crate::profile::{self, Profile};
 use crate::shell::{basename, command_of, parts};
-use std::io::{Read, Write};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -43,19 +43,9 @@ fn git(root: &Path, args: &[&str]) -> (bool, String) {
 
 /// The session's directory and the shell command, from the hook's input.
 fn read_event() -> (PathBuf, Option<String>) {
-    let mut text = String::new();
-    let _ = std::io::stdin().read_to_string(&mut text);
-    let event: serde_json::Value =
-        serde_json::from_str(if text.trim().is_empty() { "{}" } else { &text })
-            .unwrap_or(serde_json::Value::Null);
-    let cwd = match event.get("cwd").and_then(|cwd| cwd.as_str()) {
-        Some(cwd) if !cwd.is_empty() => PathBuf::from(cwd),
-        _ => std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")),
-    };
-    let command = event
-        .pointer("/tool_input/command")
-        .and_then(|c| c.as_str())
-        .map(str::to_string);
+    let event = crate::hook::read_event();
+    let cwd = crate::hook::cwd(&event);
+    let command = crate::hook::tool_command(&event).map(str::to_string);
     (cwd, command)
 }
 
@@ -691,12 +681,8 @@ pub fn main(args: &[String]) -> u8 {
 /// working tree (ADR-2750, REQ-1420, REQ-1422). It reads the hook's input on
 /// standard input, prints the `ask` answer or nothing, and exits 0.
 fn irreversible_guard() -> u8 {
-    let mut text = String::new();
-    let _ = std::io::stdin().read_to_string(&mut text);
-    let event: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
-    let pushes = event
-        .pointer("/tool_input/command")
-        .and_then(|c| c.as_str())
+    let event = crate::hook::read_event();
+    let pushes = crate::hook::tool_command(&event)
         .is_some_and(|command| invocation(command, "push").is_some());
     if pushes && crate::attended::attended(&event) {
         crate::attended::ask(
