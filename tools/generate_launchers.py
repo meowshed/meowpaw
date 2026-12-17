@@ -241,6 +241,28 @@ fi
 
 """
 
+AGY_RUN = """if [ -n "$system" ] && [ -n "$cpu" ]; then
+  beside="$here/../../meow-core/bin/$cpu-$system/paw$exe"
+  if [ -f "$beside" ]; then
+    binary=$beside
+  else
+    data=${PLUGIN_DATA:+${PLUGIN_DATA%/*}}
+    for core in "${data:-$HOME/.gemini/config/plugins/data}"/meow-core*/meow-root "$HOME/.gemini/config/plugins/data"/meow-core*/meow-root; do
+      [ -f "$core" ] || continue
+      IFS= read -r root <"$core" 2>/dev/null
+      if [ -n "$root" ] && [ -f "$root/bin/$cpu-$system/paw$exe" ]; then
+        binary="$root/bin/$cpu-$system/paw$exe"
+        break
+      fi
+    done
+  fi
+fi
+if [ -n "$system" ] && [ -n "$cpu" ] && [ -f "$binary" ] && { [ -x "$binary" ] || chmod +x "$binary" 2>/dev/null; } && [ -x "$binary" ]; then
+@PROLOGUE@  exec "$binary" @SUBCOMMAND@ "$@"
+fi
+
+"""
+
 REASON_CLAUDE = """if [ -n "$core_github_source" ]; then
   reason="no paw executable was found for this machine, $(uname -s 2>/dev/null) on $(uname -m 2>/dev/null); this install carries no binary for any machine, which a marketplace added with source github ships none of; add https://meow.retran.me/meowpaw/marketplace.json instead"
   fix="claude plugin marketplace add https://meow.retran.me/meowpaw/marketplace.json"
@@ -252,6 +274,10 @@ fi
 REASON_PI = (
     'reason="no paw executable was found for this machine, $(uname -s 2>/dev/null) on $(uname -m 2>/dev/null); '
     'install @meowshed/meow-core, which ships the shared binary for macOS, Linux and Windows on arm64 and x86_64"\n'
+)
+REASON_AGY = (
+    'reason="no paw executable was found for this machine, $(uname -s 2>/dev/null) on $(uname -m 2>/dev/null); '
+    'install meow-core or build the shared binary with crates/meow/build-units for macOS, Linux and Windows on arm64 and x86_64"\n'
 )
 
 STANDARD_TAIL = """case "$1" in
@@ -300,11 +326,11 @@ export default function (_pi: ExtensionAPI) {
 
 def host_facts(unit: dict, host: str) -> dict:
     """The unit's facts for one host: the shared table, overridden by the host's own."""
-    return {**{k: v for k, v in unit.items() if k not in ("claude", "pi", "file")}, **unit.get(host, {})}
+    return {**{k: v for k, v in unit.items() if k not in ("claude", "pi", "agy", "file")}, **unit.get(host, {})}
 
 
 def launcher(name: str, unit: dict, host: str) -> str:
-    """The launcher text for one unit on one host ("claude" or "pi"); `name` is the launcher's file name."""
+    """The launcher text for one unit on one host ("claude", "pi", or "agy"); `name` is the launcher's file name."""
     facts = host_facts(unit, host)
     comment = "\n".join("# " + line for line in facts["comment"])
     text = HEAD_TOP.replace("@COMMENT@", comment)
@@ -330,13 +356,19 @@ def launcher(name: str, unit: dict, host: str) -> str:
             + CLAUDE_PLATFORM.replace("@GUARD_STOP@", guard_stop)
             + CLAUDE_RUN.replace("@PROLOGUE@", prologue).replace("@SUBCOMMAND@", facts["subcommand"])
         )
+    elif host == "agy":
+        text += (
+            PI_RUN_ENV.replace("@PROLOGUE@", prologue).replace("@SUBCOMMAND@", facts["subcommand"])
+            + PROBE
+            + AGY_RUN.replace("@PROLOGUE@", prologue).replace("@SUBCOMMAND@", facts["subcommand"])
+        )
     else:
         text += (
             PI_RUN_ENV.replace("@PROLOGUE@", prologue).replace("@SUBCOMMAND@", facts["subcommand"])
             + PROBE
             + PI_RUN.replace("@PROLOGUE@", prologue).replace("@SUBCOMMAND@", facts["subcommand"])
         )
-    reason = REASON_CLAUDE if host == "claude" else REASON_PI
+    reason = REASON_CLAUDE if host == "claude" else (REASON_AGY if host == "agy" else REASON_PI)
     uses_fix = "$fix" in facts.get("tail", "")
     if host == "claude" and not uses_fix:
         # A unit whose tail never reads $fix leaves it set and unread, which
@@ -362,6 +394,7 @@ def expected(root: Path = ROOT, facts: Path = FACTS) -> dict[Path, str]:
         file = unit.get("file", name)
         files[root / "plugins" / name / "bin" / file] = launcher(file, unit, "claude")
         files[root / "packages" / name / "bin" / file] = launcher(file, unit, "pi")
+        files[root / "agy" / name / "bin" / file] = launcher(file, unit, "agy")
     for name in table["extension"]["units"]:
         files[root / "packages" / name / "extensions" / "bin.ts"] = EXTENSION
     return files

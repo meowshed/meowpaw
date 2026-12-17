@@ -70,4 +70,9 @@ mkdir -p "$root/plugins/meow-core/bin/$target"
 rm -f "$root/plugins/meow-core/bin/$target/paw$exe"
 rm -f "$root/plugins/meow-core/bin/$target/meow$exe"
 cp "$root/target/full/$built/paw$exe" "$root/plugins/meow-core/bin/$target/paw$exe"
+if [ -d "$root/agy/meow-core" ]; then
+  mkdir -p "$root/agy/meow-core/bin/$target"
+  rm -f "$root/agy/meow-core/bin/$target/paw$exe"
+  cp "$root/target/full/$built/paw$exe" "$root/agy/meow-core/bin/$target/paw$exe"
+fi
 echo "built meow-core for $target"

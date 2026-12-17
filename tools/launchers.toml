@@ -83,6 +83,60 @@ evidence | state | tree | local | doctor)
   ;;
 esac
 '''
+[launcher.meow-checks.agy]
+tail = '''
+verbs="format lint check test build"
+@REASON@
+case "$1" in
+status)
+  case " $* " in
+  *" --json "*)
+    reason_json=$(printf '%s' "$reason" | awk 'BEGIN { ORS = "" } { if (NR > 1) printf "\\n"; gsub(/\\/, "&&"); gsub(/"/, "\\\""); gsub(/\r/, "\\r"); gsub(/\t/, "\\t"); print }')
+    printf '{"profile": null, "profile_state": "unknown", "error": "%s", "verbs": {' "$reason_json"
+    sep=""
+    for verb in $verbs; do
+      printf '%s"%s": {"state": "unresolved", "kind": "no interpreter", "detail": "%s"}' "$sep" "$verb" "$reason_json"
+      sep=", "
+    done
+    printf '}, "ignored": []}\n'
+    ;;
+  *)
+    for verb in $verbs; do
+      printf '%-10s unresolved  no interpreter: %s\n' "$verb" "$reason"
+    done
+    ;;
+  esac
+  exit 0
+  ;;
+revision)
+  cat >/dev/null 2>&1
+  printf '{}\n'
+  exit 0
+  ;;
+run)
+  shift
+  if [ $# -eq 0 ]; then
+    echo "meow-checks run: name the verbs to run, from: $verbs" >&2
+    exit 2
+  fi
+  summary=""
+  for verb in "$@"; do
+    printf '== %s: unresolved (no interpreter: %s), not run\n' "$verb" "$reason"
+    summary="$summary${summary:+, }$verb unresolved"
+  done
+  printf '\nsummary: %s\n' "$summary"
+  exit 3
+  ;;
+evidence | state | tree | local | doctor)
+  echo "meow-checks $1: unresolved: $reason"
+  exit 3
+  ;;
+*)
+  echo "usage: meow-checks status [--json] | run <verb>... | evidence | state | tree | local | doctor" >&2
+  exit 2
+  ;;
+esac
+'''
 [launcher.meow-csharp]
 subcommand = 'csharp'
 comment = [
@@ -160,6 +214,38 @@ echo "paw: the record was not checked: $reason"
 exit 3
 '''
 
+[launcher.meow-flow.agy]
+comment = [
+  "Where there is none, it reports the record as not checked, because a record",
+  "nobody checked must never read as a clean one, and its route guard emits an",
+  "Antigravity deny decision on stdout with exit 0 so the block never fails open.",
+]
+tail = '''
+@REASON@
+case "$1" in
+route-guard)
+  cat >/dev/null 2>&1
+  reason_json=$(printf '%s' "$reason" | awk 'BEGIN { ORS = "" } { if (NR > 1) printf "\\n"; gsub(/\\/, "&&"); gsub(/"/, "\\\""); gsub(/\r/, "\\r"); gsub(/\t/, "\\t"); print }')
+  printf '{"decision":"deny","reason":"paw: denied %s because %s"}\n' "$1" "$reason_json"
+  exit 0
+  ;;
+route-prompt)
+  cat >/dev/null 2>&1
+  printf '{}\n'
+  exit 0
+  ;;
+esac
+if [ "$1" = "status" ] && [ "$2" = "--waiting" ]; then
+  if [ "$3" = "--agy-hook" ]; then
+    cat >/dev/null 2>&1
+    printf '{}\n'
+  fi
+  exit 0
+fi
+echo "paw: the record was not checked: $reason"
+exit 3
+'''
+
 [launcher.meow-git]
 subcommand = 'git'
 guards = 'commit-guard | push-guard | irreversible-guard'
@@ -200,6 +286,31 @@ case "$1" in
 commit-guard | push-guard | irreversible-guard)
   cat >/dev/null 2>&1
   echo "meow-git $1: unrun ($reason); nothing was checked"
+  exit 0
+  ;;
+restack)
+  echo "meow-git restack: unresolved: $reason"
+  exit 3
+  ;;
+*)
+  echo "usage: meow-git commit-guard | push-guard | irreversible-guard | restack" >&2
+  exit 2
+  ;;
+esac
+'''
+
+[launcher.meow-git.agy]
+comment = [
+  "Where there is none, each guard emits an Antigravity deny decision on stdout",
+  "with exit 0 so the block never fails open (ADR-2710, ADR-5030).",
+]
+tail = '''
+@REASON@
+case "$1" in
+commit-guard | push-guard | irreversible-guard)
+  cat >/dev/null 2>&1
+  reason_json=$(printf '%s' "$reason" | awk 'BEGIN { ORS = "" } { if (NR > 1) printf "\\n"; gsub(/\\/, "&&"); gsub(/"/, "\\\""); gsub(/\r/, "\\r"); gsub(/\t/, "\\t"); print }')
+  printf '{"decision":"deny","reason":"meow-git: denied %s because %s"}\n' "$1" "$reason_json"
   exit 0
   ;;
 restack)
@@ -257,6 +368,33 @@ if [ "$1" = "governance-guard" ] || [ "$1" = "irreversible-guard" ]; then
   # so with no binary each guard lets every call through to the person's own
   # rules.
   cat >/dev/null
+  exit 0
+fi
+if [ "$1" = "history" ]; then
+  echo "meow-github history: unread ($reason); nothing was read"
+  exit 3
+fi
+case "$1" in
+project | sync | upgrade | retire | protections)
+  echo "meow-github $1: unresolved: $reason"
+  exit 3
+  ;;
+esac
+echo "usage: meow-github history [--wait] [<owner>/<name>] | project <decision|defect> [--check] [--wait] [<owner>/<name>] | sync <decision|defect> [--check] [--wait] [<owner>/<name>] | upgrade [--check] [--wait] [<owner>/<name>] | retire --base <rev> [--check] [--wait] [<owner>/<name>] | protections [--wait] [<owner>/<name>] | governance-guard | irreversible-guard" >&2
+exit 2
+'''
+
+[launcher.meow-github.agy]
+comment = [
+  "Where there is none, it reports the history as unread, and each guard emits",
+  "an Antigravity deny decision on stdout with exit 0 so the block never fails open.",
+]
+tail = '''
+@REASON@
+if [ "$1" = "governance-guard" ] || [ "$1" = "irreversible-guard" ]; then
+  cat >/dev/null 2>&1
+  reason_json=$(printf '%s' "$reason" | awk 'BEGIN { ORS = "" } { if (NR > 1) printf "\\n"; gsub(/\\/, "&&"); gsub(/"/, "\\\""); gsub(/\r/, "\\r"); gsub(/\t/, "\\t"); print }')
+  printf '{"decision":"deny","reason":"meow-github: denied %s because %s"}\n' "$1" "$reason_json"
   exit 0
 fi
 if [ "$1" = "history" ]; then
@@ -398,6 +536,32 @@ start | purge)
 esac
 '''
 
+[launcher.meow-loop.agy]
+tail = '''
+@REASON@
+case "$1" in
+guard)
+  cat >/dev/null 2>&1
+  reason_json=$(printf '%s' "$reason" | awk 'BEGIN { ORS = "" } { if (NR > 1) printf "\\n"; gsub(/\\/, "&&"); gsub(/"/, "\\\""); gsub(/\r/, "\\r"); gsub(/\t/, "\\t"); print }')
+  printf '{"decision":"deny","reason":"meow-loop: denied %s because %s"}\n' "$1" "$reason_json"
+  exit 0
+  ;;
+prompt | stop)
+  cat >/dev/null 2>&1
+  printf '{}\n'
+  exit 0
+  ;;
+start | purge)
+  echo "unresolved: $reason"
+  exit 3
+  ;;
+*)
+  echo "usage: meow-loop start --prompt <file> --until verbs=<stage>[,<stage>...] --iterations <n> --budget-usd <amount> --permission-mode dontAsk [--allowed-tools <rule>]... [--plugin-dir <dir>]..." >&2
+  exit 2
+  ;;
+esac
+'''
+
 [launcher.meow-lua]
 subcommand = 'lua'
 comment = [
@@ -461,6 +625,19 @@ tail = '''
 cat >/dev/null 2>&1
 echo "meow-prose-gate $1: unrun ($reason); nothing was checked"
 exit 0'''
+
+[launcher.meow-prose-gate.agy]
+comment = [
+  "Where there is none, it emits an Antigravity deny decision on stdout with",
+  "exit 0 so a missing binary never fails open (ADR-2710, ADR-5030).",
+]
+tail = '''
+@REASON@
+cat >/dev/null 2>&1
+reason_json=$(printf '%s' "$reason" | awk 'BEGIN { ORS = "" } { if (NR > 1) printf "\\n"; gsub(/\\/, "&&"); gsub(/"/, "\\\""); gsub(/\r/, "\\r"); gsub(/\t/, "\\t"); print }')
+printf '{"decision":"deny","reason":"meow-prose-gate: denied %s because %s"}\n' "$1" "$reason_json"
+exit 0
+'''
 
 [launcher.meow-python]
 subcommand = 'python'
@@ -577,6 +754,31 @@ case "$1" in
 guard)
   # Pi runs no hook on this subcommand, so with no binary it says nothing.
   cat >/dev/null
+  exit 0
+  ;;
+plan)
+  echo "meow-unattended $1: unresolved: $reason"
+  exit 3
+  ;;
+*)
+  echo "usage: meow-unattended plan | guard" >&2
+  exit 2
+  ;;
+esac
+'''
+
+[launcher.meow-unattended.agy]
+comment = [
+  "Where there is none, it reports the repository as unresolved, and its guard",
+  "emits an Antigravity deny decision on stdout with exit 0.",
+]
+tail = '''
+@REASON@
+case "$1" in
+guard)
+  cat >/dev/null 2>&1
+  reason_json=$(printf '%s' "$reason" | awk 'BEGIN { ORS = "" } { if (NR > 1) printf "\\n"; gsub(/\\/, "&&"); gsub(/"/, "\\\""); gsub(/\r/, "\\r"); gsub(/\t/, "\\t"); print }')
+  printf '{"decision":"deny","reason":"meow-unattended: denied %s because %s"}\n' "$1" "$reason_json"
   exit 0
   ;;
 plan)

@@ -1,0 +1,16 @@
+{
+  "meow-unattended": {
+    "PreToolUse": [
+      {
+        "matcher": "ask_question",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./bin/meow-unattended guard",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

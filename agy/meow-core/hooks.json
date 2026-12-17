@@ -1,0 +1,11 @@
+{
+  "meow-core": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "./hooks/write-root",
+        "timeout": 10
+      }
+    ]
+  }
+}
