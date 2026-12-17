@@ -237,6 +237,7 @@ export default async function (pi: ExtensionAPI) {
   let waitingLoaded = false;
   let waitingContext = "";
   let waitingInjected = false;
+  let lastPrompt = "";
 
   async function loadWaiting(cwd?: string): Promise<string> {
     const { exitCode, stdout } = await runBinary(join(binDir, "paw"), ["status", "--waiting"], 30_000, cwd);
@@ -271,6 +272,7 @@ export default async function (pi: ExtensionAPI) {
     if (event.source === "extension") {
       return { action: "continue" as const };
     }
+    lastPrompt = event.text ?? "";
     const sessionId = ctx.sessionManager?.getSessionId?.() ?? "";
     await runHook(
       join(binDir, "paw"),
@@ -278,7 +280,7 @@ export default async function (pi: ExtensionAPI) {
       {
         hook_event_name: "UserPromptSubmit",
         session_id: sessionId,
-        prompt: event.text ?? "",
+        prompt: lastPrompt,
         cwd: ctx.cwd,
       },
       10_000,
@@ -306,6 +308,7 @@ export default async function (pi: ExtensionAPI) {
         hook_event_name: "PreToolUse",
         session_id: sessionId,
         tool_name: toolName,
+        prompt: lastPrompt,
         assistant_texts: assistantTexts,
         cwd: ctx.cwd,
       },
@@ -405,13 +408,14 @@ export default async function (pi: ExtensionAPI) {
           return;
         }
         const sessionId = ctx.sessionManager?.getSessionId?.() ?? "";
+        lastPrompt = `/${name}${args ? ` ${args}` : ""}`;
         await runHook(
           join(binDir, "paw"),
           ["route-prompt"],
           {
             hook_event_name: "UserPromptSubmit",
             session_id: sessionId,
-            prompt: `/${name}${args ? ` ${args}` : ""}`,
+            prompt: lastPrompt,
             cwd: ctx.cwd,
           },
           10_000,

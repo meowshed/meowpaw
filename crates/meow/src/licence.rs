@@ -108,7 +108,9 @@ fn check(root: &Path) -> u8 {
             .collect();
         let overridden = matching
             .iter()
-            .any(|a| a.precedence == Precedence::Override);
+            .rev()
+            .find(|a| a.precedence != Precedence::Aggregate)
+            .is_some_and(|a| a.precedence == Precedence::Override);
         let header = if overridden {
             Header::default()
         } else {
@@ -122,9 +124,14 @@ fn check(root: &Path) -> u8 {
         for annotation in &matching {
             match annotation.precedence {
                 Precedence::Closest => {
-                    if !header_present {
+                    if header_present {
+                        copyright = false;
+                        ids.clear();
+                        include_header = true;
+                    } else {
                         copyright = annotation.copyright;
                         ids = annotation.identifiers.iter().cloned().collect();
+                        include_header = false;
                     }
                 }
                 Precedence::Override => {

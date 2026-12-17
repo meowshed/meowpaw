@@ -217,6 +217,8 @@ fn read_bounded_transcript(path: &Path, saved_offset: Option<u64>) -> Option<Str
             let mut head = String::from_utf8_lossy(&head_buf).into_owned();
             if let Some(last_nl) = head.rfind('\n') {
                 head.truncate(last_nl + 1);
+            } else {
+                head.clear();
             }
 
             let tail_start = file_len.saturating_sub(half);
@@ -465,6 +467,14 @@ pub(crate) fn route_guard(_rest: &[String]) -> u8 {
     let state = read_state(session_id);
     if let Some(s) = state
         && s.exempt
+    {
+        return CLEAN;
+    }
+
+    if event
+        .get("prompt")
+        .and_then(Value::as_str)
+        .is_some_and(is_exempt_prompt)
     {
         return CLEAN;
     }

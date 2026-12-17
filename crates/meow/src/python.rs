@@ -564,6 +564,8 @@ fn bindings(
 struct Run {
     /// The tool, where the command names one.
     tool: Option<String>,
+    /// Index of the resolved tool word inside `words`.
+    tool_index: Option<usize>,
     /// The tool is run by its bare name, outside any environment tool.
     bare: bool,
     words: Vec<String>,
@@ -599,8 +601,8 @@ fn runner_takes_value(runner: &str, flag: &str) -> bool {
     }
 }
 
-/// The tool a word names, or the module `python -m` runs.
-fn tool_of(runner: &str, words: &[&str]) -> Option<String> {
+/// The tool a word names (and its offset inside `words`), or the module `python -m` runs.
+fn tool_of(runner: &str, words: &[&str]) -> Option<(String, usize)> {
     let mut i = 0;
     while i < words.len() {
         let w = words[i];
@@ -621,13 +623,13 @@ fn tool_of(runner: &str, words: &[&str]) -> Option<String> {
     let rest = words.get(i..)?;
     let word = *rest.first()?;
     if is_python_interpreter(program(word)) {
-        return module(rest);
+        return module(rest).map(|(name, off)| (name, i + off));
     }
-    Some(program(word).to_string())
+    Some((program(word).to_string(), i))
 }
 
 /// The word after `-m` (or a combined short flag ending with `m`, such as `-Bm`) in a `python` command.
-fn module(words: &[&str]) -> Option<String> {
+fn module(words: &[&str]) -> Option<(String, usize)> {
     let at = words.iter().position(|w| {
         *w == "-m"
             || (w.starts_with('-')
@@ -636,7 +638,7 @@ fn module(words: &[&str]) -> Option<String> {
                 && w.ends_with('m')
                 && w[1..].bytes().all(|b| b.is_ascii_alphabetic()))
     })?;
-    words.get(at + 1).map(|w| program(w).to_string())
+    words.get(at + 1).map(|w| (program(w).to_string(), at + 1))
 }
 
 /// Each simple command of `command`, as the tool it runs. A word after an
@@ -661,23 +663,34 @@ fn runs(command: &str) -> Vec<Run> {
                         idx += 1;
                     }
                 }
-                let tool = (rest.get(idx) == Some(&"run"))
+                let found = (rest.get(idx) == Some(&"run"))
                     .then(|| tool_of(first, &rest[idx + 1..]))
                     .flatten();
+                let (tool, tool_index) = match found {
+                    Some((name, off)) => (Some(name), Some(start + idx + 1 + off)),
+                    None => (None, None),
+                };
                 Run {
                     tool,
+                    tool_index,
                     bare: false,
                     words: owned,
                 }
             } else if is_python_interpreter(first) {
+                let (tool, tool_index) = match module(rest) {
+                    Some((name, off)) => (Some(name), Some(start + off)),
+                    None => (None, None),
+                };
                 Run {
-                    tool: module(rest),
+                    tool,
+                    tool_index,
                     bare: !rest[0].contains(['/', '\\']),
                     words: owned,
                 }
             } else {
                 Run {
                     tool: Some(first.to_string()),
+                    tool_index: Some(start),
                     bare: !rest[0].contains(['/', '\\']),
                     words: owned,
                 }
@@ -688,7 +701,7 @@ fn runs(command: &str) -> Vec<Run> {
 
 /// The first subcommand word following `ruff` (ignoring leading flags and their values).
 fn ruff_subcommand(run: &Run) -> Option<&str> {
-    let at = run.words.iter().position(|w| program(w) == "ruff")?;
+    let at = run.tool_index?;
     let mut i = at + 1;
     while i < run.words.len() {
         let w = run.words[i].as_str();
