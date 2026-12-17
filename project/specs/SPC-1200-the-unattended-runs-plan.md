@@ -210,10 +210,10 @@ protects now, and the three limits. It writes nothing and starts nothing.
 These are required and not built. Each waits on the condition it names, and
 the record reads it as open until this section stops listing it.
 
-- An unattended run MUST have both filesystem and network isolation in force. (REQ-2396) It waits until: A run that compaction made lose track of the record, shown by a stuck ending whose counts a fresh session moves at once.
-- The hosts an unattended run can reach MUST be listed one by one, and never allowed by a broad pattern. (REQ-2398) It waits until: A run that compaction made lose track of the record, shown by a stuck ending whose counts a fresh session moves at once.
-- Credentials MUST be removed from the environment of everything an unattended run executes. (REQ-2400) It waits until: A run that compaction made lose track of the record, shown by a stuck ending whose counts a fresh session moves at once.
-- The design of an unattended run MUST NOT treat sandboxing as a complete isolation boundary. (REQ-2404) It waits until: A run that compaction made lose track of the record, shown by a stuck ending whose counts a fresh session moves at once.
+- An unattended run MUST have both filesystem and network isolation in force. (REQ-2396) It waits until: the host platform or a dedicated sandbox runner enforces filesystem and network isolation for unattended sessions.
+- The hosts an unattended run can reach MUST be listed one by one, and never allowed by a broad pattern. (REQ-2398) It waits until: a sandbox network policy enforces an explicit host allowlist for unattended runs.
+- Credentials MUST be removed from the environment of everything an unattended run executes. (REQ-2400) It waits until: a sandboxed runner scrubs ambient credentials before spawning unattended tool calls.
+- The design of an unattended run MUST NOT treat sandboxing as a complete isolation boundary. (REQ-2404) It waits until: the sandboxed runner design documents its residual threat boundaries alongside the isolation layers above.
 
 ## Failure paths
 

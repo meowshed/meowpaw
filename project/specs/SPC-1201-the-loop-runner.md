@@ -287,7 +287,7 @@ One run's directory, `<state>/meowpaw/runs/<work tree key>/<run id>/`, outside t
 
 ### What crosses a trust boundary
 
-unanswered
+Hook payloads (`UserPromptSubmit`, `PreToolUse`, `Stop`) pass untrusted prompt and tool-call JSON on stdin to `meow-loop`; run state, locks and tamper seals live under the local run state directory outside the repository; and `meow-loop` delegates stage execution to `meow-checks` while denying writes to its own state directory.
 
 ### How it fails
 

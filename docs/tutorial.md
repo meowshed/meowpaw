@@ -38,9 +38,9 @@ claude plugin marketplace add https://meow.retran.me/meowpaw/marketplace.json
 claude plugin install meow-checks@meowpaw
 ```
 
-The second command reports `meow-checks` as installed. `meow-checks` ships its
-own program for macOS, Linux and Windows on arm64 and x86_64, so you install
-nothing else.
+The second command reports `meow-checks` as installed and enables `meow-core`,
+which ships the shared `paw` binary for macOS, Linux and Windows on arm64 and
+x86_64, so you install nothing else.
 
 ## 3. Declare the check
 
@@ -70,6 +70,7 @@ shows you what each stage resolves to:
 
 ```text
 profile: parsed
+scope: repository
 
 format     unresolved  undeclared: the profile doesn't name it; declare it under [stages] in .meowpaw/profile.toml
 lint       unresolved  undeclared: the profile doesn't name it; declare it under [stages] in .meowpaw/profile.toml
@@ -84,6 +85,7 @@ exit status and its output:
 
 ```text
 profile: parsed
+scope: repository
 
 == test: `./scripts/test`
 passed, exit status 0 after 0.1s
@@ -93,6 +95,7 @@ passed, exit status 0 after 0.1s
 -- end of test
 
 summary: test passed
+recorded: <id>
 ```
 
 ## 5. Ask for a check you never declared
@@ -109,6 +112,7 @@ Claude Code shows the same table of what each stage resolves to, then reports
 
 ```text
 profile: parsed
+scope: repository
 
 == lint: unresolved (undeclared: the profile doesn't name it; declare it under [stages] in .meowpaw/profile.toml), not run
 

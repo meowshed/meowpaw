@@ -15,7 +15,7 @@ Reports the tasks mise resolves in a repository, with where each came from and w
 pi install npm:@meowshed/meow-mise
 ```
 
-The paw executable ships with `@meowshed/meow-core` alone (REQ-4612): this
+The paw executable ships with `@meowshed/meow-core` alone: this
 package's launchers run their subcommands through it, so install the core
 package beside this one for the binary-backed checks. Without it, every
 check reports unrun and lets the command through.

@@ -62,11 +62,11 @@ pi install npm:@meowshed/meow-prose-gate
 ```
 
 List `@meowshed/meow-prose-gate` before `@meowshed/meow-git` in the
-settings' `packages` list where you install both (REQ-4126). Pi runs
+settings' `packages` list where you install both. Pi runs
 handlers in load order and a blocking handler stops the later ones, so a
 message the prose gate blocks never reaches the commit convention check.
 
-The paw executable ships with `@meowshed/meow-core` alone (REQ-4612): this
+The paw executable ships with `@meowshed/meow-core` alone: this
 package's launchers run their subcommands through it, so install the core
 package beside this one for the binary-backed checks. Without it, every
 check reports unrun and lets the command through.

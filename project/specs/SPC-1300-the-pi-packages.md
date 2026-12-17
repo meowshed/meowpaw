@@ -311,11 +311,6 @@ runs before `@meowshed/meow-git`, so a message the prose gate blocks never
 reaches the commit convention check, and both pages say to list them in that
 order (REQ-4126).
 
-### Not built yet
-
-These are required and not built. Each waits on the condition it names, and
-the record reads it as open until this section stops listing it.
-
 ## Failure paths
 
 | Condition                                             | What happens                                                                                       |
@@ -357,7 +352,7 @@ Under `packages/` in this repository; an installed package lives where Pi instal
 
 ### What crosses a trust boundary
 
-unanswered
+Extension hooks receive untrusted user prompts, tool inputs and session transcripts and pass JSON on stdin to the local `paw` binary; nested model calls (`meow-research`, `meow-prose-review`) send gathered repository material to the configured model provider; and git-source installs fetch release binaries from GitHub Releases over HTTPS with SHA-256 verification.
 
 ### How it fails
 

@@ -64,34 +64,34 @@ specifications, requirements and open defects.
 | [project/README.md](project/README.md)         | The record: which kinds accumulate, where each lives, and the `paw` commands that query it.                                          |
 | [CLAUDE.md](CLAUDE.md)                         | The constitution for working _in this repository_.                                                                                   |
 
-## The proposed plugins
+## Shipped units
 
 ```text
 packs   language   meow-rust  meow-go  meow-python  meow-typescript
-                   meow-csharp  meow-lua  meow-neovim  meow-godot
+                   meow-csharp  meow-lua  meow-godot
                    meow-starlark  meow-scheme  meow-markdown
-        runner     meow-mise  meow-task
-        tool       meow-git  meow-jj  meow-gh  meow-linear
-                   meow-qmd  meow-repomix  meow-worktrunk
+        runner     meow-mise  meow-gotask
+        tool       meow-git  meow-github
 
-practice           meow-research   meow-memory   meow-loop
+practice           meow-author  meow-checks  meow-code  meow-licence
+                   meow-loop  meow-prose  meow-prose-gate  meow-scm
+                   meow-unattended
 
-method             meow-flow    meow-design   meow-review   meow-scm
-                   meow-prose  meow-editing
+method             meow-flow
 
 kernel             meow-core
 ```
 
 Everything above the packs knows nothing about your stack. A language pack
-teaches the kernel five stages - `format`, `lint`, `check`, `test`, `build` -
-authors that tool's configuration, and adds the idioms a reviewer needs. A
-runner pack reads the tasks your project already declares. A tool pack teaches
-the harness an external command-line tool, and every one of those is optional.
+binds the five stages - `format`, `lint`, `check`, `test`, `build` - checks
+that tool's configuration, and adds the idioms a reviewer needs. A runner pack
+reads the tasks your project already declares. A tool pack teaches the harness
+an external command-line tool, and every one of those is optional.
 
-Which plugins exist, and how many, comes out of the design, and the design
-hasn't run. What's proposed here is the layering - a kernel, a method layer, a
-practice layer, and packs - so that you install the kernel and the few plugins
-you need instead of the whole catalogue.
+The twenty-five shipped units follow this layering - a kernel, a method layer,
+a practice layer, and packs - so you install `meow-core` and the few units you
+need instead of the whole catalogue. Each unit ships as both a Claude Code
+plugin under `plugins/` and a Pi package under `packages/`.
 
 ## Install
 

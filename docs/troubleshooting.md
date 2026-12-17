@@ -31,14 +31,14 @@ name the machine and the command that installs `meow-core`, to run in a
 terminal outside the session, because the same hook denies the command that
 would run it from inside.
 
-Each unit that runs a program ships a binary for macOS, Linux and Windows on
-arm64 and x86_64. If your machine is one of those six, the unit was installed
-from a copy without its binary, so reinstall it from the marketplace. Replace
-`<unit>` with the unit that printed the message:
+`meow-core` ships the shared `paw` binary for macOS, Linux and Windows on
+arm64 and x86_64. If your machine is one of those six, `meow-core` was either
+not installed or installed from a GitHub source copy without binaries, so
+reinstall `meow-core` from the marketplace:
 
 ```bash
 claude plugin marketplace update meowpaw
-claude plugin install <unit>@meowpaw
+claude plugin install meow-core@meowpaw
 ```
 
 If your machine is none of the six, the unit can't run its checks there, and
@@ -232,9 +232,11 @@ GitHub reported, such as a missing permission, and run it again.
 ## Replies don't follow the reply shape
 
 `meow-core` sets the shape of every reply: the command or path first, a
-failure as its cause, location and fix, and no preamble or recap. Claude Code
-discovers the unit's style without applying it, so select it yourself, and
-replies follow it from the next one:
+failure as its cause, location and fix, and no preamble or recap. Its
+`SessionStart` hook (`reply-shape`) injects the reply shape automatically on
+start, resume, clear and compaction, so replies follow it even without
+selecting the output style. If the hook is disabled or you want the output
+style active explicitly, select it yourself:
 
 ```text
 /output-style meow-core:meow

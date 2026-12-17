@@ -94,8 +94,9 @@ It works several branches at once with worktrunk, `wt`, using it only for
 operations whose result it then reads from git, such as
 `git worktree list --porcelain`.
 
-## What it costs you The
+## What it costs you
 
+The
 program is a native binary shipped inside the unit, so it needs nothing
 installed on the machine. On a machine the unit carries no binary for, the
 check reports the message as unchecked and exits 3.

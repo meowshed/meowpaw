@@ -15,7 +15,7 @@ Runs the method's chain inside the Pi session where a person starts it: /meow-lo
 pi install npm:@meowshed/meow-loop
 ```
 
-The paw executable ships with `@meowshed/meow-core` alone (REQ-4612): this
+The paw executable ships with `@meowshed/meow-core` alone: this
 package's launchers run their subcommands through it, so install the core
 package beside this one for the binary-backed checks. Without it, every
 check reports unrun and lets the command through.

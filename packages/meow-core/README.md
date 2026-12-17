@@ -33,9 +33,9 @@ never yields, and the block a subordinate agent is given carries it too.
 
 The unit declares its style as one that replaces the output style you
 selected for yourself, because a reply shape that a person can switch off is
-switched off in the report that most needs it. Pi discovers the
-style but doesn't yet apply it by itself, so select it once with
-`/output-style meow-core:meow`, and it stays selected across sessions.
+switched off in the report that most needs it. Its `SessionStart` hook delivers
+the reply shape automatically on start, resume, clear and compaction, and you
+can also select the output style directly with `/output-style meow-core:meow`.
 
 It keeps the platform's own software engineering instructions, so you lose none
 of them by enabling it.
@@ -46,8 +46,7 @@ of them by enabling it.
 pi install npm:@meowshed/meow-core
 ```
 
-The npm tarball carries the all-features paw executable for every platform
-(REQ-4612), so the install makes no request and needs no checkout. Every
+The npm tarball carries the all-features paw executable for every platform, so the install makes no request and needs no checkout. Every
 other meowpaw package's launcher falls back to this binary, so the core
 package is the one install every layer sits beside. A git-source install
 downloads the binary in its `postinstall` instead.

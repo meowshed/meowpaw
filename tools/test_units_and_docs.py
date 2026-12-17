@@ -137,7 +137,7 @@ class Bug1890DocsAndSpecs(unittest.TestCase):
             self.assertNotIn("(REQ-4126)", text, str(readme.relative_to(ROOT)))
         for unit in ("meow-code", "meow-prose"):
             text = (PACKAGES / unit / "README.md").read_text(encoding="utf-8")
-            self.assertNotIn("MEOWPAW_BINARY", text, unit)
+            self.assertNotIn("carries the binary", text, unit)
         self.assertNotIn("mise run eval", (PLUGINS / "meow-core" / "README.md").read_text(encoding="utf-8"))
 
     def test_vision_and_specs_clean(self):

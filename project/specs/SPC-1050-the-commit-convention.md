@@ -135,11 +135,11 @@ agreement.
 
 ### The program
 
-The program is the `scm` subcommand of the native tool SPC-1080 states,
-shipped as a binary inside the unit. Where the unit carries no binary for the
-machine, its launcher answers as the specification of the native tool states
-for a missing executable, so `check-message` reports the message as unchecked
-and `convention` reports the convention as unknown.
+The program is the `scm` subcommand of the shared `paw` binary `meow-core`
+ships (SPC-1080), invoked through `meow-scm`'s launcher. Where `meow-core`
+carries no binary for the machine, the launcher answers as the specification of
+the native tool states for a missing executable, so `check-message` reports the
+message as unchecked and `convention` reports the convention as unknown.
 
 ## Failure paths
 

@@ -145,7 +145,7 @@ Prose in `plugins/meow-core/output-styles/meow.md`; it holds no data.
 
 ### What crosses a trust boundary
 
-unanswered
+The `SessionStart` hook (`reply-shape`) injects the unit's bundled `output-styles/meow.md` text into the session's model context, and `write-root` writes only the local plugin root path into `CLAUDE_PLUGIN_DATA/meow-root`; no repository content or network data crosses this boundary.
 
 ### How it fails
 

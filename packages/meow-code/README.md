@@ -15,14 +15,7 @@ Holds how Pi changes code, writes a check and debugs a defect: the smallest corr
 pi install npm:@meowshed/meow-code
 ```
 
-The paw executable ships with `@meowshed/meow-core` alone (REQ-4612): this
-package's launchers run their subcommands through it, so install the core
-package beside this one for the binary-backed checks. Without it, every
-check reports unrun and lets the command through.
-
-```bash
-pi install npm:@meowshed/meow-core   # carries the binary the launchers run
-```
+This package ships only skills, so it needs no native binary.
 
 Installing from this repository's checkout is the development install: it
 loads the package in place and runs no lifecycle script.
@@ -66,7 +59,8 @@ wrong output, it loads the `meow-code:debug` skill, which has it:
 You don't invoke either skill yourself: Pi loads it from its
 description whenever it's about to change code.
 
-## What it costs you Each
+## What it costs you
 
+Each
 skill's body loads only when Pi changes code or debugs. The unit ships
 no program.

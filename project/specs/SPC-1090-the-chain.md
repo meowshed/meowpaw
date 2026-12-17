@@ -856,7 +856,7 @@ repository-local writes.
 These are required and not built. Each waits on the condition it names, and
 the record reads it as open until this section stops listing it.
 
-- The six source harnesses MUST be able to migrate onto the harness without losing behaviour they rely on, demonstrated and not asserted. (REQ-1666) It waits until: I would rebuild the machinery before the redesign if a review missed a regression in what a prompt produces — a shipped rule change whose behaviour a reader faulted and review had passed — because that is the failure the case set existed to catch.
+- The six source harnesses MUST be able to migrate onto the harness without losing behaviour they rely on, demonstrated and not asserted. (REQ-1666) It waits until: each of the six source repositories migrates onto the shipped units and runs its gate before and after.
 - A unit of work MUST mark any condition it adds to the repository's definition of done as an addition. (REQ-0305) It waits until: a decision addresses it, because no step file or check holds it.
 - A unit of work MUST NOT remove a condition from the repository's definition of done. (REQ-3534) It waits until: a decision addresses it, because no step file or check holds it.
 - A plan MUST mark a step that follows another only for convenience as not blocking. (REQ-1358) It waits until: a decision addresses it, because neither the design step nor the templates ask for the mark.
@@ -925,7 +925,7 @@ In the record, `project/` by default, from which `status` computes the chain's s
 
 ### What crosses a trust boundary
 
-unanswered
+Untrusted repository text (files, issues, pull requests and user prompts) enters model context through skills, hooks and the researcher subagent, while native `paw` commands read local files, git history and hook JSON on stdin and write only under the declared record root or the run state directory outside the repository.
 
 ### How it fails
 

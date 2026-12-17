@@ -15,14 +15,7 @@ Holds everything Pi writes for you to one writing standard: the answer first, a 
 pi install npm:@meowshed/meow-prose
 ```
 
-The paw executable ships with `@meowshed/meow-core` alone (REQ-4612): this
-package's launchers run their subcommands through it, so install the core
-package beside this one for the binary-backed checks. Without it, every
-check reports unrun and lets the command through.
-
-```bash
-pi install npm:@meowshed/meow-core   # carries the binary the launchers run
-```
+This package ships only skills and its extension, so it needs no native binary.
 
 Installing from this repository's checkout is the development install: it
 loads the package in place and runs no lifecycle script.
@@ -67,14 +60,6 @@ directory exists, the skill and the reviewer read your files and nothing of
 the shipped standard: the replacement is total, because two standards that
 disagree leave an author no way to tell which one applies. `meow-prose` only
 reads the directory and never writes to it.
-
-## Tools
-
-The `prose` agent holds three tools, each for one step of its procedure:
-
-- `Read`: the set-up step reads the standard, the patterns file for the text's language and the text.
-- `Grep`: the review steps find a pattern across the text's lines.
-- `Glob`: the set-up step finds the `.meowpaw/prose/` files that replace the standard.
 
 ## What it costs you
 

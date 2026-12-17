@@ -92,6 +92,8 @@ you ask for `prose` by name when you want yours.
 
 ## Tools
 
+<!-- host-specific: claude -->
+
 The `prose` agent holds three tools, each for one step of its procedure:
 
 - `Read`: the set-up step reads the standard, the patterns file for the text's language and the text.

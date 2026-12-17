@@ -266,7 +266,7 @@ unanswered
 
 ### What crosses a trust boundary
 
-unanswered
+Host platforms pass untrusted hook JSON (prompts, tool names, tool inputs, session IDs and transcript paths) on stdin to local hook launchers; no hook reaches the network except `meow-prose-gate check` invoking the bounded `claude -p` judge, and no hook persists prompt text, transcript text or tool input to disk.
 
 ### How it fails
 
