@@ -80,7 +80,11 @@ class RouteGuard(unittest.TestCase):
                 json.dumps({"type": "user", "message": {"role": "user", "content": "fix a typo"}}) + "\n",
                 encoding="utf-8",
             )
-            env = {**os.environ, "MEOWPAW_STATE_DIR": str(root / "state")}
+            env = {
+                **os.environ,
+                "MEOWPAW_STATE_DIR": str(root / "state"),
+                "CLAUDE_PLUGIN_DATA": str(root / "data"),
+            }
             env.pop("MEOW_LOOP_RUN", None)
             p = subprocess.run(
                 prompt_cmd,

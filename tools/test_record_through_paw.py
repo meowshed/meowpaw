@@ -6,8 +6,12 @@ step learns where a kind's files sit from `paw record` (REQ-5730, ADR-4970),
 and that the Claude Code and the Pi copies agree (REQ-5740)."""
 
 import re
+import sys
 import unittest
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_unit_copies  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 TREES = [ROOT / "plugins" / "meow-flow" / "skills", ROOT / "packages" / "meow-flow" / "skills"]
@@ -35,7 +39,7 @@ class RecordThroughPaw(unittest.TestCase):
         steps = [Path("method") / "steps" / name for name in
                  ("research.md", "requirements.md", "design.md", "spec.md", "implement.md")]
         for step in steps:
-            self.assertEqual((TREES[0] / step).read_text(encoding="utf-8"),
+            self.assertEqual(check_unit_copies.host_skill((TREES[0] / step).read_text(encoding="utf-8")),
                              (TREES[1] / step).read_text(encoding="utf-8"), str(step))
 
 
