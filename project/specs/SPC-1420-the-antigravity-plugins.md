@@ -78,20 +78,20 @@ Because Antigravity executes plugin hooks with process working directory set to 
 
 The eight hook-bearing units ship root `agy/<unit>/hooks.json` files mapping each Claude Code event and tool matcher:
 
-| Unit              | Antigravity event | Matcher                                                                                | Command                                                           |
-| ----------------- | ----------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `meow-core`       | `SessionStart`    | —                                                                                      | `./hooks/write-root`                                              |
-| `meow-checks`     | `PostToolUse`     | `run_command\|write_file\|edit_file\|replace_file_content\|multi_replace_file_content` | `./bin/meow-checks revision`                                      |
-| `meow-flow`       | `SessionStart`    | —                                                                                      | `./bin/paw status --waiting --agy-hook`                           |
-| `meow-flow`       | `PreInvocation`   | —                                                                                      | `./bin/paw route-prompt`                                          |
-| `meow-flow`       | `PreToolUse`      | `run_command\|write_file\|edit_file\|replace_file_content\|multi_replace_file_content` | `./bin/paw route-guard`                                           |
-| `meow-git`        | `PreToolUse`      | `run_command`                                                                          | `./bin/meow-git commit-guard`, `push-guard`, `irreversible-guard` |
-| `meow-github`     | `PreToolUse`      | `run_command`                                                                          | `./bin/meow-github governance-guard`, `irreversible-guard`        |
-| `meow-loop`       | `PreInvocation`   | —                                                                                      | `./bin/meow-loop prompt`                                          |
-| `meow-loop`       | `Stop`            | —                                                                                      | `./bin/meow-loop stop`                                            |
-| `meow-loop`       | `PreToolUse`      | `run_command\|write_file\|edit_file\|replace_file_content\|multi_replace_file_content` | `./bin/meow-loop guard`                                           |
-| `meow-prose-gate` | `PreToolUse`      | `run_command`                                                                          | `./bin/meow-prose-gate check`                                     |
-| `meow-unattended` | `PreToolUse`      | `ask_question`                                                                         | `./bin/meow-unattended guard`                                     |
+| Unit              | Antigravity event | Matcher                                                                                               | Command                                                           |
+| ----------------- | ----------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `meow-core`       | `SessionStart`    | —                                                                                                     | `./hooks/write-root`                                              |
+| `meow-checks`     | `PostToolUse`     | `run_command\|write_file\|write_to_file\|edit_file\|replace_file_content\|multi_replace_file_content` | `./bin/meow-checks revision`                                      |
+| `meow-flow`       | `SessionStart`    | —                                                                                                     | `./bin/paw status --waiting --agy-hook`                           |
+| `meow-flow`       | `PreInvocation`   | —                                                                                                     | `./bin/paw route-prompt`                                          |
+| `meow-flow`       | `PreToolUse`      | `run_command\|write_file\|write_to_file\|edit_file\|replace_file_content\|multi_replace_file_content` | `./bin/paw route-guard`                                           |
+| `meow-git`        | `PreToolUse`      | `run_command`                                                                                         | `./bin/meow-git commit-guard`, `push-guard`, `irreversible-guard` |
+| `meow-github`     | `PreToolUse`      | `run_command`                                                                                         | `./bin/meow-github governance-guard`, `irreversible-guard`        |
+| `meow-loop`       | `PreInvocation`   | —                                                                                                     | `./bin/meow-loop prompt`                                          |
+| `meow-loop`       | `Stop`            | —                                                                                                     | `./bin/meow-loop stop`                                            |
+| `meow-loop`       | `PreToolUse`      | `run_command\|write_file\|write_to_file\|edit_file\|replace_file_content\|multi_replace_file_content` | `./bin/meow-loop guard`                                           |
+| `meow-prose-gate` | `PreToolUse`      | `run_command`                                                                                         | `./bin/meow-prose-gate check`                                     |
+| `meow-unattended` | `PreToolUse`      | `ask_question`                                                                                        | `./bin/meow-unattended guard`                                     |
 
 ### Route guard on Antigravity transcripts
 

@@ -1648,21 +1648,55 @@ fn status_rule(event: &Value, target: &Path) -> bool {
     let agy_arg = |key: &str| event.pointer(&format!("/toolCall/args/{key}"));
     let before = std::fs::read_to_string(target).ok();
     let plain = |text: &str| text.replace("\r\n", "\n");
+    let apply_range = |text: &str,
+                       old: &str,
+                       new: &str,
+                       all: bool,
+                       start_line: Option<usize>,
+                       end_line: Option<usize>|
+     -> String {
+        if start_line.is_none() && end_line.is_none() {
+            return if all {
+                text.replace(old, new)
+            } else {
+                text.replacen(old, new, 1)
+            };
+        }
+        let lines: Vec<&str> = text.split_inclusive('\n').collect();
+        let lo = start_line.unwrap_or(1).saturating_sub(1).min(lines.len());
+        let hi = end_line.unwrap_or(lines.len()).min(lines.len());
+        if lo >= hi {
+            return text.to_string();
+        }
+        let prefix: String = lines[..lo].concat();
+        let slice: String = lines[lo..hi].concat();
+        let suffix: String = lines[hi..].concat();
+        let replaced = if all {
+            slice.replace(old, new)
+        } else {
+            slice.replacen(old, new, 1)
+        };
+        format!("{prefix}{replaced}{suffix}")
+    };
     let apply_one = |current: Option<&str>,
                      old: Option<&str>,
                      new: Option<&str>,
-                     all: bool|
+                     all: bool,
+                     start_line: Option<usize>,
+                     end_line: Option<usize>|
      -> Option<String> {
         match (current.map(plain), old.map(plain), new.map(plain)) {
             (None, Some(old), Some(new)) if old.is_empty() => Some(new),
-            (Some(text), Some(old), Some(new)) if all => Some(text.replace(&old, &new)),
-            (Some(text), Some(old), Some(new)) => Some(text.replacen(&old, &new, 1)),
+            (Some(text), Some(old), Some(new)) => {
+                Some(apply_range(&text, &old, &new, all, start_line, end_line))
+            }
             _ => None,
         }
     };
     let after = match tool {
-        "Write" | "write" | "write_file" => input("content")
+        "Write" | "write" | "write_file" | "write_to_file" => input("content")
             .or_else(|| agy_arg("Content"))
+            .or_else(|| agy_arg("CodeContent"))
             .and_then(Value::as_str)
             .map(str::to_string),
         "Edit" | "edit" | "edit_file" | "replace_file_content" => {
@@ -1693,7 +1727,17 @@ fn status_rule(event: &Value, target: &Path) -> bool {
                         .and_then(Value::as_bool)
                         == Some(true)
                         || tool == "edit_file";
-                    if let Some(next) = apply_one(cur.as_deref(), old, new, all) {
+                    let start_line = item
+                        .get("StartLine")
+                        .and_then(Value::as_u64)
+                        .and_then(|n| usize::try_from(n).ok());
+                    let end_line = item
+                        .get("EndLine")
+                        .and_then(Value::as_u64)
+                        .and_then(|n| usize::try_from(n).ok());
+                    if let Some(next) =
+                        apply_one(cur.as_deref(), old, new, all, start_line, end_line)
+                    {
                         cur = Some(next);
                     } else {
                         ok = false;
@@ -1724,7 +1768,13 @@ fn status_rule(event: &Value, target: &Path) -> bool {
                     .and_then(Value::as_bool)
                     == Some(true)
                     || tool == "edit_file";
-                apply_one(before.as_deref(), old, new, all)
+                let start_line = agy_arg("StartLine")
+                    .and_then(Value::as_u64)
+                    .and_then(|n| usize::try_from(n).ok());
+                let end_line = agy_arg("EndLine")
+                    .and_then(Value::as_u64)
+                    .and_then(|n| usize::try_from(n).ok());
+                apply_one(before.as_deref(), old, new, all, start_line, end_line)
             }
         }
         "NotebookEdit" | "notebook_edit" => input("new_source")
@@ -1733,6 +1783,7 @@ fn status_rule(event: &Value, target: &Path) -> bool {
         "multi_replace_file_content" => before.as_deref().and_then(|text| {
             let mut cur = plain(text);
             let chunks = agy_arg("ReplacementChunks").and_then(Value::as_array)?;
+            let mut parsed = Vec::with_capacity(chunks.len());
             for chunk in chunks {
                 let old = chunk.get("TargetContent").and_then(Value::as_str)?;
                 let new = chunk.get("ReplacementContent").and_then(Value::as_str)?;
@@ -1741,11 +1792,26 @@ fn status_rule(event: &Value, target: &Path) -> bool {
                     .or_else(|| chunk.get("ReplaceAll"))
                     .and_then(Value::as_bool)
                     == Some(true);
-                cur = if all {
-                    cur.replace(&plain(old), &plain(new))
-                } else {
-                    cur.replacen(&plain(old), &plain(new), 1)
-                };
+                let start_line = chunk
+                    .get("StartLine")
+                    .and_then(Value::as_u64)
+                    .and_then(|n| usize::try_from(n).ok());
+                let end_line = chunk
+                    .get("EndLine")
+                    .and_then(Value::as_u64)
+                    .and_then(|n| usize::try_from(n).ok());
+                parsed.push((start_line, end_line, old, new, all));
+            }
+            // Apply ranged chunks from bottom to top so line-count changes do
+            // not shift the StartLine/EndLine of earlier chunks.
+            parsed.sort_by(|a, b| match (a.0, b.0) {
+                (Some(sa), Some(sb)) => sb.cmp(&sa),
+                (Some(_), None) => std::cmp::Ordering::Less,
+                (None, Some(_)) => std::cmp::Ordering::Greater,
+                (None, None) => std::cmp::Ordering::Equal,
+            });
+            for (start_line, end_line, old, new, all) in parsed {
+                cur = apply_range(&cur, &plain(old), &plain(new), all, start_line, end_line);
             }
             Some(cur)
         }),
@@ -2088,14 +2154,7 @@ fn bounds(words: &[&str]) -> Result<Bounds, Vec<String>> {
 fn prompt() -> u8 {
     let event = read_event();
     let agy = crate::hook::is_agy(&event);
-    if agy
-        && (crate::hook::stop_active(&event)
-            || event
-                .get("invocationNum")
-                .and_then(Value::as_u64)
-                .unwrap_or(0)
-                > 0)
-    {
+    if agy && crate::hook::stop_active(&event) {
         crate::hook::empty_ok_for(&event);
         return FINISHED;
     }
@@ -2122,19 +2181,34 @@ fn prompt() -> u8 {
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
-        let saved_steps = std::fs::read_to_string(dir.join("run.toml"))
+        let current_steps = crate::hook::initial_num_steps(&event);
+        let turn_file = dir.join(".agy-turn");
+        let turn_marker = std::fs::read_to_string(&turn_file)
             .ok()
-            .and_then(|t| t.parse::<toml::Table>().ok())
-            .and_then(|tbl| {
-                tbl.get("initial_num_steps")
-                    .and_then(toml::Value::as_integer)
-                    .and_then(|n| u64::try_from(n).ok())
-            });
-        let same_start_turn =
-            saved_steps.is_some() && saved_steps == crate::hook::initial_num_steps(&event);
+            .map(|s| s.trim().to_string());
         let is_frozen_continuation =
             !id.is_empty() && text.starts_with(&format!("meow-loop run {id}:"));
-        if same_start_turn || is_frozen_continuation {
+        if turn_marker.as_deref() == Some("continuing") && (is_start || is_frozen_continuation) {
+            let next = current_steps.map_or_else(String::new, |n| format!("{n}\n"));
+            let _ = write_atomic(&turn_file, next.as_bytes());
+            crate::hook::empty_ok_for(&event);
+            return FINISHED;
+        }
+        let saved_steps = turn_marker
+            .as_deref()
+            .and_then(|s| s.parse::<u64>().ok())
+            .or_else(|| {
+                std::fs::read_to_string(dir.join("run.toml"))
+                    .ok()
+                    .and_then(|t| t.parse::<toml::Table>().ok())
+                    .and_then(|tbl| {
+                        tbl.get("initial_num_steps")
+                            .and_then(toml::Value::as_integer)
+                            .and_then(|n| u64::try_from(n).ok())
+                    })
+            });
+        let same_turn = saved_steps.is_some() && saved_steps == current_steps;
+        if same_turn || is_frozen_continuation {
             crate::hook::empty_ok_for(&event);
             return FINISHED;
         }
@@ -2582,6 +2656,9 @@ fn stop() -> u8 {
             );
         }
         None => {
+            if crate::hook::is_agy(&event) {
+                let _ = write_atomic(&dir.join(".agy-turn"), b"continuing\n");
+            }
             crate::hook::stop_block_for(&event, &frozen_prompt(&id, &progress));
         }
     }

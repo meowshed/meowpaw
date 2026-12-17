@@ -623,6 +623,12 @@ fn agy_loop_protects_agents_dir_edits_array_and_continuation() {
     )
     .unwrap();
     std::fs::create_dir_all(repo.path().join("project/adrs")).unwrap();
+    std::fs::create_dir_all(repo.path().join("project/requirements")).unwrap();
+    std::fs::write(
+        repo.path().join("project/requirements/core.md"),
+        "---\nartifact: requirements\ntopic: core\nrevised: 2026-12-17\n---\n\n# Core\n\n## REQ-0001\n\n- class: functional\n- status: approved\n- revised: 2026-12-17\n- verification: behavioural\n\nThe tool MUST work.\n\nReason.\n",
+    )
+    .unwrap();
     let adr = repo.path().join("project/adrs/ADR-0001-test.md");
     std::fs::write(
         &adr,
@@ -755,5 +761,108 @@ fn agy_loop_protects_agents_dir_edits_array_and_continuation() {
     assert_eq!(
         parsed["decision"], "deny",
         "expected status_rule denial, got {parsed}"
+    );
+
+    // 6. write_to_file with TargetFile + CodeContent promoting draft ADR is denied.
+    let write_to = json!({
+        "hookEventName": "PreToolUse",
+        "conversationId": "agy-loop-full",
+        "cwd": repo.path().to_str().unwrap(),
+        "toolCall": {
+            "id": "call_a3",
+            "name": "write_to_file",
+            "args": {
+                "TargetFile": adr.to_str().unwrap(),
+                "CodeContent": "---\nid: ADR-0001\nartifact: adr\nstatus: approved\nrevised: 2026-12-17\naddresses: []\nsupersedes: []\n---\n\n# 0001. Test\n"
+            }
+        }
+    });
+    let (code, stdout, _) = run_with_layout(&["loop", "guard"], &write_to);
+    assert_eq!(code, 0);
+    let parsed: Value = serde_json::from_str(stdout.trim()).unwrap();
+    assert_eq!(
+        parsed["decision"], "deny",
+        "expected write_to_file denial, got {parsed}"
+    );
+
+    // 7. replace_file_content with StartLine/EndLine targeting line 4 (`status: draft`) when `draft`
+    //    also appears earlier in the file must NOT fail open by replacing the earlier occurrence.
+    std::fs::write(
+        &adr,
+        "---\n# draft note\nid: ADR-0001\nartifact: adr\nstatus: draft\nrevised: 2026-12-17\naddresses: []\nsupersedes: []\n---\n\n# 0001. Test\n",
+    )
+    .unwrap();
+    let ranged = json!({
+        "hookEventName": "PreToolUse",
+        "conversationId": "agy-loop-full",
+        "cwd": repo.path().to_str().unwrap(),
+        "toolCall": {
+            "id": "call_a4",
+            "name": "replace_file_content",
+            "args": {
+                "TargetFile": adr.to_str().unwrap(),
+                "StartLine": 5,
+                "EndLine": 5,
+                "TargetContent": "draft",
+                "ReplacementContent": "approved",
+                "AllowMultiple": false
+            }
+        }
+    });
+    let (code, stdout, _) = run_with_layout(&["loop", "guard"], &ranged);
+    assert_eq!(code, 0);
+    let parsed: Value = serde_json::from_str(stdout.trim()).unwrap();
+    assert_eq!(
+        parsed["decision"], "deny",
+        "expected ranged replace_file_content denial, got {parsed}"
+    );
+
+    // 8. Stop emits continue and writes .agy-turn sidecar; next PreInvocation with unchanged
+    //    lastUserInput and increased initialNumSteps stays active; a fresh non-start human turn
+    //    even with invocationNum > 0 cancels the active run.
+    let stop_ev = json!({
+        "hookEventName": "Stop",
+        "conversationId": "agy-loop-full",
+        "cwd": repo.path().to_str().unwrap()
+    });
+    let (code, stdout, _) = run_with_layout(&["loop", "stop"], &stop_ev);
+    assert_eq!(code, 0);
+    assert_eq!(
+        serde_json::from_str::<Value>(stdout.trim()).unwrap()["decision"],
+        "continue"
+    );
+
+    let cont_unchanged = json!({
+        "hookEventName": "PreInvocation",
+        "conversationId": "agy-loop-full",
+        "initialNumSteps": 10,
+        "invocationNum": 4,
+        "lastUserInput": "/meow-loop:run --iterations 2 --hours 1",
+        "cwd": repo.path().to_str().unwrap()
+    });
+    let (code, stdout, _) = run_with_layout(&["loop", "prompt"], &cont_unchanged);
+    assert_eq!(code, 0);
+    assert_eq!(
+        serde_json::from_str::<Value>(stdout.trim()).unwrap(),
+        json!({})
+    );
+
+    let cancel_ev = json!({
+        "hookEventName": "PreInvocation",
+        "conversationId": "agy-loop-full",
+        "initialNumSteps": 14,
+        "invocationNum": 5,
+        "lastUserInput": "stop working on this",
+        "cwd": repo.path().to_str().unwrap()
+    });
+    let (code, stdout, _) = run_with_layout(&["loop", "prompt"], &cancel_ev);
+    assert_eq!(code, 0);
+    let cancelled: Value = serde_json::from_str(stdout.trim()).unwrap();
+    let msg = cancelled["injectSteps"][0]["systemMessage"]["systemMessage"]
+        .as_str()
+        .unwrap_or("");
+    assert!(
+        msg.contains("cancelled"),
+        "expected human turn with invocationNum>0 to cancel run, got {cancelled}"
     );
 }

@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parent.parent
 REPLY_SHAPE_FROM = "block, from\n  `${CLAUDE_PLUGIN_ROOT}/output-styles/meow.md`, as it stands"
 REPLY_SHAPE_TO = "block, as it stands"
 
-MUTATING_MATCHER = "run_command|write_file|edit_file|replace_file_content|multi_replace_file_content"
+MUTATING_MATCHER = "run_command|write_file|write_to_file|edit_file|replace_file_content|multi_replace_file_content"
 
 SKILL_HOST = [
     ("\nuser-invocable: false\n", "\n"),
