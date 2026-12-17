@@ -1,7 +1,8 @@
 ---
 id: BUG-1850
 artifact: bug
-status: approved
+status: done
+pr: 1194
 revised: 2026-12-16
 severity: major
 found: 2026-12-16
@@ -63,7 +64,7 @@ Enters at `implement`: every defect violates existing requirements in force (`RE
 
 ## Closed by
 
-Not yet closed.
+Pull request #1194. Guarded by the regression tests in `tools/test_launcher_cache.py` (version caching, non-version output, `meow-root` and checkout cache invalidation, legacy 3-line cache upgrade, caller `root` isolation), `tools/test_generate_launchers.py` (executable mode checks, strict CLI flags, Pi `MEOWPAW_BINARY` ordering and sibling fallback, `MEOW_LAYOUT` preservation, fallback arms, `REASON_PI`, `meow-checks` JSON escaping, and stubbed `crates/meow/build-units` execution), and `plugins/meow-core/tests/test_root_hook.py`.
 
 ## Plan
 
