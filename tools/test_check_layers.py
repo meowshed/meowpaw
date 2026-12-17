@@ -210,6 +210,17 @@ class Layers(unittest.TestCase):
                               env={"CHECK_LAYERS_REPOSITORY": str(empty), "CLAUDE_PLUGIN_DATA": str(empty / "d" / "u")})
         self.assertEqual(done.returncode, 3, done.stdout + done.stderr)
 
+    def test_commits_leaves_no_temporary_directory_behind(self):
+        """BUG-1860, REQ-2712: `commits` cleans up its temporary data directory on return."""
+        repository = self.repo()
+        repository.git("checkout", "-q", "-b", "feat/x")
+        repository.commit("feat: clean up temp dir\n\nSigned-off-by: Person <person@example.org>\n")
+        scratch = Path(repository.tmp.name) / "tmpdir"
+        scratch.mkdir()
+        done = repository.run("--base", "main", "commits", env={"TMPDIR": str(scratch)})
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(list(scratch.iterdir()), [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -9,6 +9,9 @@ falls through, or a `-` prefix that ignores the exit status. The check reads `mi
 """
 
 import re
+import shutil
+import subprocess
+import tempfile
 import tomllib
 import unittest
 from pathlib import Path
@@ -56,6 +59,44 @@ class GateTasks(unittest.TestCase):
                 if reasons:
                     found[name] = reasons
         self.assertEqual(found, {}, "a gate task skips silently where its tool is missing")
+
+    def test_all_tool_test_suites_are_discovered(self):
+        """BUG-1860, REQ-1754: `test-tools` discovers every `tools/test_*.py` suite rather than listing a subset."""
+        run = gate_tasks()["test-tools"]["run"]
+        self.assertIn("unittest discover -s tools", run)
+
+    def test_prompts_reuses_the_built_binary(self):
+        """BUG-1860, REQ-4500: `prompts` depends on `build` and runs `meow-author check` instead of compiling again."""
+        prompts = gate_tasks()["prompts"]
+        self.assertIn("build", prompts.get("depends", []))
+        self.assertEqual(prompts["run"], "plugins/meow-author/bin/meow-author check")
+
+    def test_no_tool_in_mise_toml_floats_at_latest(self):
+        """BUG-1860, REQ-1426: every tool declared in `mise.toml` is pinned to a version, never `latest`."""
+        tools = tomllib.loads((ROOT / "mise.toml").read_text(encoding="utf-8"))["tools"]
+        floating = [name for name, spec in tools.items() if spec == "latest" or (isinstance(spec, dict) and spec.get("version") == "latest")]
+        self.assertEqual(floating, [], f"tools floating at latest: {floating}")
+
+    def test_pi_check_task_is_wired_into_all_and_catches_syntax_errors(self):
+        """BUG-1860, REQ-1754, REQ-1492: `pi-check` is in `all.depends` and `tools/check_pi_scripts.mjs` fails on invalid JS/TS."""
+        mise = tomllib.loads((ROOT / "mise.toml").read_text(encoding="utf-8"))["tasks"]
+        self.assertIn("pi-check", mise)
+        self.assertIn("pi-check", mise["all"]["depends"])
+        script = ROOT / "tools" / "check_pi_scripts.mjs"
+        self.assertTrue(script.is_file(), "tools/check_pi_scripts.mjs is missing")
+        if shutil.which("node"):
+            with tempfile.TemporaryDirectory() as tmp:
+                bad = Path(tmp) / "packages" / "meow-bad" / "extensions" / "bad.ts"
+                bad.parent.mkdir(parents=True)
+                bad.write_text("export function broken( { return 1;\n", encoding="utf-8")
+                done = subprocess.run(["node", "--no-warnings", str(script), tmp], capture_output=True, text=True)
+                self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+
+    def test_gitignore_ignores_local_claude_settings_and_worktrees(self):
+        """BUG-1860, REQ-1488: local Claude settings and worktrees are ignored so machine state never enters git."""
+        lines = {line.strip() for line in (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()}
+        self.assertIn(".claude/settings.local.json", lines)
+        self.assertIn(".claude/worktrees/", lines)
 
 
 if __name__ == "__main__":

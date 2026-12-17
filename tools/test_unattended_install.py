@@ -78,11 +78,23 @@ class WithoutThePlatform(unittest.TestCase):
 
 class Wiring(unittest.TestCase):
     def test_the_test_stage_runs_both_tests(self):
-        """TSK-4600 (REQ-1486, REQ-1492): `mise.toml`'s `test-tools` names the install test and the agent-neutral test."""
+        """TSK-4600 (REQ-1486, REQ-1492, BUG-1860): `mise.toml`'s `test-tools` discovers both the install test and the agent-neutral test."""
         with open(ROOT / "mise.toml", "rb") as handle:
             run = tomllib.load(handle)["tasks"]["test-tools"]["run"]
-        for name in ("tools/test_unattended_install.py", "tools/test_agent_neutral.py"):
-            self.assertIn(name, run)
+        self.assertIn("unittest discover -s tools", run)
+        suite = unittest.defaultTestLoader.discover(str(ROOT / "tools"))
+        discovered = set()
+
+        def collect(item):
+            if isinstance(item, unittest.TestSuite):
+                for child in item:
+                    collect(child)
+            else:
+                discovered.add(type(item).__module__)
+
+        collect(suite)
+        for name in ("test_unattended_install", "test_agent_neutral"):
+            self.assertIn(name, discovered)
 
 
 if __name__ == "__main__":
