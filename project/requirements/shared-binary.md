@@ -94,3 +94,49 @@ data directory on each guarded call.
 Where a launcher can't resolve a binary for an install whose marketplace source ships none, its diagnostic MUST name that cause and the address of the marketplace that does.
 
 Otherwise the diagnostic's one remedy is a reinstall that already ran, and the person it stops can't tell from the message why the remedy did nothing.
+
+## REQ-5202
+
+- class: non-functional
+- status: approved
+- revised: 2026-12-17
+- verification: static
+- elaborates: RES-0375
+
+Every Cargo feature of the native tool crate MUST compile independently while
+sharing single implementations for run-state path resolution, hook JSON
+envelopes, shell command splitting and stage declaration parsing.
+
+Independent feature compilation prevents hidden cross-feature coupling, and
+single shared modules prevent hook, state and shell bugs from recurring across
+units.
+
+## REQ-5204
+
+- class: functional
+- status: approved
+- revised: 2026-12-17
+- verification: behavioural
+- elaborates: RES-0375
+
+Invoking the native `paw` binary with `--help`, `-h`, `--version` or `-V` MUST
+print its carried subcommands or package version to standard output and exit 0.
+
+Users and scripts inspecting the shared binary directly expect standard help
+and version flags to succeed rather than returning a usage error.
+
+## REQ-5206
+
+- class: non-functional
+- status: approved
+- revised: 2026-12-17
+- verification: static
+- elaborates: RES-0375
+
+The record implementation in the native tool crate MUST be organised into
+cohesive submodules under `crates/meow/src/record/` with every filesystem write
+call tracked in the crate's write audit table.
+
+Keeping layout loading, document parsing, checks, run boundaries, queries and
+mutations in focused modules keeps each responsibility readable and preserves
+exact write-boundary auditing.

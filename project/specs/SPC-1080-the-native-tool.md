@@ -2,7 +2,7 @@
 id: SPC-1080
 artifact: spec
 status: live
-revised: 2026-12-06
+revised: 2026-12-17
 states:
   [
     REQ-0010,
@@ -160,6 +160,9 @@ states:
     REQ-4700,
     REQ-4702,
     REQ-4704,
+    REQ-5202,
+    REQ-5204,
+    REQ-5206,
     REQ-5532,
   ]
 ---
@@ -211,8 +214,17 @@ the one build, with every feature, for every platform the harness supports
 `dependencies` in its plugin manifest and no other unit (REQ-4502). The
 executable is named `paw` on every target, `paw.exe` on Windows, in every
 build, archive and installer, because every launcher on both hosts looks for
-that name (REQ-4610). The profile reading, the report shapes and the exit
-codes the units share are one module every feature uses.
+that name (REQ-4610). The profile reading, run-state path resolution (`state.rs`), hook JSON envelopes
+(`hook.rs`), shell command splitting (`shell.rs`), report shapes and exit codes
+the units share live in dedicated shared modules, and every Cargo feature
+compiles independently (REQ-5202). Invoking `paw` directly with `--help`, `-h`,
+`--version` or `-V` prints its carried subcommands or package version to
+standard output and exits 0, while unknown subcommands print usage to standard
+error and exit 2 (REQ-5204). The record implementation is divided into cohesive
+submodules under `crates/meow/src/record/` (`mod`, `layout`, `model`, `check`,
+`run`, `query`, `mutate`, `declaration`, `dash`, `reset`, `route`, `upgrade`)
+with every filesystem write call tracked in `crates/meow/tests/writes.rs`
+(REQ-5206).
 
 `paw dash`, the method's views that SPC-1400 states, sits behind a `dash`
 feature that needs `record` and brings ratatui and notify, and on Unix

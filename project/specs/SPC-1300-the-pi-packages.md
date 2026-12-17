@@ -2,7 +2,7 @@
 id: SPC-1300
 artifact: spec
 status: live
-revised: 2026-12-06
+revised: 2026-12-17
 states:
   [
     REQ-4100,
@@ -20,6 +20,7 @@ states:
     REQ-4614,
     REQ-4616,
     REQ-4618,
+    REQ-4630,
   ]
 ---
 
@@ -43,6 +44,7 @@ no requirement asks for them.
 | ------------------------------------- | ------------------------------------------------------------------------------ |
 | `packages/<unit>/`                    | The unit's Pi package, published to npm as `@meowshed/<unit>`                  |
 | `packages/<unit>/package.json`        | The manifest: name, version, the `pi` key and the host packages as peers       |
+| `tools/sync_packages.py`              | Synchronises derived Pi package assets from `plugins/` and checks for drift    |
 | `packages/<unit>/extensions/`         | The extension Pi loads: handlers, commands and tools, or only the launcher     |
 | `packages/<unit>/bin/`                | The unit's launcher, a committed shell script                                  |
 | `packages/<unit>/skills/`             | The unit's skills, adapted from `plugins/<unit>/skills/`                       |
@@ -285,6 +287,17 @@ reads as an interrupted run. The runner decides every ending from the record,
 so the bounds stay outside the model. The extension's `tool_call` and
 `user_bash` handlers run the runner's `guard` subcommand on Bash, Edit and
 Write.
+
+### Synchronising derived package assets
+
+`tools/sync_packages.py` derives every shared Pi package copy from `plugins/`
+on `--write` and verifies zero drift on `--check` in the repository gate
+(REQ-4630): `skills/` (applying the host skill transformation and skipping
+skills replaced by `registerCommand`), `templates/`, `fragments/`,
+`lib/layout.toml`, `prompts/reply-shape.md`, `lib/models.mjs`, and the
+`version` and `description` fields of each `package.json`. Hand-written Pi
+adapters (`extensions/*.ts`, `install-meow.mjs`, host-specific `README.md`
+sections and Pi-specific `package.json` keys) are preserved untouched.
 
 ### Publishing
 
