@@ -229,6 +229,12 @@ fn invalid_tests_links_fail_check() {
             "[tests/suite.txt#case_alpha#extra]",
             "invalid test name",
         ),
+        (
+            "curdir-interior",
+            "behavioural",
+            "[tests/./suite.txt]",
+            "relative",
+        ),
         ("curdir-dot", "behavioural", "[.]", "relative"),
         ("curdir-dot-slash", "behavioural", "[./]", "relative"),
         (
@@ -469,8 +475,8 @@ The tool MUST preserve approved obligations.
         "changing revised alone must fail frozen;\nstdout:\n{stdout}"
     );
 
-    // 5. Tampering with statement or another field alongside tests MUST fail frozen.
-    let tampered = updated.replace(
+    // 5. Tampering with statement or another field alongside a tests edit MUST fail frozen.
+    let tampered = updated.replace("case_beta", "case_alpha").replace(
         "The tool MUST preserve approved obligations.",
         "The tool MUST change approved obligations.",
     );
@@ -478,11 +484,13 @@ The tool MUST preserve approved obligations.
     let (code, stdout, _) = paw(tmp.path(), &["check", "frozen", "--base", "HEAD"]);
     assert_eq!(
         code, 1,
-        "tampering with statement must still fail frozen;\nstdout:\n{stdout}"
+        "tampering with statement alongside tests must still fail frozen;\nstdout:\n{stdout}"
     );
     assert!(stdout.contains("REQ-0001"), "{stdout}");
 
-    let tampered_field = updated.replace("- verification: behavioural", "- verification: static");
+    let tampered_field = updated
+        .replace("case_beta", "case_alpha")
+        .replace("- verification: behavioural", "- verification: static");
     std::fs::write(
         tmp.path().join("project/requirements/core.md"),
         tampered_field,

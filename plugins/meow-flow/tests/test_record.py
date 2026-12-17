@@ -3262,6 +3262,12 @@ class RequirementTestsLinks(unittest.TestCase):
         self.assertEqual(shown.returncode, 0, shown.stdout)
         self.assertIn("Tests\n  tests/suite.txt#case_alpha\n", shown.stdout)
 
+        repository.edit("adrs/ADR-0001-a-choice.md", "status: approved", "status: done")
+        repository.edit("bugs/BUG-0001-a-defect.md", "status: approved", "status: done")
+        status = repository.run("status")
+        self.assertEqual(status.returncode, 0, status.stdout + status.stderr)
+        self.assertIn("tests linked: 1 of 1 closed requirements (0 without linked tests)", status.stdout)
+
         # A missing test name fails `paw check rules`.
         repository.edit(
             "requirements/REQ-0001-an-obligation.md",

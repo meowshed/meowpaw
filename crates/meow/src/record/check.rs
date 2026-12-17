@@ -2242,6 +2242,7 @@ pub(super) fn rules(record: &Record) -> Vec<Finding> {
                             || raw_path.contains('\\')
                             || has_drive
                             || raw_path.starts_with('/')
+                            || raw_path.split('/').any(|s| s == ".")
                             || rel.is_absolute()
                             || !has_normal
                             || rel.components().any(|c| {

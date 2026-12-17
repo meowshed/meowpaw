@@ -166,7 +166,11 @@ pub(super) fn outline(text: &str) -> Vec<(&str, bool, bool, Option<&str>)> {
 /// Whether a front matter line continues the field above it: indented, or an
 /// item of a block list.
 pub(super) fn continues(line: &str) -> bool {
-    line.starts_with(' ') || line.starts_with('\t') || line == "-" || line.starts_with("- ")
+    line.starts_with(' ')
+        || line.starts_with('\t')
+        || line == "-"
+        || line.starts_with("- ")
+        || line.starts_with("-\t")
 }
 
 /// The retired section a heading names: the name itself, or the name
@@ -314,6 +318,7 @@ pub(super) fn parse_front_matter(text: &str) -> Option<Vec<Field>> {
         let continued = line.starts_with(' ')
             || line.starts_with('\t')
             || line.starts_with("- ")
+            || line.starts_with("-\t")
             || line.trim() == "-";
         match (continued, line.split_once(':')) {
             (false, Some((key, value))) => fields.push(Field {
@@ -1120,14 +1125,14 @@ pub(super) fn parse_test_entries(raw: &str) -> Result<Vec<String>, String> {
     if lines.is_empty() {
         return Ok(Vec::new());
     }
-    if lines[0] == "-" || lines[0].starts_with("- ") {
+    if lines[0] == "-" || lines[0].starts_with("- ") || lines[0].starts_with("-\t") {
         let mut out = Vec::with_capacity(lines.len());
         for line in lines {
             let Some(rest) = line.strip_prefix('-').and_then(|r| {
                 if r.is_empty() {
                     Some("")
                 } else {
-                    r.strip_prefix(' ')
+                    r.strip_prefix([' ', '\t'])
                 }
             }) else {
                 return Err(
