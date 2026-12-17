@@ -166,7 +166,11 @@ pub(super) fn outline(text: &str) -> Vec<(&str, bool, bool, Option<&str>)> {
 /// Whether a front matter line continues the field above it: indented, or an
 /// item of a block list.
 pub(super) fn continues(line: &str) -> bool {
-    line.starts_with(' ') || line.starts_with('\t') || line == "-" || line.starts_with("- ")
+    line.starts_with(' ')
+        || line.starts_with('\t')
+        || line == "-"
+        || line.starts_with("- ")
+        || line.starts_with("-\t")
 }
 
 /// The retired section a heading names: the name itself, or the name
@@ -314,6 +318,7 @@ pub(super) fn parse_front_matter(text: &str) -> Option<Vec<Field>> {
         let continued = line.starts_with(' ')
             || line.starts_with('\t')
             || line.starts_with("- ")
+            || line.starts_with("-\t")
             || line.trim() == "-";
         match (continued, line.split_once(':')) {
             (false, Some((key, value))) => fields.push(Field {
@@ -326,7 +331,8 @@ pub(super) fn parse_front_matter(text: &str) -> Option<Vec<Field>> {
                     let trimmed = line.trim();
                     if !trimmed.is_empty() {
                         if !last.value.is_empty() {
-                            last.value.push(' ');
+                            last.value
+                                .push(if last.key == "tests" { '\n' } else { ' ' });
                         }
                         last.value.push_str(trimmed);
                     }
@@ -708,19 +714,40 @@ pub(super) fn parts_of(text: &str, artifact: &str) -> Vec<(String, String)> {
                 rest.next();
                 // Indented continuation lines (e.g. Prettier wrapping a long
                 // `- imposed:` line) belong to the preceding field value.
-                while let Some(next) = rest.peek() {
-                    if (next.starts_with("  ") || next.starts_with('\t')) && !next.trim().is_empty()
-                    {
-                        if !val.is_empty() {
-                            val.push(' ');
-                        }
-                        val.push_str(next.trim());
-                        rest.next();
+                // `tests` preserves line boundaries so per-line YAML comments
+                // and block-list items parse without merging into one line.
+                if key == "tests" {
+                    if val.is_empty() {
+                        fields.push_str(&format!("{key}:\n"));
                     } else {
-                        break;
+                        fields.push_str(&format!("{key}: {val}\n"));
                     }
+                    while let Some(next) = rest.peek() {
+                        if (next.starts_with("  ") || next.starts_with('\t'))
+                            && !next.trim().is_empty()
+                        {
+                            fields.push_str(&format!("  {}\n", next.trim()));
+                            rest.next();
+                        } else {
+                            break;
+                        }
+                    }
+                } else {
+                    while let Some(next) = rest.peek() {
+                        if (next.starts_with("  ") || next.starts_with('\t'))
+                            && !next.trim().is_empty()
+                        {
+                            if !val.is_empty() {
+                                val.push(' ');
+                            }
+                            val.push_str(next.trim());
+                            rest.next();
+                        } else {
+                            break;
+                        }
+                    }
+                    fields.push_str(&format!("{key}: {val}\n"));
                 }
-                fields.push_str(&format!("{key}: {val}\n"));
             }
             let body: Vec<&str> = rest.copied().collect();
             let text = format!("{fields}---\n\n# {id}\n\n{}\n", trimmed(&body));
@@ -991,6 +1018,237 @@ pub(super) fn today() -> String {
 pub(super) fn bare(value: &str) -> &str {
     let value = value.split(" #").next().unwrap_or(value).trim();
     value.trim_matches('"').trim_matches('\'')
+}
+
+/// Strips a YAML inline comment (`#...` at line start or after whitespace,
+/// outside quotes) from one line of a `tests` field, rejecting unterminated
+/// quotes while leaving `#<test-name>` suffixes and mid-token apostrophes alone.
+fn strip_yaml_comment_line(line: &str) -> Result<&str, String> {
+    let mut quote: Option<char> = None;
+    let mut prev_ws = true;
+    let mut at_token_start = true;
+    let mut chars = line.char_indices().peekable();
+    while let Some((idx, ch)) = chars.next() {
+        match quote {
+            Some(q) => {
+                if (q == '"' && ch == '\\')
+                    || (q == '\'' && ch == '\'' && chars.peek().is_some_and(|(_, c)| *c == '\''))
+                {
+                    chars.next();
+                } else if ch == q {
+                    quote = None;
+                    prev_ws = false;
+                    at_token_start = false;
+                }
+            }
+            None => {
+                if (ch == '"' || ch == '\'') && at_token_start {
+                    quote = Some(ch);
+                    prev_ws = false;
+                    at_token_start = false;
+                } else if ch == '#' && prev_ws {
+                    return Ok(&line[..idx]);
+                } else {
+                    prev_ws = ch.is_whitespace();
+                    at_token_start = ch.is_whitespace() || ch == '[' || ch == ',';
+                }
+            }
+        }
+    }
+    if quote.is_some() {
+        return Err("malformed tests list: unterminated quote".to_string());
+    }
+    Ok(line)
+}
+
+/// Parses one quoted or unquoted scalar entry of a `tests` field.
+fn parse_test_scalar(s: &str) -> Result<String, String> {
+    let t = s.trim();
+    if t.is_empty() {
+        return Err("tests list contains an empty entry".to_string());
+    }
+    if t.starts_with('"') || t.starts_with('\'') {
+        let mut chars = t.char_indices().peekable();
+        let (_, q) = chars.next().unwrap();
+        let mut out = String::new();
+        let mut closed = None;
+        while let Some((idx, ch)) = chars.next() {
+            if q == '"' && ch == '\\' {
+                if let Some((_, esc)) = chars.next() {
+                    out.push(esc);
+                } else {
+                    return Err("malformed tests list: unterminated quote".to_string());
+                }
+            } else if q == '\'' && ch == '\'' && chars.peek().is_some_and(|(_, c)| *c == '\'') {
+                chars.next();
+                out.push('\'');
+            } else if ch == q {
+                closed = Some(idx + ch.len_utf8());
+                break;
+            } else {
+                out.push(ch);
+            }
+        }
+        let Some(end) = closed else {
+            return Err("malformed tests list: unterminated quote".to_string());
+        };
+        if !t[end..].trim().is_empty() {
+            return Err("malformed tests list: unexpected text after closing quote".to_string());
+        }
+        let trimmed = out.trim();
+        if trimmed.is_empty() {
+            return Err("tests list contains an empty entry".to_string());
+        }
+        return Ok(trimmed.to_string());
+    }
+    if t.contains('[') || t.contains(']') {
+        return Err("malformed tests list: unexpected bracket in entry".to_string());
+    }
+    if t.contains('"') {
+        return Err("malformed tests list: unexpected quote in entry".to_string());
+    }
+    Ok(t.to_string())
+}
+
+/// Parses a requirement's `tests` field into its entries (`<path>` or
+/// `<path>#<test-name>`), preserving `#` inside entries while stripping
+/// YAML comments (`#...` at line start or after whitespace) outside quotes
+/// (ADR-5040, REQ-4304).
+pub(super) fn parse_test_entries(raw: &str) -> Result<Vec<String>, String> {
+    let mut lines = Vec::new();
+    for line in raw.lines() {
+        let stripped = strip_yaml_comment_line(line)?.trim();
+        if !stripped.is_empty() {
+            lines.push(stripped);
+        }
+    }
+    if lines.is_empty() {
+        return Ok(Vec::new());
+    }
+    if lines[0] == "-" || lines[0].starts_with("- ") || lines[0].starts_with("-\t") {
+        let mut out = Vec::with_capacity(lines.len());
+        for line in lines {
+            let Some(rest) = line.strip_prefix('-').and_then(|r| {
+                if r.is_empty() {
+                    Some("")
+                } else {
+                    r.strip_prefix([' ', '\t'])
+                }
+            }) else {
+                return Err(
+                    "malformed tests list: block list lines must begin with `- `".to_string(),
+                );
+            };
+            out.push(parse_test_scalar(rest)?);
+        }
+        return Ok(out);
+    }
+    let joined = lines.join(" ");
+    if let Some(after_open) = joined.strip_prefix('[') {
+        let mut chars = after_open.char_indices().peekable();
+        let mut out = Vec::new();
+        loop {
+            while chars.peek().is_some_and(|(_, c)| c.is_whitespace()) {
+                chars.next();
+            }
+            match chars.peek().copied() {
+                None => return Err("malformed tests list: missing closing `]`".to_string()),
+                Some((_, ']')) => {
+                    let (idx, _) = chars.next().unwrap();
+                    if !after_open[idx + 1..].trim().is_empty() {
+                        return Err("malformed tests list: unexpected text after `]`".to_string());
+                    }
+                    return Ok(out);
+                }
+                Some((_, ',')) => {
+                    return Err("tests list contains an empty entry".to_string());
+                }
+                Some((_, q @ ('"' | '\''))) => {
+                    chars.next();
+                    let mut item = String::new();
+                    let mut closed = false;
+                    while let Some((_, ch)) = chars.next() {
+                        if q == '"' && ch == '\\' {
+                            if let Some((_, esc)) = chars.next() {
+                                item.push(esc);
+                            } else {
+                                return Err("malformed tests list: unterminated quote".to_string());
+                            }
+                        } else if q == '\''
+                            && ch == '\''
+                            && chars.peek().is_some_and(|(_, c)| *c == '\'')
+                        {
+                            chars.next();
+                            item.push('\'');
+                        } else if ch == q {
+                            closed = true;
+                            break;
+                        } else {
+                            item.push(ch);
+                        }
+                    }
+                    if !closed {
+                        return Err("malformed tests list: unterminated quote".to_string());
+                    }
+                    let trimmed = item.trim();
+                    if trimmed.is_empty() {
+                        return Err("tests list contains an empty entry".to_string());
+                    }
+                    out.push(trimmed.to_string());
+                }
+                Some(_) => {
+                    let mut item = String::new();
+                    while let Some(&(_, ch)) = chars.peek() {
+                        if ch == ',' || ch == ']' {
+                            break;
+                        }
+                        if ch == '[' {
+                            return Err(
+                                "malformed tests list: unexpected `[` inside list".to_string()
+                            );
+                        }
+                        if ch == '"' {
+                            return Err(
+                                "malformed tests list: unexpected quote inside entry".to_string()
+                            );
+                        }
+                        item.push(ch);
+                        chars.next();
+                    }
+                    let trimmed = item.trim();
+                    if trimmed.is_empty() {
+                        return Err("tests list contains an empty entry".to_string());
+                    }
+                    out.push(trimmed.to_string());
+                }
+            }
+            while chars.peek().is_some_and(|(_, c)| c.is_whitespace()) {
+                chars.next();
+            }
+            match chars.peek().copied() {
+                Some((_, ',')) => {
+                    chars.next();
+                }
+                Some((_, ']')) => {}
+                None => return Err("malformed tests list: missing closing `]`".to_string()),
+                Some(_) => {
+                    return Err("malformed tests list: expected `,` or `]`".to_string());
+                }
+            }
+        }
+    }
+    if lines.len() > 1 {
+        return Err(
+            "malformed tests list: multiple lines require `[...]` or `- ` items".to_string(),
+        );
+    }
+    Ok(vec![parse_test_scalar(lines[0])?])
+}
+
+/// The parsed `tests` entries of `doc`, or `None` when the field is absent.
+pub(super) fn test_links(doc: &Doc) -> Option<Vec<String>> {
+    let field = doc.field("tests")?;
+    Some(parse_test_entries(&field.value).unwrap_or_default())
 }
 
 /// Identifier to the document that carries it, first one wins.

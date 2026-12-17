@@ -523,6 +523,63 @@ fn the_requirements_view_groups_by_topic_and_opens_each() {
     view.shows("REQ-0001");
 }
 
+/// REQ-4312, SPC-1400: the requirements view shows per-topic linked-test counts
+/// for closed non-judgement requirements and opens a requirement's `Tests` section.
+#[test]
+fn the_requirements_view_shows_linked_test_counts_and_tests_section() {
+    let dir = fixture("requirements-tests");
+    let _ = std::fs::remove_dir_all(dir.0.join("project/adrs"));
+    std::fs::create_dir_all(dir.0.join("tests")).unwrap();
+    std::fs::write(dir.0.join("tests/suite.txt"), "case_alpha\n").unwrap();
+    std::fs::write(
+        dir.0.join("project/requirements/storage.md"),
+        "\
+---
+artifact: requirements
+topic: storage
+revised: 2026-12-17
+---
+
+# Storage
+
+## REQ-0001
+
+- class: functional
+- status: approved
+- revised: 2026-12-17
+- verification: behavioural
+- elaborates: SPC-0001
+- tests: [tests/suite.txt#case_alpha]
+
+The store MUST persist records.
+
+## REQ-0002
+
+- class: functional
+- status: approved
+- revised: 2026-12-17
+- verification: static
+- elaborates: SPC-0001
+
+The store MUST validate records.
+",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.0.join("project/specs/SPC-0001-storage.md"),
+        "---\nid: SPC-0001\nartifact: spec\nstatus: live\nrevised: 2026-12-17\nstates: [REQ-0001, REQ-0002]\n---\n\n# Storage\n\n## Scope\n\nScope.\n\n## Boundary\n\nBoundary.\n\n## Behaviour\n\nBehaviour.\n\n## Failure paths\n\nFailures.\n",
+    )
+    .unwrap();
+    let view = View::start(&dir.0, "requirements", &[], 30, 180);
+    let shown = view.shows("1/2 tests linked");
+    assert!(shown.contains("storage:"), "{shown}");
+    view.keys(b"\r");
+    view.shows("REQ-0001");
+    view.keys(b"\r");
+    let detail = view.shows("tests/suite.txt#case_alpha");
+    assert!(detail.contains("Tests"), "{detail}");
+}
+
 /// ADR-4980 outcome 2: on this repository the topics' counts add up to the
 /// `in force` figure `paw status` prints.
 #[test]
@@ -555,6 +612,25 @@ fn the_topics_add_up_to_what_status_counts() {
         .filter_map(|head| head.rsplit(' ').next()?.parse::<usize>().ok())
         .sum();
     assert_eq!(sum, figure, "{shown}");
+
+    if let Some((status_linked, status_closed)) = text.lines().find_map(|l| {
+        let rest = l.trim().strip_prefix("tests linked: ")?;
+        let (linked, tail) = rest.split_once(" of ")?;
+        let (closed, _) = tail.split_once(" closed requirements")?;
+        Some((linked.parse::<usize>().ok()?, closed.parse::<usize>().ok()?))
+    }) {
+        let (dash_linked, dash_closed) = shown
+            .lines()
+            .filter_map(|l| {
+                let (head, _) = l.split_once(" tests linked")?;
+                let pair = head.rsplit(' ').next()?;
+                let (linked, closed) = pair.split_once('/')?;
+                Some((linked.parse::<usize>().ok()?, closed.parse::<usize>().ok()?))
+            })
+            .fold((0usize, 0usize), |(al, ac), (l, c)| (al + l, ac + c));
+        assert_eq!(dash_linked, status_linked, "{shown}");
+        assert_eq!(dash_closed, status_closed, "{shown}");
+    }
 }
 
 /// Whether `bytes` hold a colour escape sequence: a foreground or background

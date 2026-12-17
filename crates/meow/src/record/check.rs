@@ -422,12 +422,25 @@ pub(super) fn check_frozen(rest: &[String]) -> u8 {
         };
         let closing = bare(doc.value("status")) == "done";
         let mapping = ["issue", "projected", "tracked", "revised"];
-        let allowed = matches!(kind.name.as_str(), "decision" | "defect")
-            && if was_done {
-                frozen_text(&before, &[], &mapping) == frozen_text(&after, &[], &mapping)
-            } else {
-                work_part(&before, closing) == work_part(&after, closing)
-            };
+        let req_tests = ["tests", "revised"];
+        let allowed = match kind.name.as_str() {
+            "decision" | "defect" => {
+                if was_done {
+                    frozen_text(&before, &[], &mapping) == frozen_text(&after, &[], &mapping)
+                } else {
+                    work_part(&before, closing) == work_part(&after, closing)
+                }
+            }
+            "requirement" => {
+                // `revised` alone is still a frozen change (REQ-4308); it may
+                // move only when `tests` itself changed.
+                let tests_changed = frozen_text(&before, &[], &["revised"])
+                    != frozen_text(&after, &[], &["revised"]);
+                tests_changed
+                    && frozen_text(&before, &[], &req_tests) == frozen_text(&after, &[], &req_tests)
+            }
+            _ => false,
+        };
         if !allowed {
             findings.push(format!(
                 "{}: approved at {base}, and changed since without a line naming its authority; a change to an approved record invalidates its approval",
@@ -2177,6 +2190,159 @@ pub(super) fn rules(record: &Record) -> Vec<Finding> {
                                 "is withdrawn and its first line names no record that withdrew it"
                                     .into(),
                             ));
+                        }
+                    }
+                }
+                "tests-exist" => {
+                    let Some(field) = doc.field("tests") else {
+                        continue;
+                    };
+                    if bare(doc.value("verification")) == "judgement" {
+                        out.push(Finding::at(
+                            doc,
+                            Some(field.line),
+                            "names tests on a requirement whose verification is judgement; judgement requirements are verified by review, not automated tests".into(),
+                        ));
+                        continue;
+                    }
+                    let entries = match parse_test_entries(&field.value) {
+                        Ok(entries) => entries,
+                        Err(reason) => {
+                            out.push(Finding::at(doc, Some(field.line), reason));
+                            continue;
+                        }
+                    };
+                    if entries.is_empty() {
+                        out.push(Finding::at(
+                            doc,
+                            Some(field.line),
+                            "carries an empty tests list; omit tests when no automated check is linked".into(),
+                        ));
+                        continue;
+                    }
+                    let Ok(repo_canon) = record.repository.canonicalize() else {
+                        out.push(Finding::at(
+                            doc,
+                            Some(field.line),
+                            "could not resolve the repository root while verifying tests".into(),
+                        ));
+                        continue;
+                    };
+                    for entry in entries {
+                        let (raw_path, symbol) = match entry.split_once('#') {
+                            Some((p, s)) => (p, Some(s)),
+                            None => (entry.as_str(), None),
+                        };
+                        let has_drive = raw_path.len() >= 2 && raw_path.as_bytes()[1] == b':';
+                        let rel = Path::new(raw_path);
+                        let has_normal = rel
+                            .components()
+                            .any(|c| matches!(c, std::path::Component::Normal(_)));
+                        let bad_rel = raw_path.is_empty()
+                            || raw_path.contains('\\')
+                            || has_drive
+                            || raw_path.starts_with('/')
+                            || raw_path.split('/').any(|s| s == ".")
+                            || rel.is_absolute()
+                            || !has_normal
+                            || rel.components().any(|c| {
+                                matches!(
+                                    c,
+                                    std::path::Component::CurDir
+                                        | std::path::Component::ParentDir
+                                        | std::path::Component::RootDir
+                                        | std::path::Component::Prefix(_)
+                                )
+                            });
+                        if bad_rel {
+                            out.push(Finding::at(
+                                doc,
+                                Some(field.line),
+                                format!(
+                                    "tests entry `{entry}` must be a repository-relative path without `.`, `..` or a leading `/`"
+                                ),
+                            ));
+                            continue;
+                        }
+                        let full = record.repository.join(rel);
+                        if !full.exists() {
+                            out.push(Finding::at(
+                                doc,
+                                Some(field.line),
+                                format!(
+                                    "tests names `{raw_path}`, which does not exist in the repository"
+                                ),
+                            ));
+                            continue;
+                        }
+                        let Ok(canon) = full.canonicalize() else {
+                            out.push(Finding::at(
+                                doc,
+                                Some(field.line),
+                                format!("tests entry `{entry}` could not be resolved"),
+                            ));
+                            continue;
+                        };
+                        if !canon.starts_with(&repo_canon) {
+                            out.push(Finding::at(
+                                doc,
+                                Some(field.line),
+                                format!("tests entry `{entry}` escapes the repository root"),
+                            ));
+                            continue;
+                        }
+                        if let Some(sym) = symbol {
+                            if sym.trim().is_empty() || sym.contains('#') {
+                                out.push(Finding::at(
+                                    doc,
+                                    Some(field.line),
+                                    format!(
+                                        "tests entry `{entry}` has an invalid test name after `#`"
+                                    ),
+                                ));
+                                continue;
+                            }
+                            if !canon.is_file() {
+                                out.push(Finding::at(
+                                    doc,
+                                    Some(field.line),
+                                    format!(
+                                        "tests names `{entry}`, where `{raw_path}` is not a file"
+                                    ),
+                                ));
+                                continue;
+                            }
+                            match std::fs::read_to_string(&canon) {
+                                Ok(content) => {
+                                    if !content.contains(sym) {
+                                        out.push(Finding::at(
+                                            doc,
+                                            Some(field.line),
+                                            format!(
+                                                "tests names `{entry}`, and `{sym}` was not found in `{raw_path}`"
+                                            ),
+                                        ));
+                                    }
+                                }
+                                Err(err) if err.kind() == std::io::ErrorKind::InvalidData => {
+                                    out.push(Finding::at(
+                                        doc,
+                                        Some(field.line),
+                                        format!(
+                                            "tests names `{entry}`, and `{raw_path}` could not be read as UTF-8"
+                                        ),
+                                    ));
+                                }
+                                Err(err) => {
+                                    out.push(Finding::at(
+                                        doc,
+                                        Some(field.line),
+                                        format!(
+                                            "tests names `{entry}`, and `{raw_path}` could not be read: {err}"
+                                        ),
+                                    ));
+                                }
+                            }
                         }
                     }
                 }

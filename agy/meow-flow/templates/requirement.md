@@ -15,6 +15,7 @@ revised: YYYY-MM-DD
 - revised: YYYY-MM-DD
 - elaborates: SPC-NNNN # the specification or research it rests on, or `imposed:` naming the person's instruction
 - verification: behavioural # static | behavioural | judgement | evaluation
+- tests: [path/to/test-file#case_name] # optional once implemented (omit for draft or judgement): repo-relative paths or path#test_name
 
 The <subject> MUST <one observable obligation>.
 

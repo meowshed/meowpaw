@@ -2,7 +2,7 @@
 id: SPC-1400
 artifact: spec
 status: live
-revised: 2026-12-06
+revised: 2026-12-17
 states:
   [
     REQ-5600,
@@ -41,6 +41,7 @@ states:
     REQ-5666,
     REQ-5668,
     REQ-5670,
+    REQ-4312,
   ]
 ---
 
@@ -107,7 +108,9 @@ up to the `in force` figure `paw status` prints. The view takes each state from
 the derivation and never counts the `Not built yet` sections itself, because a
 specification can name an unbuilt requirement inside a paragraph, where a
 count of list items misses it. Enter on a topic lists its requirements, each
-with its state, and Enter on a requirement shows what `paw show` prints for it.
+with its state, per-topic linked-test counts for closed non-judgement
+requirements (REQ-4312), and Enter on a requirement shows what `paw show`
+prints for it (including its `Tests` section).
 
 Every view shows each state as a word and an ASCII symbol beside its colour
 (REQ-5614), sets no background colour, and prints no colour at all where

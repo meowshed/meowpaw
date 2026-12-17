@@ -28,8 +28,10 @@ declares none. The step that picks it up is review.
    requirement, stop and report it: the fix is an amendment reviewed on its own.
 7. Bring the user-facing documentation the change invalidates into agreement
    with it, in the same pull request: its pages, the index they are listed in,
-   and any install or usage instruction. Run every example you changed. Where
-   the work shows the plan wrong, correct the plan in the same commit.
+   and any install or usage instruction. Run every example you changed. Record
+   the verifying test paths (`<path>` or `<path>#<test-name>`) in `- tests:` on
+   each closed non-judgement requirement the change implements. Where the work
+   shows the plan wrong, correct the plan in the same commit.
 8. Once the last plan step is committed, run the repository's stages through
    `meow-checks`. Where `meow-checks` isn't installed, run each stage's command
    and note its exit status instead.
@@ -110,9 +112,10 @@ declares none. The step that picks it up is review.
   still published, and say in the pull request why wherever a page is left
   un-updated, because an unreported silence reads as an omission.
 - I23. Edit only pages written for the project's users, and change the record
-  only by correcting its plan, by a defect's `## Closed by` and by `paw done`,
-  because every other section of an approved record is frozen and every other
-  record changes through its own step.
+  only by correcting its plan, by a defect's `## Closed by`, by updating a
+  requirement's `tests` and `revised` fields, and by `paw done`, because every
+  other section of an approved record is frozen and every other record changes
+  through its own step.
 - I24. Write to the documentation style `[docs] style` declares in
   `.meowpaw/profile.toml`, never a default of your own, and where it declares
   none, say so and write to the writing standard in force, because the style

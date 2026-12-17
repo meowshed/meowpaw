@@ -18,7 +18,8 @@ finds. The step that picks it up is none, the chain ends here.
    separately. Try to refute each finding before reporting it, and state its
    kind in its first clause.
 4. Report each test in the change that would still pass against a wrong
-   implementation.
+   implementation, and verify that each closed non-judgement requirement links
+   its verifying tests in `tests`.
 5. Where the change touches documentation, judge each changed page against
    the kind it names, and follow a changed quick start from an empty
    directory.

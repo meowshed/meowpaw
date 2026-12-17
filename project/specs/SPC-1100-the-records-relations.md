@@ -2,7 +2,7 @@
 id: SPC-1100
 artifact: spec
 status: live
-revised: 2026-12-14
+revised: 2026-12-17
 states:
   [
     REQ-0139,
@@ -62,6 +62,7 @@ states:
     REQ-5512,
     REQ-5514,
     REQ-5530,
+    REQ-4310,
   ]
 ---
 
@@ -117,7 +118,8 @@ relation that holds anything but bare identifiers is reported.
 
 `paw show <id>` resolves an identifier alone, with no path, and prints the
 artifact's kind, status and file, its title, its first paragraph, what it
-names, a requirement's state, and what cites it (REQ-0642, REQ-0652, REQ-0678):
+names, a requirement's state and linked `Tests` (where `tests` is set,
+REQ-4310), and what cites it (REQ-0642, REQ-0652, REQ-0678):
 
 ```text
 REQ-0642 requirement, approved: project/requirements/permanence.md#REQ-0642
@@ -242,9 +244,10 @@ REQ-1606, REQ-1608).
 approved decision that addresses work and carries no plan, and `paw done`
 refuses to store `done` on either (REQ-0704). `check relations` reports an
 identifier that resolves to no artifact in a relation, or in a draft's prose
-outside code spans and fences, `check identifiers` reports a citation of a
-requirement that has no file, and `status` counts the requirements in force by
-how each is verified, which covers both directions (REQ-0710, REQ-3230).
+outside code spans and fences, `check identifiers` reports a citation of a requirement that has no file, and
+`status` counts the requirements in force by how each is verified and reports
+how many closed non-judgement requirements carry linked `tests` versus how many
+lack them, which covers both directions (REQ-0710, REQ-3230, REQ-4310).
 
 `check coverage` walks each approved or living artifact up its relations, and
 reports each provider on the way that is still a draft, naming the chain

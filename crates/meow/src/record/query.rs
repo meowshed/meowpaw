@@ -220,10 +220,18 @@ pub(super) fn status(rest: &[String]) -> u8 {
         .into_iter()
         .filter(|r| approved(r))
         .collect();
+    let mut closed_mechanical = 0usize;
+    let mut tests_linked = 0usize;
     for requirement in &in_force {
         let id = bare(requirement.id());
         let state = state_of(&record, id);
         tally[states.iter().position(|s| *s == state).unwrap_or(5)] += 1;
+        if state == "closed" && bare(requirement.value("verification")) != "judgement" {
+            closed_mechanical += 1;
+            if test_links(requirement).is_some_and(|t| !t.is_empty()) {
+                tests_linked += 1;
+            }
+        }
     }
     let parts: Vec<String> = states
         .iter()
@@ -236,6 +244,12 @@ pub(super) fn status(rest: &[String]) -> u8 {
     } else {
         say!("  {} in force: {}", in_force.len(), parts.join(", "));
         verification_share(&in_force);
+        if closed_mechanical > 0 {
+            let without = closed_mechanical - tests_linked;
+            say!(
+                "  tests linked: {tests_linked} of {closed_mechanical} closed requirements ({without} without linked tests)"
+            );
+        }
     }
     say!();
     say!("Postponed");
@@ -596,6 +610,15 @@ pub(crate) fn show_lines(record: &Record, repository: &Path, id: &str) -> (Vec<S
                     let done = if *mark == 'x' { "done" } else { "open" };
                     out!("  {name} {done}");
                 }
+            }
+        }
+        if let Some(tests) = test_links(doc)
+            && !tests.is_empty()
+        {
+            out!();
+            out!("Tests");
+            for entry in tests {
+                out!("  {entry}");
             }
         }
     }

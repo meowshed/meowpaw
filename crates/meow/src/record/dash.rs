@@ -9,7 +9,7 @@
 use super::{
     CHECKS, Doc, OLD_FORM, Record, USAGE, approved, bare, check_needs, conclusion, defect_open,
     gate_of, kind_of, known, load_layout, of_kind, position, read_record, record_root, run_check,
-    show_lines, state_of, title, unavailable_for, unready, upgrade,
+    show_lines, state_of, test_links, title, unavailable_for, unready, upgrade,
 };
 use crate::profile;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
@@ -338,6 +338,8 @@ pub(crate) fn chain(record: &Record) -> Vec<Row> {
 pub(crate) struct Tally {
     pub(crate) in_force: usize,
     closed: usize,
+    closed_mechanical: usize,
+    tests_linked: usize,
     not_built: usize,
     postponed: usize,
     reopened: usize,
@@ -376,7 +378,15 @@ pub(crate) fn requirements(record: &Record) -> Vec<Row> {
         let (tally, rows) = topics.entry(topic).or_default();
         tally.in_force += 1;
         match state {
-            State::Closed => tally.closed += 1,
+            State::Closed => {
+                tally.closed += 1;
+                if bare(doc.value("verification")) != "judgement" {
+                    tally.closed_mechanical += 1;
+                    if test_links(doc).is_some_and(|t| !t.is_empty()) {
+                        tally.tests_linked += 1;
+                    }
+                }
+            }
             State::NotBuilt => tally.not_built += 1,
             State::Postponed => tally.postponed += 1,
             State::Reopened => tally.reopened += 1,
@@ -400,10 +410,15 @@ pub(crate) fn requirements(record: &Record) -> Vec<Row> {
             } else {
                 State::Closed
             };
+            let tests_summary = if tally.closed_mechanical > 0 {
+                format!(", {}/{} tests linked", tally.tests_linked, tally.closed_mechanical)
+            } else {
+                String::new()
+            };
             let mut row = Row::new(
                 state,
                 format!(
-                    "{topic}: {} in force, {} closed, {} not built yet, {} postponed, {} reopened, {} open",
+                    "{topic}: {} in force, {} closed, {} not built yet, {} postponed, {} reopened, {} open{tests_summary}",
                     tally.in_force,
                     tally.closed,
                     tally.not_built,
