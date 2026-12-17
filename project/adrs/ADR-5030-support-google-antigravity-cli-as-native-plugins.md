@@ -1,7 +1,8 @@
 ---
 id: ADR-5030
 artifact: adr
-status: approved
+status: done
+pr: 1208
 revised: 2026-12-17
 addresses: [REQ-5800, REQ-5802, REQ-5804, REQ-5806, REQ-5808, REQ-5810]
 supersedes: []
