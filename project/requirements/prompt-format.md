@@ -604,3 +604,34 @@ the unit that holds it in its place.
 RES-0378 found copies between units that have already diverged. A rule every
 pack must carry, such as the rule against guessing a command, stays in each
 pack, because each pack installs on its own.
+
+## REQ-4914
+
+- class: functional
+- status: approved
+- revised: 2026-12-18
+- verification: judgement
+- verifier: person
+- elaborates: RES-0378
+- imposed: the owner's instruction of 2026-12-18 that a skill names the source of guidance a model already knows and never restates it
+
+A skill MUST NOT restate guidance that a published source holds and a current
+model already knows, and names the source in its place.
+
+REQ-2456 holds the language packs' review guides to this, and this requirement
+holds every other skill to it. The owner judges a skill against it.
+
+## REQ-4916
+
+- class: non-functional
+- status: approved
+- revised: 2026-12-18
+- verification: evaluation
+- elaborates: RES-0378
+
+When a skill loses a rule because a model already knows the guidance, a run on
+Sonnet 5 and on Opus 5.5 with the shorter skill MUST still show the behaviour
+the removed rule asked for.
+
+A model can know guidance and still skip it by default, so a cut is safe only
+where a run shows the behaviour held.
