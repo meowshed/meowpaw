@@ -1,7 +1,7 @@
 ---
 id: RES-0378
 artifact: research
-status: draft
+status: approved
 revised: 2026-12-18
 ---
 

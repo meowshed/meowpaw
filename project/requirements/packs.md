@@ -1,7 +1,7 @@
 ---
 artifact: requirements
 topic: packs
-revised: 2026-12-01
+revised: 2026-12-18
 ---
 
 # What a pack does
@@ -338,3 +338,66 @@ offline behaviour, its retries and whether it uses a cached result.
 
 A link to a site that is down makes a check fail, and that is no defect in
 the document.
+
+## REQ-2456
+
+- class: functional
+- status: approved
+- revised: 2026-12-18
+- verification: judgement
+- verifier: person
+- elaborates: RES-0378
+- imposed: the owner's instruction of 2026-12-18 that a skill names the source of guidance a model already knows and never restates it
+
+A language pack's review guide MUST NOT restate guidance that the official
+guides of its language hold, and names those guides in its place.
+
+A current model knows those guides, so a restated rule costs every review that
+loads it and adds nothing the name doesn't. The owner judges a guide against
+this requirement.
+
+## REQ-2458
+
+- class: non-functional
+- status: approved
+- revised: 2026-12-18
+- verification: evaluation
+- elaborates: RES-0378
+
+When a pack's review guide loses a rule because a model already knows the
+guidance, a review run on Sonnet 5 and on Opus 5.5 with the shorter guide MUST
+still report each defect the removed rule targeted.
+
+A model can know guidance and still skip it by default, so the cut is safe
+only where a run shows the reviewer still finds what the rule asked for.
+
+## REQ-2514
+
+- class: functional
+- status: approved
+- revised: 2026-12-18
+- verification: behavioural
+- elaborates: RES-0377
+
+When meow-rust's review meets `unwrap` or `expect` outside a test, it MUST NOT
+report one in the startup code of `main`, or an `expect` that follows a check
+establishing the invariant its message names.
+
+The rest stay findings. Those two cases are accepted Rust practice, so
+reporting them gives the author a finding nobody would fix.
+
+## REQ-2516
+
+- class: non-functional
+- status: approved
+- revised: 2026-12-18
+- verification: judgement
+- verifier: person
+- elaborates: RES-0377
+
+A pack MUST NOT carry text copied from a third-party rule set, and cites the
+source of each rule it paraphrases from one.
+
+Copied text carries its licence's notice obligations, such as those of
+BSD-3-Clause and MIT, into every copy the harness ships. The reviewer of the
+pull request judges this.
