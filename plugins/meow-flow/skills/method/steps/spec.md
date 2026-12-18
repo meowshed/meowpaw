@@ -14,8 +14,7 @@ none. The step that picks it up is implement.
    offers and requires, and its failure paths. Never why, which lives in the
    decision.
 3. Cite each requirement it states, and add each to the document's `states`.
-4. Remove what is no longer true as well as adding what is, because a
-   living document carries no history.
+4. Remove what is no longer true, as S10 says.
 5. Answer the seven questions of the template's `Questions` section from what
    the document states, or leave `unanswered`.
 6. Frame each concern the decision names in `concerns:` in a section whose
@@ -42,7 +41,8 @@ none. The step that picks it up is implement.
   offers and requires, and never why, which lives in the decision.
 - S9. Leave the order of the sections to the project, because the trace and
   not the layout makes the specification correct.
-- S10. Remove what is no longer true as well as adding what is.
+- S10. Remove what is no longer true as well as adding what is, because a
+  living document carries no history.
 - S11. Where two decisions in force address one requirement and contradict
   each other, report it and don't choose, because which one is stale is a
   judgement.

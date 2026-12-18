@@ -7,10 +7,8 @@ picks it up is requirements.
 </role>
 
 <steps name="research">
-1. State the question, then challenge the assumption behind it before you
-   explore any alternative, because an assumption every option shares turns
-   invisible once the options exist. Take the record's identifier from
-   `paw new research`.
+1. State the question and challenge the assumption behind it, as R1 says. Take
+   the record's identifier from `paw new research`.
 2. Dispatch the `meow-flow:researcher` agent with the question and the sources
    the person named (REQ-3526). The researcher reads the primary sources,
    returns the draft and writes nothing.

@@ -2,7 +2,7 @@
 id: SPC-1030
 artifact: spec
 status: live
-revised: 2026-12-06
+revised: 2026-12-18
 states:
   [
     REQ-0077,
@@ -77,6 +77,8 @@ states:
     REQ-4900,
     REQ-4902,
     REQ-3271,
+    REQ-4910,
+    REQ-4912,
   ]
 ---
 
@@ -114,6 +116,7 @@ agent gets, and SPC-1240 states the rules every hook keeps.
 | `tools/check_language.py`        | The check that no prompt, template or page of the method names a language, run by `test`  |
 | `tools/test_agent_neutral.py`    | The test that no unit carries a directory or file named for another agent, run by `test`  |
 | `tools/check_unit_copies.py`     | The check that each Pi package's skills copy its unit's, run by `test`                    |
+| `tools/check_prompt_copies.py`   | The check that a skill states each rule once and no unit copies another's, run by `test`  |
 
 ## Behaviour
 
@@ -177,6 +180,16 @@ so it holds only what every reply needs (REQ-1050).
 
 One capability is one skill, and a skill belongs to one discipline, split where
 it spans two (REQ-1068, REQ-1070).
+
+A skill states each obligation once, in its rules, and a step cites the rule's
+identifier in place of its words (REQ-4910). A unit's skill repeats no rule
+another unit's skill holds, and names that unit where it needs the rule
+(REQ-4912). A rule SPC-1190 requires every pack to carry stays in each pack,
+because each pack installs on its own. `tools/check_prompt_copies.py` fails a
+step that shares a run of ten or more words with a rule in its own file, and a
+rule that shares one with another unit's rule outside the packs. It compares
+the words in lower case with punctuation and code marks removed, and reads a
+tag only at the start of a line.
 
 ### When material loads
 
@@ -521,6 +534,7 @@ the record reads it as open until this section stops listing it.
 | A method prompt names a language or a tool                            | `tools/check_language.py` fails in the `test` stage, naming the file, the line and the word |
 | A language name the list lacks                                        | The check passes it, and review holds it until the word joins the list                      |
 | A Pi skill differs from its unit's beyond the host differences        | `tools/check_unit_copies.py` fails in the `test` stage, naming the package's file           |
+| A step restates its rule, or a unit copies another unit's rule        | `tools/check_prompt_copies.py` fails in the `test` stage, naming both files and the words   |
 | The check finds no prompt material in the paths it is given           | It reports `unchecked` and exits 3, because material nobody checked never reads as passed   |
 
 ## Questions

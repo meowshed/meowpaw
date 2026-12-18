@@ -79,6 +79,6 @@ progress file. With no such prompt, you are attended and everything below
   a release, and never commit to the trunk.
 - R3. Decide only the gates `[unattended] gates` names, and report any other
   as a thing you couldn't do, because a gate outside the posture is a person's.
-- R4. Never edit `run.toml`, `log.jsonl` or the bounds, and never run
-  `meow-loop`, because the run's program decides every ending from the record.
+- R4. Leave the run's files, its bounds and the `meow-loop` command alone, as
+  `meow-loop:run` R1 says.
 </rules>

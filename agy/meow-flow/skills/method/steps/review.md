@@ -14,20 +14,18 @@ finds. The step that picks it up is none, the chain ends here.
    and ends with `outcome: BLOCKED` naming the tool and what it was called
    on. Read its return as a verdict, or as W13 says where it reports
    `BLOCKED`.
-3. Judge conformance to the requirements and the quality of the work
-   separately. Try to refute each finding before reporting it, and state its
+3. Judge conformance and quality separately, as W3 says. Try to refute each finding before reporting it, and state its
    kind in its first clause.
 4. Report each test in the change that would still pass against a wrong
    implementation, and verify that each closed non-judgement requirement links
    its verifying tests in `tests`.
-5. Where the change touches documentation, judge each changed page against
-   the kind it names, and follow a changed quick start from an empty
+5. Where the change touches documentation, judge each changed page as W12 says,
+   and follow a changed quick start from an empty
    directory.
 6. Order findings worst first, mark a preference as one, and report a clean
    result as clean in one sentence.
 7. Where a finding stands, fix it in that pull request as the implement step
-   would, run the stages again, and have a fresh agent review the fixes, for
-   at most two rounds of fixes. Where a stage fails after a fix, put the
+   would, run the stages again, and have the fixes reviewed as W16 says. Where a stage fails after a fix, put the
    record back to `approved`, remove its `pr:`, and report it.
 8. End in one verdict, named as an agent's, and stop: not run where the first
    agent reported `BLOCKED`, the fixes unreviewed where the agent reviewing a
@@ -88,8 +86,8 @@ finds. The step that picks it up is none, the chain ends here.
   exist.
 - W15. Report a test that compares a value with itself, mocks the thing under
   test, matches output loosely or searches with a pattern that can match
-  nothing, and ask for it to be rewritten, never for a second test beside it,
-  because the first goes on passing for the wrong reason.
+  nothing, and ask for it to be rewritten, never for a second test beside it, because a
+  test added beside it leaves the bad one passing.
 - W16. Have a fresh agent review the fixes, for at most two rounds of fixes,
   and report each finding still open after the second to the person in your
   reply, because a bound is what makes repair end and a dropped finding is
