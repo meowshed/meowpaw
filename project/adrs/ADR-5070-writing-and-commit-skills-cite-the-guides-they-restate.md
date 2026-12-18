@@ -31,11 +31,9 @@ Three skills stop restating published guidance and name it instead:
   reference lists each error with its exact text, and an explanation states
   its costs. The `changelog` type names Keep a Changelog 1.1.0.
 - `meow-scm:commit`
-  - B2 goes, because it is trunk-based development as the constitution's
-    `reviewable_history` already states it.
   - The last sentence of B4 goes, because it is a fact about git.
-  - B7 goes, because it is ordinary review etiquette.
-  - T3 goes, because T10 is the one case of it this skill needs.
+  - B2, B7 and T3 stay, because REQ-1328, REQ-2822 and REQ-2608 require
+    what they say and the skill is where the harness carries it.
   - M2 and M4 stay, because SPC-1050 makes them the two rules no program can
     decide.
 

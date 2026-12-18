@@ -77,8 +77,7 @@ project gained and when, so every message is written for that question.
 - B3. Merge, tag, release or publish only when the person tells you to, for
   that change, because each is a public act the person answers for.
 - B4. Never check out one branch in two working trees, and never force it:
-  take a new branch or a detached checkout for parallel work. Working trees
-  share one repository, so a branch or a tag made in one exists in all.
+  take a new branch or a detached checkout for parallel work.
 - B5. Lock a working tree while you use it, with the reason, in the way the
   source control tool offers, because a cleanup reclaims an unlocked tree
   with your work in it.
