@@ -5,6 +5,9 @@ status: approved
 revised: 2026-12-18
 addresses: [REQ-2456, REQ-2458, REQ-2514, REQ-2516]
 supersedes: []
+issue: 1212
+projected: c6260f60210f
+tracked: 7ddec6a7ca56
 ---
 
 # 5050. Pack review guides cite their language's official guides and keep only what those guides miss
