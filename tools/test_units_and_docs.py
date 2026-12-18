@@ -153,5 +153,37 @@ class Bug1890DocsAndSpecs(unittest.TestCase):
             self.assertNotEqual("unanswered", m.group(1).strip().lower(), prefix)
 
 
+class Adr5050ReviewGuidesCiteGuides(unittest.TestCase):
+    """ADR-5050: each language pack's review guide names its official guides
+    (REQ-2456), and meow-rust's states when `expect` is accepted (REQ-2514)."""
+
+    GUIDES = {
+        "meow-rust": ["Rust API Guidelines", "Rust Style Guide", "clippy"],
+        "meow-go": ["Effective Go", "Go Code Review Comments"],
+        "meow-typescript": ["TypeScript handbook", "strict-type-checked"],
+        "meow-python": ["PEP 8", "PEP 484"],
+        "meow-csharp": [".NET Framework Design Guidelines"],
+        "meow-lua": ["reference manual", ":help lua-guide"],
+        "meow-godot": ["GDScript style guide"],
+        "meow-starlark": ["Starlark language specification"],
+        "meow-scheme": ["R7RS"],
+    }
+
+    def test_each_guide_names_its_official_guides(self):
+        for tree in (PLUGINS, PACKAGES, ROOT / "agy"):
+            for unit, skill in LANG_PACKS:
+                rev = tree / unit / "skills" / skill / "reviewing.md"
+                text = " ".join(rev.read_text(encoding="utf-8").split())
+                for name in self.GUIDES[unit]:
+                    self.assertIn(name, text, str(rev.relative_to(ROOT)))
+
+    def test_rust_guide_accepts_expect_in_main_and_after_a_check(self):
+        for tree in (PLUGINS, PACKAGES, ROOT / "agy"):
+            rev = tree / "meow-rust" / "skills" / "rust" / "reviewing.md"
+            text = " ".join(rev.read_text(encoding="utf-8").split())
+            self.assertIn("startup code of `main`", text)
+            self.assertIn("follows a check establishing the invariant", text)
+
+
 if __name__ == "__main__":
     unittest.main()
