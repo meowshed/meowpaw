@@ -2,7 +2,7 @@
 id: SPC-1380
 artifact: spec
 status: live
-revised: 2026-12-06
+revised: 2026-12-18
 states:
   [
     REQ-0078,
@@ -169,10 +169,9 @@ model run the import before an export or a headless test run, and report a
 missing engine or missing export templates as an environment failure.
 
 `reviewing.md` carries what a reviewer of GDScript and scenes checks that no
-command reports: static typing, node lifetime, who owns a signal connection,
-scene ownership and instancing, what `@export` lets the inspector set, the
-scene tree touched from another thread, resources as shared state, shaders,
-`.tscn` changes read as a diff, and a GDExtension's second toolchain.
+command reports. It names the GDScript style guide and the Godot
+documentation's best-practice pages as the standard (REQ-2456), and keeps
+`.tscn` changes read as a diff and a GDExtension's second toolchain.
 
 ## Failure paths
 

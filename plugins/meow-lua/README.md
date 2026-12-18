@@ -133,15 +133,14 @@ writes into the directory it runs from unless `--logpath` names another.
 
 ## Review Lua or a Neovim plugin
 
-When Claude Code reviews Lua, the skill has it run `status` first and then
-load `reviewing.md`, which holds what no command reports: the runtime the
-change runs on, a global made by a missing `local`, `pcall` and the error
-object, the cost of an `__index` chain, `nil` holes in a sequence, and a file
-with no annotations. For a plugin it adds startup cost, `setup()` merging
-options, autocommand groups, handle validity and the fast event context,
-`vim.system`, namespaces, opt loading under `vim.pack`, and a health check.
-The skill never swaps one linter for the other, never rewrites `.luacheckrc`,
-and never leaves a language server's `log` directory in your working tree.
+When Claude Code reviews Lua, the skill has it run `status` first and then load
+`reviewing.md`, which names the reference manual of the runtime in use and, for
+a plugin, Neovim's `:help lua-guide` and `:help lua-plugin` as the standard,
+and holds what they miss: `pcall` and the error object, and for a plugin
+`setup()` merging options, autocommand groups, handle validity and the fast
+event context, `vim.system`, and opt loading under `vim.pack`. The skill never
+swaps one linter for the other, never rewrites `.luacheckrc`, and never leaves
+a language server's `log` directory in your working tree.
 
 ## What it costs you
 

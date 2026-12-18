@@ -179,12 +179,12 @@ its reason is settled.
 ## Review Go
 
 When Claude Code reviews Go, the skill has it run `status` first, and then load
-`reviewing.md`, which holds six points no command reports: the `%w` boundary,
-context and cancellation, goroutine lifetime, interfaces the consumer defines,
-table-driven subtests, and standard-library use beyond the declared `go`
-version. The skill never writes a v1-shaped golangci-lint configuration, never
-runs `go fix` in place during a check, never reports a `go fix` suggestion as a
-defect, and never treats a scan without reachability as `govulncheck`.
+`reviewing.md`, which names Effective Go and Go Code Review Comments as the
+standard, and holds what they miss: context and cancellation, and
+standard-library use beyond the declared `go` version. The skill never writes a
+v1-shaped golangci-lint configuration, never runs `go fix` in place during a
+check, never reports a `go fix` suggestion as a defect, and never treats a scan
+without reachability as `govulncheck`.
 
 ## What it costs you
 

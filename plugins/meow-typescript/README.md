@@ -210,13 +210,13 @@ finding, and every command exits 3 when it can't:
 
 When Claude Code reviews TypeScript or JavaScript, the skill has it read the
 package manager and the configured tools first, and then load `reviewing.md`,
-which holds eight points no command reports: the strictness flags left off,
-`any` and casts, the `exports` map and the module format, floating promises,
-the targeted runtime, the coverage provider, the publishing checks and the
-absence of an architecture check. The skill never runs a package manager the
-project doesn't declare, never resolves `check` to `tsgo`, never writes an
-`.eslintrc` file, never turns on a strictness flag unasked, and never reports
-provenance as a guarantee about the code.
+which names the TypeScript handbook and typescript-eslint's
+`strict-type-checked` rules as the standard, and holds what they miss: the
+strictness flags left off, and for a package that publishes, the `exports` map,
+the module format and the publishing checks. The skill never runs a package
+manager the project doesn't declare, never resolves `check` to `tsgo`, never
+writes an `.eslintrc` file, never turns on a strictness flag unasked, and never
+reports provenance as a guarantee about the code.
 
 ## What it costs you
 

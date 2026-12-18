@@ -2,7 +2,7 @@
 id: SPC-1340
 artifact: spec
 status: live
-revised: 2026-12-06
+revised: 2026-12-18
 states:
   [
     REQ-2334,
@@ -170,8 +170,8 @@ The skill forbids writing a v1-shaped golangci-lint configuration, running `go
 fix` in place during a check, reporting a `go fix` suggestion as a defect, and
 treating a scan without reachability as `govulncheck`.
 
-`reviewing.md` carries the `%w` boundary, context and cancellation, goroutine
-lifetime, interfaces the consumer defines, table-driven subtests, and
+`reviewing.md` names Effective Go and Go Code Review Comments as the standard a
+reviewer holds Go to (REQ-2456), and keeps context and cancellation and
 standard-library use beyond the declared `go` version.
 
 ## Failure paths

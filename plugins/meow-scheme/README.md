@@ -112,12 +112,12 @@ tracks.
 ## Review Scheme
 
 When Claude Code reviews Scheme, the skill has it run `status` first and then
-load `reviewing.md`, which holds what no command reports: tail position,
-hygienic macros and what `syntax-rules` can't express, continuations against
-`dynamic-wind`, mutation as the exception, and the SRFIs a file assumes. The
-skill never runs a command from one implementation against another's project,
-never reports a zero exit status from an unidentified implementation as a
-pass, and never claims coverage outside Racket.
+load `reviewing.md`, which names R7RS and the implementation's manual as the
+standard, and holds what they miss: what `syntax-rules` can't express, the
+SRFIs a file assumes, and whether a file is a library, a module or a script.
+The skill never runs a command from one implementation against another's
+project, never reports a zero exit status from an unidentified implementation
+as a pass, and never claims coverage outside Racket.
 
 ## What it costs you
 

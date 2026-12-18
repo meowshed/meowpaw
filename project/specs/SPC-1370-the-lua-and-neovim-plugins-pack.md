@@ -2,7 +2,7 @@
 id: SPC-1370
 artifact: spec
 status: live
-revised: 2026-12-06
+revised: 2026-12-18
 states: [REQ-0078, REQ-2342, REQ-2344, REQ-2420, REQ-2446, REQ-2450]
 ---
 
@@ -131,13 +131,12 @@ rewriting `.luacheckrc`, reporting a type check of a file with no annotations
 as clean, and leaving a `log` directory in the working tree after a type
 check.
 
-`reviewing.md` carries what a reviewer of Lua checks that no command reports:
-the runtime the change runs on, a global made by a missing `local`, `pcall`
-and the error object, the cost of an `__index` chain, `nil` holes in a
-sequence, and a file with no annotations. For a Neovim plugin it adds startup
-cost, `setup()` merging options, autocommand groups, handle validity and the
-fast event context, `vim.system`, namespaces, loading under `vim.pack`, and a
-health check.
+`reviewing.md` carries what a reviewer of Lua checks that no command reports.
+It names the reference manual of the runtime the host names and, for a Neovim
+plugin, `:help lua-guide` and `:help lua-plugin` as the standard (REQ-2456). It
+keeps `pcall` and the error object, and for a Neovim plugin `setup()` merging
+options, autocommand groups, handle validity and the fast event context,
+`vim.system`, and loading under `vim.pack`.
 
 ## Failure paths
 

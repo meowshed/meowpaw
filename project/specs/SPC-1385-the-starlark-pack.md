@@ -2,7 +2,7 @@
 id: SPC-1385
 artifact: spec
 status: live
-revised: 2026-12-06
+revised: 2026-12-18
 states:
   [
     REQ-0078,
@@ -138,10 +138,9 @@ type check. It has the model change a `BUILD` file through `buildozer` and
 verify the result, and only when the person asks.
 
 `reviewing.md` carries what a reviewer of Starlark checks that no command
-reports: a module-level value mutated after load, recursion, a read of a
-clock, file system or environment, the build system that evaluates the file,
-each `load()` against that build system, whether a macro should have been a
-rule, and a Python-shaped file read as Starlark.
+reports. It names the Starlark language specification and the build system's
+documentation on macros and rules as the standard (REQ-2456), and keeps each
+`load()` and builtin checked against the build system that evaluates the file.
 
 ## Failure paths
 

@@ -2,7 +2,7 @@
 id: SPC-1330
 artifact: spec
 status: live
-revised: 2026-12-06
+revised: 2026-12-18
 states:
   [
     REQ-0078,
@@ -235,12 +235,12 @@ verification stage, running `pip-audit --fix` in a verification step, editing
 a lockfile by hand, reporting a default `ruff check` as a security pass, and
 reporting a `pip-audit` finding as reachability.
 
-`reviewing.md` carries what a reviewer of Python checks that no command
-reports (REQ-0083): whether the typing is checked or decorative, import-time
-side effects, mutable default arguments, fixture scope and test order, whether
-the package imports from a clean environment, which interpreter versions it
-claims, whether an architecture check such as `import-linter` or `tach` is
-configured, and whether `deptry` or `vulture` is.
+`reviewing.md` carries what a reviewer of Python checks that no command reports
+(REQ-0083). It names PEP 8, PEP 484, the typing documentation and the Python
+tutorial's warnings as the standard (REQ-2456), and keeps whether the typing is
+checked or decorative, fixture scope and test order, whether the package
+imports from a clean environment, and whether `deptry` or `vulture` is
+configured.
 
 ## Failure paths
 

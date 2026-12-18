@@ -119,12 +119,12 @@ lists, and `check` reports a `buck-out` nothing ignores.
 ## Review Starlark
 
 When Claude Code reviews Starlark, the skill has it run `status` first and then
-load `reviewing.md`, which holds what no command reports: the language's
-guarantees as a checklist, the evaluating build system and the functions it
-provides, `load()` resolution, and whether a macro should have been a rule.
-The skill never treats every `.star` file as Bazel's, never rewrites a `BUILD`
-file as text where `buildozer` could change it, and never claims a type
-check.
+load `reviewing.md`, which names the Starlark language specification and the
+build system's documentation on macros and rules as the standard, and holds
+what they miss: each `load()` and builtin checked against the build system that
+evaluates the file. The skill never treats every `.star` file as Bazel's, never
+rewrites a `BUILD` file as text where `buildozer` could change it, and never
+claims a type check.
 
 ## What it costs you
 

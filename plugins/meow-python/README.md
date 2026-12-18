@@ -198,14 +198,13 @@ finding, and every command exits 3 when it can't:
 ## Review code
 
 When Claude Code reviews Python, the skill has it read the environment and the
-configured tools first, and then load `reviewing.md`, which holds eight points
-no command reports: decorative typing, import-time side effects, mutable
-defaults, fixture scope and test order, the clean import, the claimed
-interpreter versions, and the absence of an architecture check and of a check
-for unused dependencies. The skill never passes `--unsafe-fixes`, never
-guesses a type checker, never runs `pip-audit --fix` in a verification step,
-never edits a lockfile by hand and never reports a default `ruff check` as a
-security pass.
+configured tools first, and then load `reviewing.md`, which names PEP 8, PEP
+484, the typing documentation and the Python tutorial's warnings as the
+standard, and holds what they miss: decorative typing, fixture scope and test
+order, the clean import, and the absence of a check for unused dependencies.
+The skill never passes `--unsafe-fixes`, never guesses a type checker, never
+runs `pip-audit --fix` in a verification step, never edits a lockfile by hand
+and never reports a default `ruff check` as a security pass.
 
 ## What it costs you
 

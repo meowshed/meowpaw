@@ -2,7 +2,7 @@
 id: SPC-1390
 artifact: spec
 status: live
-revised: 2026-12-06
+revised: 2026-12-18
 states: [REQ-0078, REQ-2350, REQ-2416, REQ-2420, REQ-2442, REQ-2446, REQ-2450]
 ---
 
@@ -121,9 +121,9 @@ fmt` to check, and claiming coverage outside Racket. It has the model identify
 the implementation from a manifest, never from a `.scm` extension.
 
 `reviewing.md` carries what a reviewer of Scheme checks that no command
-reports: tail position, macro hygiene and what `syntax-rules` can't express,
-`call/cc` against `dynamic-wind`, mutation, the SRFIs a file assumes, and
-whether the file is a library, a module or a script.
+reports. It names R7RS and the implementation's manual as the standard
+(REQ-2456), and keeps what `syntax-rules` can't express, the SRFIs a file
+assumes, and whether the file is a library, a module or a script.
 
 ## Failure paths
 

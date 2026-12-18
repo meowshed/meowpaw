@@ -134,11 +134,10 @@ wrong side.
 ## Review Godot and GDScript
 
 When Claude Code reviews GDScript, the skill has it run `status` first and then
-load `reviewing.md`, which holds what no command reports: static typing, node
-lifetime, signals and who owns a connection, scene ownership and instancing,
-what `@export` lets the inspector set, the main thread, resources as shared
-state, shaders, and scene files as text to read as a diff. The skill never
-calls gdtoolkit through whatever is on the path, never reads
+load `reviewing.md`, which names the GDScript style guide and the Godot
+documentation's best-practice pages as the standard, and holds what they miss:
+scene files as text to read as a diff, and a GDExtension's second toolchain.
+The skill never calls gdtoolkit through whatever is on the path, never reads
 `export_presets.cfg` on an engine older than 4.1, and never reports an untyped
 script as clean.
 

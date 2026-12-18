@@ -2,7 +2,7 @@
 id: SPC-1320
 artifact: spec
 status: live
-revised: 2026-12-06
+revised: 2026-12-18
 states:
   [
     REQ-0078,
@@ -219,11 +219,11 @@ running a package manager the project doesn't declare, resolving `check` to
 flag unasked, and reporting provenance as a guarantee about the code.
 
 `reviewing.md` carries what a reviewer of TypeScript checks that no command
-reports (REQ-0083): the strictness flags left off, `noUncheckedIndexedAccess`
-first; `any`, `as` casts and `@ts-ignore`; the `exports` map and the module
-format; floating promises; the targeted runtime; the coverage provider; the
-publishing checks `publint`, `arethetypeswrong` and `knip`; and whether an
-architecture check such as `dependency-cruiser` or `madge` is configured.
+reports (REQ-0083). It names the TypeScript handbook and typescript-eslint's
+`strict-type-checked` rules as the standard (REQ-2456), and keeps the
+strictness flags left off, `noUncheckedIndexedAccess` first, and, for a package
+that publishes, the `exports` map, the module format and the checks `publint`,
+`arethetypeswrong` and `knip`.
 
 ## Failure paths
 
