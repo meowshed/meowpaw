@@ -1,7 +1,8 @@
 ---
 id: ADR-5050
 artifact: adr
-status: approved
+status: done
+pr: 1213
 revised: 2026-12-18
 addresses: [REQ-2456, REQ-2458, REQ-2514, REQ-2516]
 supersedes: []
