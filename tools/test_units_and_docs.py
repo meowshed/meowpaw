@@ -185,5 +185,25 @@ class Adr5050ReviewGuidesCiteGuides(unittest.TestCase):
             self.assertIn("follows a check establishing the invariant", text)
 
 
+class Adr5070SkillsCiteGuides(unittest.TestCase):
+    """ADR-5070: the writing skill, its document types and the commit skill
+    name the guides they follow instead of restating them (REQ-4914)."""
+
+    def text(self, tree, rel):
+        return " ".join((tree / rel).read_text(encoding="utf-8").split())
+
+    def test_writing_skill_names_its_guides(self):
+        for tree in (PLUGINS, PACKAGES, ROOT / "agy"):
+            text = self.text(tree, "meow-prose/skills/writing/SKILL.md")
+            self.assertIn("plainlanguage.gov", text)
+            self.assertIn("Write for a global audience", text)
+
+    def test_document_types_name_their_guides(self):
+        for tree in (PLUGINS, PACKAGES, ROOT / "agy"):
+            for kind in ("tutorial", "how-to", "reference", "explanation"):
+                self.assertIn("Diátaxis", self.text(tree, f"meow-prose/skills/writing/types/{kind}.md"), kind)
+            self.assertIn("Keep a Changelog 1.1.0", self.text(tree, "meow-prose/skills/writing/types/changelog.md"))
+
+
 if __name__ == "__main__":
     unittest.main()
