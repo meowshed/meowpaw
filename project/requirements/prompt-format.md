@@ -1,7 +1,7 @@
 ---
 artifact: requirements
 topic: prompt-format
-revised: 2026-12-01
+revised: 2026-12-18
 ---
 
 # How a shipped prompt is written
@@ -574,3 +574,33 @@ knowledge and not an action MUST NOT be invocable by a person.
 A person has nothing to run in it, so listing it as a command only crowds the commands they do use.
 
 Amended by ADR-4990: Pi offers no key that hides a skill from a person, so the obligation holds where the platform offers one.
+
+## REQ-4910
+
+- class: functional
+- status: approved
+- revised: 2026-12-18
+- verification: static
+- elaborates: RES-0378
+
+A skill MUST NOT restate in its steps a rule of its own file, and cites the
+rule's identifier in its place.
+
+A step that restates a rule is a second copy, and the two drift apart the
+first time one of them is edited.
+
+## REQ-4912
+
+- class: functional
+- status: approved
+- revised: 2026-12-18
+- verification: static
+- elaborates: RES-0378
+
+A unit's skill MUST NOT repeat a rule another unit's skill holds, unless a
+specification requires every unit of its kind to carry that rule, and names
+the unit that holds it in its place.
+
+RES-0378 found copies between units that have already diverged. A rule every
+pack must carry, such as the rule against guessing a command, stays in each
+pack, because each pack installs on its own.
