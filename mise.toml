@@ -1,7 +1,7 @@
 # The repository's own gate. `meow-mise` reads these tasks to resolve the stages.
 
 [tools]
-claude = "2.1.337"
+claude = "2.1.353"
 markdownlint-cli2 = "0.24.0"
 node = "26.14.0"
 "npm:prettier" = "3.10.2"
