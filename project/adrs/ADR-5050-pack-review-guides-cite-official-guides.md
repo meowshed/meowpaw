@@ -16,17 +16,17 @@ rule naming the official guides of its language as the standard a reviewer
 holds code to. It keeps only the rules no stage, no command and no named guide
 covers. These are the named guides:
 
-| Pack            | Guides the first rule names                                                                 |
-| --------------- | ------------------------------------------------------------------------------------------- |
-| meow-rust       | the Rust API Guidelines, the Rust Style Guide and clippy's lint descriptions                |
-| meow-go         | Effective Go and Go Code Review Comments                                                    |
-| meow-typescript | the TypeScript handbook and typescript-eslint's `strict-type-checked` rules                 |
-| meow-python     | PEP 8, PEP 484 and the typing documentation                                                 |
-| meow-csharp     | the .NET Framework Design Guidelines and the .NET async and `Dispose` guidance              |
-| meow-lua        | the Lua reference manual for the runtime in use and Neovim's `:help lua-guide`              |
-| meow-godot      | the GDScript style guide and the Godot documentation's best-practice pages                  |
-| meow-starlark   | the Starlark language specification and Bazel's documentation on macros and rules           |
-| meow-scheme     | R7RS, and the manual of the implementation in use                                           |
+| Pack            | Guides the first rule names                                                       |
+| --------------- | --------------------------------------------------------------------------------- |
+| meow-rust       | the Rust API Guidelines, the Rust Style Guide and clippy's lint descriptions      |
+| meow-go         | Effective Go and Go Code Review Comments                                          |
+| meow-typescript | the TypeScript handbook and typescript-eslint's `strict-type-checked` rules       |
+| meow-python     | PEP 8, PEP 484 and the typing documentation                                       |
+| meow-csharp     | the .NET Framework Design Guidelines and the .NET async and `Dispose` guidance    |
+| meow-lua        | the Lua reference manual for the runtime in use and Neovim's `:help lua-guide`    |
+| meow-godot      | the GDScript style guide and the Godot documentation's best-practice pages        |
+| meow-starlark   | the Starlark language specification and Bazel's documentation on macros and rules |
+| meow-scheme     | R7RS, and the manual of the implementation in use                                 |
 
 meow-rust's guide also says when `unwrap` and `expect` are accepted outside a
 test: in the startup code of `main`, and an `expect` that follows a check
@@ -61,12 +61,12 @@ own, which resolves the tension between the two records' conclusions.
 
 ## Alternatives
 
-| Option                                    | Better at                                                                 | Why it lost                                                                                              |
-| ----------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Do nothing                                | Keeps the behaviour the current guides produce, with no eval to run       | Restates about 1,000 words of official guidance against the owner's ruling, and keeps R3's false positive |
-| Cite the guides and keep every rule too   | No behaviour can change, because nothing is removed                       | Adds a line and saves nothing, so the guide still restates what it cites                                 |
-| Cite the guides and drop the restatements | Shortest guide, one source of truth per language, behaviour checked by eval | Chosen                                                                                                    |
-| Adopt the rewrite-rs skills for Rust      | Breadth: async, API design and performance                                | Most of it is outside SPC-1310's scope or is known guidance, and it is a young external repository (RES-0377) |
+| Option                                    | Better at                                                                   | Why it lost                                                                                                   |
+| ----------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Do nothing                                | Keeps the behaviour the current guides produce, with no eval to run         | Restates about 1,000 words of official guidance against the owner's ruling, and keeps R3's false positive     |
+| Cite the guides and keep every rule too   | No behaviour can change, because nothing is removed                         | Adds a line and saves nothing, so the guide still restates what it cites                                      |
+| Cite the guides and drop the restatements | Shortest guide, one source of truth per language, behaviour checked by eval | Chosen                                                                                                        |
+| Adopt the rewrite-rs skills for Rust      | Breadth: async, API design and performance                                  | Most of it is outside SPC-1310's scope or is known guidance, and it is a young external repository (RES-0377) |
 
 ## What it costs
 

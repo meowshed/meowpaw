@@ -24,8 +24,8 @@ Method as unread.
 
 ## The question
 
-What in https://rewrite.rs, https://github.com/erkamyaman/rust-anything and
-https://doc.rust-lang.org/style-guide/ can meow-rust use, and in which form?
+What in <https://rewrite.rs>, <https://github.com/erkamyaman/rust-anything> and
+<https://doc.rust-lang.org/style-guide/> can meow-rust use, and in which form?
 
 The owner asked to "include everything usable", which assumes that usable
 means worth carrying. I challenged that assumption. The owner also ruled that a
@@ -72,7 +72,7 @@ and the style guide's licence.
 
 The site describes "Guides, tools, and AI-agent instruction files" and marks
 Guides and Tools "Coming soon". Its rules live in
-https://github.com/rewrite-rs/skills, which is licensed BSD-3-Clause,
+<https://github.com/rewrite-rs/skills>, which is licensed BSD-3-Clause,
 "Copyright (c) 2026-Present, rewrite.rs". That repository lists 28 Rust skills,
 7 porting skills, 4 workflow skills and 6 others. Its page shows 106 commits
 and no date, so I couldn't tell how current it is.
@@ -91,6 +91,7 @@ one of the five stages.
 ### rewrite-rs's review skill mostly duplicates what meow-rust already does
 
 `rust-code-review` sets out 50 points. Twelve of them are already in meow-rust:
+
 - take the edition from the manifest (M4);
 - name the lint groups that ran (M5);
 - pedantic findings are proposals (M6);
