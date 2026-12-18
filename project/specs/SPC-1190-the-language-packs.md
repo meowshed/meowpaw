@@ -2,7 +2,7 @@
 id: SPC-1190
 artifact: spec
 status: live
-revised: 2026-12-06
+revised: 2026-12-18
 states:
   [
     REQ-0078,
@@ -41,6 +41,9 @@ states:
     REQ-2446,
     REQ-2448,
     REQ-2450,
+    REQ-2456,
+    REQ-2458,
+    REQ-2516,
   ]
 ---
 
@@ -240,10 +243,15 @@ A pack runs what the repository configured, and nothing it chose:
 
 ### The skill and the versions
 
-The skill tells the model to run the program and never to guess a command. A
-supporting file beside it, `reviewing.md`, carries what a reviewer of the
+The skill tells the model to run the program and never to guess a command. A supporting file beside it, `reviewing.md`, carries what a reviewer of the
 language needs that no command reports, and the skill loads that file when the
-language is reviewed, not on every turn (REQ-0083). The skill names the tool
+language is reviewed, not on every turn (REQ-0083). Its first rule names the
+official guides of the language as the standard a reviewer holds code to, and
+it restates none of their guidance (REQ-2456). A rule removed from it because a
+model already knows the guidance is removed only after a review run on Sonnet 5
+and Opus 5.5 still reports the defect it targeted (REQ-2458). It carries no
+text copied from a third-party rule set, and cites the source of each rule it
+paraphrases from one (REQ-2516). The skill names the tool
 versions the pack was observed against, and the README states the versions of
 the toolchain the pack is current as of, because a tool's defaults change under
 the same command name (REQ-0085). The skill is knowledge the model loads, so

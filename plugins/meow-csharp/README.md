@@ -147,14 +147,12 @@ directory, one directory for each work tree and outside it, so a run through the
 ## Review C# code
 
 When Claude Code reviews C#, the skill has it run `status` first and then load
-`reviewing.md`, which holds what no command reports: nullable warnings left
-as suggestions, `async` and `ConfigureAwait` at a library boundary, the scope
-of a `using`, what `==` means on a record, where package versions live, the
-test framework's conventions, a preview opt-in, and a solution not yet
-migrated to `.slnx`. The skill never runs the formatter you didn't configure,
-never turns on a warning as an error, never reports NU1900 or NU1905 as a
-vulnerability, and never reports a vulnerable-package list without
-`--include-transitive`.
+`reviewing.md`, which names the .NET Framework Design Guidelines and the .NET
+guidance on `async` and `Dispose` as the standard, and holds what they miss: a
+preview opt-in, and a solution not yet migrated to `.slnx`. The skill never
+runs the formatter you didn't configure, never turns on a warning as an error,
+never reports NU1900 or NU1905 as a vulnerability, and never reports a
+vulnerable-package list without `--include-transitive`.
 
 ## What it costs you
 

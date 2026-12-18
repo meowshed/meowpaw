@@ -2,7 +2,7 @@
 id: SPC-1310
 artifact: spec
 status: live
-revised: 2026-12-06
+revised: 2026-12-18
 states:
   [
     REQ-2332,
@@ -16,6 +16,7 @@ states:
     REQ-2434,
     REQ-2442,
     REQ-2450,
+    REQ-2514,
   ]
 ---
 
@@ -184,9 +185,11 @@ and forbids enabling `pedantic` wholesale, writing `#![deny]` into source for
 lint policy, reporting a licence or advisory finding as a lint, and editing a
 manifest as text.
 
-`reviewing.md` carries ownership as a design choice, the error boundary,
-`unwrap` and `expect` outside tests, feature combinations nothing builds, the
-invariant beside each `unsafe` block, and the public surface.
+`reviewing.md` names the Rust API Guidelines, the Rust Style Guide and clippy's
+lint descriptions as the standard a reviewer holds Rust to (REQ-2456). It keeps
+`unwrap` and `expect` outside tests, accepting them in the startup code of
+`main` and in an `expect` that follows a check establishing the invariant its
+message names (REQ-2514), and feature combinations nothing builds.
 
 ## Failure paths
 

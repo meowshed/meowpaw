@@ -2,7 +2,7 @@
 id: SPC-1360
 artifact: spec
 status: live
-revised: 2026-12-06
+revised: 2026-12-18
 states:
   [
     REQ-0078,
@@ -179,11 +179,10 @@ level or a nullable context the repository didn't set, reporting NU1900 or
 NU1905 as a vulnerability, and reporting `dotnet list package --vulnerable`
 without `--include-transitive`.
 
-`reviewing.md` carries what a C# reviewer checks that no command reports:
-nullable warnings left as suggestions, `async` and `ConfigureAwait` at a
-library boundary, the scope of each `using`, what `==` means on a record,
-where package versions live, the test framework's conventions, a preview
-opt-in, and a solution not yet migrated to `.slnx`.
+`reviewing.md` carries what a C# reviewer checks that no command reports. It
+names the .NET Framework Design Guidelines and the .NET guidance on `async` and
+on `Dispose` as the standard (REQ-2456), and keeps a preview opt-in and a
+solution not yet migrated to `.slnx`.
 
 ## Failure paths
 

@@ -173,12 +173,12 @@ its reason is settled.
 ## Review Rust
 
 When Claude Code reviews Rust, the skill has it run `status` first, and then
-load `reviewing.md`, which holds six points no command reports: ownership as a
-design choice, the error boundary, `unwrap` and `expect` outside tests, feature
-combinations, the invariant beside each `unsafe` block, and the public surface.
-The skill never enables clippy's `pedantic` group wholesale, never writes
-`#![deny]` into source, never binds `test` to cargo-nextest alone, and never
-reports a licence or advisory finding as a lint.
+load `reviewing.md`, which names the Rust API Guidelines, the Rust Style Guide
+and clippy's lint descriptions as the standard, and holds what they miss: when
+`unwrap` and `expect` are accepted outside tests, and feature combinations
+nothing builds. The skill never enables clippy's `pedantic` group wholesale,
+never writes `#![deny]` into source, never binds `test` to cargo-nextest alone,
+and never reports a licence or advisory finding as a lint.
 
 ## What it costs you
 
