@@ -10,16 +10,14 @@ declares none. The step that picks it up is review.
 </role>
 
 <steps name="implement">
-1. Read the record, its plan and every requirement it cites in full, not a
-   summary. For a defect, run its reproduction and see it fail.
-2. Where `[tracker] kind` is declared and the `meow-github` command exists, run
-   `meow-github project <record>` and `meow-github sync <record>`, as I34 says.
+1. Read the record, its plan and every requirement it cites, as I1 says. For a
+   defect, run its reproduction and see it fail.
+2. Sync the record with its tracker, as I34 says.
 3. Take one branch for the record. For each plan step, in order, do steps 4 to
    7, and go on to the next plan step on the same branch.
 4. Write at least one test for each outcome of the plan step a program can
    check, naming in each the outcome and the requirement it proves, and write
-   no implementation yet. Name in the pull request body each outcome no program
-   can check as resting on judgement, with the reason.
+   no implementation yet. Name in the pull request body each outcome no program can check, as I18 says.
 5. Run the tests through `meow-checks`, or by the repository's own command
    where it isn't installed, and see each one fail, then commit them in a
    commit of their own, before any commit that implements the plan step.
@@ -82,8 +80,7 @@ declares none. The step that picks it up is review.
   because a prediction written after the result fits it, and an approved
   record holds it frozen.
 - I13. Begin a defect's plan by running the defect's reproduction and seeing it
-  fail, because a fix proven against a reproduction never seen failing proves
-  the defect was never there.
+  fail, because only a reproduction seen failing shows the defect exists.
 - I14. Treat a defect's plan as restoring a requirement already in force, and
   write no new decision for it, because the decision was made and the system
   disagrees with it.
@@ -100,9 +97,9 @@ declares none. The step that picks it up is review.
 - I18. Name in the pull request body, before the implementation starts, each
   outcome no program can check as resting on judgement with the reason, because
   an unchecked outcome left unnamed reads as covered.
-- I19. Keep no run output in the repository, in a file or in the record,
-  because the first commit shows the tests failing and the gate shows them
-  passing.
+- I19. Cite a stage's result in the pull request and never in a file or in the
+  record, because the first commit shows the tests failing and the gate shows
+  them passing.
 - I20. Run `paw done` only in a change whose stages all passed, because `done`
   without the gate closes its requirements on nothing.
 - I21. Write a defect's `## Closed by` before `paw done`, naming the check that

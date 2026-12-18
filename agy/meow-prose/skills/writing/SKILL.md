@@ -199,10 +199,9 @@ file costs context.
 </rules>
 
 <rules name="short texts">
-- S1. Write the subject in the imperative, naming one change, within the length
-  the repository sets. Add a body only where the reason isn't evident from the
-  change, in two or three lines saying why, because the detail belongs in the
-  pull request and the reasoning in the decision record.
+- S1. Write a commit message as `meow-scm:commit` says where that unit is
+  installed. Otherwise write an imperative subject naming one change, within
+  the length the repository sets, and a body only to say why.
 - S2. Lead a pull request or issue with what the change does or what is broken,
   and link the record that authorises it. For a change, give what changed, the
   evidence that it works (the command, its exit status and its output), and

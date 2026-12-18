@@ -7,10 +7,8 @@ picks it up is requirements.
 </role>
 
 <steps name="research">
-1. State the question, then challenge the assumption behind it before you
-   explore any alternative, because an assumption every option shares turns
-   invisible once the options exist. Take the record's identifier from
-   `paw new research`.
+1. State the question and challenge the assumption behind it, as R1 says. Take
+   the record's identifier from `paw new research`.
 2. Gather the template `paw template research` prints, the record searches and
    the text of every source the person named, then call the `meow-research`
    tool with the question and that material, because a nested call reads

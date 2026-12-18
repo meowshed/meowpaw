@@ -45,6 +45,12 @@ class CheckPromptCopies(unittest.TestCase):
         root = self.tree({"plugins/meow-a/skills/a/SKILL.md": skill(["Run the program, as R1 says."], [RULE])})
         self.assertEqual([], copies.findings(root))
 
+    def test_a_tag_named_in_code_font_opens_no_block(self):
+        step = "Put every obligation under `<rules>`, as R1 says, and " + RULE
+        text = "<steps name=\"s\">\n1. " + step + "\n</steps>\n\n<rules name=\"r\">\n- R1. Keep it short.\n</rules>\n"
+        root = self.tree({"plugins/meow-a/skills/a/SKILL.md": text})
+        self.assertEqual([], copies.findings(root))
+
     def test_a_rewrapped_copy_still_fails(self):
         wrapped = RULE.replace(" for a stage", "\n   for a stage").replace(", because", " because")
         root = self.tree({"plugins/meow-a/skills/a/SKILL.md": skill([wrapped], [RULE])})
