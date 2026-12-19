@@ -41,10 +41,10 @@ unbound stage is the normal state, not a fault.
 - S2. Say which kind of unresolved a stage is: the language has no such thing,
   as with `check`, or the build system isn't identified, because the first
   never resolves and the second might.
-- S3. Write the profile, `.buildifier.json` or a `BUILD` file only when the
-  person asks, and change a `BUILD` file through `buildozer`, verifying the
-  result, because its edits around `select` and variables are reported
-  unreliable and unverified.
+- S3. Never write the profile or `.buildifier.json`, because each is the
+  repository's declaration. Where a code change edits a `BUILD` file, make it
+  through `buildozer` and verify the result, because its edits around `select`
+  and variables are reported unreliable and unverified.
 - S4. Name the sources the pack is current as of, buildifier's source and
   Bazel's documentation as read on 2026-10-13, none observed running, and
   where an installed tool is newer, say a binding may be stale.

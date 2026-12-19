@@ -41,8 +41,8 @@ fault.
 - C2. Treat every stage as unresolved until the implementation is identified,
   and identify it from a manifest, never from a `.scm` extension, because the
   extension names Scheme and no implementation.
-- C3. Write the profile or `info.rkt` only when the person asks, and write no
-  portable configuration, because none exists.
+- C3. Never write the profile or `info.rkt`, because each is the repository's
+  declaration and binding a stage ends by giving the table to the person.
 - C4. Report Racket's `raco test` result from its summary table and exit status,
   because Racket has no report format to read, and elsewhere report captured
   output and an exit status only.

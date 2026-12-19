@@ -76,8 +76,8 @@ it first.
 - M3. Never guess a command for a stage the program printed as unresolved or
   unbound, because a guessed command turns a settled "nothing" into a pass
   nobody checked.
-- M4. Write the profile only when the person asks, because the profile is the
-  repository's declaration.
+- M4. Never write the profile, because it is the repository's declaration and
+  binding a stage ends by giving the table to the person.
 - M5. Place the link check under `test` and never under `lint`, because it
   reaches the network and can fail for a reason the author didn't cause,
   while `lint` reads the file alone.

@@ -48,8 +48,8 @@ an observation may be stale.
 - M1. Never guess a command for a stage the program printed as unresolved or
   unbound, because a guessed command turns a settled "nothing" into a pass
   nobody checked.
-- M2. Write the profile only when the person asks, because the profile is the
-  repository's declaration.
+- M2. Never write the profile, because it is the repository's declaration and
+  binding a stage ends by giving the table to the person.
 - M3. Bind `test` to cargo-nextest only with `cargo test --doc` after it,
   because nextest runs no doctests, so a green run would leave the
   documentation examples uncompiled and say nothing.
@@ -69,6 +69,4 @@ an observation may be stale.
 - M8. Never report a licence or advisory finding as a lint finding, because it
   reaches a different reader and belongs in a supply-chain check the
   repository declares.
-- M9. Never edit a manifest as text, because TOML has several spellings of one
-  table and a textual edit can pick the wrong one.
 </rules>

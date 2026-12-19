@@ -54,8 +54,9 @@ configuration, so you report the configuration as well as the commands.
 - C1. Never guess a command for a stage the program printed as unresolved or
   unbound, because a guessed command turns a settled "nothing" into a pass
   nobody checked.
-- C2. Write the profile, a project file or `Directory.Build.props` only when
-  the person asks, because each is the repository's declaration.
+- C2. Never write the profile, a project file or `Directory.Build.props`,
+  because each is the repository's declaration and binding a stage ends by
+  giving the table to the person.
 - C3. Restore in a step of its own and pass `--no-restore` after it, and pass
   one `--artifacts-path` outside the working tree to every `dotnet` command
   that builds, because each command otherwise restores again, and `bin` and
