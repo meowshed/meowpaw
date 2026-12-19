@@ -7,8 +7,8 @@ revised: 2026-12-19
 addresses: [REQ-0384]
 supersedes: [ADR-5010]
 issue: 1225
-projected: dcd06e7a0017
-tracked: 41ad03887de9
+projected: 097246b89017
+tracked: e5749af9c205
 ---
 
 # 5100. The harness guards no tool call for its route
