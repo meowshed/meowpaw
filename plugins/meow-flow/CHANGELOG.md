@@ -1,5 +1,11 @@
 # meow-flow
 
+## 0.57.0
+
+- Removes the `route-guard` and `route-prompt` hooks on Claude Code, Pi and Antigravity: a tool call no longer waits for a route report, and the route skill alone asks for it.
+- The method's steps and the route and onboard skills cite the rules they apply by identifier, where they restated them.
+- The specification template gains a `### Not built yet` clause.
+
 ## 0.56.0
 
 - Adds optional language-neutral `tests` links on requirements, verified by `paw check` (`tests-exist`), allowed on approved requirements by `paw check frozen`, and displayed in `paw show`, `paw status` and `paw dash requirements`.

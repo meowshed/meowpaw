@@ -1,5 +1,9 @@
 # meow-author
 
+## 0.11.0
+
+- The `write` skill's steps cite the rule they apply by its identifier, where they restated it.
+
 ## 0.10.3
 
 - Fixes authoring checks and refreshes launchers, Pi packaging and the shared executable.

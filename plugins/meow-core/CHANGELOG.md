@@ -1,5 +1,9 @@
 # meow-core
 
+## 0.14.0
+
+- Ships meow-full 0.3.0, whose `paw` drops the `route-guard` and `route-prompt` subcommands. A hook that still calls either gets the usage line and exit status 2.
+
 ## 0.13.0
 
 - Ships the shared `paw` executable with on-demand `paw index`, live terminal views (`paw dash`), optional requirement `tests` links and verification, and `--format agy` hook output for Google Antigravity CLI.

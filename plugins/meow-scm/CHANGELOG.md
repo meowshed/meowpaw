@@ -1,5 +1,9 @@
 # meow-scm
 
+## 0.10.0
+
+- The commit skill drops a sentence the writing standard now carries.
+
 ## 0.9.3
 
 - Refreshes launchers, cache resolution, Pi packaging and the shared executable.

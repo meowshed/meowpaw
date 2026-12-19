@@ -1,5 +1,10 @@
 # meow-rust
 
+## 0.3.0
+
+- Review guides cite the official style guides of their language or tool.
+- Rules forbid the writes the skill's description forbids, where they allowed them when a person asked.
+
 ## 0.2.3
 
 - Fixes pack checks and refreshes launchers, cache resolution, Pi packaging and the shared executable.

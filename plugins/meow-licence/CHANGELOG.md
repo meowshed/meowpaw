@@ -1,5 +1,9 @@
 # meow-licence
 
+## 0.8.0
+
+- The `header` skill's steps cite the rule they apply by its identifier, where they restated it.
+
 ## 0.7.3
 
 - Refreshes launchers, cache resolution, Pi packaging and the shared executable.

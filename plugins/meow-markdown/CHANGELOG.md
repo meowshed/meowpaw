@@ -1,5 +1,9 @@
 # meow-markdown
 
+## 0.10.4
+
+- Rules forbid the writes the skill's description forbids, where they allowed them when a person asked.
+
 ## 0.10.3
 
 - Refreshes launchers, cache resolution, Pi packaging and the shared executable.

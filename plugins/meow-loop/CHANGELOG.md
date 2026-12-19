@@ -1,5 +1,9 @@
 # meow-loop
 
+## 0.19.1
+
+- Runs the shared executable from meow-full 0.3.0, which drops the `paw route-guard` and `paw route-prompt` subcommands; the unit itself is unchanged.
+
 ## 0.19.0
 
 - Adds session locking, ledger sealing and stricter hook guards for long-running unattended loops.

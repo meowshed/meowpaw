@@ -1,5 +1,9 @@
 # meow-github
 
+## 0.19.2
+
+- Runs the shared executable from meow-full 0.3.0, which drops the `paw route-guard` and `paw route-prompt` subcommands; the unit itself is unchanged.
+
 ## 0.19.1
 
 - Resolves decisions and defects from the directories declared in `.meowpaw/profile.toml` instead of fixed paths.

@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url";
 
 const RELEASE_BASE = "https://github.com/meowshed/meowpaw/releases/download";
 const RELEASE_API = "https://api.github.com/repos/meowshed/meowpaw/releases/tags";
-const VERSION = "0.2.0";
+const VERSION = "0.3.0";
 const MAX_REDIRECTS = 5;
 const TIMEOUT_MS = 60_000;
 const ALLOWED_HOSTS = new Set([
