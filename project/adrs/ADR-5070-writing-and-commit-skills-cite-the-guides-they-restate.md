@@ -1,7 +1,8 @@
 ---
 id: ADR-5070
 artifact: adr
-status: approved
+status: done
+pr: 1217
 revised: 2026-12-18
 addresses: [REQ-4914, REQ-4916]
 supersedes: []
