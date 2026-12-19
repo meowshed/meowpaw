@@ -2,8 +2,8 @@
 id: SPC-1420
 artifact: spec
 status: live
-revised: 2026-12-17
-states: [REQ-5800, REQ-5802, REQ-5804, REQ-5806, REQ-5808, REQ-5810]
+revised: 2026-12-19
+states: [REQ-5800, REQ-5802, REQ-5804, REQ-5808, REQ-5810]
 ---
 
 # The Antigravity plugins
@@ -69,7 +69,7 @@ Antigravity launchers never invoke `claude --version`.
 
 Because Antigravity executes plugin hooks with process working directory set to the plugin directory, every hook subcommand resolves repository paths from payload `cwd` (`REQ-5802`). Because execution failures and non-zero exit statuses fail open in Antigravity user and workspace `hooks.json`, every Antigravity hook response exits 0 and writes valid JSON to standard output (`REQ-5802`, `REQ-5804`):
 
-- **Hard block (`PreToolUse`)**: `{"decision": "deny", "reason": "..."}` (`meow-git commit-guard`, `meow-git push-guard`, `meow-prose-gate check`, `meow-loop guard`, `meow-unattended guard`, `paw route-guard`).
+- **Hard block (`PreToolUse`)**: `{"decision": "deny", "reason": "..."}` (`meow-git commit-guard`, `meow-git push-guard`, `meow-prose-gate check`, `meow-loop guard`, `meow-unattended guard`).
 - **Governance confirmation (`PreToolUse`)**: `{"decision": "ask", "reason": "..."}` (`meow-github governance-guard`).
 - **Irreversible-action confirmation (`PreToolUse`)**: `{"decision": "force_ask", "reason": "..."}` (`meow-git irreversible-guard`, `meow-github irreversible-guard`), bypassing cached "Always Allow" approvals.
 - **Session or prompt context (`SessionStart` / `PreInvocation`)**: `{"injectSteps": [{"systemMessage": {"systemMessage": "..."}}]}` (`paw status --waiting --agy-hook`, `meow-loop prompt`, `meow-prose-gate` judge warning).
@@ -83,8 +83,6 @@ The eight hook-bearing units ship root `agy/<unit>/hooks.json` files mapping eac
 | `meow-core`       | `SessionStart`    | —                                                                                                     | `./hooks/write-root`                                              |
 | `meow-checks`     | `PostToolUse`     | `run_command\|write_file\|write_to_file\|edit_file\|replace_file_content\|multi_replace_file_content` | `./bin/meow-checks revision`                                      |
 | `meow-flow`       | `SessionStart`    | —                                                                                                     | `./bin/paw status --waiting --agy-hook`                           |
-| `meow-flow`       | `PreInvocation`   | —                                                                                                     | `./bin/paw route-prompt`                                          |
-| `meow-flow`       | `PreToolUse`      | `run_command\|write_file\|write_to_file\|edit_file\|replace_file_content\|multi_replace_file_content` | `./bin/paw route-guard`                                           |
 | `meow-git`        | `PreToolUse`      | `run_command`                                                                                         | `./bin/meow-git commit-guard`, `push-guard`, `irreversible-guard` |
 | `meow-github`     | `PreToolUse`      | `run_command`                                                                                         | `./bin/meow-github governance-guard`, `irreversible-guard`        |
 | `meow-loop`       | `PreInvocation`   | —                                                                                                     | `./bin/meow-loop prompt`                                          |
@@ -92,10 +90,6 @@ The eight hook-bearing units ship root `agy/<unit>/hooks.json` files mapping eac
 | `meow-loop`       | `PreToolUse`      | `run_command\|write_file\|write_to_file\|edit_file\|replace_file_content\|multi_replace_file_content` | `./bin/meow-loop guard`                                           |
 | `meow-prose-gate` | `PreToolUse`      | `run_command`                                                                                         | `./bin/meow-prose-gate check`                                     |
 | `meow-unattended` | `PreToolUse`      | `ask_question`                                                                                        | `./bin/meow-unattended guard`                                     |
-
-### Route guard on Antigravity transcripts
-
-`paw route-guard` parses Antigravity CLI `transcript.jsonl` records (`type: "USER_INPUT"` for human prompts, stripping any `<USER_REQUEST>` wrapper before checking `/meow-flow:*` and `/meow-loop:*` exemptions; `type: "PLANNER_RESPONSE"` string `content` for visible assistant text, ignoring `thinking` and `tool_calls`) alongside Claude Code transcripts (`REQ-5806`). `paw route-prompt` stores `initialNumSteps` in the per-session route state file when present on `PreInvocation` so subsequent model invocations in the same user turn do not reset `offset` or `reported` (`REQ-5806`).
 
 ### Deterministic synchronisation and drift checking
 
@@ -105,7 +99,6 @@ The eight hook-bearing units ship root `agy/<unit>/hooks.json` files mapping eac
 
 - **Missing `paw` executable:** an Antigravity unit launcher prints the unresolved reason naming `meow-core` and exits 3 for CLI commands; for hook invocations that do not find a binary, `meow-flow` `status --waiting --agy-hook` prints `{}` and exits 0 so a session start never breaks.
 - **Non-JSON or truncated hook stdin:** `hook::read_event()` reads at most 8 MiB and returns `Value::Null` on invalid UTF-8 or JSON so no hook panics or blocks indefinitely; `PreToolUse` guards abstain silently or emit `{}` when no matching tool call is present.
-- **Unreadable or missing Antigravity transcript:** `paw route-guard` abstains cleanly (`{}` on stdout, exit 0) when `transcriptPath` is absent or unreadable, matching Claude Code's missing-context rule.
 - **Hook process `cwd` differs from workspace `cwd`:** every hook subcommand reads `cwd` from the stdin payload and falls back to `current_dir()` only when absent, preventing checks from touching the plugin directory.
 - **Drifted or orphaned `agy/` files or symlinks:** `tools/sync_agy.py --check` exits 1 naming every drifted, missing or orphaned path; `--write` unlinks symlinks without traversing outside the repository root, writes canonical files, and prunes empty subdirectories inside `agy/<unit>/`.
 
@@ -125,11 +118,11 @@ Google Antigravity CLI users loading `meowpaw` plugins via `agy/plugins.json`, `
 
 ### Where its data lives
 
-Derived plugin files live under `agy/<unit>/` and `agy/plugins.json`; the installed `meow-core` root pointer lives in `$PLUGIN_DATA/meow-root`; per-session route and run state live under the shared run-state directory resolved by `crates/meow/src/state.rs`.
+Derived plugin files live under `agy/<unit>/` and `agy/plugins.json`; the installed `meow-core` root pointer lives in `$PLUGIN_DATA/meow-root`; per-session run state lives under the shared run-state directory resolved by `crates/meow/src/state.rs`.
 
 ### What crosses a trust boundary
 
-Hook stdin JSON payloads from Antigravity (bounded to 8 MiB by `hook::read_event()`), Antigravity transcript JSONL files read by `paw route-guard` (bounded to 512 KiB), and symlink checks inside `tools/sync_agy.py` preventing writes or deletions outside the repository root.
+Hook stdin JSON payloads from Antigravity (bounded to 8 MiB by `hook::read_event()`), and symlink checks inside `tools/sync_agy.py` preventing writes or deletions outside the repository root.
 
 ### How it fails
 
@@ -147,6 +140,6 @@ From a local checkout after running `crates/meow/build-units`, registered via `a
 
 ## Verification
 
-- `crates/meow/tests/agy_hooks.rs`: behavioural tests for Antigravity hook stdin/stdout contracts, workspace `cwd` resolution, exit-0 blocks, `force_ask`, `route-guard` on `USER_INPUT`/`PLANNER_RESPONSE` transcripts and `PreInvocation` `initialNumSteps`, `meow-checks revision`, `meow-loop` and `paw status --waiting --agy-hook`.
+- `crates/meow/tests/agy_hooks.rs`: behavioural tests for Antigravity hook stdin/stdout contracts, workspace `cwd` resolution, exit-0 blocks, `force_ask`, `meow-checks revision`, `meow-loop` and `paw status --waiting --agy-hook`.
 - `tools/test_agy_plugins.py`: mechanical and behavioural tests for `tools/sync_agy.py`, `agy/plugins.json`, all 25 `agy/<unit>/` plugin manifests, root `hooks.json` schemas, `rules/AGENTS.md`, `hooks/write-root` and launchers.
 - `mise run all`: runs `test-crate`, `test-tools` (`generate_launchers.py --check`, `sync_agy.py --check`), `shell-fmt`, `shell-lint`, `standalone`, `licence`, `lint`, `fmt-check` and `layers`.

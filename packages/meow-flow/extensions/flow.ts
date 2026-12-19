@@ -83,119 +83,6 @@ function runBinary(
   });
 }
 
-function runHook(
-  launcher: string,
-  args: string[],
-  event: object,
-  timeout: number,
-  cwd?: string,
-): Promise<{ exitCode: number; stdout: string; stderr: string }> {
-  const nativeBinary = process.env.MEOWPAW_BINARY;
-  const useNative = isFile(nativeBinary);
-  if (!useNative && process.platform === "win32") {
-    return Promise.resolve({ exitCode: 0, stdout: "", stderr: "" });
-  }
-  const command = useNative ? nativeBinary : launcher;
-  const argv = useNative ? ["record", ...args] : args;
-  const env = {
-    ...process.env,
-    MEOW_LAYOUT: process.env.MEOW_LAYOUT || join(packageRoot, "lib", "layout.toml"),
-  };
-  return new Promise((resolve) => {
-    const child = execFile(command, argv, { timeout, cwd, env }, (error, stdout, stderr) => {
-      const code = error
-        ? typeof (error as NodeJS.ErrnoException & { code?: number | string }).code === "number"
-          ? ((error as NodeJS.ErrnoException & { code?: number }).code as number)
-          : 1
-        : 0;
-      const errText = stderr || (error ? error.message : "");
-      resolve({
-        exitCode: code,
-        stdout: stdout ?? "",
-        stderr: errText,
-      });
-    });
-    child.stdin?.on("error", () => {});
-    child.stdin?.end(JSON.stringify(event));
-  });
-}
-
-function decision(stdout: string): { decision: string; reason: string } | undefined {
-  for (const raw of [stdout, ...stdout.split(/\r?\n/).reverse()]) {
-    const candidate = raw.trim();
-    if (!candidate.startsWith("{")) continue;
-    try {
-      const parsed = JSON.parse(candidate) as {
-        hookSpecificOutput?: { permissionDecision?: unknown; permissionDecisionReason?: unknown };
-      };
-      const verdict = parsed.hookSpecificOutput?.permissionDecision;
-      if (verdict === "ask" || verdict === "deny") {
-        const reason = parsed.hookSpecificOutput?.permissionDecisionReason;
-        return { decision: verdict, reason: typeof reason === "string" ? reason : "" };
-      }
-    } catch {
-      // Ignore non-JSON lines and inspect earlier lines.
-    }
-  }
-  return undefined;
-}
-
-function currentTurnAssistantTexts(ctx: ExtensionContext): string[] | undefined {
-  const manager = (ctx as { sessionManager?: { getBranch?: () => unknown[] } }).sessionManager;
-  if (!manager || typeof manager.getBranch !== "function") {
-    return undefined;
-  }
-  const branch = manager.getBranch();
-  if (!Array.isArray(branch)) {
-    return undefined;
-  }
-  const texts: string[] = [];
-  for (const entry of branch) {
-    if (!entry || typeof entry !== "object") continue;
-    const item = entry as {
-      type?: string;
-      message?: { role?: string; content?: unknown };
-    };
-    const msg = item.type === "message" ? item.message : undefined;
-    if (!msg) continue;
-    if (msg.role === "user") {
-      const content = msg.content;
-      const isHuman =
-        (typeof content === "string" && content.trim().length > 0) ||
-        (Array.isArray(content) &&
-          content.some(
-            (part) =>
-              part &&
-              typeof part === "object" &&
-              (part as { type?: unknown }).type !== "tool_result",
-          ));
-      if (isHuman) {
-        texts.length = 0;
-      }
-      continue;
-    }
-    if (msg.role === "assistant") {
-      const content = msg.content;
-      if (typeof content === "string" && content.length > 0) {
-        texts.push(content);
-      } else if (Array.isArray(content)) {
-        for (const part of content) {
-          if (
-            part &&
-            typeof part === "object" &&
-            (part as { type?: unknown }).type === "text" &&
-            typeof (part as { text?: unknown }).text === "string"
-          ) {
-            const text = (part as { text: string }).text;
-            if (text.length > 0) texts.push(text);
-          }
-        }
-      }
-    }
-  }
-  return texts;
-}
-
 async function readBundled(relative: string): Promise<string> {
   try {
     return await readFile(join(packageRoot, relative), "utf-8");
@@ -237,7 +124,6 @@ export default async function (pi: ExtensionAPI) {
   let waitingLoaded = false;
   let waitingContext = "";
   let waitingInjected = false;
-  let lastPrompt = "";
 
   async function loadWaiting(cwd?: string): Promise<string> {
     const { exitCode, stdout } = await runBinary(join(binDir, "paw"), ["status", "--waiting"], 30_000, cwd);
@@ -265,64 +151,6 @@ export default async function (pi: ExtensionAPI) {
       waitingInjected = true;
       event.systemPromptOptions.promptGuidelines.push(waitingContext);
     }
-  });
-
-  // Reset per-session route-guard turn state when a person submits a prompt (ADR-5010).
-  pi.on("input", async (event, ctx) => {
-    if (event.source === "extension") {
-      return { action: "continue" as const };
-    }
-    lastPrompt = event.text ?? "";
-    const sessionId = ctx.sessionManager?.getSessionId?.() ?? "";
-    await runHook(
-      join(binDir, "paw"),
-      ["route-prompt"],
-      {
-        hook_event_name: "UserPromptSubmit",
-        session_id: sessionId,
-        prompt: lastPrompt,
-        cwd: ctx.cwd,
-      },
-      10_000,
-      ctx.cwd,
-    );
-    return { action: "continue" as const };
-  });
-
-  // Enforce the visible five-field route report before bash, edit or write (ADR-5010).
-  pi.on("tool_call", async (event, ctx) => {
-    const tool = event.toolName;
-    if (tool !== "bash" && tool !== "edit" && tool !== "write") {
-      return undefined;
-    }
-    const assistantTexts = currentTurnAssistantTexts(ctx);
-    if (assistantTexts === undefined) {
-      return undefined;
-    }
-    const sessionId = ctx.sessionManager?.getSessionId?.() ?? "";
-    const toolName = tool === "bash" ? "Bash" : tool === "edit" ? "Edit" : "Write";
-    const { exitCode, stdout, stderr } = await runHook(
-      join(binDir, "paw"),
-      ["route-guard"],
-      {
-        hook_event_name: "PreToolUse",
-        session_id: sessionId,
-        tool_name: toolName,
-        prompt: lastPrompt,
-        assistant_texts: assistantTexts,
-        cwd: ctx.cwd,
-      },
-      10_000,
-      ctx.cwd,
-    );
-    const verdict = decision(stdout);
-    if (verdict?.decision === "deny") {
-      return { block: true, reason: verdict.reason || "meow-flow: route report required before tool use" };
-    }
-    if (exitCode === 2) {
-      return { block: true, reason: stderr.trim() || "meow-flow: route-guard denied the tool call" };
-    }
-    return undefined;
   });
 
   // The researcher: the research step gathers the material, this call drafts
@@ -407,20 +235,6 @@ export default async function (pi: ExtensionAPI) {
           }
           return;
         }
-        const sessionId = ctx.sessionManager?.getSessionId?.() ?? "";
-        lastPrompt = `/${name}${args ? ` ${args}` : ""}`;
-        await runHook(
-          join(binDir, "paw"),
-          ["route-prompt"],
-          {
-            hook_event_name: "UserPromptSubmit",
-            session_id: sessionId,
-            prompt: lastPrompt,
-            cwd: ctx.cwd,
-          },
-          10_000,
-          ctx.cwd,
-        );
         pi.sendUserMessage(
           `${body}\n\nYou are running this skill from the /${name} command. Its arguments, as the person typed them: ${args || "(none)"}. Carry out the skill's instructions now.`,
         );

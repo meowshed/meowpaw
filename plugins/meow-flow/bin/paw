@@ -4,8 +4,8 @@
 
 # Runs this unit's binary of the native tool for this machine (SPC-1080).
 # Where there is none, it reports the record as not checked, because a record
-# nobody checked must never read as a clean one, and its route guard denies
-# calls and says how to install the binary.
+# nobody checked must never read as a clean one, and says how to install the
+# binary.
 
 case $0 in
 */*) here=${0%/*} ;;
@@ -167,12 +167,6 @@ if [ -n "$required" ]; then
     if [ "${o1:-0}" -lt "${n1:-0}" ] || { [ "${o1:-0}" -eq "${n1:-0}" ] && [ "${o2:-0}" -lt "${n2:-0}" ]; } ||
       { [ "${o1:-0}" -eq "${n1:-0}" ] && [ "${o2:-0}" -eq "${n2:-0}" ] && [ "${o3:-0}" -lt "${n3:-0}" ]; }; then
       echo "paw: the platform reports claude $reported, and this unit was tested on claude $required, so it stops: install claude $required or later" >&2
-      case "$1" in
-      route-guard)
-        cat >/dev/null 2>&1
-        exit 2
-        ;;
-      esac
       exit 3
     fi
   fi
@@ -204,21 +198,6 @@ else
   reason="no paw executable was found for this machine, $(uname -s 2>/dev/null) on $(uname -m 2>/dev/null); install meow-core, which ships the shared binary for macOS, Linux and Windows on arm64 and x86_64"
   fix="claude plugin install meow-core@meowpaw"
 fi
-case "$1" in
-route-guard)
-  # A launcher with no binary can't check whether the route report was written,
-  # so the guard denies every call it matches and says how to install (ADR-5010).
-  cat >/dev/null
-  echo "paw: denied $1 because $reason, with this command in a terminal outside the session: $fix" >&2
-  exit 2
-  ;;
-route-prompt)
-  # A prompt hook that denies erases what the person typed, so with no binary
-  # it drains stdin and lets the turn begin (SPC-1240).
-  cat >/dev/null
-  exit 0
-  ;;
-esac
 # The session-start hook blocks nothing, so with no binary it says the record
 # wasn't checked and how to install the binary, and the session begins
 # (SPC-1240).

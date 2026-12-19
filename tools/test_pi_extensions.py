@@ -363,19 +363,6 @@ class PiSecurityAndWindows(unittest.TestCase):
         self.assertIn("ctx.cwd", ext)
         self.assertIn("{ timeout, cwd, env }", ext)
 
-    def test_flow_enforces_route_guard_on_input_and_tool_call(self):
-        """BUG-1360, ADR-5010, REQ-0376: flow.ts forwards input and /meow-flow:* commands to route-prompt and tool_call to route-guard."""
-        ext = (FLOW / "extensions" / "flow.ts").read_text(encoding="utf-8")
-        self.assertIn('pi.on("input"', ext)
-        self.assertIn('pi.on("tool_call"', ext)
-        self.assertIn("route-prompt", ext)
-        self.assertIn("route-guard", ext)
-        self.assertIn("assistant_texts", ext)
-        self.assertIn('event.source === "extension"', ext)
-        cmd_section = ext.split("pi.registerCommand(", 1)[1]
-        self.assertIn('["route-prompt"]', cmd_section)
-        self.assertLess(cmd_section.index('["route-prompt"]'), cmd_section.index("pi.sendUserMessage("))
-
     def test_every_extension_uses_path_delimiter_and_supports_direct_binary(self):
         """REQ-4106, REQ-4132, REQ-4610, REQ-4612: no hardcoded ':' PATH join, Windows dedup, direct MEOWPAW_BINARY,
         Windows fail-open abstention and stdin error handling."""

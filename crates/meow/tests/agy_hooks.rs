@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Andrew Vasilyev <me@retran.me>
 // SPDX-License-Identifier: Apache-2.0
 
-//! End-to-end tests for Google Antigravity CLI camelCase hook payloads (ADR-5030, REQ-5802, REQ-5804, REQ-5806).
+//! End-to-end tests for Google Antigravity CLI camelCase hook payloads (ADR-5030, REQ-5802, REQ-5804).
 
 #![cfg(all(
     feature = "git",
@@ -270,188 +270,6 @@ fn agy_checks_revision_advances_workspace_cwd_not_plugin_cwd() {
 }
 
 #[test]
-fn agy_route_guard_enforces_report_on_antigravity_transcript_and_preserves_mid_turn() {
-    let tmp = TempDir::new().unwrap();
-    let state = TempDir::new().unwrap();
-    let transcript = tmp.path().join("transcript.jsonl");
-
-    // 1. User input + thinking-only route report must still be denied.
-    let user_step = json!({
-        "step_index": 0,
-        "type": "USER_INPUT",
-        "content": "<USER_REQUEST>\nfix the parser bug\n</USER_REQUEST>"
-    });
-    let thinking_only = json!({
-        "step_index": 1,
-        "type": "PLANNER_RESPONSE",
-        "thinking": "size: reduced\nshape: bug\nreason: parser fails\nambiguous: no\noverride words: route full",
-        "tool_calls": [{"name": "run_command"}]
-    });
-    std::fs::write(&transcript, format!("{user_step}\n{thinking_only}\n")).unwrap();
-
-    let pre_inv = json!({
-        "hookEventName": "PreInvocation",
-        "conversationId": "agy-route-1",
-        "transcriptPath": transcript.to_str().unwrap(),
-        "lastUserInput": "fix the parser bug",
-        "initialNumSteps": 1,
-        "invocationNum": 0,
-        "cwd": tmp.path().to_str().unwrap()
-    });
-    let (code, stdout, _) = run_hook(
-        &["record", "route-prompt"],
-        tmp.path(),
-        state.path(),
-        &pre_inv,
-    );
-    assert_eq!(code, 0);
-    assert_eq!(
-        serde_json::from_str::<Value>(stdout.trim()).unwrap(),
-        json!({})
-    );
-
-    let tool_ev = json!({
-        "hookEventName": "PreToolUse",
-        "conversationId": "agy-route-1",
-        "transcriptPath": transcript.to_str().unwrap(),
-        "lastUserInput": "fix the parser bug",
-        "cwd": tmp.path().to_str().unwrap(),
-        "toolCall": {
-            "id": "call_r1",
-            "name": "edit_file",
-            "args": { "Path": "src/lib.rs" }
-        }
-    });
-    let (code, stdout, _) = run_hook(
-        &["record", "route-guard"],
-        tmp.path(),
-        state.path(),
-        &tool_ev,
-    );
-    assert_eq!(code, 0);
-    let parsed: Value = serde_json::from_str(stdout.trim()).unwrap();
-    assert_eq!(parsed["decision"], "deny");
-
-    // 2. Append visible PLANNER_RESPONSE with valid 5-field route report -> allow.
-    let visible = json!({
-        "step_index": 2,
-        "type": "PLANNER_RESPONSE",
-        "content": "- size: reduced\n- shape: bug fix\n- reason: single file change\n- ambiguous: no\n- override words: route full, route none"
-    });
-    let mut f = std::fs::OpenOptions::new()
-        .append(true)
-        .open(&transcript)
-        .unwrap();
-    writeln!(f, "{visible}").unwrap();
-    drop(f);
-
-    let (code, stdout, _) = run_hook(
-        &["record", "route-guard"],
-        tmp.path(),
-        state.path(),
-        &tool_ev,
-    );
-    assert_eq!(code, 0);
-    assert_eq!(
-        serde_json::from_str::<Value>(stdout.trim()).unwrap(),
-        json!({})
-    );
-
-    // 3. Second PreInvocation in SAME turn (same initialNumSteps = 1) must NOT reset reported=true.
-    let pre_inv_same_turn = json!({
-        "hookEventName": "PreInvocation",
-        "conversationId": "agy-route-1",
-        "transcriptPath": transcript.to_str().unwrap(),
-        "lastUserInput": "fix the parser bug",
-        "initialNumSteps": 1,
-        "invocationNum": 1,
-        "cwd": tmp.path().to_str().unwrap()
-    });
-    let (code, _, _) = run_hook(
-        &["record", "route-prompt"],
-        tmp.path(),
-        state.path(),
-        &pre_inv_same_turn,
-    );
-    assert_eq!(code, 0);
-    let (code, stdout, _) = run_hook(
-        &["record", "route-guard"],
-        tmp.path(),
-        state.path(),
-        &tool_ev,
-    );
-    assert_eq!(code, 0);
-    assert_eq!(
-        serde_json::from_str::<Value>(stdout.trim()).unwrap(),
-        json!({})
-    );
-
-    // 4. New turn (initialNumSteps = 4) with a new USER_INPUT must require a new route report.
-    let next_user = json!({
-        "step_index": 4,
-        "type": "USER_INPUT",
-        "content": "<USER_REQUEST>\nnow refactor the renderer\n</USER_REQUEST>"
-    });
-    let mut f = std::fs::OpenOptions::new()
-        .append(true)
-        .open(&transcript)
-        .unwrap();
-    writeln!(f, "{next_user}").unwrap();
-    drop(f);
-
-    let pre_inv_next_turn = json!({
-        "hookEventName": "PreInvocation",
-        "conversationId": "agy-route-1",
-        "transcriptPath": transcript.to_str().unwrap(),
-        "lastUserInput": "now refactor the renderer",
-        "initialNumSteps": 4,
-        "invocationNum": 0,
-        "cwd": tmp.path().to_str().unwrap()
-    });
-    let (code, _, _) = run_hook(
-        &["record", "route-prompt"],
-        tmp.path(),
-        state.path(),
-        &pre_inv_next_turn,
-    );
-    assert_eq!(code, 0);
-    let (code, stdout, _) = run_hook(
-        &["record", "route-guard"],
-        tmp.path(),
-        state.path(),
-        &tool_ev,
-    );
-    assert_eq!(code, 0);
-    let parsed: Value = serde_json::from_str(stdout.trim()).unwrap();
-    assert_eq!(parsed["decision"], "deny");
-
-    // 5. Exempt /meow-flow:route command wrapped in <USER_REQUEST> must be allowed.
-    let exempt_ev = json!({
-        "hookEventName": "PreToolUse",
-        "conversationId": "agy-route-2",
-        "transcriptPath": transcript.to_str().unwrap(),
-        "lastUserInput": "<USER_REQUEST>\n/meow-flow:route check this\n</USER_REQUEST>",
-        "cwd": tmp.path().to_str().unwrap(),
-        "toolCall": {
-            "id": "call_r2",
-            "name": "run_command",
-            "args": { "CommandLine": "ls" }
-        }
-    });
-    let (code, stdout, _) = run_hook(
-        &["record", "route-guard"],
-        tmp.path(),
-        state.path(),
-        &exempt_ev,
-    );
-    assert_eq!(code, 0);
-    assert_eq!(
-        serde_json::from_str::<Value>(stdout.trim()).unwrap(),
-        json!({})
-    );
-}
-
-#[test]
 fn agy_status_waiting_hook_resolves_payload_cwd_and_emits_inject_steps() {
     let repo = TempDir::new().unwrap();
     let plugin_dir = TempDir::new().unwrap();
@@ -537,7 +355,7 @@ fn agy_loop_guard_denies_starting_run_via_run_command() {
 }
 
 #[test]
-fn agy_workspace_paths_fallback_and_non_string_user_input_reset() {
+fn agy_workspace_paths_fallback() {
     let repo = TempDir::new().unwrap();
     let plugin_dir = TempDir::new().unwrap();
     let state = TempDir::new().unwrap();
@@ -572,42 +390,6 @@ fn agy_workspace_paths_fallback_and_non_string_user_input_reset() {
     assert!(
         String::from_utf8_lossy(&state_out.stdout).contains("revision: 1"),
         "expected revision 1 via workspacePaths fallback"
-    );
-
-    // 2. Non-string / empty USER_INPUT still resets previous turn's route report.
-    let transcript = repo.path().join("transcript.jsonl");
-    let lines = [
-        json!({"step_index": 0, "type": "USER_INPUT", "content": "first turn"}),
-        json!({"step_index": 1, "type": "PLANNER_RESPONSE", "content": "- size: reduced\n- shape: bug\n- reason: x\n- ambiguous: no\n- override words: route full"}),
-        json!({"step_index": 2, "type": "USER_INPUT", "content": [{"type": "image", "url": "x"}]}),
-    ];
-    std::fs::write(
-        &transcript,
-        lines
-            .iter()
-            .map(Value::to_string)
-            .collect::<Vec<_>>()
-            .join("\n")
-            + "\n",
-    )
-    .unwrap();
-    let guard_ev = json!({
-        "hookEventName": "PreToolUse",
-        "conversationId": "agy-ws-route",
-        "transcriptPath": transcript.to_str().unwrap(),
-        "cwd": repo.path().to_str().unwrap(),
-        "toolCall": { "id": "call_w2", "name": "run_command", "args": { "CommandLine": "ls" } }
-    });
-    let (code, stdout, _) = run_hook(
-        &["record", "route-guard"],
-        plugin_dir.path(),
-        state.path(),
-        &guard_ev,
-    );
-    assert_eq!(code, 0);
-    assert_eq!(
-        serde_json::from_str::<Value>(stdout.trim()).unwrap()["decision"],
-        "deny"
     );
 }
 

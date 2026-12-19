@@ -2,7 +2,7 @@
 id: SPC-1090
 artifact: spec
 status: live
-revised: 2026-12-17
+revised: 2026-12-19
 states:
   [
     REQ-0080,
@@ -91,6 +91,7 @@ states:
     REQ-0330,
     REQ-0331,
     REQ-0332,
+    REQ-0384,
     REQ-0333,
     REQ-0334,
     REQ-0335,
@@ -112,13 +113,10 @@ states:
     REQ-0358,
     REQ-0360,
     REQ-0364,
-    REQ-0366,
     REQ-0368,
     REQ-0370,
     REQ-0372,
     REQ-0374,
-    REQ-0376,
-    REQ-0378,
     REQ-0390,
     REQ-0392,
     REQ-0394,
@@ -361,7 +359,6 @@ SPC-1060 and SPC-1080.
 | `/meow-flow:upgrade`, `paw upgrade`        | The command that moves a repository's record to the form the harness holds |
 | `/meow-flow:reset`, `paw reset`            | The skill that resets the record, and the program that maps and deletes    |
 | The `SessionStart` hook                    | Runs `paw status --waiting`, so a session opens with the pending approval  |
-| `paw route-prompt`, `paw route-guard`      | Hooks (`UserPromptSubmit`, `PreToolUse`) that enforce the route report     |
 
 `init`, `onboard`, `upgrade` and `reset` set `disable-model-invocation: true`,
 so only a person invokes them.
@@ -659,21 +656,9 @@ Before any work on a request to change the repository, the `route` skill
 classifies the change in the session (REQ-0330) and reports the route and its
 reason as the first thing in the reply. Until the report is written it reads
 only with Read, Grep and Glob, and runs no Write, Edit, NotebookEdit or Bash
-call (REQ-0332). Two native hooks hold that boundary mechanically across both
-Claude Code and Pi (REQ-0366, REQ-0376):
-
-- `paw route-prompt` runs on prompt submission (`UserPromptSubmit` in Claude
-  Code, `input` in Pi), resetting the per-session turn state under the run state
-  directory and marking explicit `/meow-flow:*` and `/meow-loop:*` commands
-  exempt while never persisting prompt text, transcript text or tool input
-  (REQ-0378).
-- `paw route-guard` runs before `Bash`, `Edit`, `Write` and `NotebookEdit`
-  (`PreToolUse` in Claude Code, `tool_call` in Pi). It checks visible assistant
-  `text` blocks written since the turn began (ignoring `thinking`, `tool_use`
-  and `tool_result` entries) for all five route fields (`size:`, `shape:`,
-  `reason:`, `ambiguous:` and `override words:`), abstains silently on exempt
-  turns, active `meow-loop` runs, already-reported turns or missing conversation
-  context, and denies the tool call otherwise (REQ-0366, REQ-0376, REQ-0378).
+call (REQ-0332). No hook enforces that boundary: a tool call runs whether or
+not the turn carries a route report, and the host's own permissions decide
+whether it runs (REQ-0384). Review holds a route that was skipped.
 
 A route has a size and a shape.
 
