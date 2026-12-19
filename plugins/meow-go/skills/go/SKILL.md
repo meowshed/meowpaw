@@ -50,8 +50,8 @@ toolchain is newer, an observation may be stale.
 - M1. Never guess a command for a stage the program printed as unresolved or
   unbound, because a guessed command turns a settled "nothing" into a pass
   nobody checked.
-- M2. Write the profile only when the person asks, because the profile is the
-  repository's declaration.
+- M2. Never write the profile, because it is the repository's declaration and
+  binding a stage ends by giving the table to the person.
 - M3. Read whether `-race` was in the `test` command before you report a pass,
   because a run without it is evidence about everything except the defect Go
   programs most often have.

@@ -45,9 +45,9 @@ unbound stage is the normal state, not a fault.
 - G1. Never guess a command for a stage the program printed as unresolved or
   unbound, because a guessed command turns a settled "nothing" into a pass
   nobody checked.
-- G2. Write the profile, `project.godot` or `export_presets.cfg` only when the
-  person asks, because the engine rewrites `project.godot` and expects its
-  ordering.
+- G2. Never write the profile, `project.godot` or `export_presets.cfg`,
+  because each is the repository's declaration, and the engine rewrites
+  `project.godot` in its own order.
 - G3. Run the import before an export or a headless test run, because
   `--export-release` imports nothing and a clean checkout exports assets
   nobody imported.

@@ -89,16 +89,15 @@ first and never make one.
 - M7. Resolve `check` to `tsc --noEmit` and never to `tsgo`, because `tsgo` is
   the name of the preview binary and the released TypeScript 7 compiler is
   `tsc`.
-- M8. Write only flat ESLint configuration (`eslint.config.*`), and report a
-  repository that carries `.eslintrc*` as pinned to ESLint 9, because ESLint
-  10 no longer reads the old format.
+- M8. Report a repository that carries `.eslintrc*` as pinned to ESLint 9,
+  because ESLint 10 no longer reads the old format.
 - M9. Before you report a pass, read whether `--max-warnings 0` or
   `--deny-warnings` was passed, which strictness flags the `tsconfig.json`
   turns on, and whether type-aware lint rules ran, because a lint that exits 0
   on warnings and a type check without strictness each say less than the word
   pass.
-- M10. Write the profile only when the person asks, because the profile is the
-  repository's declaration.
+- M10. Never write the profile, because it is the repository's declaration and
+  binding a stage ends by giving the table to the person.
 - M11. Name the versions the pack is current as of, TypeScript 7.0.2, ESLint
   10.12.0, Prettier 3.9.10, Biome 2.5.15, oxlint 1.88.0, Vitest 5.0.4 and Jest
   30.5.2 (SPC-1320), and where the installed tool is newer, say an observation

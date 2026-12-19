@@ -84,8 +84,8 @@ is, so you read the repository's choices and never make one.
   selects, whether pytest's `addopts` runs doctests, and whether the run
   covered one interpreter or the set the package claims, because each changes
   what the word pass covers.
-- M10. Write the profile only when the person asks, because the profile is the
-  repository's declaration.
+- M10. Never write the profile, because it is the repository's declaration and
+  binding a stage ends by giving the table to the person.
 - M11. Name the versions the pack is current as of, Ruff 0.17.0, mypy 2.4.0,
   pyright 1.1.414, pyrefly 1.3.2, ty 0.0.86 and pytest 9.1.1 (SPC-1330), and
   where the installed tool is newer, say an observation may be stale, because

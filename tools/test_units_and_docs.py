@@ -205,5 +205,19 @@ class Adr5070SkillsCiteGuides(unittest.TestCase):
             self.assertIn("Keep a Changelog 1.1.0", self.text(tree, "meow-prose/skills/writing/types/changelog.md"))
 
 
+class Bug1900PackRulesForbidWrites(unittest.TestCase):
+    """BUG-1900: no pack rule allows a write its description and REQ-0082
+    forbid."""
+
+    FORMS = ("only when the person asks", "Write only flat ESLint", "Never edit a manifest as text")
+
+    def test_no_pack_rule_allows_a_forbidden_write(self):
+        for tree in (PLUGINS, PACKAGES, ROOT / "agy"):
+            for skill in sorted(tree.glob("meow-*/skills/*/SKILL.md")):
+                text = " ".join(skill.read_text(encoding="utf-8").split())
+                for form in self.FORMS:
+                    self.assertNotIn(form, text, skill)
+
+
 if __name__ == "__main__":
     unittest.main()

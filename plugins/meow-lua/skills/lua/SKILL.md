@@ -47,9 +47,9 @@ comes first and an unbound stage is the normal state, not a fault.
 - L1. Never guess a command for a stage the program printed as unresolved or
   unbound, because a guessed command turns a settled "nothing" into a pass
   nobody checked.
-- L2. Write the profile, `.luarc.json`, `stylua.toml` or `selene.toml` only
-  when the person asks, and never rewrite `.luacheckrc`, because it is a Lua
-  program and editing it by pattern guesses at what the program does.
+- L2. Never write the profile, `.luarc.json`, `stylua.toml`, `selene.toml` or
+  `.luacheckrc`, because each is the repository's declaration and binding a
+  stage ends by giving the table to the person.
 - L3. Where the program prints `Lua runtime not detected`, ask which runtime
   the code runs on before anything else, because Lua 5.1 to 5.4 and LuaJIT
   differ in integer division, `goto`, the bitwise operators and `_ENV`, and
