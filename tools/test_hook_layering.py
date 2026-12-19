@@ -169,5 +169,21 @@ class Abstention(unittest.TestCase):
             self.assertNotIn("permissionDecision", printed, f"{unit} {subcommand}")
 
 
+class NoRouteGuard(unittest.TestCase):
+    """ADR-5100, REQ-0384: no hook refuses a tool call for want of a route report."""
+
+    def test_nothing_ships_the_route_guard(self):
+        shipped = (
+            list(PLUGINS.glob("*/hooks/hooks.json"))
+            + list((ROOT / "agy").glob("*/hooks.json"))
+            + list((ROOT / "packages").glob("*/extensions/*.ts"))
+            + list((ROOT / "crates" / "meow" / "src").rglob("*.rs"))
+        )
+        for path in shipped:
+            text = path.read_text(encoding="utf-8")
+            for name in ("route-guard", "route-prompt", "route_guard", "route_prompt"):
+                self.assertNotIn(name, text, path.relative_to(ROOT))
+
+
 if __name__ == "__main__":
     unittest.main()
