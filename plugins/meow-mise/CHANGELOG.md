@@ -1,5 +1,9 @@
 # meow-mise
 
+## 0.6.4
+
+- Runs the shared executable from meow-full 0.3.0, which drops the `paw route-guard` and `paw route-prompt` subcommands; the unit itself is unchanged.
+
 ## 0.6.3
 
 - Refreshes launchers, cache resolution, Pi packaging and the shared executable.

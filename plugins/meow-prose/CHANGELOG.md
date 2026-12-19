@@ -1,5 +1,10 @@
 # meow-prose
 
+## 0.10.0
+
+- The writing skill names the guides it follows and merges overlapping rules, renumbering groups B, D and H.
+- Removes the record skeletons under `types/record/`: a record writer reads the template `paw template <kind>` prints.
+
 ## 0.9.1
 
 - Updates prose skill references and Pi packaging.

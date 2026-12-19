@@ -1,5 +1,9 @@
 # meow-code
 
+## 0.6.0
+
+- The `change` skill's steps cite the rule they apply by its identifier, where they restated it.
+
 ## 0.5.1
 
 - Updates coding skill references and Pi packaging.

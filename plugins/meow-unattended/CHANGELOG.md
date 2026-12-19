@@ -1,5 +1,9 @@
 # meow-unattended
 
+## 0.7.4
+
+- Runs the shared executable from meow-full 0.3.0, which drops the `paw route-guard` and `paw route-prompt` subcommands; the unit itself is unchanged.
+
 ## 0.7.3
 
 - Unifies guard shell parsing to close hook bypasses and refreshes launchers and the shared executable.
