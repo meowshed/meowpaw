@@ -2,7 +2,7 @@
 id: SPC-1010
 artifact: spec
 status: live
-revised: 2026-12-06
+revised: 2026-12-18
 states:
   [
     REQ-0990,
@@ -35,6 +35,8 @@ states:
     REQ-1013,
     REQ-1024,
     REQ-1026,
+    REQ-4914,
+    REQ-4916,
   ]
 ---
 
@@ -92,6 +94,15 @@ sections each document type carries, and in what order (REQ-0998). The
 skill's core holds the rules every text needs, and names a file of rules for
 documents, one patterns file per prose language and one skeleton per document
 type, each with when to read it.
+
+The standard names the published guides it follows and states only what this
+harness adds to them (REQ-4914): plainlanguage.gov's guidelines and Orwell's
+rules for word choice, the "Write for a global audience" page of the Google
+developer documentation style guide for a second-language reader, Diátaxis for
+the tutorial, how-to, reference and explanation types, and Keep a Changelog
+1.1.0 for the changelog. A rule leaves the standard because a model already
+knows it only after a run on Sonnet 5 and on Opus 5.5 shows the behaviour held
+without it (REQ-4916).
 
 Prose carries its content in the fewest tokens the content allows, and loses no
 content to get shorter (REQ-3188). What goes is the frame announcing a claim,

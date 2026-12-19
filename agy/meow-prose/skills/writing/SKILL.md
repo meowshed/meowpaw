@@ -55,8 +55,9 @@ file costs context.
 - T2. Give every decision its reason in the same sentence, because the reason
   is what lets a reader apply it to a case nobody foresaw.
 - T3. Name who acts, in the active voice and the present tense: "you" for the
-  reader and the component for the software, because a sentence with no actor
-  hides who has to act.
+  reader, the component for the software and the person for a decision, and
+  cite the document or measurement a fact comes from, because a sentence with
+  no actor hides who has to act.
 - T4. Use one term for one thing: the name the code or the design gives it,
   defined once, because a reader assumes two words name two things and one word
   one thing.
@@ -86,13 +87,10 @@ file costs context.
   contract.
 - B3. Give an instruction in the imperative, "Set the timeout", because "you
   should" and "you can" make a step sound optional.
-- B4. Name the person who acted, "the reviewer asked", and cite the document or
-  measurement a fact comes from, because "a decision was reached" hides who
-  decided.
-- B5. State the fact where you would judge the reader's effort: "Integration
+- B4. State the fact where you would judge the reader's effort: "Integration
   takes one call", in place of "simply integrate". Words such as simply, just
   and obviously tell a struggling reader the fault is theirs.
-- B6. Replace filler and hype with the fact: robust, seamless, leverage,
+- B5. Replace filler and hype with the fact: robust, seamless, leverage,
   crucial and "it's worth noting" take the reader's time and give back nothing.
 </rules>
 
@@ -117,54 +115,31 @@ file costs context.
 </rules>
 
 <rules name="choose living words">
-- D1. Turn the action back into a verb: "changing the record invalidates the
-  cache", not "invalidation occurs on modification". A noun ending in -tion,
-  -ment or -ity is often a verb in disguise that drops the actor.
+- D1. Choose words as plainlanguage.gov's guidelines and Orwell's six rules
+  say: the verb over a noun ending in -tion, -ment or -ity that hides it, the
+  common short word unless the long one is the technical name, no chain of
+  "of"s, no empty frame such as "there are three cases in which", one
+  participle a sentence, the name where a pronoun could point at two nouns,
+  no "said", "the given" or "the aforementioned", and a number over a stock
+  metaphor. Write "changing the record invalidates the cache", not
+  "invalidation occurs on modification".
 - D2. Name the thing, a number or a limit, where you would name its category:
   mechanism, functionality, solution and approach say nothing on their own.
-- D3. Use the most common word that is still exact, and the short word where
-  one exists: "big" over "substantial", "fix" over "remediate", use, start,
-  end, enough, help, show, about, send, get. Keep the long word when it is the
-  technical name.
-- D4. Write "how the parser validates its input" where a chain of "of"s would
-  stand, because readers stall on the third one.
-- D5. Write the sentence inside an empty frame as the whole sentence: "The
-  loader fails in three cases", not "There are three cases in which the loader
-  fails".
-- D6. Keep to one participle a sentence, and split a sentence that stacks -ing
-  clauses.
-- D7. Use the name, not "it", once two sentences have passed or wherever two
-  nouns could be the antecedent, because the pronoun has drifted from what it
-  names.
-- D8. Name the thing where you would write said, the given, the aforementioned
-  or the respective.
-- D9. Use a concrete comparison, "about 200 bytes", where a stock metaphor
-  such as "under the hood" would tell the reader nothing.
-- D10. Read the sentence aloud and rewrite it until you would say it to a
+- D3. Read the sentence aloud and rewrite it until you would say it to a
   colleague. This one test catches most of what the rules above describe.
-- D11. Apply D1 to D8 in every language you write. In Russian that means
+- D4. Apply D1 and D2 in every language you write. In Russian that means
   `являться`, `осуществлять`, `данный`, `в рамках`, `с целью` and chains of
   genitives.
 </rules>
 
 <rules name="write for a second-language reader">
-- H1. Use the plain verb where a phrasal verb is ambiguous: "configure" over
-  "set up", "run" over "carry out".
-- H2. Say it literally, without idioms, sayings or culture references, which
-  cost a lookup and are often mistranslated.
-- H3. State a thing positively and ask a question positively, because a double
-  negative or a negative question has two readings.
-- H4. Say what a modal means: "can" for permission, "might" for possibility,
-  "must not" for a prohibition, because "may" and "should" each carry two
-  senses.
-- H5. Break a stack of more than two nouns into a phrase, because the reader
-  can't tell which noun modifies which.
-- H6. Expand every acronym on first use, and write "for example", "that is" and
-  "and so on" for the Latin abbreviations.
-- H7. Write dates, times and numbers one way only: 2026-09-18, 14:30 CET, 1,500
+- H1. Write as the "Write for a global audience" page of the Google developer
+  documentation style guide says: the plain verb over an ambiguous phrasal
+  verb, no idioms, positive statements and questions, each modal in one sense,
+  no stack of more than two nouns, every acronym expanded on first use, "for
+  example" over "e.g.", and the subject close to its verb.
+- H2. Write dates, times and numbers one way only: 2026-09-18, 14:30 CET, 1,500
   and 1500 ms.
-- H8. Keep the subject and the verb close together, because a clause between
-  them is where a reader loses the sentence.
 </rules>
 
 <rules name="format">
@@ -233,7 +208,7 @@ file costs context.
 <steps name="check before publishing">
 1. Re-read the text against every rule here and in the files you read for it,
    and fix each place it breaks one.
-2. Search for every word rules B5, B6, D2 and D11 name, and for "there is",
+2. Search for every word rules B4, B5, D2 and D4 name, and for "there is",
    "there are", "in terms of" and "the fact that", and rewrite each hit.
 3. If you read a patterns file, search for the markers each pattern there
    lists, and read for the patterns that list none. Fix each hit that matches
