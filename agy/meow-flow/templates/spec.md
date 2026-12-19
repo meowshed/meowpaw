@@ -23,7 +23,9 @@ and exit codes.
 ## Behaviour
 
 What the part does now, each statement citing the requirement it states. No
-history and no reasons, which live in the decisions.
+history and no reasons, which live in the decisions. Mark each behaviour that
+isn't built yet under a `### Not built yet` subsection, so a reader can tell
+the promise from the part.
 
 ## Failure paths
 

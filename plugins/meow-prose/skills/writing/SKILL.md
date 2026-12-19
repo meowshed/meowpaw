@@ -26,9 +26,8 @@ file costs context.
    read its skeleton in `${CLAUDE_SKILL_DIR}/types/`: `tutorial`, `how-to`,
    `reference`, `explanation`, `design-proposal`, `readme`, `release-notes`,
    `changelog`, `blog-post`, `research-notes`, `meeting-notes` or
-   `daily-notes`. For a project record, read `types/record/record.md` and the
-   file for its kind: `vision`, `research`, `requirement`, `decision`,
-   `specification` or `defect`.
+   `daily-notes`. For a project record, write from the template
+   `paw template <kind>` prints, because `meow-flow` owns the record.
 4. Read the patterns file for the text's language before you check any text
    longer than a short text, whether you wrote it or edit it. The file is
    `${CLAUDE_SKILL_DIR}/patterns/en.md` or `patterns/ru.md`; for another
