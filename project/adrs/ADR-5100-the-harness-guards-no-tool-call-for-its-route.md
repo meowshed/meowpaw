@@ -1,7 +1,8 @@
 ---
 id: ADR-5100
 artifact: adr
-status: approved
+status: done
+pr: 1226
 revised: 2026-12-19
 addresses: [REQ-0384]
 supersedes: [ADR-5010]

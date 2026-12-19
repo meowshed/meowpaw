@@ -1,7 +1,8 @@
 ---
 id: BUG-1910
 artifact: bug
-status: approved
+status: done
+pr: 1226
 severity: major
 enters: requirements
 found: 2026-12-19
