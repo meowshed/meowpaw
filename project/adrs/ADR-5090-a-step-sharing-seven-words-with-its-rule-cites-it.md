@@ -39,9 +39,9 @@ the check reports it.
 RES-0378 found that steps repeat their rules across `meow-flow` and
 `meow-code`. ADR-5060's ten-word run finds only part of that. At seven words,
 the 15 step findings on `1f57b10f` are all restatements, read side by side.
-The two cross-unit findings at seven words aren't: `meow-checks:verify` and
-`meow-prose:writing` share "its exit status and its output", but the two
-rules say different things.
+One of the two cross-unit findings at seven words isn't a copy:
+`meow-checks:verify` and `meow-prose:writing` share "its exit status and its
+output", but the two rules say different things.
 
 ## Alternatives
 

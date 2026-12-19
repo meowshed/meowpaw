@@ -17,13 +17,14 @@ declares none. The step that picks it up is review.
    7, and go on to the next plan step on the same branch.
 4. Write at least one test for each outcome of the plan step a program can
    check, naming in each the outcome and the requirement it proves, and write
-   no implementation yet. Name in the pull request body each outcome no program can check, as I18 says.
+   no implementation yet. List in the pull request body the outcomes I18
+   names.
 5. Run the tests through `meow-checks`, or by the repository's own command
    where it isn't installed, and see each one fail, then commit them in a
    commit of their own, before any commit that implements the plan step.
 6. Make the change the plan step describes and nothing no requirement
-   describes, and see the tests pass. Where the work contradicts an approved
-   requirement, stop and report it: the fix is an amendment reviewed on its own.
+   describes, and see the tests pass. Where an approved requirement forbids
+   the change, stop as I4 says.
 7. Bring the user-facing documentation the change invalidates into agreement
    with it, in the same pull request: its pages, the index they are listed in,
    and any install or usage instruction. Run every example you changed. Record
@@ -34,7 +35,7 @@ declares none. The step that picks it up is review.
    `meow-checks`. Where `meow-checks` isn't installed, run each stage's command
    and note its exit status instead.
 9. Where every stage passed, open the one pull request, with `Closes #<issue>`
-   in its body where the record names an issue. Then, last of all, run
+   in its body as I37 says. Then, last of all, run
    `paw done <record> --pr <number>` and commit what it changed on the same
    branch. For a defect, write its `## Closed by` first. Stop at that pull
    request.

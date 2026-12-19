@@ -18,8 +18,7 @@ decision, so you copy what it declared and never choose one yourself.
    because the bulk declaration already covers it.
 3. Otherwise take the header's lines from `[licence]`, or where the profile
    declares none, from the header the repository's files carry, and put them
-   at the top of the new file in the comment form its format permits. For a
-   file that can't carry a comment, write them to `<file>.license` beside it.
+   at the top of the new file as L3 says.
 4. If the repository declares nothing in any of the three places, write no
    header and say that its licensing is undeclared.
 5. After creating files, run `meow-licence check`

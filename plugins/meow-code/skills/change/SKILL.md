@@ -16,9 +16,9 @@ proven by a check that couldn't fail costs every reader after you.
    depend on each other.
 2. For a question about a symbol, ask the language server where the session
    offers one; otherwise search the text and say what the search can't cover.
-3. Make the smallest change that is correct, with the most precise edit the
-   session offers: semantic for a symbol, structural for a mechanical rewrite,
-   textual only for a literal.
+3. Make the change E1 asks for, with the most precise edit the session offers:
+   semantic for a symbol, structural for a mechanical rewrite, textual only
+   for a literal.
 4. After each edit, read the file's diagnostics before you claim anything
    about it.
 5. Prove the change with a check that fails without it, take the evidence

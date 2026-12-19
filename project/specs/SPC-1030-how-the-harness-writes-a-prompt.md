@@ -186,8 +186,9 @@ identifier in place of its words (REQ-4910). A unit's skill repeats no rule
 another unit's skill holds, and names that unit where it needs the rule
 (REQ-4912). A rule SPC-1190 requires every pack to carry stays in each pack,
 because each pack installs on its own. `tools/check_prompt_copies.py` fails a
-step that shares a run of ten or more words with a rule in its own file, and a
-rule that shares one with another unit's rule outside the packs. It compares
+step that shares a run of seven or more words with a rule in its own file, and
+a rule that shares a run of ten or more with another unit's rule outside the
+packs, because units share shorter phrases that mean different things. It compares
 the words in lower case with punctuation and code marks removed, and reads a
 tag only at the start of a line.
 
