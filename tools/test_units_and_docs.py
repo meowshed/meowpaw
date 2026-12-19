@@ -219,5 +219,18 @@ class Bug1900PackRulesForbidWrites(unittest.TestCase):
                     self.assertNotIn(form, text, skill)
 
 
+class Adr5080RecordSkeletonsLeaveProse(unittest.TestCase):
+    """ADR-5080: meow-prose carries no record skeleton, and meow-flow's spec
+    template asks for unbuilt behaviour to be marked (REQ-4912, REQ-5516)."""
+
+    def test_meow_prose_carries_no_record_skeleton(self):
+        for tree in (PLUGINS, PACKAGES, ROOT / "agy"):
+            self.assertFalse((tree / "meow-prose/skills/writing/types/record").exists(), tree)
+
+    def test_the_spec_template_marks_what_is_not_built(self):
+        for tree in (PLUGINS, PACKAGES, ROOT / "agy"):
+            self.assertIn("Not built yet", (tree / "meow-flow/templates/spec.md").read_text(encoding="utf-8"), tree)
+
+
 if __name__ == "__main__":
     unittest.main()
