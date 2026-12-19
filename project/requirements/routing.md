@@ -125,3 +125,27 @@ When the host supplies no conversation context to the route guard, the guard MUS
 - elaborates: RES-0374
 
 The route guard MUST exempt explicit method or loop slash-command turns and active unattended loop runs, enforcing the same validation logic on both Claude Code and Pi.
+
+## REQ-0380
+
+- class: functional
+- status: approved
+- revised: 2026-12-19
+- verification: behavioural
+- elaborates: BUG-1910
+
+When the route guard refuses a tool call, its refusal MUST state that only visible assistant text written in the current turn counts as the route report.
+
+A model that reported the route in an earlier turn, or only in its thinking, reads a refusal that doesn't say this as a guard that can't see its report, and stops working.
+
+## REQ-0382
+
+- class: functional
+- status: approved
+- revised: 2026-12-19
+- verification: behavioural
+- elaborates: BUG-1910
+
+The route skill and the route guard's refusal MUST name Read as the tool for reading before the route report, and name Grep and Glob only as tools a host may not offer.
+
+A host can ship without Grep and Glob, and a model told to read only with tools it lacks can't gather the evidence its route needs.

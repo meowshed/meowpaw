@@ -2,7 +2,7 @@
 id: SPC-1090
 artifact: spec
 status: live
-revised: 2026-12-17
+revised: 2026-12-19
 states:
   [
     REQ-0080,
@@ -119,6 +119,8 @@ states:
     REQ-0374,
     REQ-0376,
     REQ-0378,
+    REQ-0380,
+    REQ-0382,
     REQ-0390,
     REQ-0392,
     REQ-0394,
@@ -658,7 +660,8 @@ states.
 Before any work on a request to change the repository, the `route` skill
 classifies the change in the session (REQ-0330) and reports the route and its
 reason as the first thing in the reply. Until the report is written it reads
-only with Read, Grep and Glob, and runs no Write, Edit, NotebookEdit or Bash
+only with Read, or with Grep and Glob where the host offers them, and runs no
+Write, Edit, NotebookEdit or Bash
 call (REQ-0332). Two native hooks hold that boundary mechanically across both
 Claude Code and Pi (REQ-0366, REQ-0376):
 
@@ -674,6 +677,10 @@ Claude Code and Pi (REQ-0366, REQ-0376):
   `reason:`, `ambiguous:` and `override words:`), abstains silently on exempt
   turns, active `meow-loop` runs, already-reported turns or missing conversation
   context, and denies the tool call otherwise (REQ-0366, REQ-0376, REQ-0378).
+  Its refusal says that only visible text written in this turn counts, so a
+  report in thinking or in an earlier turn doesn't (REQ-0380), and names Read
+  for reading before the report, with Grep and Glob where the host offers
+  them (REQ-0382).
 
 A route has a size and a shape.
 
