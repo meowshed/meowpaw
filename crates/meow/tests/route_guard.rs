@@ -136,6 +136,16 @@ fn assert_denied(output: &Output, tool: &str) {
         reason.contains("Read") && reason.contains("Grep") && reason.contains("Glob"),
         "reason missed allowed read tools: {reason}"
     );
+    // REQ-0380: the refusal says only this turn's visible text counts.
+    assert!(
+        reason.contains("in this turn") && reason.contains("thinking") && reason.contains("earlier turn"),
+        "reason missed what counts as a report: {reason}"
+    );
+    // REQ-0382: Grep and Glob are named only as tools a host may lack.
+    assert!(
+        reason.contains("Grep and Glob where this host offers them"),
+        "reason named Grep and Glob as always present: {reason}"
+    );
     assert!(!stdout.contains("\"allow\""), "must never allow: {stdout}");
     assert!(
         !stdout.contains("updatedInput"),
