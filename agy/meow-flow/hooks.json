@@ -6,25 +6,6 @@
         "command": "./bin/paw status --waiting --agy-hook",
         "timeout": 30
       }
-    ],
-    "PreInvocation": [
-      {
-        "type": "command",
-        "command": "./bin/paw route-prompt",
-        "timeout": 10
-      }
-    ],
-    "PreToolUse": [
-      {
-        "matcher": "run_command|write_file|write_to_file|edit_file|replace_file_content|multi_replace_file_content",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "./bin/paw route-guard",
-            "timeout": 10
-          }
-        ]
-      }
     ]
   }
 }

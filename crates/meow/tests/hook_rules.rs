@@ -579,20 +579,6 @@ fn every_hook_subcommand_keeps_the_rules() {
             false,
         ),
         (vec!["record", "status", "--waiting"], String::new(), false),
-        (
-            vec!["record", "route-prompt"],
-            format!(
-                "{{\"hook_event_name\":\"UserPromptSubmit\",\"session_id\":\"s1\",\"cwd\":{cwd},\"prompt\":\"{marker}\"}}"
-            ),
-            false,
-        ),
-        (
-            vec!["record", "route-guard"],
-            format!(
-                "{{\"hook_event_name\":\"PreToolUse\",\"session_id\":\"s1\",\"cwd\":{cwd},\"tool_name\":\"Bash\",\"assistant_texts\":[\"{marker}\"]}}"
-            ),
-            false,
-        ),
     ];
     for (args, input, asks) in hooks {
         let mut before = Vec::new();

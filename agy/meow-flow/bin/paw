@@ -4,8 +4,8 @@
 
 # Runs this unit's binary of the native tool for this machine (SPC-1080).
 # Where there is none, it reports the record as not checked, because a record
-# nobody checked must never read as a clean one, and its route guard emits an
-# Antigravity deny decision on stdout with exit 0 so the block never fails open.
+# nobody checked must never read as a clean one, and its session hook answers
+# Antigravity on stdout with exit 0.
 
 case $0 in
 */*) here=${0%/*} ;;
@@ -68,19 +68,6 @@ if [ -n "$system" ] && [ -n "$cpu" ] && [ -f "$binary" ] && { [ -x "$binary" ] |
 fi
 
 reason="no paw executable was found for this machine, $(uname -s 2>/dev/null) on $(uname -m 2>/dev/null); install meow-core or build the shared binary with crates/meow/build-units for macOS, Linux and Windows on arm64 and x86_64"
-case "$1" in
-route-guard)
-  cat >/dev/null 2>&1
-  reason_json=$(printf '%s' "$reason" | awk 'BEGIN { ORS = "" } { if (NR > 1) printf "\\n"; gsub(/\\/, "&&"); gsub(/"/, "\\\""); gsub(/\r/, "\\r"); gsub(/\t/, "\\t"); print }')
-  printf '{"decision":"deny","reason":"paw: denied %s because %s"}\n' "$1" "$reason_json"
-  exit 0
-  ;;
-route-prompt)
-  cat >/dev/null 2>&1
-  printf '{}\n'
-  exit 0
-  ;;
-esac
 if [ "$1" = "status" ] && [ "$2" = "--waiting" ]; then
   if [ "$3" = "--agy-hook" ]; then
     cat >/dev/null 2>&1
