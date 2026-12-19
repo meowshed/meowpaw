@@ -10,11 +10,9 @@ none. The step that picks it up is implement.
 1. Update the specification document whose subject the decision changes, or
    write a new one, as the identifier `paw new specification` prints, where no
    document has that subject.
-2. State what the system does now: what the part is, how it behaves, what it
-   offers and requires, and its failure paths. Never why, which lives in the
-   decision.
+2. State what the system does now, as S8 says, and its failure paths.
 3. Cite each requirement it states, and add each to the document's `states`.
-4. Remove what is no longer true, as S10 says.
+4. Delete each statement the change makes untrue (S10).
 5. Answer the seven questions of the template's `Questions` section from what
    the document states, or leave `unanswered`.
 6. Frame each concern the decision names in `concerns:` in a section whose

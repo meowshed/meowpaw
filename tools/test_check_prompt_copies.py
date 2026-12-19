@@ -51,6 +51,21 @@ class CheckPromptCopies(unittest.TestCase):
         root = self.tree({"plugins/meow-a/skills/a/SKILL.md": text})
         self.assertEqual([], copies.findings(root))
 
+    def test_a_step_sharing_seven_words_with_its_rule_fails(self):
+        step = "Never guess a command for a stage the program left open."
+        root = self.tree({"plugins/meow-a/skills/a/SKILL.md": skill([step], [RULE])})
+        self.assertEqual(1, len(copies.findings(root)))
+
+    def test_nine_words_shared_between_units_pass(self):
+        rule = "Never guess a command for a stage the program left open, because it hides a gap."
+        root = self.tree(
+            {
+                "plugins/meow-a/skills/a/SKILL.md": skill(["Run it, as R1 says."], [RULE]),
+                "plugins/meow-b/skills/b/SKILL.md": skill(["Run it, as R2 says."], ["Keep it short.", rule]),
+            }
+        )
+        self.assertEqual([], copies.findings(root))
+
     def test_a_rewrapped_copy_still_fails(self):
         wrapped = RULE.replace(" for a stage", "\n   for a stage").replace(", because", " because")
         root = self.tree({"plugins/meow-a/skills/a/SKILL.md": skill([wrapped], [RULE])})

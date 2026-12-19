@@ -27,10 +27,9 @@ does as though somebody had decided it must.
    draft.
 5. Run `../../bin/paw check` and fix what it
    reports in what you wrote.
-6. Report the stages, the gaps and the disposition of every document, and stop.
-   Say that once the report is approved,
-   `../../bin/paw onboarding remove` removes what it
-   placed.
+6. Report the stages and what B10 hands over, and stop. Say that once the
+   report is approved, `../../bin/paw onboarding remove`
+   removes what it placed.
 </steps>
 
 <rules name="onboard">

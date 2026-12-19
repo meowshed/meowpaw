@@ -115,8 +115,9 @@ carries its own `## Plan`. The step that picks it up is spec.
   `paw ready implement` refuses a decision that has none.
 - D30. Keep a decision to what one issue, one branch and one pull request can
   carry, and split one that wouldn't be one reviewable change before its work
-  starts, because review turns into approval past a size. Write two parallel
-  streams as two decisions, because a plan is one ordered list.
+  starts, because a reviewer reads a large change less closely than a small
+  one. Write two parallel streams as two decisions, because a plan is one
+  ordered list.
 - D31. Write each plan step as a vertical slice someone can observe, naming the
   requirements it closes and what it touches, so an implementer with none of
   the conversation can follow it. Leave how it is done to the implementer,

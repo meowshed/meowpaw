@@ -28,8 +28,7 @@ words R6 names override a route.
    specifications where the profile declares a record, and the files the
    request would touch.
 3. Classify the request against the sizes and shapes below, and decide the
-   fields of the report: `size:`, `shape:`, `reason:`, `ambiguous:` and
-   `override words:`, and each entry for several changes.
+   fields R2 names, and each entry for several changes.
 4. Write the route report as text, as R2, R3 and R4 say, and call no tool
    until it is written, because a route kept in your thinking or in a tool's
    input is one the person never sees.

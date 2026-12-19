@@ -14,10 +14,9 @@ procedure states where it stops.
 <steps name="write material">
 1. Decide what the material is: knowledge the model loads, an action a person
    invokes, or a long read that ends in a short answer.
-2. Write its front matter: what it is for and when to load it, and the
-   invocation, paths and context its kind needs. For an agent, write
-   `maxTurns`, `tools`, `model`, `effort`, `omitClaudeMd` and `skills`, as D3
-   to D8 set out.
+2. Write its front matter: the description A1 asks for, and the invocation,
+   paths and context its kind needs. For an agent, write `maxTurns`, `tools`,
+   `model`, `effort`, `omitClaudeMd` and `skills`, as D3 to D8 set out.
 3. Write the body in the five tags, `<role>`, `<rules>`, `<steps>`,
    `<example>` and `<input>`, using `<steps>`, `<example>` and `<input>` only
    where the content mixes kinds (B2), with every obligation a numbered list

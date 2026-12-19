@@ -12,8 +12,7 @@ none. The step that picks it up is design.
 2. Write one obligation per section, under the identifier
    `paw new requirement --topic <topic>` prints, in the topic's file, and
    start the file from the template where the topic has none.
-3. State what must be true, never how: a requirement that names a mechanism
-   has decided what the design hasn't.
+3. State what must be true, as Q2 says.
 4. Give each one its verification: static, behavioural, judgement or
    evaluation, naming who judges where it is judgement.
 5. Name its ground in its fields: the research or specification it elaborates,
