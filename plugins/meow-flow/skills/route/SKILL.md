@@ -40,9 +40,8 @@ words R6 names override a route.
 - R1. Run no Write, Edit, NotebookEdit or Bash call for a request to change
   the repository before its route is reported, not even a command that only
   reads, and read only with Read, Grep or Glob until then, because a change
-  made before the route skips the step the route would have entered, and the
-  `route-guard` hook denies those tool calls until all five fields appear in
-  visible assistant text.
+  made before the route skips the step the route would have entered, and
+  nothing but this rule stops it.
 - R2. Put the route first in the reply, as the fields the route states, one
   a line: `size:`, `shape:`, `reason:`, `ambiguous:` and `override words:`.
   Where `ambiguous:` is `yes`, name the evidence on each side. For several

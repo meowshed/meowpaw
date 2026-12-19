@@ -116,25 +116,6 @@ AGY_HOOKS: dict[str, dict] = {
                     "timeout": 30,
                 }
             ],
-            "PreInvocation": [
-                {
-                    "type": "command",
-                    "command": "./bin/paw route-prompt",
-                    "timeout": 10,
-                }
-            ],
-            "PreToolUse": [
-                {
-                    "matcher": MUTATING_MATCHER,
-                    "hooks": [
-                        {
-                            "type": "command",
-                            "command": "./bin/paw route-guard",
-                            "timeout": 10,
-                        }
-                    ],
-                }
-            ],
         }
     },
     "meow-git": {

@@ -536,10 +536,6 @@ each documented by Claude Code:
 
 `status --waiting` stops nothing: at the start of a session it reports what waits at a gate, so the model sees a pending approval before it replies.
 
-`route-prompt` stops nothing: when a prompt is submitted, it resets the turn's route state under the run state directory and marks explicit `/meow-flow:*` and `/meow-loop:*` commands exempt without persisting prompt text.
-
-`route-guard` stops a `Bash`, `Edit`, `Write` or `NotebookEdit` call before the session writes the five-field route report as visible assistant text, which the `meow-flow:route` skill explains; there is no gate check because live turn ordering isn't visible in a git tree.
-
 ## Where it reads the record
 
 The layout it reads each kind by is `plugins/meow-flow/lib/layout.toml`.

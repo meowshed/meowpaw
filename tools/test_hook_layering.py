@@ -21,7 +21,6 @@ PLUGINS = ROOT / "plugins"
 
 # Each hook that stops a call, from SPC-1240's table: the unit and the subcommand.
 BLOCKING = [
-    ("meow-flow", "route-guard"),
     ("meow-git", "commit-guard"),
     ("meow-git", "push-guard"),
     ("meow-github", "governance-guard"),

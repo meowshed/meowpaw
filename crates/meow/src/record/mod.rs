@@ -42,7 +42,6 @@ mod model;
 mod mutate;
 mod query;
 mod reset;
-mod route;
 mod run;
 mod upgrade;
 
@@ -99,7 +98,7 @@ pub(crate) struct Command {
     pub(crate) lines: &'static str,
 }
 
-pub(crate) const COMMANDS: [Command; 20] = [
+pub(crate) const COMMANDS: [Command; 18] = [
     Command {
         name: "check",
         run: check,
@@ -225,20 +224,6 @@ pub(crate) const COMMANDS: [Command; 20] = [
         determines: "what an approved onboarding report placed, and removes it",
         by_hand: "check the report is approved and each migrated or superseded destination exists, then delete each file whose outcome is migrated, superseded or discarded",
         lines: "paw before: removed after: <path>",
-    },
-    Command {
-        name: "route-prompt",
-        run: route::route_prompt,
-        determines: "resets the per-session route-guard turn state when a prompt is submitted",
-        by_hand: "note the current transcript position and whether the prompt opens with `/meow-flow:` or `/meow-loop:`",
-        lines: "paw",
-    },
-    Command {
-        name: "route-guard",
-        run: route::route_guard,
-        determines: "whether visible assistant text in the current turn carries the five-field route report before a Bash, Edit, Write or NotebookEdit call",
-        by_hand: "check that the assistant wrote `size:`, `shape:`, `reason:`, `ambiguous:` and `override words:` as visible text since the turn began",
-        lines: "{\"hookSpecificOutput\": paw",
     },
 ];
 
