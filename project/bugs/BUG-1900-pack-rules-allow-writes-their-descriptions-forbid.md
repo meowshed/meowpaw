@@ -1,7 +1,8 @@
 ---
 id: BUG-1900
 artifact: bug
-status: approved
+status: done
+pr: 1219
 severity: minor
 violates: REQ-0082
 enters: implement
