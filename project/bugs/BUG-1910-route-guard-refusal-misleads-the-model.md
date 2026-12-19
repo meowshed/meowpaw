@@ -41,7 +41,7 @@ The refusal should say that a report counts only as visible text written in
 the current turn, and that text in thinking or in an earlier turn doesn't. It
 should name Read as the tool for reading, and Grep and Glob only where the
 host offers them. No requirement covers what a refusal says, so this is a gap
-in the requirements: REQ-0380 and REQ-0382 fill it.
+in the requirements. REQ-0384 fills it by removing the guard.
 
 ## Triage
 
@@ -52,5 +52,6 @@ person ran every command themselves.
 
 ## Closed by
 
-`crates/meow/tests/route_guard.rs` asserts that the refusal names the current
-turn and thinking, and names Grep and Glob only as tools a host may not offer.
+ADR-5100 removes the route guard, so no tool call is refused for its route.
+`tools/test_hook_layering.py` fails while any unit's hooks name
+`route-guard` or `route-prompt`.

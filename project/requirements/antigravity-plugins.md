@@ -45,10 +45,12 @@ Using `force_ask` ensures cached "Always Allow" approvals never bypass per-actio
 ## REQ-5806
 
 - class: functional
-- status: approved
+- status: withdrawn
 - revised: 2026-12-17
 - verification: behavioural
 - elaborates: SPC-1420
+
+Withdrawn by ADR-5100, which removes the route guard; REQ-0384 replaces it.
 
 `paw route-guard` and `paw route-prompt` MUST enforce the five-field route report on Antigravity CLI sessions by reading Antigravity `USER_INPUT` and `PLANNER_RESPONSE` transcript JSONL entries (ignoring `thinking` and `tool_calls`), exempting `/meow-flow:*` and `/meow-loop:*` commands and active unattended loop runs, and tracking `initialNumSteps` across `PreInvocation` calls so mid-turn model invocations do not discard an already-written route report.
 

@@ -96,56 +96,51 @@ The classification MUST be able to conclude that a request is several separate c
 
 The classification MUST NOT write an artifact.
 
-## REQ-0366
+## REQ-0384
 
 - class: functional
 - status: approved
+- revised: 2026-12-19
+- verification: behavioural
+- elaborates: BUG-1910
+- imposed: the owner's instruction of 2026-12-19 to guard no tool call for its route and to rely on the agent host's own guards
+
+The harness MUST let a tool call run whether or not the turn carries a route report, and leave the call to the host's own permissions.
+
+The route skill still asks for the report before any edit. A guard that read the transcript for the report refused correct work in BUG-1910, and the host already asks before a call its permissions don't allow.
+
+## REQ-0366
+
+- class: functional
+- status: withdrawn
 - revised: 2026-12-17
 - verification: behavioural
 - elaborates: RES-0374
+
+Withdrawn by ADR-5100, which removes the route guard; REQ-0384 replaces it.
 
 Before running a `Write`, `Edit`, `NotebookEdit` or `Bash` tool call in a session, the harness MUST refuse the call unless visible assistant text in the current turn already reports the route (`size`, `shape`, `reason`, `ambiguous` and `override words`).
 
 ## REQ-0376
 
 - class: functional
-- status: approved
+- status: withdrawn
 - revised: 2026-12-17
 - verification: behavioural
 - elaborates: RES-0374
+
+Withdrawn by ADR-5100, which removes the route guard; REQ-0384 replaces it.
 
 When the host supplies no conversation context to the route guard, the guard MUST abstain silently and keep prompts, transcripts and tool inputs out of files written to disk.
 
 ## REQ-0378
 
 - class: functional
-- status: approved
+- status: withdrawn
 - revised: 2026-12-17
 - verification: behavioural
 - elaborates: RES-0374
 
+Withdrawn by ADR-5100, which removes the route guard; REQ-0384 replaces it.
+
 The route guard MUST exempt explicit method or loop slash-command turns and active unattended loop runs, enforcing the same validation logic on both Claude Code and Pi.
-
-## REQ-0380
-
-- class: functional
-- status: approved
-- revised: 2026-12-19
-- verification: behavioural
-- elaborates: BUG-1910
-
-When the route guard refuses a tool call, its refusal MUST state that only visible assistant text written in the current turn counts as the route report.
-
-A model that reported the route in an earlier turn, or only in its thinking, reads a refusal that doesn't say this as a guard that can't see its report, and stops working.
-
-## REQ-0382
-
-- class: functional
-- status: approved
-- revised: 2026-12-19
-- verification: behavioural
-- elaborates: BUG-1910
-
-The route skill and the route guard's refusal MUST name Read as the tool for reading before the route report, and name Grep and Glob only as tools a host may not offer.
-
-A host can ship without Grep and Glob, and a model told to read only with tools it lacks can't gather the evidence its route needs.

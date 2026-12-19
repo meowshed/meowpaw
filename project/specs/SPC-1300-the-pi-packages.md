@@ -2,7 +2,7 @@
 id: SPC-1300
 artifact: spec
 status: live
-revised: 2026-12-17
+revised: 2026-12-19
 states:
   [
     REQ-4100,
@@ -200,10 +200,7 @@ the model reads. A guard that answers `ask` or `deny` prints the permission
 decision as JSON, and the handler reads it: on `ask` it asks the person
 through `ctx.ui.confirm`, and on `deny` it blocks. No handler re-implements a
 guard's judgement, so an extension can't weaken what the tested binary holds.
-`meow-prose-gate`'s handlers run `meow-prose-gate check`, `meow-flow`'s `input`
-and `tool_call` handlers run `paw route-prompt` and `paw route-guard` (passing
-the current turn's assistant text blocks from `ctx.sessionManager.getBranch()`),
-`meow-git`'s run `commit-guard`, `push-guard` and `irreversible-guard`, and
+`meow-prose-gate`'s handlers run `meow-prose-gate check`, `meow-git`'s run `commit-guard`, `push-guard` and `irreversible-guard`, and
 `meow-github`'s run `governance-guard` on every bash call, as the Claude Code
 hook does, and `irreversible-guard`. `meow-checks`' `tool_result` handler runs
 `meow-checks revision` after each bash, edit or write call, whether it passed
